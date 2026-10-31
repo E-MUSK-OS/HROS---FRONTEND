@@ -1,0 +1,956 @@
+'use client';
+
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { api } from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
+import { useSocket } from '@/context/SocketContext';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
+import { useToast } from '@/components/ui/Toast';
+import { showDesktopNotification, playNotificationChime } from '@/lib/pushManager';
+import {
+  Calendar as CalendarIcon,
+  Clock,
+  Plus,
+  Phone,
+  Users,
+  CheckSquare,
+  User,
+  Trash2,
+  Edit2,
+  ChevronLeft,
+  ChevronRight,
+  Bell,
+  CheckCircle2,
+  Circle,
+  Tag,
+  AlertCircle,
+  Sparkles,
+} from 'lucide-react';
+
+interface CalendarEvent {
+  id: string;
+  userId: string;
+  title: string;
+  description?: string | null;
+  date: string;
+  category: 'CALL' | 'MEETING' | 'TASK' | 'PERSONAL' | 'GENERAL';
+  reminderMinutes: number;
+  remindAt: string;
+  isReminded: boolean;
+  remindedAt?: string | null;
+  isCompleted: boolean;
+  completedAt?: string | null;
+  color?: string | null;
+  createdAt: string;
+}
+
+const CATEGORY_CONFIG = {
+  CALL: {
+    label: 'Call',
+    icon: Phone,
+    color: '#0284C7', // Sky
+    badgeClass: 'calendar-pill-call',
+    pillClass: 'calendar-pill-call',
+  },
+  MEETING: {
+    label: 'Meeting',
+    icon: Users,
+    color: '#8B5CF6', // Purple
+    badgeClass: 'calendar-pill-meeting',
+    pillClass: 'calendar-pill-meeting',
+  },
+  TASK: {
+    label: 'Task',
+    icon: CheckSquare,
+    color: '#10B981', // Emerald
+    badgeClass: 'calendar-pill-task',
+    pillClass: 'calendar-pill-task',
+  },
+  PERSONAL: {
+    label: 'Personal',
+    icon: User,
+    color: '#F59E0B', // Amber
+    badgeClass: 'calendar-pill-personal',
+    pillClass: 'calendar-pill-personal',
+  },
+  GENERAL: {
+    label: 'General',
+    icon: Clock,
+    color: '#64748B', // Slate
+    badgeClass: 'calendar-pill-general',
+    pillClass: 'calendar-pill-general',
+  },
+};
+
+const REMINDER_OPTIONS = [
+  { label: 'At event time (0m)', value: 0 },
+  { label: '5 minutes before', value: 5 },
+  { label: '10 minutes before (Default)', value: 10 },
+  { label: '15 minutes before', value: 15 },
+  { label: '30 minutes before', value: 30 },
+  { label: '1 hour before', value: 60 },
+];
+
+export default function CalendarPage() {
+  const { user } = useAuth();
+  const { socket } = useSocket();
+  const { success, error: toastError, info } = useToast();
+
+  const [currentDate, setCurrentDate] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Filter
+  const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
+
+  // Modal State
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [eventDate, setEventDate] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  });
+  const [eventTime, setEventTime] = useState('09:00');
+  const [category, setCategory] = useState<'CALL' | 'MEETING' | 'TASK' | 'PERSONAL' | 'GENERAL'>('GENERAL');
+  const [reminderMinutes, setReminderMinutes] = useState<number>(10);
+  const [saving, setSaving] = useState(false);
+
+  // Month & Year calculations
+  const currentYear = currentDate.getFullYear();
+  const currentMonth = currentDate.getMonth(); // 0-11
+
+  // Fetch all events for the current month
+  const fetchMonthEvents = useCallback(async () => {
+    try {
+      setLoading(true);
+      const res = await api.calendar.list({
+        month: currentMonth + 1,
+        year: currentYear,
+      });
+      setEvents(res.events || []);
+    } catch (err: any) {
+      toastError(err.message || 'Failed to load calendar events');
+    } finally {
+      setLoading(false);
+    }
+  }, [currentMonth, currentYear, toastError]);
+
+  useEffect(() => {
+    fetchMonthEvents();
+  }, [fetchMonthEvents]);
+
+  // Real-time Socket.IO listeners
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleEventCreated = (newEvent: CalendarEvent) => {
+      setEvents((prev) => {
+        if (prev.some((e) => e.id === newEvent.id)) return prev;
+        return [...prev, newEvent];
+      });
+    };
+
+    const handleEventUpdated = (updatedEvent: CalendarEvent) => {
+      setEvents((prev) => prev.map((e) => (e.id === updatedEvent.id ? updatedEvent : e)));
+    };
+
+    const handleEventDeleted = ({ id }: { id: string }) => {
+      setEvents((prev) => prev.filter((e) => e.id !== id));
+    };
+
+    socket.on('calendar:event_created', handleEventCreated);
+    socket.on('calendar:event_updated', handleEventUpdated);
+    socket.on('calendar:event_deleted', handleEventDeleted);
+
+    return () => {
+      socket.off('calendar:event_created', handleEventCreated);
+      socket.off('calendar:event_updated', handleEventUpdated);
+      socket.off('calendar:event_deleted', handleEventDeleted);
+    };
+  }, [socket]);
+
+  // Client-side timer for real-time notification precision while tab is open
+  useEffect(() => {
+    const checkInterval = setInterval(() => {
+      const now = new Date();
+      events.forEach((ev) => {
+        if (!ev.isReminded && !ev.isCompleted) {
+          const remindTime = new Date(ev.remindAt);
+          // If within 30 seconds of reminder time
+          if (Math.abs(now.getTime() - remindTime.getTime()) < 35000 && now.getTime() >= remindTime.getTime()) {
+            ev.isReminded = true;
+            const timeStr = new Date(ev.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            info(`⏰ Reminder: ${ev.title} (Starts ${timeStr})`);
+            playNotificationChime();
+            showDesktopNotification(`⏰ Reminder: ${ev.title}`, {
+              body: `Starting at ${timeStr}${ev.description ? ' - ' + ev.description : ''}`,
+              url: '/calendar',
+              tag: `reminder-${ev.id}`,
+            }).catch(() => {});
+          }
+        }
+      });
+    }, 15000);
+
+    return () => clearInterval(checkInterval);
+  }, [events, info]);
+
+  // Format local date YYYY-MM-DD
+  const getLocalDateKey = (d: Date): string => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
+
+  const todayKey = getLocalDateKey(new Date());
+  const selectedDateKey = getLocalDateKey(selectedDate);
+
+  // Ensure selectedDate is never set to a past date
+  useEffect(() => {
+    if (getLocalDateKey(selectedDate) < todayKey) {
+      setSelectedDate(new Date());
+    }
+  }, [selectedDate, todayKey]);
+
+  // Calendar matrix generator
+  const calendarGrid = useMemo(() => {
+    const firstDayOfMonth = new Date(currentYear, currentMonth, 1).getDay(); // 0 is Sun
+    const daysInCurrentMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+    const daysInPrevMonth = new Date(currentYear, currentMonth, 0).getDate();
+
+    const days = [];
+
+    // Prev month padding
+    for (let i = firstDayOfMonth - 1; i >= 0; i--) {
+      const d = daysInPrevMonth - i;
+      const dateObj = new Date(currentYear, currentMonth - 1, d);
+      days.push({
+        date: dateObj,
+        dayNum: d,
+        isCurrentMonth: false,
+        dateKey: getLocalDateKey(dateObj),
+      });
+    }
+
+    // Current month days
+    for (let d = 1; d <= daysInCurrentMonth; d++) {
+      const dateObj = new Date(currentYear, currentMonth, d);
+      days.push({
+        date: dateObj,
+        dayNum: d,
+        isCurrentMonth: true,
+        dateKey: getLocalDateKey(dateObj),
+      });
+    }
+
+    // Next month padding (to reach 35 or 42 grid cells)
+    const remaining = 35 - days.length >= 0 ? 35 - days.length : 42 - days.length;
+    for (let d = 1; d <= remaining; d++) {
+      const dateObj = new Date(currentYear, currentMonth + 1, d);
+      days.push({
+        date: dateObj,
+        dayNum: d,
+        isCurrentMonth: false,
+        dateKey: getLocalDateKey(dateObj),
+      });
+    }
+
+    return days;
+  }, [currentYear, currentMonth]);
+
+  // Group events by local dateKey (YYYY-MM-DD)
+  const eventsByDate = useMemo(() => {
+    const map: { [key: string]: CalendarEvent[] } = {};
+    events.forEach((ev) => {
+      const key = getLocalDateKey(new Date(ev.date));
+      if (!map[key]) map[key] = [];
+      map[key].push(ev);
+    });
+    return map;
+  }, [events]);
+
+  // Selected Day's events
+  const selectedDayEvents = useMemo(() => {
+    const list = eventsByDate[selectedDateKey] || [];
+    return list
+      .filter((ev) => (categoryFilter === 'ALL' ? true : ev.category === categoryFilter))
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  }, [eventsByDate, selectedDateKey, categoryFilter]);
+
+  // Upcoming reminders across the entire month
+  const upcomingReminders = useMemo(() => {
+    const now = new Date();
+    return events
+      .filter((ev) => new Date(ev.date) >= now && !ev.isCompleted)
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+      .slice(0, 5);
+  }, [events]);
+
+  // Handlers for month navigation
+  const handlePrevMonth = () => {
+    setCurrentDate(new Date(currentYear, currentMonth - 1, 1));
+  };
+
+  const handleNextMonth = () => {
+    setCurrentDate(new Date(currentYear, currentMonth + 1, 1));
+  };
+
+  const handleJumpToToday = () => {
+    const now = new Date();
+    setCurrentDate(now);
+    setSelectedDate(now);
+  };
+
+  // Open modal to create new reminder (fallback to today if preset or selected date is in the past)
+  const handleOpenCreateModal = (presetDate?: Date) => {
+    let target = presetDate || selectedDate;
+    if (getLocalDateKey(target) < todayKey) {
+      target = new Date();
+    }
+    setEditingEvent(null);
+    setTitle('');
+    setDescription('');
+    setEventDate(getLocalDateKey(target));
+    // Next hour default
+    const nextHour = new Date();
+    nextHour.setHours(nextHour.getHours() + 1, 0, 0, 0);
+    setEventTime(nextHour.toTimeString().slice(0, 5));
+    setCategory('GENERAL');
+    setReminderMinutes(10);
+    setIsModalOpen(true);
+  };
+
+  // Open modal to edit existing reminder
+  const handleOpenEditModal = (ev: CalendarEvent) => {
+    setEditingEvent(ev);
+    setTitle(ev.title);
+    setDescription(ev.description || '');
+    const d = new Date(ev.date);
+    setEventDate(getLocalDateKey(d));
+    setEventTime(d.toTimeString().slice(0, 5));
+    setCategory(ev.category);
+    setReminderMinutes(ev.reminderMinutes);
+    setIsModalOpen(true);
+  };
+
+  // Save (Create or Update)
+  const handleSaveEvent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) {
+      toastError('Please enter a reminder title.');
+      return;
+    }
+
+    try {
+      setSaving(true);
+      const combinedDateTime = new Date(`${eventDate}T${eventTime}:00`);
+
+      if (combinedDateTime.getTime() < Date.now() - 60000) {
+        toastError('Cannot schedule a reminder in the past. Please choose a future time.');
+        setSaving(false);
+        return;
+      }
+
+      if (editingEvent) {
+        const res = await api.calendar.update(editingEvent.id, {
+          title: title.trim(),
+          description: description.trim() || undefined,
+          date: combinedDateTime.toISOString(),
+          category,
+          reminderMinutes,
+          color: CATEGORY_CONFIG[category]?.color,
+        });
+        setEvents((prev) => prev.map((e) => (e.id === editingEvent.id ? res.event : e)));
+        success('Reminder updated successfully.');
+      } else {
+        const res = await api.calendar.create({
+          title: title.trim(),
+          description: description.trim() || undefined,
+          date: combinedDateTime.toISOString(),
+          category,
+          reminderMinutes,
+          color: CATEGORY_CONFIG[category]?.color,
+        });
+        setEvents((prev) => [...prev, res.event]);
+        success('Personal reminder scheduled.');
+      }
+
+      setIsModalOpen(false);
+    } catch (err: any) {
+      toastError(err.message || 'Failed to save reminder');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Toggle completion
+  const handleToggleComplete = async (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      const res = await api.calendar.toggleComplete(id);
+      setEvents((prev) => prev.map((ev) => (ev.id === id ? res.event : ev)));
+      if (res.event.isCompleted) {
+        success('Reminder marked as completed.');
+      }
+    } catch (err: any) {
+      toastError(err.message || 'Failed to update reminder status');
+    }
+  };
+
+  // Delete event
+  const handleDeleteEvent = async (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!confirm('Are you sure you want to delete this reminder?')) return;
+
+    try {
+      await api.calendar.delete(id);
+      setEvents((prev) => prev.filter((ev) => ev.id !== id));
+      success('Reminder deleted.');
+    } catch (err: any) {
+      toastError(err.message || 'Failed to delete reminder');
+    }
+  };
+
+  const monthNames = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+
+  return (
+    <div className="w-full space-y-6">
+      {/* Top Banner & Header matching Dashboard UI */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-950 via-slate-900 to-slate-900 border border-slate-800 p-6 sm:p-8">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-300 text-xs font-semibold uppercase tracking-wider mb-2">
+              <CalendarIcon className="w-3.5 h-3.5" />
+              <span>Personal Calendar</span>
+              <span className="w-1 h-1 rounded-full bg-brand-400"></span>
+              <span>Self-Reminders & Alerts</span>
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+              Self-Schedule & Smart Alerts
+            </h2>
+            <p className="text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
+              Create personal reminders for calls, meetings, and daily tasks with automatic advance notifications delivered to your screen and desktop.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => handleOpenCreateModal()}
+              icon={<Plus className="w-4 h-4 text-white" />}
+              className="shadow-sm"
+            >
+              Schedule Reminder
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Calendar Body: 2 Columns on desktop */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left Column: Interactive Month Grid (7 cols) */}
+        <div className="lg:col-span-7 space-y-4">
+          <Card className="p-5 sm:p-6 space-y-5">
+            {/* Calendar Month Header Controls */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <h2 className="text-lg sm:text-xl font-black text-slate-50 dark:text-white tracking-tight">
+                  {monthNames[currentMonth]} {currentYear}
+                </h2>
+                <button
+                  type="button"
+                  onClick={handleJumpToToday}
+                  className="px-2.5 py-1 text-xs font-bold rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-brand-600 dark:hover:text-white transition cursor-pointer"
+                >
+                  Today
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handlePrevMonth}
+                  className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition cursor-pointer shadow-xs"
+                  title="Previous Month"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNextMonth}
+                  className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition cursor-pointer shadow-xs"
+                  title="Next Month"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Days of Week Header */}
+            <div className="grid grid-cols-7 gap-1 sm:gap-2 text-center text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 pb-2 border-b border-slate-200 dark:border-slate-800">
+              <div>Sun</div>
+              <div>Mon</div>
+              <div>Tue</div>
+              <div>Wed</div>
+              <div>Thu</div>
+              <div>Fri</div>
+              <div>Sat</div>
+            </div>
+
+            {/* Calendar Days Matrix */}
+            <div className="grid grid-cols-7 gap-1 sm:gap-2">
+              {calendarGrid.map((item, idx) => {
+                const isSelected = item.dateKey === selectedDateKey;
+                const isToday = item.dateKey === todayKey;
+                const isPast = item.dateKey < todayKey;
+                const dayEvents = eventsByDate[item.dateKey] || [];
+                const hasEvents = dayEvents.length > 0;
+
+                return (
+                  <div
+                    key={idx}
+                    onClick={isPast ? undefined : () => setSelectedDate(item.date)}
+                    title={isPast ? 'Past date (cannot be selected)' : undefined}
+                    className={`min-h-[64px] sm:min-h-[82px] p-1.5 sm:p-2 rounded-xl sm:rounded-2xl border transition-all flex flex-col justify-between relative group ${
+                      isPast
+                        ? 'border-slate-200/50 dark:border-slate-850 bg-slate-850/40 dark:bg-slate-950/40 opacity-40 cursor-not-allowed select-none'
+                        : isSelected
+                        ? 'border-2 border-brand-600 dark:border-brand-400 bg-brand-500/10 dark:bg-brand-500/20 shadow-md ring-2 ring-brand-500/40 cursor-pointer'
+                        : isToday
+                        ? 'border-2 border-brand-500/70 bg-white dark:bg-slate-850 shadow-xs cursor-pointer'
+                        : item.isCurrentMonth
+                        ? 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-brand-500/50 hover:shadow-xs cursor-pointer'
+                        : 'border-slate-100 dark:border-slate-900/50 bg-slate-850/30 dark:bg-slate-950/30 opacity-40 cursor-not-allowed select-none'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span
+                        className={`calendar-day-badge text-xs sm:text-sm font-bold rounded-lg w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center transition-all ${
+                          isSelected
+                            ? 'calendar-day-selected bg-[#052659] dark:bg-blue-600 text-white font-black shadow-md'
+                            : isToday
+                            ? 'border-2 border-brand-600 dark:border-brand-400 bg-brand-500/15 text-brand-700 dark:text-brand-300 font-black'
+                            : isPast
+                            ? 'text-slate-400 dark:text-slate-600 font-medium'
+                            : item.isCurrentMonth
+                            ? 'text-slate-50 dark:text-slate-200 font-bold'
+                            : 'text-slate-400 dark:text-slate-600'
+                        }`}
+                        style={
+                          isSelected
+                            ? { color: '#ffffff', backgroundColor: '#052659' }
+                            : undefined
+                        }
+                      >
+                        {item.dayNum}
+                      </span>
+
+                      {hasEvents && (
+                        <span className="text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400">
+                          {dayEvents.length}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Event Preview Pills / Dots */}
+                    <div className="space-y-1 mt-1 overflow-hidden">
+                      {dayEvents.slice(0, 2).map((ev) => {
+                        const catKey = ((ev.category || 'GENERAL').toUpperCase()) as keyof typeof CATEGORY_CONFIG;
+                        const cfg = CATEGORY_CONFIG[catKey] || CATEGORY_CONFIG.GENERAL;
+                        const Icon = cfg.icon || Clock;
+                        const pillClass = cfg.pillClass || 'calendar-pill-general';
+
+                        return (
+                          <div
+                            key={ev.id}
+                            className={`calendar-event-pill ${pillClass} ${
+                              ev.isCompleted ? 'opacity-50 line-through' : ''
+                            }`}
+                          >
+                            <Icon className="w-2.5 h-2.5 shrink-0" />
+                            <span className="truncate">{ev.title}</span>
+                          </div>
+                        );
+                      })}
+
+                      {/* Dot for mobile view */}
+                      {hasEvents && (
+                        <div className="flex sm:hidden items-center justify-center gap-0.5 pt-1">
+                          {dayEvents.slice(0, 3).map((ev, i) => (
+                            <span
+                              key={i}
+                              className="w-1.5 h-1.5 rounded-full"
+                              style={{ backgroundColor: ev.color || '#3B82F6' }}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        </div>
+
+        {/* Right Column: Selected Day Schedule & Timeline (5 cols) */}
+        <div className="lg:col-span-5 space-y-4">
+          <Card className="p-5 sm:p-6 space-y-5">
+            {/* Selected Date Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+              <div>
+                <h3 className="text-base sm:text-lg font-black text-slate-50 dark:text-white">
+                  {selectedDate.toLocaleDateString('en-US', {
+                    weekday: 'long',
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                  })}
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {selectedDayEvents.length} reminder{selectedDayEvents.length === 1 ? '' : 's'} scheduled
+                </p>
+              </div>
+
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => handleOpenCreateModal(selectedDate)}
+                icon={<Plus className="w-3.5 h-3.5" />}
+                className="text-xs font-bold"
+              >
+                Add
+              </Button>
+            </div>
+
+            {/* Category Filter Pills */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {['ALL', 'CALL', 'MEETING', 'TASK', 'PERSONAL'].map((cat) => {
+                const isActive = categoryFilter === cat;
+                return (
+                  <button
+                    key={cat}
+                    onClick={() => setCategoryFilter(cat)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                      isActive
+                        ? 'notif-tab-active shadow-xs'
+                        : 'notif-tab-inactive'
+                    }`}
+                  >
+                    {cat === 'ALL' ? 'All' : CATEGORY_CONFIG[cat as keyof typeof CATEGORY_CONFIG]?.label || cat}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Day Reminders List */}
+            <div className="space-y-3 min-h-[300px]">
+              {loading ? (
+                <div className="space-y-3">
+                  <div className="h-16 rounded-xl bg-slate-200 dark:bg-slate-800/60 animate-pulse" />
+                  <div className="h-16 rounded-xl bg-slate-200 dark:bg-slate-800/60 animate-pulse" />
+                </div>
+              ) : selectedDayEvents.length === 0 ? (
+                <div className="text-center py-12 px-4 border border-dashed border-slate-300 dark:border-slate-800 rounded-2xl">
+                  <div className="w-12 h-12 rounded-2xl bg-slate-850 dark:bg-slate-800 flex items-center justify-center mx-auto mb-3 text-slate-400">
+                    <CalendarIcon className="w-6 h-6" />
+                  </div>
+                  <h4 className="text-sm font-bold text-slate-50 dark:text-slate-200">
+                    No reminders for this day
+                  </h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xs mx-auto">
+                    Stay organized by scheduling self-reminders for your calls, meetings, or deadlines.
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleOpenCreateModal(selectedDate)}
+                    icon={<Plus className="w-3.5 h-3.5" />}
+                    className="mt-4 text-xs font-bold"
+                  >
+                    Create Reminder
+                  </Button>
+                </div>
+              ) : (
+                selectedDayEvents.map((ev) => {
+                  const cfg = CATEGORY_CONFIG[ev.category] || CATEGORY_CONFIG.GENERAL;
+                  const Icon = cfg.icon;
+                  const timeFormatted = new Date(ev.date).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  });
+
+                  return (
+                    <div
+                      key={ev.id}
+                      className={`p-3.5 rounded-2xl border transition-all ${
+                        ev.isCompleted
+                          ? 'bg-slate-850 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800/60 opacity-60'
+                          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-xs hover:border-brand-500/50'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-3">
+                          {/* Toggle Completed Checkbox */}
+                          <button
+                            type="button"
+                            onClick={(e) => handleToggleComplete(ev.id, e)}
+                            className="mt-0.5 text-slate-400 hover:text-emerald-500 transition cursor-pointer"
+                            title={ev.isCompleted ? 'Mark incomplete' : 'Mark completed'}
+                          >
+                            {ev.isCompleted ? (
+                              <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                            ) : (
+                              <Circle className="w-5 h-5" />
+                            )}
+                          </button>
+
+                          <div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span
+                                className={`text-[10px] px-2 py-0.5 rounded-full font-bold inline-flex items-center gap-1 ${cfg.badgeClass}`}
+                              >
+                                <Icon className="w-3 h-3" />
+                                {cfg.label}
+                              </span>
+
+                              <span className="text-xs font-extrabold text-brand-600 dark:text-brand-300 font-mono">
+                                {timeFormatted}
+                              </span>
+
+                              {ev.reminderMinutes > 0 && (
+                                <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium inline-flex items-center gap-1">
+                                  <Bell className="w-3 h-3 text-amber-500" />
+                                  {ev.reminderMinutes}m before
+                                </span>
+                              )}
+                            </div>
+
+                            <h4
+                              className={`text-sm font-bold mt-1 text-slate-50 dark:text-white ${
+                                ev.isCompleted ? 'line-through text-slate-400 dark:text-slate-500' : ''
+                              }`}
+                            >
+                              {ev.title}
+                            </h4>
+
+                            {ev.description && (
+                              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                                {ev.description}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Action buttons */}
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditModal(ev)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-brand-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            title="Edit reminder"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => handleDeleteEvent(ev.id, e)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-slate-800 transition cursor-pointer"
+                            title="Delete reminder"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Upcoming Next Reminders Preview */}
+            {upcomingReminders.length > 0 && (
+              <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-brand-400" />
+                  <span>Upcoming Across Month</span>
+                </h4>
+                <div className="space-y-2">
+                  {upcomingReminders.slice(0, 3).map((up) => {
+                    const upDateStr = new Date(up.date).toLocaleDateString([], {
+                      month: 'short',
+                      day: 'numeric',
+                    });
+                    const upTimeStr = new Date(up.date).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    });
+
+                    return (
+                      <div
+                        key={up.id}
+                        onClick={() => setSelectedDate(new Date(up.date))}
+                        className="flex items-center justify-between p-2.5 rounded-xl bg-slate-850 dark:bg-slate-850 hover:border-brand-500 border border-slate-200 dark:border-slate-800 text-xs transition cursor-pointer"
+                      >
+                        <span className="font-semibold text-slate-50 dark:text-slate-100 truncate pr-2">
+                          {up.title}
+                        </span>
+                        <span className="text-[11px] font-mono font-bold text-brand-600 dark:text-brand-400 shrink-0">
+                          {upDateStr} • {upTimeStr}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </Card>
+        </div>
+      </div>
+
+      {/* Schedule / Edit Reminder Modal */}
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => !saving && setIsModalOpen(false)}
+        title={editingEvent ? 'Edit Self-Reminder' : 'Create Self-Reminder'}
+        description="Schedule a private reminder for yourself with automated on-screen and desktop alerts."
+      >
+        <form onSubmit={handleSaveEvent} className="space-y-4">
+          {/* Title */}
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+              Reminder Title *
+            </label>
+            <input
+              type="text"
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g., 9:00 AM Call ABC, Client catch-up..."
+              className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-50 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+            />
+          </div>
+
+          {/* Category */}
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+              Category
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              {(['CALL', 'MEETING', 'TASK', 'PERSONAL', 'GENERAL'] as const).map((cat) => {
+                const Icon = CATEGORY_CONFIG[cat].icon;
+                const active = category === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCategory(cat)}
+                    className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                      active
+                        ? 'border-brand-500 bg-brand-500/15 text-brand-600 dark:text-brand-300 ring-1 ring-brand-500'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:border-slate-300'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{CATEGORY_CONFIG[cat].label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Date & Time Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+                Date *
+              </label>
+              <input
+                type="date"
+                required
+                min={todayKey}
+                value={eventDate}
+                onChange={(e) => setEventDate(e.target.value)}
+                className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-50 dark:text-white focus:outline-none focus:border-brand-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+                Time *
+              </label>
+              <input
+                type="time"
+                required
+                value={eventTime}
+                onChange={(e) => setEventTime(e.target.value)}
+                className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-50 dark:text-white focus:outline-none focus:border-brand-500"
+              />
+            </div>
+          </div>
+
+          {/* Reminder Advance Notice */}
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+              Alert Me Before
+            </label>
+            <select
+              value={reminderMinutes}
+              onChange={(e) => setReminderMinutes(Number(e.target.value))}
+              className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-50 dark:text-white focus:outline-none focus:border-brand-500"
+            >
+              {REMINDER_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+              An on-screen sound alert and desktop push notification will be triggered at this time.
+            </p>
+          </div>
+
+          {/* Optional Description / Notes */}
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+              Notes or Details (Optional)
+            </label>
+            <textarea
+              rows={2}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="e.g. Discuss Q4 review, phone number +123456..."
+              className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-50 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500"
+            />
+          </div>
+
+          {/* Submit Actions */}
+          <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-200 dark:border-slate-800">
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={saving}
+              onClick={() => setIsModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" isLoading={saving}>
+              {editingEvent ? 'Save Changes' : 'Schedule Reminder'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}
+

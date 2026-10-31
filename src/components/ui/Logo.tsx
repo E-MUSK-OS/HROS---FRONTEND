@@ -1,0 +1,72 @@
+import React from 'react';
+import Link from 'next/link';
+
+interface LogoProps {
+  size?: 'sm' | 'md' | 'lg';
+  showSubtitle?: boolean;
+  showText?: boolean;
+  iconOnly?: boolean;
+  href?: string;
+  onClick?: () => void;
+}
+
+export function Logo({
+  size = 'md',
+  showSubtitle = false,
+  showText = true,
+  iconOnly = false,
+  href,
+  onClick,
+}: LogoProps) {
+  const iconSizes = {
+    sm: 'w-7 h-7 text-sm rounded-lg',
+    md: 'w-9 h-9 text-base rounded-xl',
+    lg: 'w-12 h-12 text-xl rounded-2xl',
+  };
+
+  const textSizes = {
+    sm: 'text-lg',
+    md: 'text-xl',
+    lg: 'text-2xl',
+  };
+
+  const shouldRenderText = showText && !iconOnly;
+
+  const content = (
+    <div className={`flex items-center select-none ${shouldRenderText ? 'gap-2.5' : 'justify-center'}`}>
+      <div
+        className={`flex items-center justify-center font-black shadow-md transition-colors bg-brand-600 avatar-badge border border-brand-500/40 shrink-0 ${iconSizes[size]}`}
+        style={{ color: '#FFFFFF' }}
+      >
+        H
+      </div>
+      {shouldRenderText && (
+        <div className="min-w-0 overflow-hidden">
+          <div className={`font-black tracking-tight text-slate-100 flex items-center gap-1 ${textSizes[size]}`}>
+            <span>HROS</span>
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block shrink-0"></span>
+          </div>
+          {showSubtitle && (
+            <p className="text-[11px] font-medium tracking-wider uppercase -mt-1 text-slate-400 truncate">
+              Workspace & Task Ops
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+
+  if (href) {
+    return (
+      <Link href={href} onClick={onClick} className="inline-block transition-opacity hover:opacity-90">
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <div onClick={onClick} className={onClick ? 'cursor-pointer' : undefined}>
+      {content}
+    </div>
+  );
+}

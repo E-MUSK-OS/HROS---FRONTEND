@@ -1,0 +1,275 @@
+// HROS Client-Side Push Notification & Audio Manager
+
+export interface PushSupportStatus {
+  supported: boolean;
+  permission: NotificationPermission | 'unsupported';
+  isIOS: boolean;
+  isStandalone: boolean;
+  requiresInstall: boolean;
+  deviceType: 'desktop' | 'mobile' | 'tablet';
+}
+
+/**
+ * Convert URL-safe base64 string to Uint8Array for VAPID applicationServerKey
+ */
+export function urlBase64ToUint8Array(base64String: string): Uint8Array {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+/**
+ * Detect device type based on user agent and screen metrics
+ */
+export function detectDeviceType(): 'desktop' | 'mobile' | 'tablet' {
+  if (typeof window === 'undefined') return 'desktop';
+  const ua = navigator.userAgent;
+  if (/(tablet|ipad|playbook|silk)|(android(?!.*mobi))/i.test(ua)) {
+    return 'tablet';
+  }
+  if (/Mobile|Android|iP(hone|od)|IEMobile|BlackBerry|Kindle|Silk-Accelerated|(hpw|web)OS|Opera M(obi|ini)/i.test(ua)) {
+    return 'mobile';
+  }
+  return 'desktop';
+}
+
+/**
+ * Check browser and device push capabilities
+ */
+export function getPushSupportStatus(): PushSupportStatus {
+  if (typeof window === 'undefined') {
+    return {
+      supported: false,
+      permission: 'unsupported',
+      isIOS: false,
+      isStandalone: false,
+      requiresInstall: false,
+      deviceType: 'desktop',
+    };
+  }
+
+  const hasServiceWorker = 'serviceWorker' in navigator;
+  const hasPushManager = 'PushManager' in window;
+  const hasNotification = 'Notification' in window;
+
+  const ua = navigator.userAgent;
+  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || Boolean((navigator as any).standalone);
+  const deviceType = detectDeviceType();
+
+  // On iOS (16.4+), Web Push requires the user to install the app to the Home Screen first
+  const requiresInstall = isIOS && !isStandalone;
+
+  const supported = hasServiceWorker && hasPushManager && hasNotification && (!isIOS || isStandalone);
+  const permission = hasNotification ? Notification.permission : 'unsupported';
+
+  return {
+    supported,
+    permission,
+    isIOS,
+    isStandalone,
+    requiresInstall,
+    deviceType,
+  };
+}
+
+/**
+ * Register Service Worker for push handling
+ */
+export async function registerServiceWorker(): Promise<ServiceWorkerRegistration | null> {
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) {
+    return null;
+  }
+
+  try {
+    const registration = await navigator.serviceWorker.register('/sw.js', {
+      scope: '/',
+    });
+    await navigator.serviceWorker.ready;
+    return registration;
+  } catch (error) {
+    console.error('[HROS Push] Service Worker registration failed:', error);
+    return null;
+  }
+}
+
+/**
+ * Subscribe current device to Web Push
+ */
+export async function subscribeToPush(vapidPublicKey: string): Promise<PushSubscription | null> {
+  const status = getPushSupportStatus();
+  if (!status.supported) {
+    if (status.requiresInstall) {
+      throw new Error(
+        'On iPhone & iPad, Web Push notifications require adding HROS to your Home Screen. Tap Share, then "Add to Home Screen".'
+      );
+    }
+    throw new Error('Push notifications are not supported on this browser.');
+  }
+
+  // Request browser permission
+  const permissionResult = await Notification.requestPermission();
+  if (permissionResult !== 'granted') {
+    throw new Error('Notification permission was denied. Please allow notifications in your browser settings.');
+  }
+
+  const registration = await registerServiceWorker();
+  if (!registration) {
+    throw new Error('Failed to register service worker.');
+  }
+
+  try {
+    const applicationServerKey = urlBase64ToUint8Array(vapidPublicKey);
+    const subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: applicationServerKey as unknown as BufferSource,
+    });
+    return subscription;
+  } catch (error: any) {
+    console.error('[HROS Push] Failed to subscribe to pushManager:', error);
+    throw new Error(error.message || 'Failed to subscribe device to push notifications.');
+  }
+}
+
+/**
+ * Retrieve current active push subscription from browser, if any
+ */
+export async function getCurrentPushSubscription(): Promise<PushSubscription | null> {
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) {
+    return null;
+  }
+
+  try {
+    const registration = await navigator.serviceWorker.ready;
+    return await registration.pushManager.getSubscription();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Unsubscribe current device from Web Push
+ */
+export async function unsubscribeFromPush(): Promise<boolean> {
+  try {
+    const subscription = await getCurrentPushSubscription();
+    if (subscription) {
+      const successful = await subscription.unsubscribe();
+      return successful;
+    }
+    return true;
+  } catch (error) {
+    console.error('[HROS Push] Error unsubscribing:', error);
+    return false;
+  }
+}
+
+/**
+ * Synthesize a harmonic, pleasant two-tone chime using Web Audio API
+ * Guaranteed to work without external mp3 files or network latency
+ */
+export function playNotificationChime(): void {
+  if (typeof window === 'undefined') return;
+
+  try {
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return;
+
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+
+    // First tone (E5 ~ 659.25 Hz)
+    const osc1 = ctx.createOscillator();
+    const gain1 = ctx.createGain();
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(659.25, now);
+    gain1.gain.setValueAtTime(0.08, now);
+    gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    osc1.connect(gain1);
+    gain1.connect(ctx.destination);
+    osc1.start(now);
+    osc1.stop(now + 0.3);
+
+    // Second tone (A5 ~ 880 Hz)
+    const osc2 = ctx.createOscillator();
+    const gain2 = ctx.createGain();
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(880, now + 0.12);
+    gain2.gain.setValueAtTime(0.12, now + 0.12);
+    gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+    osc2.connect(gain2);
+    gain2.connect(ctx.destination);
+    osc2.start(now + 0.12);
+    osc2.stop(now + 0.48);
+
+    // Close audio context after playback
+    setTimeout(() => {
+      ctx.close().catch(() => {});
+    }, 600);
+  } catch (err) {
+    // Non-critical: ignore audio playback restrictions (e.g. user hasn't interacted yet)
+  }
+}
+
+/**
+ * Display a desktop notification using Service Worker registration or native Notification API
+ */
+export async function showDesktopNotification(
+  title: string,
+  options?: {
+    body?: string;
+    icon?: string;
+    badge?: string;
+    tag?: string;
+    url?: string;
+    requireInteraction?: boolean;
+    silent?: boolean;
+  }
+): Promise<void> {
+  if (typeof window === 'undefined' || !('Notification' in window)) {
+    return;
+  }
+
+  if (Notification.permission !== 'granted') {
+    return;
+  }
+
+  const notificationOptions: NotificationOptions = {
+    body: options?.body || '',
+    icon: options?.icon || '/icon-192.png',
+    badge: options?.badge || '/icon.png',
+    tag: options?.tag || 'hros-notification',
+    data: {
+      url: options?.url || '/calendar',
+    },
+    requireInteraction: options?.requireInteraction ?? false,
+    silent: options?.silent ?? false,
+  };
+
+  try {
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.ready;
+      if (reg && reg.showNotification) {
+        await reg.showNotification(title, notificationOptions);
+        return;
+      }
+    }
+    const notif = new Notification(title, notificationOptions);
+    if (options?.url) {
+      notif.onclick = () => {
+        window.focus();
+        window.location.href = options.url!;
+        notif.close();
+      };
+    }
+  } catch (error) {
+    console.warn('[HROS Push] Could not display desktop notification:', error);
+  }
+}
+

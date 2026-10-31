@@ -1,0 +1,102 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '@/context/AuthContext';
+import { useRouter, usePathname } from 'next/navigation';
+import { Sidebar } from '@/components/layout/Sidebar';
+import { TopNav } from '@/components/layout/TopNav';
+import { Logo } from '@/components/ui/Logo';
+
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const { user, loading, isAdmin, isSuperAdmin } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Automatically close mobile navigation drawer when route changes
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.replace('/login');
+      return;
+    }
+
+    if (!loading && user) {
+      // 1. Master Admin strictly restricted to sovereign platform management
+      if (isSuperAdmin) {
+        const allowedForMaster = ['/master-admin', '/profile', '/notifications', '/announcements', '/calendar'];
+        const isMasterAllowed = allowedForMaster.some((p) => pathname === p || pathname.startsWith(p + '/'));
+        if (!isMasterAllowed) {
+          router.replace('/master-admin');
+          return;
+        }
+      } else {
+        // 2. Non-superadmins (Company Admins & Employees) can NEVER access Master Admin portal
+        if (pathname === '/master-admin' || pathname.startsWith('/master-admin/')) {
+          router.replace('/dashboard');
+          return;
+        }
+
+        // 3. Employees (non-admins) cannot access Company Admin tools (/team, /invitations, /analytics, /audit-logs)
+        if (!isAdmin) {
+          const adminOnlyPaths = ['/team', '/invitations', '/analytics', '/audit-logs'];
+          const isTryingAdmin = adminOnlyPaths.some((p) => pathname === p || pathname.startsWith(p + '/'));
+          if (isTryingAdmin) {
+            router.replace('/dashboard');
+            return;
+          }
+        }
+      }
+    }
+  }, [user, loading, isAdmin, isSuperAdmin, pathname, router]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4">
+        <Logo size="lg" />
+        <p className="mt-4 text-xs font-semibold text-[#1E4D7B] dark:text-slate-300 tracking-wider uppercase animate-pulse">
+          Authenticating HROS session...
+        </p>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return null;
+  }
+
+  return (
+    <div className="flex h-screen bg-slate-950 text-slate-100 overflow-hidden">
+      {/* Desktop Sidebar */}
+      <div className="hidden lg:flex shrink-0">
+        <Sidebar />
+      </div>
+
+      {/* Mobile Sidebar Overlay */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm transition-opacity"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <div className="relative flex flex-col w-72 max-w-[85vw] h-full bg-slate-900 z-10 shadow-2xl animate-in slide-in-from-left duration-200">
+            <Sidebar onClose={() => setMobileMenuOpen(false)} />
+          </div>
+        </div>
+      )}
+
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <TopNav onMobileMenuToggle={() => setMobileMenuOpen(true)} />
+        <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-6 bg-slate-950">
+          <div className="w-full space-y-6">
+            {children}
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}

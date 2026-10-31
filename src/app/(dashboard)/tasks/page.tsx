@@ -1,0 +1,966 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { api } from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
+import { useSocket } from '@/context/SocketContext';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Input, Textarea, Select } from '@/components/ui/Input';
+import { Modal } from '@/components/ui/Modal';
+import { StatusBadge, PriorityBadge } from '@/components/ui/Badge';
+import { useToast } from '@/components/ui/Toast';
+import { formatDate } from '@/lib/utils';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import {
+  CheckSquare,
+  Plus,
+  Search,
+  Kanban,
+  List,
+  Calendar,
+  User,
+  ArrowRight,
+  Filter,
+  CheckCircle2,
+  Trash2,
+  Play,
+  RotateCcw,
+  Forward,
+  History,
+} from 'lucide-react';
+
+export default function TasksPage() {
+  const router = useRouter();
+  const { user, isAdmin } = useAuth();
+  const { socket } = useSocket();
+  const { success, error: toastError } = useToast();
+
+  const [tasks, setTasks] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState<'table' | 'kanban'>('kanban');
+
+  // Filters
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [priorityFilter, setPriorityFilter] = useState('');
+  const [projectIdFilter, setProjectIdFilter] = useState('');
+
+  // Dropdown reference data
+  const [projectsList, setProjectsList] = useState<any[]>([]);
+  const [usersList, setUsersList] = useState<any[]>([]);
+
+  // Create Task Modal state
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [selectedProject, setSelectedProject] = useState('');
+  const [selectedAssignee, setSelectedAssignee] = useState('');
+  const [priority, setPriority] = useState('MEDIUM');
+  const [dueDate, setDueDate] = useState('');
+  const [checklists, setChecklists] = useState<string[]>(['']);
+  const [creating, setCreating] = useState(false);
+
+  // Forward Task Modal state
+  const [isForwardModalOpen, setIsForwardModalOpen] = useState(false);
+  const [forwardTaskTarget, setForwardTaskTarget] = useState<any>(null);
+  const [forwardToUserId, setForwardToUserId] = useState('');
+  const [forwardReason, setForwardReason] = useState('');
+  const [forwarding, setForwarding] = useState(false);
+
+  // Delete Task Modal state
+  const [taskToDelete, setTaskToDelete] = useState<any>(null);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const fetchTasks = async (silent = false) => {
+    try {
+      if (!silent) setLoading(true);
+      const res = await api.tasks.list({
+        search: search || undefined,
+        status: statusFilter || undefined,
+        priority: priorityFilter || undefined,
+        projectId: projectIdFilter || undefined,
+      });
+      setTasks(res.tasks);
+    } catch (err: any) {
+      toastError(err.message || 'Failed to load tasks');
+    } finally {
+      if (!silent) setLoading(false);
+    }
+  };
+
+  const loadReferenceData = async () => {
+    try {
+      const [projRes, usersRes] = await Promise.all([
+        api.projects.list(),
+        api.users.selectList(),
+      ]);
+      setProjectsList(projRes.projects);
+      setUsersList(usersRes.users);
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    fetchTasks();
+  }, [statusFilter, priorityFilter, projectIdFilter]);
+
+  // Real-time live update for tasks
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleLiveTasksUpdate = () => {
+      fetchTasks(true);
+    };
+
+    socket.on('task:created', handleLiveTasksUpdate);
+    socket.on('task:updated', handleLiveTasksUpdate);
+    socket.on('task:deleted', handleLiveTasksUpdate);
+
+    return () => {
+      socket.off('task:created', handleLiveTasksUpdate);
+      socket.off('task:updated', handleLiveTasksUpdate);
+      socket.off('task:deleted', handleLiveTasksUpdate);
+    };
+  }, [socket, search, statusFilter, priorityFilter, projectIdFilter]);
+
+  useEffect(() => {
+    loadReferenceData();
+  }, []);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    fetchTasks();
+  };
+
+  const handleAddChecklistField = () => {
+    setChecklists([...checklists, '']);
+  };
+
+  const handleRemoveChecklistField = (index: number) => {
+    setChecklists(checklists.filter((_, i) => i !== index));
+  };
+
+  const handleChecklistChange = (index: number, val: string) => {
+    const updated = [...checklists];
+    updated[index] = val;
+    setChecklists(updated);
+  };
+
+  const handleCreateTask = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+
+    try {
+      setCreating(true);
+      const cleanChecklists = checklists
+        .filter((c) => c.trim().length > 0)
+        .map((c) => ({ title: c.trim() }));
+
+      await api.tasks.create({
+        title,
+        description,
+        projectId: selectedProject || null,
+        assigneeId: selectedAssignee || null,
+        priority,
+        dueDate: dueDate || null,
+        checklists: cleanChecklists,
+      });
+
+      success('Task assigned successfully!');
+      setIsModalOpen(false);
+      setTitle('');
+      setDescription('');
+      setSelectedProject('');
+      setSelectedAssignee('');
+      setPriority('MEDIUM');
+      setDueDate('');
+      setChecklists(['']);
+      fetchTasks();
+    } catch (err: any) {
+      toastError(err.message || 'Failed to create task');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  // Kanban status change handler
+  const handleKanbanStatusChange = async (taskId: string, newStatus: string) => {
+    try {
+      await api.tasks.update(taskId, { status: newStatus });
+      setTasks((prev) =>
+        prev.map((t) => (t.id === taskId ? { ...t, status: newStatus } : t))
+      );
+      success(`Task updated to ${newStatus.replace('_', ' ')}`);
+    } catch (err: any) {
+      toastError(err.message || 'Status transition rejected');
+      fetchTasks();
+    }
+  };
+
+  // Quick Start Task handler
+  const handleStartTask = async (taskId: string) => {
+    try {
+      const res = await api.tasks.start(taskId);
+      setTasks((prev) =>
+        prev.map((t) =>
+          t.id === taskId
+            ? { ...t, ...res.task, status: 'IN_PROGRESS', startedAt: res.task.startedAt || new Date().toISOString() }
+            : t
+        )
+      );
+      success('Task started! Work is now officially in progress.');
+    } catch (err: any) {
+      toastError(err.message || 'Failed to start task');
+    }
+  };
+
+  // Undo Start Task handler
+  const handleUndoStart = async (taskId: string) => {
+    try {
+      const res = await api.tasks.undoStart(taskId);
+      setTasks((prev) =>
+        prev.map((t) => (t.id === taskId ? { ...t, ...res.task, status: 'TODO', startedAt: null } : t))
+      );
+      success('Task start undone! Status reset to To Do.');
+    } catch (err: any) {
+      toastError(err.message || 'Failed to undo start');
+    }
+  };
+
+  // Open Forward Modal
+  const handleOpenForwardModal = (task: any) => {
+    setForwardTaskTarget(task);
+    setForwardToUserId('');
+    setForwardReason('');
+    setIsForwardModalOpen(true);
+  };
+
+  // Confirm Forward Task
+  const handleConfirmForward = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!forwardTaskTarget || !forwardToUserId) {
+      toastError('Please select a colleague to forward this task to.');
+      return;
+    }
+
+    try {
+      setForwarding(true);
+      const res = await api.tasks.forward(forwardTaskTarget.id, {
+        toUserId: forwardToUserId,
+        reason: forwardReason.trim() || undefined,
+      });
+      setTasks((prev) =>
+        prev.map((t) => (t.id === forwardTaskTarget.id ? res.task : t))
+      );
+      success('Task successfully forwarded to colleague!');
+      setIsForwardModalOpen(false);
+      setForwardTaskTarget(null);
+      setForwardToUserId('');
+      setForwardReason('');
+    } catch (err: any) {
+      toastError(err.message || 'Failed to forward task');
+    } finally {
+      setForwarding(false);
+    }
+  };
+
+  // Delete Task handler (Creator only)
+  const handleDeleteTask = async () => {
+    if (!taskToDelete) return;
+    try {
+      setDeleting(true);
+      await api.tasks.delete(taskToDelete.id);
+      success('Task deleted successfully');
+      setTasks((prev) => prev.filter((t) => t.id !== taskToDelete.id));
+      setIsDeleteModalOpen(false);
+      setTaskToDelete(null);
+    } catch (err: any) {
+      toastError(err.message || 'Failed to delete task');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const KANBAN_COLUMNS = [
+    { key: 'TODO', label: 'To Do', border: 'border-slate-700' },
+    { key: 'IN_PROGRESS', label: 'In Progress', border: 'border-brand-500/60' },
+    { key: 'IN_REVIEW', label: 'In Review', border: 'border-brand-400/60' },
+    { key: 'COMPLETED', label: 'Completed', border: 'border-emerald-500/60' },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center gap-2">
+            <CheckSquare className="w-6 h-6 text-brand-400" />
+            Task Operations
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-400 mt-1">
+            Organize workloads, track execution deadlines, and submit milestone evidence
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          <div className="flex items-center bg-slate-900 border border-slate-800 rounded-xl p-1">
+            <button
+              onClick={() => setViewMode('kanban')}
+              className={`p-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
+                viewMode === 'kanban'
+                  ? 'bg-slate-800 text-white shadow'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Kanban className="w-4 h-4" /> Kanban
+            </button>
+            <button
+              onClick={() => setViewMode('table')}
+              className={`p-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
+                viewMode === 'table'
+                  ? 'bg-slate-800 text-white shadow'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <List className="w-4 h-4" /> Table
+            </button>
+          </div>
+
+          {isAdmin && (
+            <Button variant="primary" onClick={() => setIsModalOpen(true)} icon={<Plus className="w-4 h-4" />}>
+              Create Task
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* Filter and Search Bar */}
+      <div className="flex flex-col sm:flex-row gap-3">
+        <form onSubmit={handleSearch} className="flex-1 relative">
+          <Input
+            placeholder="Search tasks by title or details..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            icon={<Search className="w-4 h-4" />}
+          />
+        </form>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <Select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            options={[
+              { label: 'All Statuses', value: '' },
+              { label: 'To Do', value: 'TODO' },
+              { label: 'In Progress', value: 'IN_PROGRESS' },
+              { label: 'In Review', value: 'IN_REVIEW' },
+              { label: 'Completed', value: 'COMPLETED' },
+              { label: 'Blocked', value: 'BLOCKED' },
+            ]}
+          />
+
+          <Select
+            value={priorityFilter}
+            onChange={(e) => setPriorityFilter(e.target.value)}
+            options={[
+              { label: 'All Priorities', value: '' },
+              { label: 'Urgent', value: 'URGENT' },
+              { label: 'High', value: 'HIGH' },
+              { label: 'Medium', value: 'MEDIUM' },
+              { label: 'Low', value: 'LOW' },
+            ]}
+          />
+
+          <Select
+            value={projectIdFilter}
+            onChange={(e) => setProjectIdFilter(e.target.value)}
+            options={[
+              { label: 'All Projects', value: '' },
+              ...projectsList.map((p) => ({ label: p.name, value: p.id })),
+            ]}
+          />
+        </div>
+      </div>
+
+      {/* Tasks View: Kanban or Table */}
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-96 bg-slate-900/60 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+      ) : viewMode === 'kanban' ? (
+        /* Kanban Board View */
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
+          {KANBAN_COLUMNS.map((col) => {
+            const colTasks = tasks.filter((t) => t.status === col.key);
+            return (
+              <div
+                key={col.key}
+                className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-4 flex flex-col min-h-[500px]"
+              >
+                <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-brand-400"></span>
+                    {col.label}
+                  </h3>
+                  <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">
+                    {colTasks.length}
+                  </span>
+                </div>
+
+                <div className="space-y-3 flex-1">
+                  {colTasks.length === 0 ? (
+                    <div className="text-center py-8 text-xs text-slate-600">
+                      No tasks in this stage
+                    </div>
+                  ) : (
+                    colTasks.map((t) => {
+                      const fwdHistory = Array.isArray(t.forwardHistory)
+                        ? t.forwardHistory
+                        : typeof t.forwardHistory === 'string'
+                        ? JSON.parse(t.forwardHistory || '[]')
+                        : [];
+                      const isFwded = fwdHistory.length > 0;
+                      const isCreator = Boolean(user?.id && (t.creatorId === user.id || t.creator?.id === user.id));
+                      const canStart = !isAdmin && user?.id === t.assigneeId && t.status === 'TODO' && !t.startedAt;
+                      const canUndoStart =
+                        !isAdmin &&
+                        user?.id === t.assigneeId &&
+                        (t.status === 'IN_PROGRESS' || Boolean(t.startedAt)) &&
+                        t.status !== 'COMPLETED' &&
+                        t.status !== 'CANCELLED';
+                      const canFwd = (isAdmin || user?.id === t.assigneeId) && t.status !== 'COMPLETED';
+
+                      return (
+                        <Card
+                          key={t.id}
+                          hoverEffect
+                          onClick={() => router.push(`/tasks/${t.id}`)}
+                          className="p-3.5 bg-slate-900/90 border-slate-800/90 space-y-2.5 cursor-pointer hover:border-brand-500/50 transition group"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="text-xs font-bold text-white group-hover:text-brand-300 transition line-clamp-2">
+                              {t.title}
+                            </span>
+                            <PriorityBadge priority={t.priority} />
+                          </div>
+
+                          {t.project && (
+                            <p className="text-[10px] font-semibold text-slate-400 truncate">
+                              📁 {t.project.name}
+                            </p>
+                          )}
+
+                          {/* Started Indicator */}
+                          {t.startedAt ? (
+                            <div className="flex items-center gap-1 text-[10px] text-emerald-400 font-semibold">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                              <span>Started {formatDate(t.startedAt)}</span>
+                            </div>
+                          ) : t.status === 'TODO' ? (
+                            <div className="text-[10px] text-slate-500 font-medium">
+                              Not started yet
+                            </div>
+                          ) : null}
+
+                          {/* Forwarded Indicator */}
+                          {isFwded && (
+                            <div className="flex items-center gap-1 text-[10px] text-brand-300 font-medium bg-brand-950/60 border border-brand-800/40 rounded px-1.5 py-0.5 truncate">
+                              <Forward className="w-3 h-3 text-brand-400 shrink-0" />
+                              <span className="truncate">
+                                From: {t.initialAssignee?.fullName || fwdHistory[0]?.fromUserName || 'Colleague'}
+                              </span>
+                            </div>
+                          )}
+
+                          <div className="flex items-center justify-between pt-2 border-t border-slate-800/60 text-[10px] text-slate-400">
+                            <span className="flex items-center gap-1">
+                              <Calendar className="w-3 h-3 text-slate-500" />
+                              {formatDate(t.dueDate)}
+                            </span>
+                            <span className="text-slate-300 font-medium truncate max-w-[120px] flex items-center gap-1">
+                              <span>{t.assignee?.fullName || 'Unassigned'}</span>
+                              {t.assignee?.userCode && (
+                                <span className="text-[9px] font-mono font-bold text-brand-400 bg-brand-500/10 px-1 rounded border border-brand-500/20">
+                                  {t.assignee.userCode}
+                                </span>
+                              )}
+                            </span>
+                          </div>
+
+                          {/* Quick Actions (Start, Undo Start, Forward, Delete) */}
+                          {(canStart || canUndoStart || canFwd || isCreator) && (
+                            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-800/50">
+                              {canStart && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleStartTask(t.id);
+                                  }}
+                                  className="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 text-[10px] font-bold hover:bg-emerald-900 transition flex items-center gap-1"
+                                >
+                                  <Play className="w-2.5 h-2.5 fill-emerald-300" /> Start
+                                </button>
+                              )}
+                              {canUndoStart && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleUndoStart(t.id);
+                                  }}
+                                  className="px-2 py-0.5 rounded bg-amber-950/60 text-amber-300 hover:bg-amber-900/60 border border-amber-800/60 text-[10px] font-semibold transition flex items-center gap-1"
+                                  title="Undo Start - Reset to To Do"
+                                >
+                                  <RotateCcw className="w-2.5 h-2.5" /> Undo Start
+                                </button>
+                              )}
+                              {canFwd && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleOpenForwardModal(t);
+                                  }}
+                                  className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 hover:text-white border border-slate-700 text-[10px] font-medium transition flex items-center gap-1"
+                                >
+                                  <Forward className="w-2.5 h-2.5" /> Forward
+                                </button>
+                              )}
+                              {isCreator && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setTaskToDelete(t);
+                                    setIsDeleteModalOpen(true);
+                                  }}
+                                  className="px-2 py-0.5 rounded bg-rose-950/60 text-rose-300 hover:bg-rose-900/60 border border-rose-800/60 text-[10px] font-semibold transition flex items-center gap-1 ml-auto"
+                                  title="Delete Task (Creator only)"
+                                >
+                                  <Trash2 className="w-2.5 h-2.5 text-rose-400" /> Delete
+                                </button>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Fast Kanban move action (Admin) */}
+                          {isAdmin && (
+                            <div
+                              onClick={(e) => e.stopPropagation()}
+                              onMouseDown={(e) => e.stopPropagation()}
+                              className="pt-2 flex items-center justify-between text-[10px] border-t border-slate-800/50 gap-2 relative z-10"
+                            >
+                              <span className="text-slate-500 shrink-0 font-medium">Move:</span>
+                              <div
+                                className="w-36"
+                                onClick={(e) => e.stopPropagation()}
+                                onMouseDown={(e) => e.stopPropagation()}
+                              >
+                                <Select
+                                  size="sm"
+                                  value={t.status}
+                                  onChange={(e) => handleKanbanStatusChange(t.id, e.target.value)}
+                                  options={[
+                                    { label: 'To Do', value: 'TODO' },
+                                    { label: 'In Progress', value: 'IN_PROGRESS' },
+                                    { label: 'In Review', value: 'IN_REVIEW' },
+                                    { label: 'Completed', value: 'COMPLETED' },
+                                  ]}
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </Card>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        /* Table View */
+        <Card className="overflow-hidden p-0">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-950/60 border-b border-slate-800 text-slate-400">
+                <tr>
+                  <th className="py-3 px-4 font-semibold">Title</th>
+                  <th className="py-3 px-4 font-semibold">Project</th>
+                  <th className="py-3 px-4 font-semibold">Assignee</th>
+                  <th className="py-3 px-4 font-semibold">Priority</th>
+                  <th className="py-3 px-4 font-semibold">Status</th>
+                  <th className="py-3 px-4 font-semibold">Due Date</th>
+                  <th className="py-3 px-4 font-semibold text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60">
+                {tasks.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="text-center py-8 text-slate-500">
+                      No tasks found
+                    </td>
+                  </tr>
+                ) : (
+                  tasks.map((task) => {
+                    const fwdHistory = Array.isArray(task.forwardHistory)
+                      ? task.forwardHistory
+                      : typeof task.forwardHistory === 'string'
+                      ? JSON.parse(task.forwardHistory || '[]')
+                      : [];
+                    const isFwded = fwdHistory.length > 0;
+                    const isCreator = Boolean(user?.id && (task.creatorId === user.id || task.creator?.id === user.id));
+                    const canStart = !isAdmin && user?.id === task.assigneeId && task.status === 'TODO' && !task.startedAt;
+                    const canUndoStart =
+                      !isAdmin &&
+                      user?.id === task.assigneeId &&
+                      (task.status === 'IN_PROGRESS' || Boolean(task.startedAt)) &&
+                      task.status !== 'COMPLETED' &&
+                      task.status !== 'CANCELLED';
+                    const canFwd = (isAdmin || user?.id === task.assigneeId) && task.status !== 'COMPLETED';
+
+                    return (
+                      <tr
+                        key={task.id}
+                        onClick={() => router.push(`/tasks/${task.id}`)}
+                        className="hover:bg-slate-800/30 cursor-pointer transition"
+                      >
+                        <td className="py-3.5 px-4 font-bold text-white max-w-[220px] truncate">
+                          {task.title}
+                        </td>
+                        <td className="py-3.5 px-4 text-slate-300">{task.project?.name || '—'}</td>
+                        <td className="py-3.5 px-4 text-slate-300">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-semibold text-slate-200">{task.assignee?.fullName || 'Unassigned'}</span>
+                            {task.assignee?.userCode && (
+                              <span className="text-[10px] font-mono font-bold text-brand-400 bg-brand-500/10 px-1.5 py-0.5 rounded border border-brand-500/20">
+                                {task.assignee.userCode}
+                              </span>
+                            )}
+                          </div>
+                          {isFwded && (
+                            <div className="text-[10px] text-brand-400 font-medium flex items-center gap-1 mt-0.5">
+                              <Forward className="w-3 h-3 shrink-0" />
+                              <span>From: {task.initialAssignee?.fullName || fwdHistory[0]?.fromUserName || 'Colleague'}</span>
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <PriorityBadge priority={task.priority} />
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <StatusBadge status={task.status} />
+                          {task.startedAt ? (
+                            <div className="text-[10px] text-emerald-400 font-medium flex items-center gap-1 mt-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                              Started {formatDate(task.startedAt)}
+                            </div>
+                          ) : task.status === 'TODO' ? (
+                            <div className="text-[10px] text-slate-500 font-medium mt-0.5">
+                              Not started
+                            </div>
+                          ) : null}
+                        </td>
+                        <td className="py-3.5 px-4 text-slate-400">{formatDate(task.dueDate)}</td>
+                        <td className="py-3.5 px-4 text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            {canStart && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleStartTask(task.id);
+                                }}
+                                className="px-2 py-1 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 text-[11px] font-bold hover:bg-emerald-900 transition flex items-center gap-1"
+                                title="Start Task"
+                              >
+                                <Play className="w-3 h-3 fill-emerald-300" /> Start
+                              </button>
+                            )}
+                            {canUndoStart && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleUndoStart(task.id);
+                                }}
+                                className="px-2 py-1 rounded bg-amber-950/60 text-amber-300 hover:bg-amber-900/60 border border-amber-800/60 text-[11px] font-semibold transition flex items-center gap-1"
+                                title="Undo Start - Reset to To Do"
+                              >
+                                <RotateCcw className="w-3 h-3" /> Undo Start
+                              </button>
+                            )}
+                            {canFwd && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleOpenForwardModal(task);
+                                }}
+                                className="px-2 py-1 rounded bg-slate-800 text-slate-300 hover:text-white border border-slate-700 text-[11px] font-medium transition flex items-center gap-1"
+                                title="Forward to colleague"
+                              >
+                                <Forward className="w-3 h-3" /> Forward
+                              </button>
+                            )}
+                            {isCreator && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setTaskToDelete(task);
+                                  setIsDeleteModalOpen(true);
+                                }}
+                                className="px-2 py-1 rounded bg-rose-950/60 text-rose-300 hover:bg-rose-900/60 border border-rose-800/60 text-[11px] font-semibold transition flex items-center gap-1"
+                                title="Delete Task (Creator only)"
+                              >
+                                <Trash2 className="w-3 h-3 text-rose-400" /> Delete
+                              </button>
+                            )}
+                            <Link
+                              href={`/tasks/${task.id}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="text-brand-400 hover:text-brand-300 font-semibold inline-flex items-center gap-1"
+                            >
+                              Details <ArrowRight className="w-3.5 h-3.5" />
+                            </Link>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
+      {/* Forward Task Modal */}
+      <Modal
+        isOpen={isForwardModalOpen}
+        onClose={() => setIsForwardModalOpen(false)}
+        title="Forward Task to Colleague"
+        description="Transfer this task to another active team member with an optional handoff reason"
+      >
+        <form onSubmit={handleConfirmForward} className="space-y-4">
+          <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-xs">
+            <p className="text-slate-400">
+              Task to forward: <strong className="text-white">{forwardTaskTarget?.title}</strong>
+            </p>
+            <p className="text-slate-400 mt-1">
+              Currently assigned to:{' '}
+              <strong className="text-brand-300">{forwardTaskTarget?.assignee?.fullName || 'Current user'}</strong>
+            </p>
+          </div>
+
+          <Select
+            label="Select Colleague to Take Over"
+            required
+            value={forwardToUserId}
+            onChange={(e) => setForwardToUserId(e.target.value)}
+            options={[
+              { label: 'Choose team member...', value: '' },
+              ...usersList
+                .filter((u) => u.role !== 'ADMIN' && !u.isSuperAdmin && u.id !== forwardTaskTarget?.assigneeId)
+                .map((u) => ({
+                  label: `${u.fullName}${u.userCode ? ` (${u.userCode})` : ''}`,
+                  value: u.id,
+                })),
+            ]}
+          />
+
+          <Textarea
+            label="Handoff Reason / Note (Optional)"
+            rows={3}
+            value={forwardReason}
+            onChange={(e) => setForwardReason(e.target.value)}
+            placeholder="e.g. Currently occupied with urgent tasks; transferring for quick completion..."
+          />
+
+          <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
+            <Button variant="ghost" onClick={() => setIsForwardModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              isLoading={forwarding}
+              icon={<Forward className="w-4 h-4" />}
+            >
+              Confirm Forward
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Create Task Modal */}
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title="Create & Assign Task"
+        description="Configure instructions, priority, project association, and assign to a team member"
+      >
+        <form onSubmit={handleCreateTask} className="space-y-4">
+          <Input
+            label="Task Title"
+            required
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="e.g. Implement Argon2 password hashing verification"
+          />
+
+          <Textarea
+            label="Description & Instructions"
+            rows={3}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Detailed instructions, requirements, and acceptance criteria..."
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Select
+              label="Associated Project"
+              value={selectedProject}
+              onChange={(e) => setSelectedProject(e.target.value)}
+              options={[
+                { label: 'None (Standalone Task)', value: '' },
+                ...projectsList.map((p) => ({ label: p.name, value: p.id })),
+              ]}
+            />
+
+            <Select
+              label="Assignee"
+              value={selectedAssignee}
+              onChange={(e) => setSelectedAssignee(e.target.value)}
+              options={[
+                { label: 'Unassigned', value: '' },
+                ...usersList
+                  .filter((u) => u.role !== 'ADMIN' && !u.isSuperAdmin)
+                  .map((u) => ({
+                    label: `${u.fullName}${u.userCode ? ` (${u.userCode})` : ''}`,
+                    value: u.id,
+                  })),
+              ]}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Select
+              label="Priority Level"
+              value={priority}
+              onChange={(e) => setPriority(e.target.value)}
+              options={[
+                { label: 'Low', value: 'LOW' },
+                { label: 'Medium', value: 'MEDIUM' },
+                { label: 'High', value: 'HIGH' },
+                { label: 'Urgent', value: 'URGENT' },
+              ]}
+            />
+
+            <Input
+              label="Due Date"
+              type="date"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+            />
+          </div>
+
+          {/* Checklist items */}
+          <div className="space-y-2 pt-2 border-t border-slate-800">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                Checklist Items
+              </label>
+              <button
+                type="button"
+                onClick={handleAddChecklistField}
+                className="text-xs text-brand-400 hover:text-brand-300 font-semibold"
+              >
+                + Add Item
+              </button>
+            </div>
+            {checklists.map((item, idx) => (
+              <div key={idx} className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={item}
+                  onChange={(e) => handleChecklistChange(idx, e.target.value)}
+                  placeholder={`Step ${idx + 1}...`}
+                  className="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+                />
+                {checklists.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveChecklistField(idx)}
+                    className="p-1.5 text-slate-500 hover:text-rose-400"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
+            <Button variant="ghost" onClick={() => setIsModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" isLoading={creating}>
+              Create Task
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Delete Task Confirmation Modal (Creator only) */}
+      <Modal
+        isOpen={isDeleteModalOpen}
+        onClose={() => !deleting && setIsDeleteModalOpen(false)}
+        title="Delete Task"
+        description="Are you sure you want to permanently delete this task? This action cannot be undone."
+      >
+        <div className="space-y-4">
+          <div className="p-3.5 bg-rose-950/40 border border-rose-800/60 rounded-xl text-rose-200 text-xs leading-relaxed flex items-start gap-2.5">
+            <Trash2 className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold text-rose-100">Permanent Action</p>
+              <p className="mt-0.5 text-rose-300/90">
+                Deleting &ldquo;{taskToDelete?.title}&rdquo; will remove all associated checklist items, activities, reports, and comments.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={deleting}
+              onClick={() => setIsDeleteModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              isLoading={deleting}
+              onClick={handleDeleteTask}
+              icon={<Trash2 className="w-4 h-4" />}
+              className="bg-rose-600 hover:bg-rose-500 text-white font-semibold"
+            >
+              Yes, Delete Task
+            </Button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+}
