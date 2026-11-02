@@ -23,6 +23,7 @@ import {
   Building,
   Briefcase,
   Hash,
+  Trash2,
 } from 'lucide-react';
 
 export default function InvitationsPage() {
@@ -143,6 +144,24 @@ export default function InvitationsPage() {
     }
   };
 
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const handleDelete = async (id: string, targetEmail: string) => {
+    if (!window.confirm(`Are you sure you want to permanently delete the invitation for ${targetEmail}?`)) {
+      return;
+    }
+    try {
+      setDeletingId(id);
+      await api.invitations.delete(id);
+      success(`Invitation for ${targetEmail} has been deleted.`);
+      fetchInvitations();
+    } catch (err: any) {
+      toastError(err.message || 'Failed to delete invitation');
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -252,22 +271,51 @@ export default function InvitationsPage() {
                           <button
                             onClick={() => handleCancel(inv.id)}
                             title="Cancel pending invitation"
-                            className="px-2 py-1 rounded bg-rose-950/60 hover:bg-rose-900 border border-rose-800/60 text-rose-300 text-[10px] font-semibold transition"
+                            className="px-2 py-1 rounded bg-amber-950/60 hover:bg-amber-900 border border-amber-800/60 text-amber-300 text-[10px] font-semibold transition"
                           >
                             Cancel
+                          </button>
+                          <button
+                            onClick={() => handleDelete(inv.id, inv.email)}
+                            title="Delete invitation permanently"
+                            disabled={deletingId === inv.id}
+                            className="px-2 py-1 rounded bg-rose-950/60 hover:bg-rose-900 border border-rose-800/60 text-rose-300 text-[10px] font-semibold inline-flex items-center gap-1 transition disabled:opacity-50"
+                          >
+                            <Trash2 className="w-3 h-3" /> Delete
                           </button>
                         </div>
                       )}
                       {inv.status === 'ACCEPTED' && (
-                        <span className="text-[10px] font-semibold text-emerald-400">Onboarded</span>
+                        <div className="inline-flex items-center gap-2">
+                          <span className="text-[10px] font-semibold text-emerald-400">Onboarded</span>
+                          <button
+                            onClick={() => handleDelete(inv.id, inv.email)}
+                            title="Delete invitation record"
+                            disabled={deletingId === inv.id}
+                            className="p-1 rounded bg-slate-800 hover:bg-rose-900 border border-slate-700 hover:border-rose-800 text-slate-400 hover:text-rose-300 text-[10px] transition disabled:opacity-50"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </div>
                       )}
                       {['EXPIRED', 'CANCELLED'].includes(inv.status) && (
-                        <button
-                          onClick={() => handleResend(inv.id, inv.email)}
-                          className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-semibold"
-                        >
-                          Renew
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            onClick={() => handleResend(inv.id, inv.email)}
+                            title="Renew invitation email"
+                            className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-semibold"
+                          >
+                            Renew
+                          </button>
+                          <button
+                            onClick={() => handleDelete(inv.id, inv.email)}
+                            title="Delete invitation permanently"
+                            disabled={deletingId === inv.id}
+                            className="px-2 py-1 rounded bg-rose-950/60 hover:bg-rose-900 border border-rose-800/60 text-rose-300 text-[10px] font-semibold inline-flex items-center gap-1 transition disabled:opacity-50"
+                          >
+                            <Trash2 className="w-3 h-3" /> Delete
+                          </button>
+                        </div>
                       )}
                     </td>
                   </tr>

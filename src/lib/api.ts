@@ -115,6 +115,7 @@ export const api = {
       fetcher<{ invitation: any; emailDelivery: any }>('/invitations', { method: 'POST', body: JSON.stringify(data) }),
     resend: (id: string) => fetcher<{ message: string; invitation: any }>(`/invitations/${id}/resend`, { method: 'POST' }),
     cancel: (id: string) => fetcher<{ message: string; invitation: any }>(`/invitations/${id}/cancel`, { method: 'POST' }),
+    delete: (id: string) => fetcher<{ message: string }>(`/invitations/${id}`, { method: 'DELETE' }),
     validateToken: (token: string) =>
       fetcher<{ email: string; department?: string; jobTitle?: string; userCode?: string; inviterName: string; workspaceName: string }>(
         '/invitations/validate',
