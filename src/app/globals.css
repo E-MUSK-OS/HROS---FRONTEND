@@ -880,7 +880,7 @@ html:not(.dark) main [class*="bg-slate-900"] span:not([class*="badge"]):not([cla
 html:not(.dark) .fixed [class*="bg-slate-900"] h1,
 html:not(.dark) .fixed [class*="bg-slate-900"] h2,
 html:not(.dark) .fixed [class*="bg-slate-900"] h3,
-html:not(.dark) .fixed [class*="bg-slate-900"] span:not([class*="badge"]):not([class*="bg-"]) {
+html:not(.dark) .fixed [class*="bg-slate-900"] span:not([class*="badge"]):not([class*="bg-"]):not(button):not(button *) {
   color: #021024 !important;
 }
 
@@ -1574,7 +1574,7 @@ html.dark .decision-pending * {
   font-weight: 700 !important;
 }
 
-/* Universal Primary Button White Text Guarantee */
+/* Universal Primary Button White Text Guarantee across modals, cards, and canvas */
 button.bg-brand-600,
 button.bg-brand-600 *,
 button.bg-brand-600 svg,
@@ -1583,10 +1583,32 @@ button[class*="bg-brand-600"] *,
 button[class*="bg-brand-600"] svg,
 .btn-primary,
 .btn-primary *,
-.btn-primary svg {
+.btn-primary svg,
+.fixed button.bg-brand-600,
+.fixed button.bg-brand-600 *,
+.fixed button.btn-primary,
+.fixed button.btn-primary *,
+.fixed [class*="bg-slate-900"] button.bg-brand-600,
+.fixed [class*="bg-slate-900"] button.bg-brand-600 *,
+.fixed [class*="bg-slate-900"] button.btn-primary,
+.fixed [class*="bg-slate-900"] button.btn-primary * {
   color: #FFFFFF !important;
   stroke: #FFFFFF !important;
 }
+
+/* Form inputs inside Modals / Fixed overlays in Light Mode */
+html:not(.dark) .fixed input:not([type="checkbox"]):not([type="radio"]),
+html:not(.dark) .fixed textarea {
+  background-color: #FFFFFF !important;
+  border-color: #C1E8FF !important;
+  color: #021024 !important;
+}
+
+html:not(.dark) .fixed input::placeholder,
+html:not(.dark) .fixed textarea::placeholder {
+  color: #5483B3 !important;
+}
+
 
 
 

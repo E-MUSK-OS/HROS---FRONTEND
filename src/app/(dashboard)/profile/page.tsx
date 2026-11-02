@@ -23,9 +23,11 @@ import {
   Bell,
   Sliders,
   Smartphone,
+  KeyRound,
 } from 'lucide-react';
 import Link from 'next/link';
 import { NotificationSettingsModal } from '@/components/notifications/NotificationSettingsModal';
+import { ProfileForgotPasswordModal } from '@/components/auth/ProfileForgotPasswordModal';
 
 export default function ProfilePage() {
   const { user, refreshUser } = useAuth();
@@ -50,6 +52,7 @@ export default function ProfilePage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
   const [isNotifSettingsOpen, setIsNotifSettingsOpen] = useState(false);
+  const [isForgotPasswordOpen, setIsForgotPasswordOpen] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -389,6 +392,15 @@ export default function ProfilePage() {
             <form onSubmit={handleChangePassword} className="space-y-3.5">
               <Input
                 label="Current Password"
+                labelRight={
+                  <button
+                    type="button"
+                    onClick={() => setIsForgotPasswordOpen(true)}
+                    className="text-xs font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300 hover:underline transition"
+                  >
+                    Forgot Password?
+                  </button>
+                }
                 type={showCurrentPassword ? 'text' : 'password'}
                 required
                 value={currentPassword}
@@ -450,6 +462,17 @@ export default function ProfilePage() {
                   Update Password
                 </Button>
               </div>
+
+              <div className="pt-2 text-center border-t border-slate-200/60 dark:border-slate-800/80">
+                <button
+                  type="button"
+                  onClick={() => setIsForgotPasswordOpen(true)}
+                  className="text-xs font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300 hover:underline transition inline-flex items-center gap-1.5"
+                >
+                  <KeyRound className="w-3.5 h-3.5" />
+                  Forgot your password?
+                </button>
+              </div>
             </form>
           </Card>
 
@@ -493,6 +516,12 @@ export default function ProfilePage() {
       <NotificationSettingsModal
         isOpen={isNotifSettingsOpen}
         onClose={() => setIsNotifSettingsOpen(false)}
+      />
+
+      <ProfileForgotPasswordModal
+        isOpen={isForgotPasswordOpen}
+        onClose={() => setIsForgotPasswordOpen(false)}
+        defaultEmail={user?.email}
       />
     </div>
   );
