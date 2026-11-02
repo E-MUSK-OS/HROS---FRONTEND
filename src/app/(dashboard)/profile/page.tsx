@@ -82,7 +82,7 @@ export default function ProfilePage() {
     }
   };
 
-  const isPrefixLocked = Boolean(user?.userCodePrefix && user.userCodePrefix.trim() !== '');
+  const isPrefixLocked = Boolean(user?.userCode && user?.userCodePrefix);
 
   const handleUpdateUserCodePrefix = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,16 +90,21 @@ export default function ProfilePage() {
       toastError('Team User Code prefix is permanently locked and cannot be changed.');
       return;
     }
+    const cleaned = userCodePrefix ? userCodePrefix.trim().toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
+    if (cleaned.length < 2 || cleaned.length > 10) {
+      toastError('Team User Code prefix must be between 2 and 10 alphanumeric characters.');
+      return;
+    }
     try {
       setSavingPrefix(true);
       const res = await api.users.updateProfile({
-        userCodePrefix: userCodePrefix ? userCodePrefix.trim().toUpperCase() : null,
+        userCodePrefix: cleaned,
       });
       if (res?.user?.userCodePrefix !== undefined) {
         setUserCodePrefix(res.user.userCodePrefix || '');
       }
       await refreshUser();
-      success('Team User Code prefix saved and permanently locked!');
+      success(`Team User Code prefix "${cleaned}" saved and permanently locked! Admin code is ${res?.user?.userCode || `${cleaned}-001`}.`);
     } catch (err: any) {
       toastError(err.message || 'Failed to update user code prefix');
     } finally {

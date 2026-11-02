@@ -6,6 +6,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { TopNav } from '@/components/layout/TopNav';
 import { Logo } from '@/components/ui/Logo';
+import { TeamUserCodeModal } from '@/components/auth/TeamUserCodeModal';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, loading, isAdmin, isSuperAdmin } = useAuth();
@@ -97,6 +98,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
         </main>
       </div>
+
+      {/* Mandatory First-Time Team User Code Modal for Company Admins */}
+      <TeamUserCodeModal />
     </div>
   );
 }
