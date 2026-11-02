@@ -39,8 +39,12 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     }
 
     const token = typeof window !== 'undefined' ? localStorage.getItem('hros_token') : null;
+    const rawApiUrl = process.env.NEXT_PUBLIC_API_URL || '';
+    const deducedWsUrl = rawApiUrl ? rawApiUrl.replace(/\/api\/v1\/?$/, '') : '';
+
     const wsUrl =
       process.env.NEXT_PUBLIC_WS_URL ||
+      deducedWsUrl ||
       (typeof window !== 'undefined'
         ? `${window.location.protocol}//${window.location.hostname}:5002`
         : 'http://localhost:5002');
@@ -49,9 +53,12 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       auth: { token },
       withCredentials: true,
       transports: ['websocket', 'polling'],
+      upgrade: true,
       reconnection: true,
-      reconnectionAttempts: 20,
-      reconnectionDelay: 1500,
+      reconnectionAttempts: 10,
+      reconnectionDelay: 2000,
+      reconnectionDelayMax: 10000,
+      timeout: 20000,
     });
 
     newSocket.on('connect', () => {

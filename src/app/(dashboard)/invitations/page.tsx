@@ -10,6 +10,7 @@ import { Modal } from '@/components/ui/Modal';
 import { StatusBadge } from '@/components/ui/Badge';
 import { useToast } from '@/components/ui/Toast';
 import { formatDateTime } from '@/lib/utils';
+import { TeamUserCodeModal } from '@/components/auth/TeamUserCodeModal';
 import {
   UserPlus,
   Mail,
@@ -34,6 +35,7 @@ export default function InvitationsPage() {
 
   // Send Invitation modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isTeamCodeModalOpen, setIsTeamCodeModalOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [userCode, setUserCode] = useState('');
   const [department, setDepartment] = useState('');
@@ -41,6 +43,18 @@ export default function InvitationsPage() {
   const [sending, setSending] = useState(false);
 
   const handleOpenModal = async () => {
+    // If company admin hasn't configured team user code prefix yet, ask them first!
+    const needsPrefixSetup = Boolean(
+      isAdmin &&
+      !user?.isSuperAdmin &&
+      (!user?.userCode || !user?.userCodePrefix)
+    );
+
+    if (needsPrefixSetup) {
+      setIsTeamCodeModalOpen(true);
+      return;
+    }
+
     setIsModalOpen(true);
     try {
       const res = await api.invitations.getNextCode();
@@ -48,7 +62,7 @@ export default function InvitationsPage() {
         setUserCode(res.userCode);
       }
     } catch {
-      const p = user?.userCodePrefix || user?.fullName?.trim().split(' ')[0]?.toUpperCase().replace(/[^A-Z0-9]/g, '') || 'USER';
+      const p = user?.userCodePrefix || 'USER';
       setUserCode(`${p}-002`);
     }
   };
@@ -72,7 +86,7 @@ export default function InvitationsPage() {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       if (params.get('invite') === 'true' || params.get('new') === 'true') {
-        setIsModalOpen(true);
+        handleOpenModal();
       }
     }
   }, [statusFilter]);
@@ -337,6 +351,17 @@ export default function InvitationsPage() {
           </div>
         </form>
       </Modal>
+
+      {/* Team User Code Setup Modal (Prompted when inviting first user) */}
+      <TeamUserCodeModal
+        isOpen={isTeamCodeModalOpen}
+        onClose={() => setIsTeamCodeModalOpen(false)}
+        onSuccess={(newPrefix) => {
+          setIsTeamCodeModalOpen(false);
+          setUserCode(`${newPrefix}-002`);
+          setIsModalOpen(true);
+        }}
+      />
     </div>
   );
 }

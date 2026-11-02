@@ -1574,5 +1574,20 @@ html.dark .decision-pending * {
   font-weight: 700 !important;
 }
 
+/* Universal Primary Button White Text Guarantee */
+button.bg-brand-600,
+button.bg-brand-600 *,
+button.bg-brand-600 svg,
+button[class*="bg-brand-600"],
+button[class*="bg-brand-600"] *,
+button[class*="bg-brand-600"] svg,
+.btn-primary,
+.btn-primary *,
+.btn-primary svg {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}
+
+
 
 

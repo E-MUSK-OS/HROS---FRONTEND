@@ -4,35 +4,33 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
-import { Lock, Hash, ShieldCheck, AlertTriangle, ArrowRight, Loader2, LogOut } from 'lucide-react';
+import { Lock, Hash, ShieldCheck, AlertTriangle, ArrowRight, Loader2, X } from 'lucide-react';
 
-export function TeamUserCodeModal() {
-  const { user, isAdmin, isSuperAdmin, refreshUser, logout } = useAuth();
+interface TeamUserCodeModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSuccess?: (prefix: string) => void;
+}
+
+export function TeamUserCodeModal({ isOpen, onClose, onSuccess }: TeamUserCodeModalProps) {
+  const { user, refreshUser } = useAuth();
   const { success, error: toastError } = useToast();
 
   const [prefix, setPrefix] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Check if current user is a Company Admin who hasn't locked in their user code yet
-  const needsSetup = Boolean(
-    user &&
-    isAdmin &&
-    !isSuperAdmin &&
-    (!user.userCode || !user.userCodePrefix)
-  );
-
   useEffect(() => {
-    if (needsSetup && user?.fullName && !prefix) {
+    if (isOpen && user?.fullName && !prefix) {
       // Suggest default prefix from first name
       const suggested = user.fullName.trim().split(/\s+/)[0]?.toUpperCase().replace(/[^A-Z0-9]/g, '') || '';
       if (suggested.length >= 2 && suggested.length <= 10) {
         setPrefix(suggested);
       }
     }
-  }, [needsSetup, user?.fullName]);
+  }, [isOpen, user?.fullName, prefix]);
 
-  if (!needsSetup) {
+  if (!isOpen) {
     return null;
   }
 
@@ -56,6 +54,8 @@ export function TeamUserCodeModal() {
 
       await refreshUser();
       success(`Team User Code prefix "${cleanedPrefix}" successfully set and permanently locked! Your admin code is ${res?.user?.userCode || `${cleanedPrefix}-001`}.`);
+      onSuccess?.(cleanedPrefix);
+      onClose();
     } catch (err: any) {
       const msg = err.message || 'Failed to save team user code prefix. Please try again.';
       setErrorMessage(msg);
@@ -67,30 +67,41 @@ export function TeamUserCodeModal() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
-      {/* Non-dismissible backdrop with heavy blur */}
-      <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-md transition-opacity" />
+      {/* Backdrop */}
+      <div 
+        className="fixed inset-0 bg-slate-950/85 backdrop-blur-md transition-opacity" 
+        onClick={onClose}
+      />
 
       {/* Modal Dialog Card */}
       <div className="relative w-full max-w-xl bg-slate-900 border border-slate-700/80 rounded-2xl p-6 sm:p-8 shadow-2xl z-10 animate-in fade-in zoom-in-95 my-auto">
-        {/* Header Icon & Title */}
-        <div className="flex items-start gap-4">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#1E4D7B] to-[#0A2647] border border-[#2E6FAD]/40 flex items-center justify-center shrink-0 shadow-lg shadow-[#1E4D7B]/20">
-            <Hash className="w-6 h-6 text-[#70A5D8]" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                Action Required
-              </span>
-              <span className="text-[11px] font-semibold text-slate-400">First-Time Admin Setup</span>
+        {/* Header Icon, Title & Close Button */}
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#1E4D7B] to-[#0A2647] border border-[#2E6FAD]/40 flex items-center justify-center shrink-0 shadow-lg shadow-[#1E4D7B]/20">
+              <Hash className="w-6 h-6 text-[#70A5D8]" />
             </div>
-            <h2 className="text-xl sm:text-2xl font-bold text-white mt-1 tracking-tight">
-              Set Your Team User Code
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">
-              Define the permanent prefix used to generate unique User Codes for yourself and all employees in your workspace.
-            </p>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                  First User Invitation Setup
+                </span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-bold text-white mt-1.5 tracking-tight">
+                What would you like to write in Team User Code?
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">
+                Before inviting your first team member, define the permanent prefix for your workspace.
+              </p>
+            </div>
           </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition shrink-0"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
 
         {/* Warning Callout Box */}
@@ -100,13 +111,17 @@ export function TeamUserCodeModal() {
             <strong className="text-amber-300 font-semibold block mb-0.5">
               Cannot Be Changed Once Saved
             </strong>
-            This prefix is permanently locked to protect sequential user ID integrity. Your Administrator code will be{' '}
+            This prefix is permanently locked to maintain sequential employee ID integrity. Your Administrator code will be{' '}
             <span className="font-mono font-bold text-amber-100 bg-amber-500/20 px-1 py-0.5 rounded">
               {cleanedPrefix || 'PREFIX'}-001
             </span>
-            , and upcoming team invitations will sequentially become{' '}
+            , this first invited team member will receive{' '}
+            <span className="font-mono font-bold text-amber-100 bg-amber-500/20 px-1 py-0.5 rounded">
+              {cleanedPrefix || 'PREFIX'}-002
+            </span>
+            , and future invitations will be{' '}
             <span className="font-mono font-semibold text-amber-100 bg-amber-500/20 px-1 py-0.5 rounded">
-              {cleanedPrefix || 'PREFIX'}-002, -003...
+              {cleanedPrefix || 'PREFIX'}-003, -004...
             </span>
           </div>
         </div>
@@ -126,17 +141,17 @@ export function TeamUserCodeModal() {
               <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
                 Your Admin ID
               </span>
-              <span className="font-mono text-base font-bold text-brand-300 mt-1 tracking-wide">
+              <span className="font-mono text-sm sm:text-base font-bold text-brand-300 mt-1 tracking-wide">
                 Admin: {cleanedPrefix || 'PREFIX'}-001
               </span>
             </div>
 
-            <div className="p-3 rounded-lg bg-slate-900 border border-slate-800 flex flex-col justify-between">
-              <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-                Subsequent Team Members
+            <div className="p-3 rounded-lg bg-slate-900 border border-emerald-500/30 flex flex-col justify-between">
+              <span className="text-[10px] uppercase font-bold text-emerald-400 tracking-wider">
+                First Invited Member
               </span>
-              <span className="font-mono text-xs font-semibold text-slate-300 mt-1 tracking-wide">
-                Team: {cleanedPrefix || 'PREFIX'}-002, -003...
+              <span className="font-mono text-sm sm:text-base font-bold text-emerald-300 mt-1 tracking-wide">
+                Team: {cleanedPrefix || 'PREFIX'}-002
               </span>
             </div>
           </div>
@@ -189,43 +204,45 @@ export function TeamUserCodeModal() {
             </div>
           )}
 
-          {/* Action Button */}
-          <div className="pt-2">
+          {/* Action Buttons */}
+          <div className="pt-2 flex items-center justify-end gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={submitting}
+              className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[#052659] dark:text-slate-200 text-xs font-semibold transition border border-slate-300 dark:border-slate-700/60"
+            >
+              Cancel
+            </button>
             <button
               type="submit"
               disabled={!isValidLength || submitting}
-              className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white font-bold text-sm tracking-wide shadow-lg shadow-brand-500/25 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:from-brand-600 disabled:hover:to-brand-500 transition-all flex items-center justify-center gap-2"
+              className="btn-primary bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs tracking-wider py-2.5 px-6 rounded-xl shadow-lg shadow-brand-600/30 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer border border-[#2E6FAD]/40"
+              style={{
+                backgroundColor: '#052659',
+                color: '#ffffff',
+              }}
             >
               {submitting ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Saving & Locking Prefix...
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0 text-white" style={{ color: '#ffffff', stroke: '#ffffff' }} />
+                  <span className="text-white font-bold" style={{ color: '#ffffff' }}>
+                    Saving & Locking Prefix...
+                  </span>
                 </>
               ) : (
                 <>
-                  <Lock className="w-4 h-4" />
-                  Confirm & Lock Team Code ({cleanedPrefix || 'PREFIX'})
-                  <ArrowRight className="w-4 h-4 ml-1" />
+                  <Lock className="w-4 h-4 shrink-0 text-white" style={{ color: '#ffffff', stroke: '#ffffff' }} />
+                  <span className="text-white font-bold tracking-wide" style={{ color: '#ffffff' }}>
+                    Confirm & Lock Code ({cleanedPrefix ? `${cleanedPrefix}-002` : 'PREFIX-002'})
+                  </span>
+                  <ArrowRight className="w-4 h-4 ml-0.5 shrink-0 text-white" style={{ color: '#ffffff', stroke: '#ffffff' }} />
                 </>
               )}
             </button>
           </div>
         </form>
-
-        {/* Footer: Sign out link */}
-        <div className="mt-5 pt-4 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
-          <span>Logged in as <strong className="text-slate-300">{user?.fullName}</strong></span>
-          <button
-            type="button"
-            onClick={() => logout()}
-            className="flex items-center gap-1.5 text-slate-400 hover:text-rose-300 transition-colors"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            Sign Out
-          </button>
-        </div>
       </div>
     </div>
   );
 }
-

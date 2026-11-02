@@ -12,6 +12,7 @@ import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
 import { formatDate, getInitials } from '@/lib/utils';
 import Link from 'next/link';
+import { TeamUserCodeModal } from '@/components/auth/TeamUserCodeModal';
 import {
   Users,
   Search,
@@ -42,6 +43,7 @@ export default function TeamPage() {
 
   // Direct Invite Employee modal state
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+  const [isTeamCodeModalOpen, setIsTeamCodeModalOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteUserCode, setInviteUserCode] = useState('');
   const [inviteDepartment, setInviteDepartment] = useState('');
@@ -49,6 +51,18 @@ export default function TeamPage() {
   const [sendingInvite, setSendingInvite] = useState(false);
 
   const handleOpenInviteModal = async () => {
+    // If company admin hasn't configured team user code prefix yet, ask them first!
+    const needsPrefixSetup = Boolean(
+      isAdmin &&
+      !currentUser?.isSuperAdmin &&
+      (!currentUser?.userCode || !currentUser?.userCodePrefix)
+    );
+
+    if (needsPrefixSetup) {
+      setIsTeamCodeModalOpen(true);
+      return;
+    }
+
     setIsInviteModalOpen(true);
     try {
       const res = await api.invitations.getNextCode();
@@ -56,7 +70,7 @@ export default function TeamPage() {
         setInviteUserCode(res.userCode);
       }
     } catch {
-      const p = currentUser?.userCodePrefix || currentUser?.fullName?.trim().split(' ')[0]?.toUpperCase().replace(/[^A-Z0-9]/g, '') || 'USER';
+      const p = currentUser?.userCodePrefix || 'USER';
       setInviteUserCode(`${p}-002`);
     }
   };
@@ -502,6 +516,17 @@ export default function TeamPage() {
           </div>
         </form>
       </Modal>
+
+      {/* Team User Code Setup Modal (Prompted when inviting first user) */}
+      <TeamUserCodeModal
+        isOpen={isTeamCodeModalOpen}
+        onClose={() => setIsTeamCodeModalOpen(false)}
+        onSuccess={(newPrefix) => {
+          setIsTeamCodeModalOpen(false);
+          setInviteUserCode(`${newPrefix}-002`);
+          setIsInviteModalOpen(true);
+        }}
+      />
     </div>
   );
 }
