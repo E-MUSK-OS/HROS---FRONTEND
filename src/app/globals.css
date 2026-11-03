@@ -1053,9 +1053,17 @@ html:not(.dark) header .absolute.right-0 {
   box-shadow: 0 12px 28px rgba(5, 38, 89, 0.15) !important;
 }
 
-html:not(.dark) header .absolute.right-0 p,
-html:not(.dark) header .absolute.right-0 span:not(.bg-brand-600) {
+html:not(.dark) header .absolute.right-0 h1,
+html:not(.dark) header .absolute.right-0 h2,
+html:not(.dark) header .absolute.right-0 h3,
+html:not(.dark) header .absolute.right-0 h4,
+html:not(.dark) header .absolute.right-0 h5,
+html:not(.dark) header .absolute.right-0 h6 {
   color: #021024 !important;
+}
+
+html:not(.dark) header .absolute.right-0 p {
+  color: #1E4D7B !important;
 }
 
 html:not(.dark) header .absolute.right-0 a {
@@ -1423,9 +1431,17 @@ html.dark header .absolute.right-0 {
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6) !important;
 }
 
-html.dark header .absolute.right-0 p,
-html.dark header .absolute.right-0 span:not(.bg-brand-600) {
-  color: #F8FAFC !important;
+html.dark header .absolute.right-0 h1,
+html.dark header .absolute.right-0 h2,
+html.dark header .absolute.right-0 h3,
+html.dark header .absolute.right-0 h4,
+html.dark header .absolute.right-0 h5,
+html.dark header .absolute.right-0 h6 {
+  color: #FFFFFF !important;
+}
+
+html.dark header .absolute.right-0 p {
+  color: #CBD5E1 !important;
 }
 
 html.dark header .absolute.right-0 a {

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Bell, Search, Menu, X, ShieldCheck, User, LogOut, ChevronDown, ChevronRight, Crown } from 'lucide-react';
+import { Bell, Search, Menu, X, User, LogOut, ChevronDown, ChevronRight, Crown } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { NotificationDrawer } from './NotificationDrawer';
 import { api } from '@/lib/api';
@@ -209,7 +209,7 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
               </div>
 
               <div className="hidden sm:flex flex-col text-left min-w-0 max-w-[120px]">
-                <span className="text-xs font-black text-[#021024] dark:text-slate-100 truncate group-hover:text-brand-600 dark:group-hover:text-blue-400 transition-colors">
+                <span className="text-xs font-black text-slate-900 dark:text-white truncate group-hover:text-brand-600 dark:group-hover:text-blue-400 transition-colors">
                   {user?.fullName?.split(' ')[0] || 'User'}
                 </span>
                 <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate -mt-0.5">
@@ -225,9 +225,9 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
             </button>
 
             {isProfileOpen && (
-              <div className="absolute right-0 mt-3 w-80 rounded-2xl bg-white/98 dark:bg-slate-900/98 backdrop-blur-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-[0_20px_50px_-12px_rgba(5,38,89,0.18)] dark:shadow-[0_25px_50px_-12px_rgba(0,0,0,0.85)] p-2.5 z-50 animate-in fade-in-0 zoom-in-95 duration-150 origin-top-right">
+              <div className="absolute right-0 mt-3 w-80 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-[0_20px_50px_-12px_rgba(5,38,89,0.18)] dark:shadow-[0_25px_50px_-12px_rgba(0,0,0,0.85)] p-2.5 z-50 animate-in fade-in-0 zoom-in-95 duration-150 origin-top-right">
                 {/* User Profile Header Card */}
-                <div className="p-3 rounded-xl bg-gradient-to-br from-slate-50 via-slate-50/80 to-slate-100/60 dark:from-slate-850 dark:via-slate-850 dark:to-slate-900 border border-slate-200/80 dark:border-slate-800 mb-2">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/80 dark:border-slate-750 mb-2">
                   <div className="flex items-center gap-3">
                     <div className="relative shrink-0">
                       {user?.avatarUrl ? (
@@ -251,36 +251,36 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
                     </div>
 
                     <div className="flex-1 min-w-0">
-                      <h4 className="text-sm font-black text-[#021024] dark:text-white truncate">
+                      <h4 className="text-sm font-black text-slate-900 dark:text-white truncate">
                         {user?.fullName}
                       </h4>
-                      <p className="text-xs font-medium text-[#1E4D7B] dark:text-slate-400 truncate mt-0.5">
+                      <p className="text-xs font-medium text-slate-500 dark:text-slate-300 truncate mt-0.5">
                         {user?.email}
                       </p>
                     </div>
                   </div>
 
                   {/* Badges Row */}
-                  <div className="mt-2.5 pt-2.5 border-t border-slate-200/70 dark:border-slate-800/80 flex flex-wrap items-center gap-1.5">
+                  <div className="mt-2.5 pt-2.5 border-t border-slate-200/70 dark:border-slate-700/60 flex flex-wrap items-center gap-1.5">
                     {user?.isSuperAdmin ? (
                       <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 inline-flex items-center gap-1">
                         <Crown className="w-3 h-3 text-amber-500" />
                         Master Admin
                       </span>
                     ) : (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-500/10 dark:bg-brand-600/15 text-brand-700 dark:text-brand-300 border border-brand-500/25">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-500/10 dark:bg-blue-500/20 text-brand-700 dark:text-blue-300 border border-brand-500/25 dark:border-blue-500/30">
                         {user?.role}
                       </span>
                     )}
 
                     {user?.userCode && !user?.isSuperAdmin && (
-                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600">
                         {user.userCode}
                       </span>
                     )}
 
                     {user?.department && (
-                      <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">
+                      <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-300 truncate">
                         • {user.department}
                       </span>
                     )}
@@ -293,14 +293,14 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
                     <Link
                       href="/master-admin"
                       onClick={() => setIsProfileOpen(false)}
-                      className="group flex items-center justify-between p-2 rounded-xl hover:bg-amber-50/80 dark:hover:bg-amber-950/20 transition-colors"
+                      className="group flex items-center justify-between p-2 rounded-xl hover:bg-amber-50/80 dark:hover:bg-amber-950/30 transition-colors"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/20 group-hover:scale-105 transition-transform">
                           <Crown className="w-4 h-4" />
                         </div>
                         <div className="text-left min-w-0">
-                          <p className="text-xs font-bold text-[#021024] dark:text-slate-100 group-hover:text-amber-700 dark:group-hover:text-amber-300">
+                          <p className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-amber-700 dark:group-hover:text-amber-300">
                             Master Admin Command
                           </p>
                           <p className="text-[10px] text-slate-500 dark:text-slate-400">
@@ -315,14 +315,14 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
                   <Link
                     href="/profile"
                     onClick={() => setIsProfileOpen(false)}
-                    className="group flex items-center justify-between p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors"
+                    className="group flex items-center justify-between p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-8 h-8 rounded-lg bg-blue-500/15 text-brand-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-500/20 group-hover:scale-105 transition-transform">
                         <User className="w-4 h-4" />
                       </div>
                       <div className="text-left min-w-0">
-                        <p className="text-xs font-bold text-[#021024] dark:text-slate-100 group-hover:text-brand-600 dark:group-hover:text-blue-400">
+                        <p className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-blue-400">
                           My Account & Profile
                         </p>
                         <p className="text-[10px] text-slate-500 dark:text-slate-400">
@@ -332,31 +332,10 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
                     </div>
                     <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-brand-600 group-hover:translate-x-0.5 transition-all shrink-0" />
                   </Link>
-
-                  <Link
-                    href="/profile#password"
-                    onClick={() => setIsProfileOpen(false)}
-                    className="group flex items-center justify-between p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20 group-hover:scale-105 transition-transform">
-                        <ShieldCheck className="w-4 h-4" />
-                      </div>
-                      <div className="text-left min-w-0">
-                        <p className="text-xs font-bold text-[#021024] dark:text-slate-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400">
-                          Security & Password
-                        </p>
-                        <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                          Credentials & active sessions
-                        </p>
-                      </div>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all shrink-0" />
-                  </Link>
                 </div>
 
                 {/* Sign Out Action Button */}
-                <div className="border-t border-slate-200/80 dark:border-slate-800/80 mt-2 pt-2 px-0.5">
+                <div className="border-t border-slate-200/80 dark:border-slate-800 mt-2 pt-2 px-0.5">
                   <button
                     onClick={() => {
                       setIsProfileOpen(false);
