@@ -7,6 +7,7 @@ import { useSocket } from '@/context/SocketContext';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input, Textarea, Select } from '@/components/ui/Input';
+import { DatePicker } from '@/components/ui/DatePicker';
 import { Modal } from '@/components/ui/Modal';
 import { StatusBadge } from '@/components/ui/Badge';
 import { useToast } from '@/components/ui/Toast';
@@ -268,17 +269,16 @@ export default function ProjectsPage() {
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
+            <DatePicker
               label="Start Date"
-              type="date"
               value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
+              onChange={setStartDate}
             />
-            <Input
+            <DatePicker
               label="Target Deadline"
-              type="date"
               value={targetEndDate}
-              onChange={(e) => setTargetEndDate(e.target.value)}
+              min={startDate}
+              onChange={setTargetEndDate}
             />
           </div>
 

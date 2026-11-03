@@ -8,6 +8,8 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
+import { DatePicker } from '@/components/ui/DatePicker';
+import { TimePicker } from '@/components/ui/TimePicker';
 import { useToast } from '@/components/ui/Toast';
 import { showDesktopNotification, playNotificationChime } from '@/lib/pushManager';
 import {
@@ -872,32 +874,20 @@ export default function CalendarPage() {
 
           {/* Date & Time Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                Date *
-              </label>
-              <input
-                type="date"
-                required
-                min={todayKey}
-                value={eventDate}
-                onChange={(e) => setEventDate(e.target.value)}
-                className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-50 dark:text-white focus:outline-none focus:border-brand-500"
-              />
-            </div>
+            <DatePicker
+              label="Date *"
+              required
+              min={todayKey}
+              value={eventDate}
+              onChange={setEventDate}
+            />
 
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                Time *
-              </label>
-              <input
-                type="time"
-                required
-                value={eventTime}
-                onChange={(e) => setEventTime(e.target.value)}
-                className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-50 dark:text-white focus:outline-none focus:border-brand-500"
-              />
-            </div>
+            <TimePicker
+              label="Time *"
+              required
+              value={eventTime}
+              onChange={setEventTime}
+            />
           </div>
 
           {/* Reminder Advance Notice */}

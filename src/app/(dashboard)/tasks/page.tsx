@@ -7,6 +7,7 @@ import { useSocket } from '@/context/SocketContext';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input, Textarea, Select } from '@/components/ui/Input';
+import { DatePicker } from '@/components/ui/DatePicker';
 import { Modal } from '@/components/ui/Modal';
 import { StatusBadge, PriorityBadge } from '@/components/ui/Badge';
 import { useToast } from '@/components/ui/Toast';
@@ -866,11 +867,10 @@ export default function TasksPage() {
               ]}
             />
 
-            <Input
+            <DatePicker
               label="Due Date"
-              type="date"
               value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
+              onChange={setDueDate}
             />
           </div>
 

@@ -8,6 +8,7 @@ import { useSocket } from '@/context/SocketContext';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { DatePicker } from '@/components/ui/DatePicker';
 import { useToast } from '@/components/ui/Toast';
 import { formatDateTime, getInitials } from '@/lib/utils';
 import {
@@ -715,36 +716,24 @@ export default function LeavesPage() {
 
           {/* Dates Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-50 dark:text-slate-200 mb-1.5">
-                Start Date *
-              </label>
-              <input
-                type="date"
-                required
-                value={startDate}
-                onChange={(e) => {
-                  setStartDate(e.target.value);
-                  if (!endDate || e.target.value > endDate) {
-                    setEndDate(e.target.value);
-                  }
-                }}
-                className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-50 dark:text-white focus:outline-none focus:border-brand-500"
-              />
-            </div>
+            <DatePicker
+              label="Start Date *"
+              required
+              value={startDate}
+              onChange={(val) => {
+                setStartDate(val);
+                if (!endDate || val > endDate) {
+                  setEndDate(val);
+                }
+              }}
+            />
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-50 dark:text-slate-200 mb-1.5">
-                End Date (Optional for single day)
-              </label>
-              <input
-                type="date"
-                min={startDate}
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-50 dark:text-white focus:outline-none focus:border-brand-500"
-              />
-            </div>
+            <DatePicker
+              label="End Date (Optional for single day)"
+              min={startDate}
+              value={endDate}
+              onChange={(val) => setEndDate(val)}
+            />
           </div>
 
           {/* Reason Field */}

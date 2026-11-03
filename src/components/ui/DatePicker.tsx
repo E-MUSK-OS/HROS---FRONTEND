@@ -1,0 +1,614 @@
+'use client';
+
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import {
+  Calendar as CalendarIcon,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  X,
+  Check,
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+export interface DatePickerProps {
+  label?: string;
+  value?: string; // YYYY-MM-DD
+  defaultValue?: string; // YYYY-MM-DD
+  onChange?: (value: string) => void;
+  min?: string; // YYYY-MM-DD
+  max?: string; // YYYY-MM-DD
+  placeholder?: string;
+  disabled?: boolean;
+  required?: boolean;
+  error?: string;
+  helperText?: string;
+  className?: string;
+  id?: string;
+  name?: string;
+  clearable?: boolean;
+  size?: 'sm' | 'md' | 'lg';
+}
+
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+
+// Helper to format ISO date to readable string
+function formatDisplayDate(isoString?: string): string {
+  if (!isoString) return '';
+  const parts = isoString.split('-');
+  if (parts.length !== 3) return isoString;
+  const year = parseInt(parts[0], 10);
+  const month = parseInt(parts[1], 10) - 1;
+  const day = parseInt(parts[2], 10);
+  const d = new Date(year, month, day);
+  if (isNaN(d.getTime())) return isoString;
+
+  return d.toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
+function padZero(num: number): string {
+  return num < 10 ? `0${num}` : `${num}`;
+}
+
+function getTodayString(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${padZero(now.getMonth() + 1)}-${padZero(now.getDate())}`;
+}
+
+export const DatePicker: React.FC<DatePickerProps> = ({
+  label,
+  value,
+  defaultValue,
+  onChange,
+  min,
+  max,
+  placeholder = 'Select date...',
+  disabled = false,
+  required = false,
+  error,
+  helperText,
+  className,
+  id,
+  name,
+  clearable = true,
+  size = 'md',
+}) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [openUpward, setOpenUpward] = useState(false);
+  const [alignRight, setAlignRight] = useState(false);
+  const [viewMode, setViewMode] = useState<'days' | 'months' | 'years'>('days');
+
+  // Internal value
+  const [internalValue, setInternalValue] = useState<string>(
+    value !== undefined ? value : defaultValue || ''
+  );
+
+  useEffect(() => {
+    if (value !== undefined) {
+      setInternalValue(value);
+    }
+  }, [value]);
+
+  // Determine current active date for calendar view navigation
+  const activeDate = useMemo(() => {
+    if (internalValue && internalValue.includes('-')) {
+      const parts = internalValue.split('-').map(Number);
+      if (parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2])) {
+        return new Date(parts[0], parts[1] - 1, parts[2]);
+      }
+    }
+    return new Date();
+  }, [internalValue]);
+
+  const [viewYear, setViewYear] = useState<number>(activeDate.getFullYear());
+  const [viewMonth, setViewMonth] = useState<number>(activeDate.getMonth());
+
+  // When dropdown opens, sync view to selected date
+  useEffect(() => {
+    if (isOpen) {
+      setViewYear(activeDate.getFullYear());
+      setViewMonth(activeDate.getMonth());
+      setViewMode('days');
+    }
+  }, [isOpen, activeDate]);
+
+  // Flip upward if near viewport bottom & align right if near right edge
+  useEffect(() => {
+    if (isOpen && containerRef.current) {
+      const rect = containerRef.current.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      if (spaceBelow < 380 && rect.top > spaceBelow) {
+        setOpenUpward(true);
+      } else {
+        setOpenUpward(false);
+      }
+
+      if (rect.left + 320 > window.innerWidth || rect.left > window.innerWidth / 2) {
+        setAlignRight(true);
+      } else {
+        setAlignRight(false);
+      }
+    }
+  }, [isOpen]);
+
+  // Click outside listener
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent | TouchEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    if (isOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('touchstart', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+    };
+  }, [isOpen]);
+
+  const handleSelectDate = (dateString: string) => {
+    setInternalValue(dateString);
+    onChange?.(dateString);
+    setIsOpen(false);
+  };
+
+  const handleClear = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setInternalValue('');
+    onChange?.('');
+  };
+
+  const handleSetToday = () => {
+    const today = getTodayString();
+    if (min && today < min) return;
+    if (max && today > max) return;
+    handleSelectDate(today);
+  };
+
+  const handlePrevMonth = () => {
+    if (viewMonth === 0) {
+      setViewMonth(11);
+      setViewYear((y) => y - 1);
+    } else {
+      setViewMonth((m) => m - 1);
+    }
+  };
+
+  const handleNextMonth = () => {
+    if (viewMonth === 11) {
+      setViewMonth(0);
+      setViewYear((y) => y + 1);
+    } else {
+      setViewMonth((m) => m + 1);
+    }
+  };
+
+  // Generate calendar grid days
+  const calendarDays = useMemo(() => {
+    // Days in current view month
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+    // First day of current view month (Monday as index 0)
+    const firstDayOfWeek = (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7;
+
+    // Previous month info
+    const prevMonthYear = viewMonth === 0 ? viewYear - 1 : viewYear;
+    const prevMonthIndex = viewMonth === 0 ? 11 : viewMonth - 1;
+    const daysInPrevMonth = new Date(viewYear, viewMonth, 0).getDate();
+
+    // Next month info
+    const nextMonthYear = viewMonth === 11 ? viewYear + 1 : viewYear;
+    const nextMonthIndex = viewMonth === 11 ? 0 : viewMonth + 1;
+
+    const days: {
+      dateString: string;
+      dayNumber: number;
+      isCurrentMonth: boolean;
+      isDisabled: boolean;
+      isSelected: boolean;
+      isToday: boolean;
+    }[] = [];
+
+    const todayStr = getTodayString();
+
+    // Padding from previous month
+    for (let i = firstDayOfWeek - 1; i >= 0; i--) {
+      const dayNum = daysInPrevMonth - i;
+      const dateStr = `${prevMonthYear}-${padZero(prevMonthIndex + 1)}-${padZero(dayNum)}`;
+      const isDisabled = Boolean((min && dateStr < min) || (max && dateStr > max));
+      days.push({
+        dateString: dateStr,
+        dayNumber: dayNum,
+        isCurrentMonth: false,
+        isDisabled,
+        isSelected: internalValue === dateStr,
+        isToday: todayStr === dateStr,
+      });
+    }
+
+    // Current month days
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateStr = `${viewYear}-${padZero(viewMonth + 1)}-${padZero(d)}`;
+      const isDisabled = Boolean((min && dateStr < min) || (max && dateStr > max));
+      days.push({
+        dateString: dateStr,
+        dayNumber: d,
+        isCurrentMonth: true,
+        isDisabled,
+        isSelected: internalValue === dateStr,
+        isToday: todayStr === dateStr,
+      });
+    }
+
+    // Next month padding to fill grid
+    const remaining = (7 - (days.length % 7)) % 7;
+    for (let d = 1; d <= remaining; d++) {
+      const dateStr = `${nextMonthYear}-${padZero(nextMonthIndex + 1)}-${padZero(d)}`;
+      const isDisabled = Boolean((min && dateStr < min) || (max && dateStr > max));
+      days.push({
+        dateString: dateStr,
+        dayNumber: d,
+        isCurrentMonth: false,
+        isDisabled,
+        isSelected: internalValue === dateStr,
+        isToday: todayStr === dateStr,
+      });
+    }
+
+    return days;
+  }, [viewYear, viewMonth, internalValue, min, max]);
+
+  const yearRange = useMemo(() => {
+    const start = Math.floor(viewYear / 12) * 12;
+    const years: number[] = [];
+    for (let i = 0; i < 12; i++) {
+      years.push(start + i);
+    }
+    return years;
+  }, [viewYear]);
+
+  const generatedId = id || (label ? label.toLowerCase().replace(/[^a-z0-9]+/g, '-') : undefined);
+
+  return (
+    <div ref={containerRef} className={cn('relative w-full space-y-1.5', className)}>
+      {label && (
+        <label
+          htmlFor={generatedId}
+          className="block text-xs font-bold uppercase tracking-wider text-[#052659] dark:text-slate-200"
+        >
+          {label}
+        </label>
+      )}
+
+      {/* Hidden input for native form submission */}
+      <input
+        type="hidden"
+        id={generatedId}
+        name={name}
+        value={internalValue}
+        required={required}
+      />
+
+      {/* Trigger Button */}
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => !disabled && setIsOpen((prev) => !prev)}
+        className={cn(
+          'w-full flex items-center justify-between text-left rounded-xl transition-all duration-200 outline-none',
+          'bg-white dark:bg-slate-900 border text-slate-800 dark:text-white',
+          'hover:border-brand-500/80 dark:hover:border-brand-500/80',
+          size === 'sm' && 'px-3 py-1.5 text-xs',
+          size === 'md' && 'px-3.5 py-2.5 text-sm',
+          size === 'lg' && 'px-4 py-3 text-base',
+          isOpen
+            ? 'border-brand-500 ring-2 ring-brand-500/20 shadow-md'
+            : 'border-slate-300 dark:border-slate-700/80 shadow-sm',
+          error && 'border-rose-500 ring-2 ring-rose-500/20',
+          disabled && 'opacity-50 cursor-not-allowed bg-slate-100 dark:bg-slate-950'
+        )}
+      >
+        <div className="flex items-center gap-2.5 truncate">
+          <CalendarIcon
+            className={cn(
+              'w-4 h-4 shrink-0 transition-colors',
+              isOpen
+                ? 'text-brand-600 dark:text-brand-400'
+                : 'text-slate-400 dark:text-slate-500'
+            )}
+          />
+          <span
+            className={cn(
+              'truncate font-medium',
+              internalValue
+                ? 'text-slate-900 dark:text-slate-100'
+                : 'text-slate-400 dark:text-slate-500'
+            )}
+          >
+            {internalValue ? formatDisplayDate(internalValue) : placeholder}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1 shrink-0 ml-2">
+          {clearable && internalValue && !disabled && (
+            <span
+              role="button"
+              tabIndex={0}
+              onClick={handleClear}
+              className="p-1 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              title="Clear date"
+            >
+              <X className="w-3.5 h-3.5" />
+            </span>
+          )}
+          <ChevronDown
+            className={cn(
+              'w-4 h-4 text-slate-400 transition-transform duration-200',
+              isOpen && 'rotate-180 text-brand-500'
+            )}
+          />
+        </div>
+      </button>
+
+      {/* Calendar Popover */}
+      {isOpen && (
+        <div
+          className={cn(
+            'absolute z-50 w-72 sm:w-80 p-3.5 rounded-2xl shadow-2xl backdrop-blur-xl',
+            'bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800',
+            'animate-in fade-in zoom-in-95 duration-150',
+            alignRight ? 'right-0' : 'left-0',
+            openUpward ? 'bottom-full mb-2' : 'top-full mt-2'
+          )}
+        >
+          {/* Header */}
+          <div className="flex items-center justify-between pb-3 mb-2 border-b border-slate-100 dark:border-slate-800/80">
+            {viewMode === 'days' && (
+              <>
+                <button
+                  type="button"
+                  onClick={handlePrevMonth}
+                  className="p-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  aria-label="Previous Month"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('months')}
+                    className="px-2.5 py-1 text-xs font-bold text-slate-800 dark:text-slate-100 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  >
+                    {MONTH_NAMES[viewMonth]}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('years')}
+                    className="px-2.5 py-1 text-xs font-bold text-brand-600 dark:text-brand-400 rounded-lg hover:bg-brand-50 dark:hover:bg-brand-950/40 transition-colors"
+                  >
+                    {viewYear}
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleNextMonth}
+                  className="p-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  aria-label="Next Month"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </>
+            )}
+
+            {viewMode === 'months' && (
+              <div className="w-full flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                  Select Month
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('days')}
+                  className="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline"
+                >
+                  Back to days
+                </button>
+              </div>
+            )}
+
+            {viewMode === 'years' && (
+              <div className="w-full flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => setViewYear((y) => y - 12)}
+                  className="p-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                  {yearRange[0]} – {yearRange[yearRange.length - 1]}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setViewYear((y) => y + 12)}
+                  className="p-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Body: Days Mode */}
+          {viewMode === 'days' && (
+            <div>
+              {/* Weekday headers */}
+              <div className="grid grid-cols-7 mb-1 text-center">
+                {WEEKDAYS.map((wd) => (
+                  <span
+                    key={wd}
+                    className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 py-1"
+                  >
+                    {wd}
+                  </span>
+                ))}
+              </div>
+
+              {/* Grid of days */}
+              <div className="grid grid-cols-7 gap-1">
+                {calendarDays.map((d, idx) => {
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      disabled={d.isDisabled}
+                      onClick={() => handleSelectDate(d.dateString)}
+                      className={cn(
+                        'h-8 text-xs font-medium rounded-xl flex items-center justify-center transition-all relative',
+                        // Selected day
+                        d.isSelected &&
+                          'bg-brand-600 text-white font-bold shadow-md shadow-brand-500/30 scale-105 z-10',
+                        // Non-selected day
+                        !d.isSelected && [
+                          d.isCurrentMonth
+                            ? 'text-slate-700 dark:text-slate-200 hover:bg-brand-50 dark:hover:bg-brand-950/40 hover:text-brand-600 dark:hover:text-brand-300'
+                            : 'text-slate-300 dark:text-slate-600 opacity-60 hover:bg-slate-100 dark:hover:bg-slate-800/60',
+                        ],
+                        // Today indicator
+                        d.isToday &&
+                          !d.isSelected &&
+                          'border border-brand-500 text-brand-600 dark:text-brand-400 font-semibold',
+                        // Disabled
+                        d.isDisabled &&
+                          'opacity-20 cursor-not-allowed hover:bg-transparent pointer-events-none'
+                      )}
+                    >
+                      {d.dayNumber}
+                      {d.isToday && !d.isSelected && (
+                        <span className="absolute bottom-1 w-1 h-1 rounded-full bg-brand-500" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Body: Months Mode */}
+          {viewMode === 'months' && (
+            <div className="grid grid-cols-3 gap-2 py-2">
+              {MONTH_NAMES.map((name, idx) => {
+                const isSelected = viewMonth === idx;
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => {
+                      setViewMonth(idx);
+                      setViewMode('days');
+                    }}
+                    className={cn(
+                      'py-2.5 text-xs font-semibold rounded-xl transition-all',
+                      isSelected
+                        ? 'bg-brand-600 text-white font-bold shadow-md shadow-brand-500/25'
+                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    )}
+                  >
+                    {name.slice(0, 3)}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Body: Years Mode */}
+          {viewMode === 'years' && (
+            <div className="grid grid-cols-3 gap-2 py-2">
+              {yearRange.map((yr) => {
+                const isSelected = viewYear === yr;
+                return (
+                  <button
+                    key={yr}
+                    type="button"
+                    onClick={() => {
+                      setViewYear(yr);
+                      setViewMode('months');
+                    }}
+                    className={cn(
+                      'py-2.5 text-xs font-semibold rounded-xl transition-all',
+                      isSelected
+                        ? 'bg-brand-600 text-white font-bold shadow-md shadow-brand-500/25'
+                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    )}
+                  >
+                    {yr}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Footer */}
+          <div className="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 dark:border-slate-800/80">
+            <button
+              type="button"
+              onClick={handleSetToday}
+              className="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline px-1 py-0.5"
+            >
+              Today
+            </button>
+            <div className="flex items-center gap-2">
+              {clearable && internalValue && (
+                <button
+                  type="button"
+                  onClick={handleClear}
+                  className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  Clear
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                className="text-xs font-semibold px-2.5 py-1 bg-brand-600 hover:bg-brand-500 text-white rounded-lg shadow-sm transition-colors"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {error && <p className="text-xs font-medium text-rose-500 dark:text-rose-400">{error}</p>}
+      {!error && helperText && (
+        <p className="text-xs text-[#1E4D7B] dark:text-slate-400 font-medium">{helperText}</p>
+      )}
+    </div>
+  );
+};
+
+DatePicker.displayName = 'DatePicker';
