@@ -13,6 +13,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const router = useRouter();
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Automatically close mobile navigation drawer when route changes
   useEffect(() => {
@@ -20,7 +25,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }, [pathname]);
 
   useEffect(() => {
-    if (!loading && !user) {
+    if (!mounted || loading) return;
+
+    if (!user) {
       router.replace('/login');
       return;
     }
@@ -60,7 +67,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
   }, [user, loading, isAdmin, isSuperAdmin, pathname, router]);
 
-  if (loading) {
+  if (!mounted || loading) {
     return (
       <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4">
         <Logo size="lg" />
