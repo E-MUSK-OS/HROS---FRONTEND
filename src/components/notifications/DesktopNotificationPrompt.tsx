@@ -1,0 +1,143 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { Bell, CheckCircle2, ShieldAlert, X, Volume2 } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { useToast } from '@/components/ui/Toast';
+import {
+  requestDesktopNotificationPermission,
+  showDesktopNotification,
+  playNotificationChime,
+} from '@/lib/pushManager';
+
+export function DesktopNotificationPrompt() {
+  const { success, error: toastError, info } = useToast();
+  const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>('unsupported');
+  const [dismissed, setDismissed] = useState(false);
+  const [enabling, setEnabling] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      setPermission('unsupported');
+      return;
+    }
+
+    setPermission(Notification.permission);
+
+    const isSessionDismissed = sessionStorage.getItem('hros_notif_prompt_dismissed') === 'true';
+    if (isSessionDismissed) {
+      setDismissed(true);
+    }
+  }, []);
+
+  const handleEnable = async () => {
+    try {
+      setEnabling(true);
+      const granted = await requestDesktopNotificationPermission();
+      if (typeof window !== 'undefined' && 'Notification' in window) {
+        setPermission(Notification.permission);
+      }
+
+      if (granted) {
+        success('Desktop notifications enabled! Check the bottom-right of your screen for the test alert.');
+        setDismissed(true);
+      } else {
+        toastError(
+          'Notification permission was not granted. Please check your browser address bar (lock/settings icon) to allow notifications.'
+        );
+      }
+    } catch (err: any) {
+      toastError(err.message || 'Failed to request notification permission');
+    } finally {
+      setEnabling(false);
+    }
+  };
+
+  const handleDismiss = () => {
+    setDismissed(true);
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem('hros_notif_prompt_dismissed', 'true');
+    }
+  };
+
+  const handleTestNotification = async () => {
+    playNotificationChime();
+    await showDesktopNotification('🎉 HROS Live Desktop Alert', {
+      body: 'Live notifications are working perfectly on your desktop! You will receive alerts for tasks, messages, and updates.',
+      tag: 'hros-test-alert',
+      url: '/notifications',
+    });
+    info('Test alert sent to your desktop notification center.');
+  };
+
+  if (permission === 'unsupported' || dismissed) {
+    return null;
+  }
+
+  // Only show the prominent banner if permission is still 'default' (not yet asked)
+  if (permission === 'default') {
+    return (
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-900/40 via-indigo-900/30 to-slate-900 border border-blue-500/30 p-4 shadow-lg animate-in fade-in slide-in-from-top-2 duration-300">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center shrink-0">
+              <Bell className="w-5 h-5 text-blue-400 animate-bounce" />
+            </div>
+            <div>
+              <h4 className="text-sm font-bold text-white flex items-center gap-2">
+                Enable Live Desktop Notifications
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30 font-medium">
+                  Recommended
+                </span>
+              </h4>
+              <p className="text-xs text-slate-300 mt-0.5">
+                Receive instant pop-up alerts on your Windows desktop for new tasks, member mentions, chat messages, and reports.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+            <button
+              onClick={handleDismiss}
+              className="px-3 py-1.5 text-xs text-slate-400 hover:text-slate-200 transition"
+            >
+              Later
+            </button>
+            <Button
+              size="sm"
+              onClick={handleEnable}
+              isLoading={enabling}
+              className="bg-blue-600 hover:bg-blue-500 text-white shadow-md text-xs font-semibold px-4"
+            >
+              <Bell className="w-3.5 h-3.5 mr-1.5" />
+              Enable Notifications
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // If permission is denied, show helpful alert on how to unblock
+  if (permission === 'denied') {
+    return (
+      <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 flex items-center justify-between gap-3 text-xs text-amber-200">
+        <div className="flex items-center gap-2">
+          <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" />
+          <span>
+            Desktop notifications are currently blocked by your browser. Click the lock/settings icon next to the address bar to allow notifications.
+          </span>
+        </div>
+        <button
+          onClick={handleDismiss}
+          className="text-amber-400 hover:text-amber-300 p-1"
+          aria-label="Dismiss"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+    );
+  }
+
+  return null;
+}

@@ -218,7 +218,34 @@ export function playNotificationChime(): void {
 }
 
 /**
- * Display a desktop notification using Service Worker registration or native Notification API
+ * Request desktop notification permissions and initialize services
+ */
+export async function requestDesktopNotificationPermission(): Promise<boolean> {
+  if (typeof window === 'undefined' || !('Notification' in window)) {
+    return false;
+  }
+
+  try {
+    const permission = await Notification.requestPermission();
+    if (permission === 'granted') {
+      playNotificationChime();
+      registerServiceWorker().catch(() => {});
+      await showDesktopNotification('🔔 Live Desktop Notifications Enabled', {
+        body: 'You will now receive instant desktop alerts for tasks, team chat messages, and workspace announcements!',
+        tag: 'hros-welcome-alert',
+        url: '/notifications',
+      });
+      return true;
+    }
+    return false;
+  } catch (error) {
+    console.warn('[HROS Push] Error requesting notification permission:', error);
+    return false;
+  }
+}
+
+/**
+ * Display a desktop notification using native Notification API or Service Worker
  */
 export async function showDesktopNotification(
   title: string,
@@ -244,29 +271,41 @@ export async function showDesktopNotification(
     body: options?.body || '',
     icon: options?.icon || '/icon-192.png',
     badge: options?.badge || '/icon.png',
-    tag: options?.tag || 'hros-notification',
+    tag: options?.tag || `hros-${Date.now()}`,
     data: {
-      url: options?.url || '/calendar',
+      url: options?.url || '/notifications',
     },
     requireInteraction: options?.requireInteraction ?? false,
     silent: options?.silent ?? false,
   };
 
+  // 1. Desktop native Notification API (Instant on Windows/Mac, zero dependency on SW state)
   try {
-    if ('serviceWorker' in navigator) {
-      const reg = await navigator.serviceWorker.ready;
-      if (reg && reg.showNotification) {
-        await reg.showNotification(title, notificationOptions);
-        return;
-      }
-    }
     const notif = new Notification(title, notificationOptions);
     if (options?.url) {
       notif.onclick = () => {
-        window.focus();
-        window.location.href = options.url!;
+        try {
+          window.focus();
+          window.location.href = options.url!;
+        } catch {}
         notif.close();
       };
+    }
+    return;
+  } catch (nativeErr) {
+    // Some mobile devices or environments restrict direct constructor
+  }
+
+  // 2. Service Worker fallback for mobile devices / background
+  try {
+    if ('serviceWorker' in navigator) {
+      const reg = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 1200)),
+      ]);
+      if (reg && reg.showNotification) {
+        await reg.showNotification(title, notificationOptions);
+      }
     }
   } catch (error) {
     console.warn('[HROS Push] Could not display desktop notification:', error);

@@ -50,17 +50,65 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [workspace, setWorkspace] = useState<Workspace | null>({ workspaceName: 'HROS' });
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<User | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const token = localStorage.getItem('hros_token');
+      const cached = localStorage.getItem('hros_cached_user');
+      if (token && cached) {
+        return JSON.parse(cached);
+      }
+    } catch {
+      // ignore parse error
+    }
+    return null;
+  });
+
+  const [workspace, setWorkspace] = useState<Workspace | null>(() => {
+    if (typeof window === 'undefined') return { workspaceName: 'HROS' };
+    try {
+      const cached = localStorage.getItem('hros_cached_workspace');
+      if (cached) return JSON.parse(cached);
+    } catch {
+      // ignore parse error
+    }
+    return { workspaceName: 'HROS' };
+  });
+
+  const [loading, setLoading] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    const token = localStorage.getItem('hros_token');
+    const cached = localStorage.getItem('hros_cached_user');
+    // If not logged in, stop blocking immediately
+    if (!token) return false;
+    // If we have cached session, render immediately and revalidate in background
+    if (token && cached) return false;
+    return true;
+  });
+
   const router = useRouter();
   const pathname = usePathname();
 
   const refreshUser = useCallback(async () => {
+    // If no token exists, do not send unauthenticated request to sleeping backend
+    if (typeof window !== 'undefined' && !localStorage.getItem('hros_token')) {
+      setUser(null);
+      setLoading(false);
+      return;
+    }
+
     try {
       const data = await api.auth.me();
       setUser(data.user);
-      if (data.workspace) setWorkspace(data.workspace);
+      if (typeof window !== 'undefined' && data.user) {
+        localStorage.setItem('hros_cached_user', JSON.stringify(data.user));
+      }
+      if (data.workspace) {
+        setWorkspace(data.workspace);
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('hros_cached_workspace', JSON.stringify(data.workspace));
+        }
+      }
       if (data.token && typeof window !== 'undefined') {
         localStorage.setItem('hros_token', data.token);
       }
@@ -68,6 +116,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(null);
       if (typeof window !== 'undefined') {
         localStorage.removeItem('hros_token');
+        localStorage.removeItem('hros_cached_user');
+        localStorage.removeItem('hros_cached_workspace');
       }
     } finally {
       setLoading(false);
@@ -82,6 +132,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const res = await api.auth.login(credentials);
     if (res.token && typeof window !== 'undefined') {
       localStorage.setItem('hros_token', res.token);
+    }
+    if (res.user && typeof window !== 'undefined') {
+      localStorage.setItem('hros_cached_user', JSON.stringify(res.user));
     }
     setUser(res.user);
     if (res.user?.isSuperAdmin) {
@@ -105,6 +158,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (typeof window !== 'undefined') {
         localStorage.setItem('hros_token', res.token);
       }
+      if (res.user && typeof window !== 'undefined') {
+        localStorage.setItem('hros_cached_user', JSON.stringify(res.user));
+      }
       setUser(res.user);
       if (res.user?.isSuperAdmin) {
         router.push('/master-admin');
@@ -121,6 +177,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } finally {
       if (typeof window !== 'undefined') {
         localStorage.removeItem('hros_token');
+        localStorage.removeItem('hros_cached_user');
+        localStorage.removeItem('hros_cached_workspace');
       }
       setUser(null);
       router.push('/login');

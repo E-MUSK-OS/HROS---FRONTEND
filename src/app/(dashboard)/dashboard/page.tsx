@@ -31,8 +31,23 @@ export default function DashboardPage() {
   const router = useRouter();
   const { user, isAdmin, isSuperAdmin } = useAuth();
   const { socket } = useSocket();
-  const [data, setData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<any>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const cached = sessionStorage.getItem('hros_dashboard_cache');
+      return cached ? JSON.parse(cached) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [loading, setLoading] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      return !sessionStorage.getItem('hros_dashboard_cache');
+    } catch {
+      return true;
+    }
+  });
 
   useEffect(() => {
     if (isSuperAdmin) {
@@ -42,18 +57,24 @@ export default function DashboardPage() {
 
   const fetchDashboardData = async (silent = false) => {
     try {
-      if (!silent) setLoading(true);
+      if (!silent && !data) setLoading(true);
       if (isAdmin) {
         const res = await api.analytics.adminDashboard();
         setData(res);
+        if (typeof window !== 'undefined') {
+          sessionStorage.setItem('hros_dashboard_cache', JSON.stringify(res));
+        }
       } else {
         const res = await api.analytics.userDashboard();
         setData(res);
+        if (typeof window !== 'undefined') {
+          sessionStorage.setItem('hros_dashboard_cache', JSON.stringify(res));
+        }
       }
     } catch (err) {
       console.error('Failed to load dashboard data', err);
     } finally {
-      if (!silent) setLoading(false);
+      setLoading(false);
     }
   };
 
@@ -279,7 +300,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Breakdown & Workload */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Status Breakdown */}
             <Card className="lg:col-span-1">
               <div className="flex items-center justify-between mb-4">
@@ -331,35 +352,6 @@ export default function DashboardPage() {
                     <span className="text-xs font-bold px-2 py-0.5 rounded bg-slate-800 text-brand-300">
                       {m.taskCount} tasks
                     </span>
-                  </div>
-                ))}
-              </div>
-            </Card>
-
-            {/* Recent Audit Feed */}
-            <Card className="lg:col-span-1">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-brand-400" />
-                  Audit Trail
-                </h3>
-                <Link href="/audit-logs" className="text-xs font-semibold text-brand-300 hover:underline">
-                  View Logs
-                </Link>
-              </div>
-              <div className="space-y-2.5 max-h-[300px] overflow-y-auto pr-1">
-                {(!data?.recentActivity || data.recentActivity.length === 0) && (
-                  <p className="text-xs text-slate-400 py-6 text-center">No audit records recorded yet</p>
-                )}
-                {data?.recentActivity?.map((log: any) => (
-                  <div key={log.id} className="p-2.5 rounded-xl bg-slate-950/40 border border-slate-800/60 text-xs">
-                    <div className="flex items-center justify-between text-[11px] text-slate-300 mb-1">
-                      <span className="font-semibold text-brand-300">{log.action}</span>
-                      <span className="text-slate-400">{formatDate(log.createdAt)}</span>
-                    </div>
-                    <p className="text-[11px] text-slate-200">
-                      by {log.actor?.fullName || 'System'} ({log.entityType})
-                    </p>
                   </div>
                 ))}
               </div>

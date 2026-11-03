@@ -6,6 +6,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { TopNav } from '@/components/layout/TopNav';
 import { Logo } from '@/components/ui/Logo';
+import { DesktopNotificationPrompt } from '@/components/notifications/DesktopNotificationPrompt';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, loading, isAdmin, isSuperAdmin } = useAuth();
@@ -40,9 +41,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           return;
         }
 
-        // 3. Employees (non-admins) cannot access Company Admin tools (/team, /invitations, /analytics, /audit-logs)
+        // Disallow /audit-logs across all panels
+        if (pathname === '/audit-logs' || pathname.startsWith('/audit-logs/')) {
+          router.replace(isSuperAdmin ? '/master-admin' : '/dashboard');
+          return;
+        }
+
+        // 3. Employees (non-admins) cannot access Company Admin tools (/team, /invitations, /analytics)
         if (!isAdmin) {
-          const adminOnlyPaths = ['/team', '/invitations', '/analytics', '/audit-logs'];
+          const adminOnlyPaths = ['/team', '/invitations', '/analytics'];
           const isTryingAdmin = adminOnlyPaths.some((p) => pathname === p || pathname.startsWith(p + '/'));
           if (isTryingAdmin) {
             router.replace('/dashboard');
@@ -93,6 +100,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <TopNav onMobileMenuToggle={() => setMobileMenuOpen(true)} />
         <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-6 bg-slate-950">
           <div className="w-full space-y-6">
+            <DesktopNotificationPrompt />
             {children}
           </div>
         </main>

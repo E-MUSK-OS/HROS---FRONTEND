@@ -1,5 +1,22 @@
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5002/api/v1';
 
+// Background non-blocking warm-up probe to eliminate Render cold start delays
+if (typeof window !== 'undefined') {
+  try {
+    const lastWarmup = sessionStorage.getItem('hros_backend_warmup');
+    const now = Date.now();
+    if (!lastWarmup || now - parseInt(lastWarmup, 10) > 10 * 60 * 1000) {
+      sessionStorage.setItem('hros_backend_warmup', now.toString());
+      const rootUrl = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
+      if (rootUrl && !rootUrl.includes('localhost')) {
+        fetch(`${rootUrl}/health`, { method: 'GET', mode: 'cors' }).catch(() => {});
+      }
+    }
+  } catch {
+    // Ignore warmup probe exceptions
+  }
+}
+
 export interface ApiResponse<T = any> {
   success: boolean;
   data: T;

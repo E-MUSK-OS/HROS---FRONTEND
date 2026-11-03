@@ -76,14 +76,14 @@ function MasterAdminContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const rawTabParam = searchParams.get('tab');
-  const tabParam = rawTabParam as 'admins' | 'users' | 'approvals' | 'watch' | 'audit' | 'broadcast' | 'transfer' | null;
+  const tabParam = rawTabParam as 'admins' | 'users' | 'approvals' | 'watch' | 'broadcast' | 'transfer' | null;
 
   const { user, isSuperAdmin, loading: authLoading } = useAuth();
   const { socket } = useSocket();
   const { success, error: toastError, info } = useToast();
 
-  const [activeTab, setActiveTab] = useState<'admins' | 'users' | 'approvals' | 'watch' | 'audit' | 'broadcast' | 'transfer'>(
-    tabParam && ['admins', 'users', 'approvals', 'watch', 'audit', 'broadcast', 'transfer'].includes(tabParam)
+  const [activeTab, setActiveTab] = useState<'admins' | 'users' | 'approvals' | 'watch' | 'broadcast' | 'transfer'>(
+    tabParam && ['admins', 'users', 'approvals', 'watch', 'broadcast', 'transfer'].includes(tabParam)
       ? tabParam
       : 'admins'
   );
@@ -97,12 +97,11 @@ function MasterAdminContent() {
       return;
     }
 
-    const validTabs: Array<'admins' | 'users' | 'approvals' | 'watch' | 'audit' | 'broadcast' | 'transfer'> = [
+    const validTabs: Array<'admins' | 'users' | 'approvals' | 'watch' | 'broadcast' | 'transfer'> = [
       'admins',
       'users',
       'approvals',
       'watch',
-      'audit',
       'broadcast',
       'transfer',
     ];
@@ -115,7 +114,6 @@ function MasterAdminContent() {
   const [admins, setAdmins] = useState<any[]>([]);
   const [unassignedUsers, setUnassignedUsers] = useState<any[]>([]);
   const [pendingRequests, setPendingRequests] = useState<any[]>([]);
-  const [activities, setActivities] = useState<any[]>([]);
 
   // Watch deck (read-only projects & tasks)
   const [watchProjects, setWatchProjects] = useState<any[]>([]);
@@ -191,7 +189,7 @@ function MasterAdminContent() {
   const [selectedAdminId, setSelectedAdminId] = useState<string | null>(searchParams.get('adminId') || null);
   const [adminWorkspaceData, setAdminWorkspaceData] = useState<any | null>(null);
   const [adminWorkspaceLoading, setAdminWorkspaceLoading] = useState(false);
-  const [adminWorkspaceTab, setAdminWorkspaceTab] = useState<'users' | 'tasks' | 'projects' | 'activity'>('users');
+  const [adminWorkspaceTab, setAdminWorkspaceTab] = useState<'users' | 'tasks' | 'projects'>('users');
   const [adminWorkspaceUserSearch, setAdminWorkspaceUserSearch] = useState('');
   const [adminWorkspaceTaskSearch, setAdminWorkspaceTaskSearch] = useState('');
   const [adminWorkspaceTaskStatus, setAdminWorkspaceTaskStatus] = useState('ALL');
@@ -221,11 +219,10 @@ function MasterAdminContent() {
     else setRefreshing(true);
 
     try {
-      const [overviewRes, adminsRes, requestsRes, activitiesRes, watchRes, historyRes, masterAdminsRes] = await Promise.all([
+      const [overviewRes, adminsRes, requestsRes, watchRes, historyRes, masterAdminsRes] = await Promise.all([
         api.masterAdmin.getOverview(),
         api.masterAdmin.getAdmins(),
         api.masterAdmin.getPendingRequests(),
-        api.masterAdmin.getActivities({ limit: 25 }),
         api.masterAdmin.getWatchDeck(),
         api.masterAdmin.getRequestHistory({ page: 1, limit: 15 }),
         api.masterAdmin.getMasterAdmins(),
@@ -235,7 +232,6 @@ function MasterAdminContent() {
       setAdmins(adminsRes.admins || []);
       setUnassignedUsers(adminsRes.unassignedUsers || []);
       setPendingRequests(requestsRes.requests || []);
-      setActivities(activitiesRes.activities || []);
       setWatchProjects(watchRes.projects || []);
       setWatchTasks(watchRes.tasks || []);
       setMasterAdminsList(masterAdminsRes.masterAdmins || []);
@@ -775,7 +771,7 @@ function MasterAdminContent() {
       );
     }
 
-    const { admin, stats, users: workforceUsers, projects: compProjects, tasks: compTasks, activities: compActivities } = adminWorkspaceData;
+    const { admin, stats, users: workforceUsers, projects: compProjects, tasks: compTasks } = adminWorkspaceData;
 
     // Filter workforce users under this admin
     const filteredWorkforce = (workforceUsers || []).filter((u: any) => {
@@ -1024,18 +1020,6 @@ function MasterAdminContent() {
           >
             <FolderKanban className="w-4 h-4" />
             <span>Company Projects ({stats.totalProjects})</span>
-          </button>
-
-          <button
-            onClick={() => setAdminWorkspaceTab('activity')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-              adminWorkspaceTab === 'activity'
-                ? 'bg-brand-600 text-white shadow-md'
-                : 'bg-slate-850 text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-            }`}
-          >
-            <Activity className="w-4 h-4" />
-            <span>Activity Logs ({compActivities?.length || 0})</span>
           </button>
         </div>
 
@@ -1349,58 +1333,6 @@ function MasterAdminContent() {
                   </Card>
                 ))}
               </div>
-            )}
-          </div>
-        )}
-
-        {/* SUB-TAB 4: ACTIVITY LOGS */}
-        {adminWorkspaceTab === 'activity' && (
-          <div className="space-y-4">
-            <div>
-              <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
-                <Activity className="w-4 h-4 text-brand-400" />
-                <span>Audit Activity in {admin.fullName}&apos;s Workspace</span>
-              </h3>
-              <p className="text-xs text-slate-400">
-                Recent actions and platform events logged for this administrator and their team.
-              </p>
-            </div>
-
-            {compActivities.length === 0 ? (
-              <Card className="text-center p-12 bg-slate-900/60 border-dashed border-slate-800">
-                <Activity className="w-10 h-10 text-slate-600 mx-auto mb-3" />
-                <h4 className="text-sm font-bold text-slate-300">No Activity Recorded</h4>
-                <p className="text-xs text-slate-400 mt-1 max-w-md mx-auto">
-                  No audit activity has been logged for this company workspace yet.
-                </p>
-              </Card>
-            ) : (
-              <Card className="p-0 overflow-hidden">
-                <div className="divide-y divide-slate-800">
-                  {compActivities.map((act: any) => (
-                    <div key={act.id} className="p-4 flex items-start justify-between gap-4 hover:bg-slate-800/30 transition">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-800 text-brand-300 border border-slate-700">
-                            {act.action}
-                          </span>
-                          <span className="text-xs font-semibold text-slate-200">
-                            by {act.actor?.fullName || 'System'}
-                          </span>
-                        </div>
-                        {act.metadata && (
-                          <p className="text-[11px] text-slate-400 font-mono">
-                            {typeof act.metadata === 'string' ? act.metadata : JSON.stringify(act.metadata)}
-                          </p>
-                        )}
-                      </div>
-                      <span className="text-[11px] text-slate-500 font-mono shrink-0">
-                        {formatDate(act.createdAt)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </Card>
             )}
           </div>
         )}
@@ -2175,7 +2107,7 @@ function MasterAdminContent() {
                       <span>Registration Requests & Decision History</span>
                     </h3>
                     <p className="text-xs text-slate-400">
-                      Audit history of candidate registration requests, authorization decisions, and role assignments.
+                      Historical review of candidate registration requests, authorization decisions, and role assignments.
                     </p>
                   </div>
 
@@ -2726,59 +2658,7 @@ function MasterAdminContent() {
           )}
 
           {/* ============================================================== */}
-          {/* TAB 4: SYSTEM AUDIT STREAM                                     */}
-          {/* ============================================================== */}
-          {activeTab === 'audit' && (
-            <Card className="p-0 overflow-hidden">
-              <div className="p-6 border-b border-slate-800">
-                <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
-                  <Activity className="w-5 h-5 text-brand-400" />
-                  <span>System Activity & Audit Logs</span>
-                </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  End-to-end supervisory audit trail of modifications across the entire workspace
-                </p>
-              </div>
-
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-slate-800 bg-slate-850/50 text-slate-400 uppercase tracking-wider font-semibold">
-                      <th className="py-3 px-4">Timestamp</th>
-                      <th className="py-3 px-4">Actor</th>
-                      <th className="py-3 px-4">Action</th>
-                      <th className="py-3 px-4">Target Entity</th>
-                      <th className="py-3 px-4">Details</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-800/60 font-mono">
-                    {activities.map((act) => (
-                      <tr key={act.id} className="hover:bg-slate-800/30 transition">
-                        <td className="py-3 px-4 text-slate-400 whitespace-nowrap">
-                          {formatDate(act.createdAt)}
-                        </td>
-                        <td className="py-3 px-4 text-slate-100 font-sans font-bold">
-                          {act.actor?.fullName || 'System'}
-                        </td>
-                        <td className="py-3 px-4">
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-brand-500/15 text-brand-300 border border-brand-500/30 font-sans">
-                            {act.action}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 text-slate-300">{act.entityType}</td>
-                        <td className="py-3 px-4 text-slate-400 font-sans text-xs">
-                          {JSON.stringify(act.metadata) || '-'}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </Card>
-          )}
-
-          {/* ============================================================== */}
-          {/* TAB 6: BROADCAST PLATFORM ANNOUNCEMENTS                        */}
+          {/* TAB: BROADCAST PLATFORM ANNOUNCEMENTS                          */}
           {/* ============================================================== */}
           {activeTab === 'broadcast' && (
             <div className="w-full space-y-8">
@@ -3486,7 +3366,7 @@ function MasterAdminContent() {
               <ul className="list-disc list-inside space-y-1 text-slate-400">
                 <li>Workspace users under this admin will be moved to <span className="text-amber-400 font-semibold">Unassigned</span> so they can be reassigned.</li>
                 <li>Created projects and tasks will be preserved under the Master Admin.</li>
-                <li>All historical records and audit logs will be retained.</li>
+                <li>All historical records will be retained.</li>
               </ul>
             </div>
 

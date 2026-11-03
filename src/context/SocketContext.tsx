@@ -42,21 +42,38 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     const rawApiUrl = process.env.NEXT_PUBLIC_API_URL || '';
     const deducedWsUrl = rawApiUrl ? rawApiUrl.replace(/\/api\/v1\/?$/, '') : '';
 
-    const wsUrl =
-      process.env.NEXT_PUBLIC_WS_URL ||
-      deducedWsUrl ||
-      (typeof window !== 'undefined'
-        ? `${window.location.protocol}//${window.location.hostname}:5002`
-        : 'http://localhost:5002');
+    let wsUrl = process.env.NEXT_PUBLIC_WS_URL || deducedWsUrl;
+
+    if (typeof window !== 'undefined') {
+      const isProduction =
+        !window.location.hostname.includes('localhost') &&
+        !window.location.hostname.includes('127.0.0.1');
+
+      if (isProduction) {
+        // If wsUrl points to localhost in production (e.g. bundled from .env), use deducedWsUrl
+        if (!wsUrl || wsUrl.includes('localhost') || wsUrl.includes('127.0.0.1')) {
+          wsUrl = deducedWsUrl;
+        }
+
+        // Enforce HTTPS/WSS when site is served over HTTPS to prevent Mixed Content blocking
+        if (window.location.protocol === 'https:' && wsUrl.startsWith('http://')) {
+          wsUrl = wsUrl.replace(/^http:\/\//i, 'https://');
+        }
+      } else {
+        if (!wsUrl) {
+          wsUrl = `${window.location.protocol}//${window.location.hostname}:5002`;
+        }
+      }
+    }
 
     const newSocket = io(wsUrl, {
       auth: { token },
       withCredentials: true,
-      transports: ['websocket', 'polling'],
+      transports: ['polling', 'websocket'],
       upgrade: true,
       reconnection: true,
-      reconnectionAttempts: 10,
-      reconnectionDelay: 2000,
+      reconnectionAttempts: 15,
+      reconnectionDelay: 1500,
       reconnectionDelayMax: 10000,
       timeout: 20000,
     });
@@ -101,12 +118,19 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
-    // Real-time notification toasts and sounds
-    newSocket.on('notification', (notif: { title: string; message: string; type?: string }) => {
+    // Real-time notification toasts, desktop pop-ups, and audio chime
+    newSocket.on('notification', (notif: { id?: string; title: string; message: string; type?: string; link?: string }) => {
       // Chat messages are handled by dedicated chat_notification handler to avoid double alert
       if (notif?.type === 'CHAT_MESSAGE') return;
       info(`${notif.title}: ${notif.message}`);
       triggerAudio();
+
+      // Native desktop notification (Windows / macOS / Linux Action Center)
+      showDesktopNotification(notif.title, {
+        body: notif.message,
+        url: notif.link || '/notifications',
+        tag: `notif-${notif.id || Date.now()}`,
+      }).catch(() => {});
     });
 
     newSocket.on('chat_notification', (data: { conversationId: string; senderName: string; snippet: string }) => {
@@ -138,6 +162,12 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       if (ann?.authorId && user?.id && ann.authorId === user.id) return;
       info(`📢 Announcement: ${ann.title}`);
       triggerAudio();
+
+      showDesktopNotification('📢 Company Announcement', {
+        body: ann.title,
+        url: '/announcements',
+        tag: `ann-${Date.now()}`,
+      }).catch(() => {});
     });
 
     newSocket.on('calendar:reminder_due', (rem: { id: string; title: string; minutesText: string }) => {

@@ -97,8 +97,6 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
         return 'Calendar & Personal Schedule';
       case 'analytics':
         return 'Executive Analytics';
-      case 'audit-logs':
-        return 'System Audit Logs';
       case 'profile':
         return 'Account Settings';
       default:

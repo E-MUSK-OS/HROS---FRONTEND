@@ -18,6 +18,12 @@ export default function RootPage() {
       return;
     }
 
+    // If setup was already confirmed in previous session, route immediately to login
+    if (typeof window !== 'undefined' && localStorage.getItem('hros_setup_done') === 'true') {
+      router.replace('/login');
+      return;
+    }
+
     // Check if initial admin setup is required
     api.auth
       .checkSetup()
@@ -25,6 +31,9 @@ export default function RootPage() {
         if (!res.adminExists) {
           router.replace('/setup');
         } else {
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('hros_setup_done', 'true');
+          }
           router.replace('/login');
         }
       })

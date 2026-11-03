@@ -168,7 +168,6 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
     { name: 'All Platform Users', href: '/master-admin?tab=users', icon: Users, tab: 'users' },
     { name: 'Sign-up Approvals', href: '/master-admin?tab=approvals', icon: KeyRound, tab: 'approvals' },
     { name: 'System Watch Deck', href: '/master-admin?tab=watch', icon: Eye, tab: 'watch' },
-    { name: 'Platform Activity Logs', href: '/master-admin?tab=audit', icon: ShieldAlert, tab: 'audit' },
     { name: 'Broadcast Announcements', href: '/master-admin?tab=broadcast', icon: Megaphone, tab: 'broadcast' },
     { name: 'Notifications', href: '/notifications', icon: Bell },
     { name: 'Create Master Admin', href: '/master-admin?tab=transfer', icon: Crown, tab: 'transfer' },
@@ -193,7 +192,6 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
     { name: 'Team Members', href: '/team', icon: Users },
     { name: 'Invitations', href: '/invitations', icon: UserPlus },
     { name: 'Analytics', href: '/analytics', icon: BarChart3 },
-    { name: 'Audit Logs', href: '/audit-logs', icon: ShieldAlert },
   ];
 
   const isActive = (href: string) => {

@@ -23,6 +23,11 @@ import { useRouter } from 'next/navigation';
 import { formatDateTime } from '@/lib/utils';
 import { useSocket } from '@/context/SocketContext';
 import { NotificationSettingsModal } from '../notifications/NotificationSettingsModal';
+import {
+  requestDesktopNotificationPermission,
+  showDesktopNotification,
+  playNotificationChime,
+} from '@/lib/pushManager';
 
 interface NotificationDrawerProps {
   isOpen: boolean;
@@ -37,7 +42,30 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'ALL' | 'UNREAD' | 'TASKS' | 'REPORTS' | 'ANNOUNCEMENTS'>('ALL');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [desktopPerm, setDesktopPerm] = useState<NotificationPermission | 'unsupported'>('unsupported');
   const { socket } = useSocket();
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'Notification' in window) {
+      setDesktopPerm(Notification.permission);
+    }
+  }, [isOpen]);
+
+  const handleEnableDesktop = async () => {
+    const granted = await requestDesktopNotificationPermission();
+    if (typeof window !== 'undefined' && 'Notification' in window) {
+      setDesktopPerm(Notification.permission);
+    }
+  };
+
+  const handleTestDesktop = async () => {
+    playNotificationChime();
+    await showDesktopNotification('🎉 HROS Desktop Alert Test', {
+      body: 'Live notifications are active! You will receive pop-ups on your desktop for tasks and messages.',
+      tag: 'hros-test-drawer',
+      url: '/notifications',
+    });
+  };
 
   const fetchNotifications = async () => {
     try {
@@ -256,6 +284,42 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
                 <X className="w-4 h-4" />
               </button>
             </div>
+          </div>
+
+          {/* Desktop Notification Quick Access Bar */}
+          <div className="px-4 py-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 flex items-center justify-between text-xs">
+            <div className="flex items-center gap-1.5">
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  desktopPerm === 'granted' ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+                }`}
+              />
+              <span className="font-semibold text-slate-700 dark:text-slate-300">
+                {desktopPerm === 'granted'
+                  ? 'Desktop Alerts Active'
+                  : desktopPerm === 'denied'
+                  ? 'Desktop Alerts Blocked'
+                  : 'Desktop Alerts Off'}
+              </span>
+            </div>
+
+            {desktopPerm === 'granted' ? (
+              <button
+                type="button"
+                onClick={handleTestDesktop}
+                className="px-2.5 py-1 rounded-md bg-brand-50 dark:bg-brand-950/40 text-brand-600 dark:text-brand-300 border border-brand-200 dark:border-brand-800 hover:bg-brand-100 font-bold text-[11px] transition cursor-pointer"
+              >
+                Test Alert
+              </button>
+            ) : desktopPerm !== 'unsupported' ? (
+              <button
+                type="button"
+                onClick={handleEnableDesktop}
+                className="px-2.5 py-1 rounded-md bg-blue-600 text-white hover:bg-blue-500 font-bold text-[11px] transition shadow-xs cursor-pointer"
+              >
+                Enable Desktop Alerts
+              </button>
+            ) : null}
           </div>
 
           {/* Category Filter Pills */}
