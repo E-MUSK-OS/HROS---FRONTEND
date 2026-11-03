@@ -220,20 +220,44 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
             </button>
 
             {isProfileOpen && (
-              <div className="absolute right-0 mt-2 w-44 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg p-1 z-50 animate-in fade-in-0 zoom-in-95 duration-100 origin-top-right">
-                <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800">
-                  <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                    {user?.fullName}
-                  </p>
+              <div className="absolute right-0 mt-2.5 w-48 rounded-2xl bg-white/98 dark:bg-slate-900/98 backdrop-blur-xl border border-slate-200/90 dark:border-slate-800 shadow-[0_14px_36px_-6px_rgba(5,38,89,0.16)] dark:shadow-[0_18px_40px_-6px_rgba(0,0,0,0.85)] p-1.5 z-50 animate-in fade-in-0 zoom-in-95 duration-150 ease-out origin-top-right">
+                {/* User Identity Header */}
+                <div className="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-850/80 border border-slate-100 dark:border-slate-800/80 mb-1 flex items-center gap-2">
+                  <div className="relative shrink-0">
+                    {user?.avatarUrl ? (
+                      <img
+                        src={user.avatarUrl}
+                        alt={user.fullName}
+                        className="w-6 h-6 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shadow-xs"
+                      />
+                    ) : (
+                      <div
+                        className="w-6 h-6 rounded-lg bg-[#052659] dark:bg-blue-600 flex items-center justify-center text-[10px] font-black shadow-xs tracking-wider"
+                        style={{ color: '#FFFFFF' }}
+                      >
+                        {getInitials(user?.fullName || 'HR')}
+                      </div>
+                    )}
+                    <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 ring-1.5 ring-white dark:ring-slate-900" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h4 className="text-xs font-black text-slate-900 dark:text-white truncate">
+                      {user?.fullName}
+                    </h4>
+                  </div>
                 </div>
+
+                {/* Sign Out Action Button */}
                 <button
                   onClick={() => {
                     setIsProfileOpen(false);
                     logout();
                   }}
-                  className="w-full flex items-center gap-2 px-3 py-2 mt-1 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+                  className="group w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 active:scale-[0.98] transition-all duration-150 cursor-pointer"
                 >
-                  <LogOut className="w-3.5 h-3.5 shrink-0" />
+                  <div className="w-6 h-6 rounded-lg bg-rose-500/10 dark:bg-rose-500/20 flex items-center justify-center shrink-0 border border-rose-500/15 group-hover:bg-rose-500/20 transition-colors">
+                    <LogOut className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform duration-150" />
+                  </div>
                   <span>Sign Out</span>
                 </button>
               </div>
