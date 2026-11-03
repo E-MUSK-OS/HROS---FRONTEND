@@ -7,6 +7,7 @@ import { useSocket } from '@/context/SocketContext';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
 import { showDesktopNotification, playNotificationChime } from '@/lib/pushManager';
 import {
@@ -901,23 +902,16 @@ export default function CalendarPage() {
 
           {/* Reminder Advance Notice */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-              Alert Me Before
-            </label>
-            <select
-              value={reminderMinutes}
+            <Select
+              label="Alert Me Before"
+              value={String(reminderMinutes)}
               onChange={(e) => setReminderMinutes(Number(e.target.value))}
-              className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-50 dark:text-white focus:outline-none focus:border-brand-500"
-            >
-              {REMINDER_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-              An on-screen sound alert and desktop push notification will be triggered at this time.
-            </p>
+              options={REMINDER_OPTIONS.map((opt) => ({
+                label: opt.label,
+                value: String(opt.value),
+              }))}
+              helperText="An on-screen sound alert and desktop push notification will be triggered at this time."
+            />
           </div>
 
           {/* Optional Description / Notes */}

@@ -555,36 +555,38 @@ select:not([multiple]):not([size]):not(.sr-only) {
   -moz-appearance: none;
   background-repeat: no-repeat;
   background-position: right 0.85rem center;
-  background-size: 1rem 1rem;
+  background-size: 1.1rem 1.1rem;
   padding-right: 2.75rem !important;
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  border-radius: 0.75rem;
+  border-radius: 0.85rem;
   font-weight: 500;
+  font-size: 0.875rem;
 }
 
 html:not(.dark) select:not([multiple]):not([size]):not(.sr-only) {
   background-color: #FFFFFF !important;
   border: 1px solid #CBD5E1 !important;
   color: #0F172A !important;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.06), 0 1px 2px 0 rgba(0, 0, 0, 0.04);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23052659' stroke-width='2.5'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
 }
 
 html:not(.dark) select:not([multiple]):not([size]):not(.sr-only):hover {
-  border-color: #052659 !important;
+  border-color: #2563EB !important;
   background-color: #F8FAFC !important;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08);
 }
 
 html:not(.dark) select:not([multiple]):not([size]):not(.sr-only):focus {
-  border-color: #052659 !important;
+  border-color: #2563EB !important;
   outline: none;
-  box-shadow: 0 0 0 3px rgba(5, 38, 89, 0.15) !important;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15) !important;
 }
 
 html.dark select:not([multiple]):not([size]):not(.sr-only) {
-  background-color: #111827 !important;
-  border: 1px solid #374151 !important;
+  background-color: #0F172A !important;
+  border: 1px solid #334155 !important;
   color: #F8FAFC !important;
   box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.4);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394A3B8' stroke-width='2.5'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
@@ -592,26 +594,29 @@ html.dark select:not([multiple]):not([size]):not(.sr-only) {
 
 html.dark select:not([multiple]):not([size]):not(.sr-only):hover {
   border-color: #60A5FA !important;
-  background-color: #1F2937 !important;
+  background-color: #1E293B !important;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
 }
 
 html.dark select:not([multiple]):not([size]):not(.sr-only):focus {
   border-color: #3B82F6 !important;
   outline: none;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25) !important;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.25) !important;
 }
 
 /* Select dropdown options */
 html:not(.dark) select option {
   background-color: #FFFFFF !important;
   color: #021024 !important;
-  padding: 0.5rem 0.75rem;
+  padding: 0.65rem 0.85rem;
+  font-weight: 500;
 }
 
 html.dark select option {
-  background-color: #111827 !important;
+  background-color: #0F172A !important;
   color: #F8FAFC !important;
-  padding: 0.5rem 0.75rem;
+  padding: 0.65rem 0.85rem;
+  font-weight: 500;
 }
 
 /* Custom Scrollbars */

@@ -210,7 +210,7 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
             </button>
 
             {isProfileOpen && (
-              <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-white/98 dark:bg-slate-900/98 backdrop-blur-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl p-2.5 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+              <div className="absolute right-0 mt-2.5 w-64 rounded-2xl bg-white/98 dark:bg-slate-900/98 backdrop-blur-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-[0_20px_45px_-12px_rgba(0,0,0,0.18)] dark:shadow-[0_25px_50px_-12px_rgba(0,0,0,0.75)] p-2.5 z-50 animate-in fade-in-0 zoom-in-95 duration-150 origin-top-right">
                 {/* User Info Header */}
                 <div className="p-2 border-b border-slate-100 dark:border-slate-800/80 mb-1">
                   <div className="flex items-center gap-2.5">

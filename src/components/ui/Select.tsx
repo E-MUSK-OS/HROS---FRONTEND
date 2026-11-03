@@ -25,26 +25,26 @@ export interface SelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectE
 function getOptionBadge(val: string) {
   if (!val) return null;
   const upper = String(val).toUpperCase();
-  if (['COMPLETED', 'ACTIVE', 'APPROVED'].includes(upper)) {
-    return 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.5)]';
+  if (['COMPLETED', 'ACTIVE', 'APPROVED', 'RESOLVED'].includes(upper)) {
+    return 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]';
   }
-  if (['IN_PROGRESS', 'URGENT'].includes(upper)) {
-    return 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.5)]';
+  if (['IN_PROGRESS', 'URGENT', 'WARNING'].includes(upper)) {
+    return 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.6)]';
   }
-  if (['HIGH', 'REJECTED', 'CANCELLED'].includes(upper)) {
-    return 'bg-rose-400 shadow-[0_0_8px_rgba(244,63,94,0.5)]';
+  if (['HIGH', 'REJECTED', 'CANCELLED', 'OVERDUE'].includes(upper)) {
+    return 'bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.6)]';
   }
-  if (['TODO', 'SUBMITTED', 'IN_REVIEW', 'CHANGES_REQUESTED'].includes(upper)) {
-    return 'bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.5)]';
+  if (['TODO', 'SUBMITTED', 'IN_REVIEW', 'CHANGES_REQUESTED', 'PENDING'].includes(upper)) {
+    return 'bg-sky-500 shadow-[0_0_8px_rgba(14,165,233,0.6)]';
   }
-  if (['ADMIN'].includes(upper)) {
-    return 'bg-purple-400 shadow-[0_0_8px_rgba(192,132,252,0.5)]';
+  if (['ADMIN', 'MASTER_ADMIN'].includes(upper)) {
+    return 'bg-purple-500 shadow-[0_0_8px_rgba(168,85,247,0.6)]';
   }
-  if (['MANAGER'].includes(upper)) {
-    return 'bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.5)]';
+  if (['MANAGER', 'CALL', 'MEETING'].includes(upper)) {
+    return 'bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.6)]';
   }
-  if (['LOW'].includes(upper)) {
-    return 'bg-slate-400';
+  if (['LOW', 'PERSONAL', 'GENERAL'].includes(upper)) {
+    return 'bg-slate-400 shadow-[0_0_6px_rgba(148,163,184,0.4)]';
   }
   return null;
 }
@@ -101,7 +101,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       if (isOpen && containerRef.current) {
         const rect = containerRef.current.getBoundingClientRect();
         const spaceBelow = window.innerHeight - rect.bottom;
-        if (spaceBelow < 220 && rect.top > spaceBelow) {
+        if (spaceBelow < 240 && rect.top > spaceBelow) {
           setOpenUpward(true);
         } else {
           setOpenUpward(false);
@@ -197,10 +197,6 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           }
           break;
         case 'Escape':
-          e.preventDefault();
-          setIsOpen(false);
-          setSearchQuery('');
-          break;
         case 'Tab':
           setIsOpen(false);
           setSearchQuery('');
@@ -209,9 +205,9 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     };
 
     const sizeStyles = {
-      sm: 'py-1.5 px-3 text-xs rounded-lg',
-      md: 'py-2.5 px-4 text-xs sm:text-sm rounded-xl',
-      lg: 'py-3 px-4.5 text-sm sm:text-base rounded-2xl',
+      sm: 'py-1.5 px-3 text-xs rounded-xl',
+      md: 'py-2.5 px-3.5 text-xs sm:text-sm rounded-xl',
+      lg: 'py-3 px-4 text-sm sm:text-base rounded-2xl',
     };
 
     const currentBadge = selectedOption ? getOptionBadge(selectedOption.value) : null;
@@ -245,18 +241,20 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             aria-haspopup="listbox"
             aria-expanded={isOpen}
             className={cn(
-              'w-full flex items-center justify-between gap-2.5 transition-all duration-200 cursor-pointer select-none text-left',
-              'bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700/80 text-[#052659] dark:text-slate-100 shadow-sm',
-              'hover:border-brand-500/70 dark:hover:border-brand-400/70 hover:bg-slate-50/60 dark:hover:bg-slate-850 focus:outline-none',
-              isOpen && 'border-brand-500 dark:border-brand-400 ring-2 ring-brand-500/20 dark:ring-brand-400/25 bg-white dark:bg-slate-900',
-              disabled && 'opacity-50 cursor-not-allowed bg-slate-100 dark:bg-slate-950 hover:border-slate-300 dark:hover:border-slate-700/80',
+              'group w-full flex items-center justify-between gap-2.5 transition-all duration-200 cursor-pointer select-none text-left',
+              'bg-white/95 dark:bg-slate-900/90 backdrop-blur-md',
+              'border border-slate-300/80 dark:border-slate-800 text-[#052659] dark:text-slate-100',
+              'shadow-sm hover:shadow-md hover:border-brand-500/80 dark:hover:border-brand-400/80 hover:bg-slate-50/70 dark:hover:bg-slate-850/80',
+              'focus:outline-none focus:ring-4 focus:ring-brand-500/15 focus:border-brand-500',
+              isOpen && 'border-brand-500 dark:border-brand-400 ring-4 ring-brand-500/15 dark:ring-brand-400/20 bg-white dark:bg-slate-900 shadow-md',
+              disabled && 'opacity-50 cursor-not-allowed bg-slate-100 dark:bg-slate-950 hover:border-slate-300 dark:hover:border-slate-800 shadow-none',
               error && 'border-rose-500 focus:border-rose-500 ring-rose-500/20',
               sizeStyles[size],
               className
             )}
           >
             <div className="flex items-center gap-2.5 min-w-0 flex-1 truncate">
-              {icon && <span className="text-slate-500 dark:text-slate-400 shrink-0">{icon}</span>}
+              {icon && <span className="text-slate-400 group-hover:text-brand-500 dark:group-hover:text-brand-400 transition-colors shrink-0">{icon}</span>}
               {currentBadge && (
                 <span className={cn('w-2 h-2 rounded-full shrink-0', currentBadge)} />
               )}
@@ -274,13 +272,13 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
 
             <ChevronDown
               className={cn(
-                'w-4 h-4 text-slate-400 dark:text-slate-400 shrink-0 transition-transform duration-200',
+                'w-4 h-4 text-slate-400 dark:text-slate-400 shrink-0 transition-transform duration-200 ease-out group-hover:text-brand-500 dark:group-hover:text-brand-400',
                 isOpen && 'rotate-180 text-brand-600 dark:text-brand-400'
               )}
             />
           </button>
 
-          {/* Hidden Native Select for standard form submissions & ref access */}
+          {/* Hidden Native Select for form submissions & ref access */}
           <select
             ref={ref}
             name={name}
@@ -306,26 +304,29 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
               role="listbox"
               onClick={(e) => e.stopPropagation()}
               className={cn(
-                'absolute left-0 right-0 z-50 p-1.5 rounded-2xl shadow-2xl',
-                openUpward ? 'bottom-full mb-1.5' : 'top-full mt-1.5',
-                'bg-white/98 dark:bg-slate-900/98 backdrop-blur-2xl border border-slate-200 dark:border-slate-700/90 shadow-slate-900/15 dark:shadow-black/80',
-                'animate-in fade-in zoom-in-95 duration-150'
+                'absolute left-0 right-0 z-50 p-2 rounded-2xl',
+                openUpward ? 'bottom-full mb-2 origin-bottom' : 'top-full mt-2 origin-top',
+                'bg-white/98 dark:bg-slate-900/98 backdrop-blur-2xl',
+                'border border-slate-200/90 dark:border-slate-700/80',
+                'shadow-[0_20px_45px_-12px_rgba(0,0,0,0.18)] dark:shadow-[0_25px_50px_-12px_rgba(0,0,0,0.75)]',
+                'animate-in fade-in-0 zoom-in-95 duration-150 ease-out'
               )}
             >
-              {/* Optional Search Box */}
+              {/* Search Box */}
               {shouldShowSearch && (
-                <div className="relative mb-1.5 px-1 pt-1" onClick={(e) => e.stopPropagation()}>
-                  <Search className="w-3.5 h-3.5 text-slate-400 dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <div className="relative mb-2 px-1 pt-0.5" onClick={(e) => e.stopPropagation()}>
+                  <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     ref={searchInputRef}
                     type="text"
                     value={searchQuery}
                     onClick={(e) => e.stopPropagation()}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search options..."
+                    placeholder="Type to filter..."
                     className={cn(
-                      'w-full bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 rounded-xl pl-8 pr-7 py-1.5',
-                      'text-xs text-[#021024] dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-brand-500 dark:focus:border-brand-400 transition'
+                      'w-full bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 rounded-xl pl-9 pr-8 py-2',
+                      'text-xs sm:text-sm text-[#021024] dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500',
+                      'focus:outline-none focus:border-brand-500 dark:focus:border-brand-400 focus:ring-2 focus:ring-brand-500/15 transition shadow-inner'
                     )}
                     onKeyDown={handleKeyDown}
                   />
@@ -336,23 +337,26 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
                         e.stopPropagation();
                         setSearchQuery('');
                       }}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg hover:bg-slate-200/60 dark:hover:bg-slate-800 transition"
+                      title="Clear search"
                     >
-                      <X className="w-3 h-3" />
+                      <X className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </div>
               )}
 
               {/* Options Scrollable List */}
-              <div className="max-h-60 overflow-y-auto space-y-0.5 px-0.5 py-0.5 custom-scrollbar">
+              <div className="max-h-64 overflow-y-auto space-y-1 px-1 py-1 custom-scrollbar">
                 {filteredOptions.length === 0 ? (
-                  <div className="py-6 px-3 text-center">
-                    <Search className="w-5 h-5 text-slate-400 dark:text-slate-600 mx-auto mb-1.5" />
-                    <p className="text-xs text-[#1E4D7B] dark:text-slate-400 font-medium">No options found</p>
+                  <div className="py-7 px-4 text-center">
+                    <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800/80 flex items-center justify-center mx-auto mb-2 text-slate-400">
+                      <Search className="w-4 h-4" />
+                    </div>
+                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">No matching options</p>
                     {searchQuery && (
-                      <p className="text-[11px] text-slate-500 dark:text-slate-500 mt-0.5">
-                        No match for &quot;{searchQuery}&quot;
+                      <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+                        No results found for &quot;{searchQuery}&quot;
                       </p>
                     )}
                   </div>
@@ -374,24 +378,24 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
                         }}
                         onMouseEnter={() => setHighlightedIndex(idx)}
                         className={cn(
-                          'w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-left transition-all duration-150',
-                          'text-xs sm:text-sm font-medium',
+                          'group w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-left transition-all duration-150',
+                          'text-xs sm:text-sm font-medium cursor-pointer',
                           isSelected
-                            ? 'bg-brand-50 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 font-bold border border-brand-200 dark:border-brand-500/40'
+                            ? 'bg-brand-500/15 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 font-bold border border-brand-500/30 shadow-sm'
                             : isHighlighted
-                            ? 'bg-brand-50/90 dark:bg-slate-800/90 text-[#021024] dark:text-white'
-                            : 'text-[#052659] dark:text-slate-300 hover:bg-brand-50/80 dark:hover:bg-slate-800/80 hover:text-[#021024] dark:hover:text-white'
+                            ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white'
+                            : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white'
                         )}
                       >
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                          {opt.icon && <span className="shrink-0">{opt.icon}</span>}
+                          {opt.icon && <span className="shrink-0 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200 transition-colors">{opt.icon}</span>}
                           {optBadge && (
                             <span className={cn('w-2 h-2 rounded-full shrink-0', optBadge)} />
                           )}
                           <div className="min-w-0 flex-1">
-                            <span className="truncate block">{opt.label}</span>
+                            <span className="truncate block font-medium group-hover:translate-x-0.5 transition-transform duration-150">{opt.label}</span>
                             {opt.description && (
-                              <span className="block text-[10px] text-slate-500 dark:text-slate-400 font-normal truncate mt-0.5">
+                              <span className="block text-[11px] text-slate-400 dark:text-slate-500 font-normal truncate mt-0.5">
                                 {opt.description}
                               </span>
                             )}
@@ -399,8 +403,8 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
                         </div>
 
                         {isSelected && (
-                          <div className="w-4 h-4 rounded-full bg-brand-500/20 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0">
-                            <Check className="w-3 h-3 stroke-[2.5]" />
+                          <div className="w-5 h-5 rounded-full bg-brand-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+                            <Check className="w-3 h-3 stroke-[3]" />
                           </div>
                         )}
                       </button>
