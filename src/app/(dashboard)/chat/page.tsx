@@ -786,7 +786,7 @@ export default function ChatPage() {
                 {activeTab === 'ALL' && (
                   <div>
                     {filteredGroups.length > 0 && (
-                      <p className="px-2 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center justify-between">
+                      <p className="px-2 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
                         <span>Direct Messages</span>
                         <span>{filteredDirectUsers.length}</span>
                       </p>
@@ -795,8 +795,8 @@ export default function ChatPage() {
                     {filteredDirectUsers.length === 0 ? (
                       <div className="text-center py-10 px-4">
                         <User className="w-8 h-8 text-slate-700 mx-auto mb-2" />
-                        <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">No colleagues found</p>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                        <p className="text-xs text-slate-400 font-medium">No colleagues found</p>
+                        <p className="text-[11px] text-slate-500 mt-1">
                           {searchFilter ? 'Try another search term' : 'No other team members available'}
                         </p>
                       </div>
@@ -808,7 +808,7 @@ export default function ChatPage() {
                           className={`w-full text-left p-2.5 rounded-xl transition flex items-center gap-3 mb-1 ${
                             isSelected
                               ? 'bg-brand-600 text-brand-text shadow-md'
-                              : 'text-slate-700 dark:text-slate-300 hover:bg-slate-800/60'
+                              : 'text-slate-300 hover:bg-slate-800/60'
                           }`}
                         >
                           {/* Avatar with Status Indicator */}
@@ -843,7 +843,7 @@ export default function ChatPage() {
                           {/* Member info & last message preview */}
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-1">
-                              <p className="text-xs font-bold truncate text-slate-900 dark:text-white">{member.fullName}</p>
+                              <p className="text-xs font-bold truncate">{member.fullName}</p>
                               <div className="flex items-center gap-1.5 shrink-0">
                                 {existingConv?.unreadCount > 0 && !isSelected && (
                                   <span className="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-brand-500 text-white shadow-xs animate-pulse">
@@ -866,7 +866,7 @@ export default function ChatPage() {
 
                             <p
                               className={`text-[11px] truncate mt-0.5 flex items-center ${
-                                isSelected ? 'opacity-90' : 'text-slate-600 dark:text-slate-300'
+                                isSelected ? 'opacity-90' : 'text-slate-400'
                               }`}
                             >
                               {lastMsg ? (
@@ -883,7 +883,7 @@ export default function ChatPage() {
                                   <span className="truncate">{getMessageSnippet(lastMsg)}</span>
                                 </>
                               ) : (
-                                <span className="italic text-slate-500 dark:text-slate-400">
+                                <span className="italic text-slate-500">
                                   {member.jobTitle || member.department || 'Click to message'}
                                 </span>
                               )}
@@ -899,7 +899,7 @@ export default function ChatPage() {
                 {(activeTab === 'GROUP' || activeTab === 'ALL') && (
                   <div className={activeTab === 'ALL' ? 'mt-3 pt-3 border-t border-slate-800/60' : ''}>
                     {activeTab === 'ALL' && (
-                      <p className="px-2 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center justify-between">
+                      <p className="px-2 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
                         <span>Group Channels</span>
                         <span>{filteredGroups.length}</span>
                       </p>
@@ -909,8 +909,8 @@ export default function ChatPage() {
                       activeTab === 'GROUP' && (
                         <div className="text-center py-10 px-4">
                           <Users className="w-8 h-8 text-slate-700 mx-auto mb-2" />
-                          <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">No group channels</p>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                          <p className="text-xs text-slate-400 font-medium">No group channels</p>
+                          <p className="text-[11px] text-slate-500 mt-1">
                             {isAdmin || isSuperAdmin
                               ? 'Click "Create Group Chat" above to start a team channel'
                               : 'No group channels are available yet'}
@@ -931,7 +931,7 @@ export default function ChatPage() {
                             className={`w-full text-left p-2.5 rounded-xl transition flex items-center gap-3 mb-1 ${
                               isSelected
                                 ? 'bg-brand-600 text-brand-text shadow-md'
-                                : 'text-slate-700 dark:text-slate-300 hover:bg-slate-800/60'
+                                : 'text-slate-300 hover:bg-slate-800/60'
                             }`}
                           >
                             <div
@@ -971,7 +971,7 @@ export default function ChatPage() {
 
                               <p
                                 className={`text-[11px] truncate mt-0.5 flex items-center ${
-                                  isSelected ? 'opacity-90' : 'text-slate-600 dark:text-slate-300'
+                                  isSelected ? 'opacity-90' : 'text-slate-400'
                                 }`}
                               >
                                 {lastMsg ? (
@@ -1288,7 +1288,7 @@ export default function ChatPage() {
                           </div>
 
                           <div className={`flex items-center gap-1 mt-1 mx-1 ${isMe ? 'justify-end' : 'justify-start'}`}>
-                            <span className="text-[10px] text-slate-600 dark:text-slate-300 font-bold">
+                            <span className="text-[9px] text-slate-500 dark:text-slate-400 font-medium">
                               {formatDateTime(m.createdAt)}
                             </span>
                             {isMe && (

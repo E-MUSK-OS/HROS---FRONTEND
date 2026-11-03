@@ -470,7 +470,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                 {WEEKDAYS.map((wd) => (
                   <span
                     key={wd}
-                    className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 py-1"
+                    className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 py-1"
                   >
                     {wd}
                   </span>

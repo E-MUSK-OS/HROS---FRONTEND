@@ -416,23 +416,23 @@ export default function DashboardPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 font-bold uppercase tracking-wider text-[11px]">
-                        <th className="pb-3 font-bold">Title</th>
-                        <th className="pb-3 font-bold">Project</th>
-                        <th className="pb-3 font-bold">Priority</th>
-                        <th className="pb-3 font-bold">Due Date</th>
-                        <th className="pb-3 font-bold text-right">Action</th>
+                      <tr className="border-b border-slate-800 text-slate-400">
+                        <th className="pb-3 font-semibold">Title</th>
+                        <th className="pb-3 font-semibold">Project</th>
+                        <th className="pb-3 font-semibold">Priority</th>
+                        <th className="pb-3 font-semibold">Due Date</th>
+                        <th className="pb-3 font-semibold text-right">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60">
+                    <tbody className="divide-y divide-slate-800/60">
                       {data.upcomingTasks.map((task: any) => (
-                        <tr key={task.id} className="hover:bg-slate-100/50 dark:hover:bg-slate-800/30">
-                          <td className="py-3 font-bold text-slate-900 dark:text-white max-w-[200px] truncate">{task.title}</td>
-                          <td className="py-3 text-slate-700 dark:text-slate-300 font-medium">{task.project?.name || '—'}</td>
+                        <tr key={task.id} className="hover:bg-slate-800/30">
+                          <td className="py-3 font-medium text-white max-w-[200px] truncate">{task.title}</td>
+                          <td className="py-3 text-slate-300">{task.project?.name || '—'}</td>
                           <td className="py-3">
                             <PriorityBadge priority={task.priority} />
                           </td>
-                          <td className="py-3 text-slate-700 dark:text-slate-300 font-medium">{formatDate(task.dueDate)}</td>
+                          <td className="py-3 text-slate-400">{formatDate(task.dueDate)}</td>
                           <td className="py-3 text-right">
                             <Link
                               href={`/tasks/${task.id}`}
@@ -466,12 +466,12 @@ export default function DashboardPage() {
                   <p className="text-xs text-slate-500 py-6 text-center">No company announcements</p>
                 ) : (
                   data.recentAnnouncements.map((ann: any) => (
-                    <div key={ann.id} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
-                      <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300 font-medium mb-1">
-                        <span className="font-bold text-slate-900 dark:text-white truncate max-w-[150px]">{ann.title}</span>
+                    <div key={ann.id} className="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
+                      <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1">
+                        <span className="font-semibold text-white truncate max-w-[150px]">{ann.title}</span>
                         <span>{formatDate(ann.publishedAt)}</span>
                       </div>
-                      <p className="text-xs text-slate-700 dark:text-slate-200 line-clamp-2 leading-relaxed">{ann.content}</p>
+                      <p className="text-xs text-slate-300 line-clamp-2 leading-relaxed">{ann.content}</p>
                     </div>
                   ))
                 )}

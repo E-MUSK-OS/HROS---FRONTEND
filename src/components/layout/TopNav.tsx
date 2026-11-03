@@ -119,8 +119,8 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
           )}
 
           <div className="min-w-0">
-            <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 tracking-tight truncate">{getPageTitle()}</h1>
-            <p className="text-[11px] text-slate-600 dark:text-slate-300 font-medium hidden sm:block truncate max-w-xs md:max-w-md">
+            <h1 className="text-base sm:text-lg font-bold text-slate-100 tracking-tight truncate">{getPageTitle()}</h1>
+            <p className="text-[11px] text-slate-400 font-medium hidden sm:block truncate max-w-xs md:max-w-md">
               {workspace?.workspaceName || APP_NAME} &bull; {APP_TAGLINE}
             </p>
           </div>

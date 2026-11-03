@@ -412,7 +412,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
           {!collapsed && (
             <div className="flex-1 min-w-0">
               <Link href="/profile" onClick={() => onClose?.()} className="block">
-                <p className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate hover:underline">{user?.fullName}</p>
+                <p className="text-xs font-bold text-slate-100 truncate hover:underline">{user?.fullName}</p>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <span
                     className={`text-[10px] font-semibold px-1.5 py-0.2 rounded ${
@@ -425,7 +425,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
                   >
                     {isSuperAdmin ? 'Main Admin' : user?.role}
                   </span>
-                  <span className="text-[10px] text-slate-600 dark:text-slate-300 font-medium truncate">{user?.department || user?.jobTitle}</span>
+                  <span className="text-[10px] text-slate-300 truncate">{user?.department || user?.jobTitle}</span>
                 </div>
               </Link>
             </div>

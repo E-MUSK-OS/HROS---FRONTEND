@@ -509,7 +509,7 @@ export default function CalendarPage() {
             </div>
 
             {/* Days of Week Header */}
-            <div className="grid grid-cols-7 gap-1 sm:gap-2 text-center text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 pb-2 border-b border-slate-200 dark:border-slate-800">
+            <div className="grid grid-cols-7 gap-1 sm:gap-2 text-center text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 pb-2 border-b border-slate-200 dark:border-slate-800">
               <div>Sun</div>
               <div>Mon</div>
               <div>Tue</div>
@@ -631,13 +631,13 @@ export default function CalendarPage() {
                     })}
                   </h3>
                   {isSelectedDatePast && (
-                    <span className="px-2 py-0.5 text-[10px] font-bold rounded-md bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 inline-flex items-center gap-1">
-                      <Eye className="w-3 h-3 text-slate-600 dark:text-slate-400" />
+                    <span className="px-2 py-0.5 text-[10px] font-bold rounded-md bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700 inline-flex items-center gap-1">
+                      <Eye className="w-3 h-3 text-slate-500" />
                       View Only
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   {selectedDayEvents.length} reminder{selectedDayEvents.length === 1 ? '' : 's'} scheduled
                 </p>
               </div>
@@ -776,7 +776,7 @@ export default function CalendarPage() {
                               </span>
 
                               {ev.reminderMinutes > 0 && (
-                                <span className="text-[10px] text-slate-600 dark:text-slate-300 font-bold inline-flex items-center gap-1">
+                                <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium inline-flex items-center gap-1">
                                   <Bell className="w-3 h-3 text-amber-500" />
                                   {ev.reminderMinutes}m before
                                 </span>
@@ -784,7 +784,7 @@ export default function CalendarPage() {
                             </div>
 
                             <h4
-                              className={`text-sm font-bold mt-1 text-slate-900 dark:text-white ${
+                              className={`text-sm font-bold mt-1 text-slate-50 dark:text-white ${
                                 ev.isCompleted ? 'line-through text-slate-400 dark:text-slate-500' : ''
                               }`}
                             >
@@ -792,7 +792,7 @@ export default function CalendarPage() {
                             </h4>
 
                             {ev.description && (
-                              <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed font-medium">
+                              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
                                 {ev.description}
                               </p>
                             )}
@@ -837,7 +837,7 @@ export default function CalendarPage() {
             {/* Upcoming Next Reminders Preview */}
             {upcomingReminders.length > 0 && (
               <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-brand-400" />
                   <span>Upcoming Across Month</span>
                 </h4>

@@ -531,12 +531,12 @@ export default function LeavesPage() {
                     <div className="space-y-2 flex-1 min-w-0">
                       {/* Name, Badges & Timestamp */}
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
+                        <span className="font-bold text-sm sm:text-base text-slate-50 dark:text-white">
                           {leave.applicantName}
                         </span>
 
                         {leave.user?.department && (
-                          <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                          <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-slate-850 text-slate-50 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                             {leave.user.department}
                           </span>
                         )}
@@ -545,15 +545,15 @@ export default function LeavesPage() {
                           {leave.leaveType || 'Holiday'}
                         </span>
 
-                        <span className="text-[11px] text-slate-600 dark:text-slate-300 font-mono font-semibold">
+                        <span className="text-[11px] text-slate-400 dark:text-slate-500 font-mono">
                           Applied {formatDateTime(leave.createdAt)}
                         </span>
                       </div>
 
                       {/* Date Range Highlight */}
-                      <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-xs">
-                        <Calendar className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
-                        <span className="font-bold text-slate-900 dark:text-slate-200">
+                      <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-850 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-xs">
+                        <Calendar className="w-3.5 h-3.5 text-brand-500" />
+                        <span className="font-semibold text-slate-50 dark:text-slate-200">
                           {isSameDay ? startStr : `${startStr}  →  ${endStr}`}
                         </span>
                         <span className="font-bold text-brand-600 dark:text-brand-400 font-mono text-[11px]">
@@ -563,10 +563,10 @@ export default function LeavesPage() {
 
                       {/* Reason Description */}
                       <div className="space-y-1">
-                        <p className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                           Reason:
                         </p>
-                        <p className="text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed bg-slate-50 dark:bg-slate-850 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+                        <p className="text-xs sm:text-sm text-slate-50 dark:text-slate-200 leading-relaxed bg-slate-850 dark:bg-slate-850 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
                           {leave.reason}
                         </p>
                       </div>

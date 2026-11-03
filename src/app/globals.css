@@ -898,32 +898,18 @@ html:not(.dark) label {
 }
 
 html:not(.dark) main [class*="bg-slate-900"] p:not([class*="badge"]),
-html:not(.dark) .fixed [class*="bg-slate-900"] p:not([class*="badge"]),
-html:not(.dark) [role="dialog"] p:not([class*="badge"]) {
+html:not(.dark) .fixed [class*="bg-slate-900"] p:not([class*="badge"]) {
   color: #1E4D7B !important;
 }
 
 html:not(.dark) main [class*="bg-slate-900"]:not([class*="from-brand-950"]) .text-slate-300:not(label),
 html:not(.dark) main [class*="bg-slate-900"]:not([class*="from-brand-950"]) .text-slate-400:not(label),
 html:not(.dark) main [class*="bg-slate-900"]:not([class*="from-brand-950"]) .text-slate-500:not(label),
-html:not(.dark) .fixed [class*="bg-slate-900"] .text-slate-300:not(label),
-html:not(.dark) .fixed [class*="bg-slate-900"] .text-slate-400:not(label),
-html:not(.dark) .fixed [class*="bg-slate-900"] .text-slate-500:not(label),
-html:not(.dark) [role="dialog"] .text-slate-300:not(label),
-html:not(.dark) [role="dialog"] .text-slate-400:not(label),
-html:not(.dark) [role="dialog"] .text-slate-500:not(label),
 html:not(.dark) main [class*="bg-slate-850"] .text-slate-300,
 html:not(.dark) main [class*="bg-slate-850"] .text-slate-400,
 html:not(.dark) main [class*="bg-slate-850"] .text-slate-500,
 html:not(.dark) main [class*="bg-slate-850"] p {
   color: #1E4D7B !important;
-}
-
-/* Light Mode Guaranteed Contrast for Small / Micro Text */
-html:not(.dark) [class*="text-[9px]"]:not(button.bg-brand-600 *):not(button.bg-brand-700 *):not([class*="badge"]),
-html:not(.dark) [class*="text-[10px]"]:not(button.bg-brand-600 *):not(button.bg-brand-700 *):not([class*="badge"]),
-html:not(.dark) [class*="text-[11px]"]:not(button.bg-brand-600 *):not(button.bg-brand-700 *):not([class*="badge"]) {
-  font-weight: 600;
 }
 
 /* Sub-wells and inner panels inside Cards in Light Mode */
@@ -1342,31 +1328,14 @@ html.dark .fixed [class*="bg-slate-900"] label {
 }
 
 html.dark main [class*="bg-slate-900"] p:not([class*="badge"]),
-html.dark .fixed [class*="bg-slate-900"] p:not([class*="badge"]),
-html.dark [role="dialog"] p:not([class*="badge"]) {
-  color: #CBD5E1 !important;
+html.dark .fixed [class*="bg-slate-900"] p:not([class*="badge"]) {
+  color: #94A3B8 !important;
 }
 
 html.dark main [class*="bg-slate-900"] .text-slate-300,
 html.dark main [class*="bg-slate-900"] .text-slate-400,
-html.dark main [class*="bg-slate-900"] .text-slate-500,
-html.dark .fixed [class*="bg-slate-900"] .text-slate-300,
-html.dark .fixed [class*="bg-slate-900"] .text-slate-400,
-html.dark .fixed [class*="bg-slate-900"] .text-slate-500,
-html.dark [role="dialog"] .text-slate-300,
-html.dark [role="dialog"] .text-slate-400,
-html.dark [role="dialog"] .text-slate-500,
-html.dark .text-slate-400:not(button *):not([class*="badge"]),
-html.dark .text-slate-500:not(button *):not([class*="badge"]) {
-  color: #CBD5E1 !important;
-}
-
-/* Dark Mode Guaranteed Legibility for Small / Micro Text */
-html.dark [class*="text-[9px]"]:not(button *):not([class*="badge"]):not([class*="text-rose"]):not([class*="text-emerald"]):not([class*="text-amber"]):not([class*="text-brand"]):not([class*="text-blue"]):not([class*="text-sky"]),
-html.dark [class*="text-[10px]"]:not(button *):not([class*="badge"]):not([class*="text-rose"]):not([class*="text-emerald"]):not([class*="text-amber"]):not([class*="text-brand"]):not([class*="text-blue"]):not([class*="text-sky"]),
-html.dark [class*="text-[11px]"]:not(button *):not([class*="badge"]):not([class*="text-rose"]):not([class*="text-emerald"]):not([class*="text-amber"]):not([class*="text-brand"]):not([class*="text-blue"]):not([class*="text-sky"]) {
-  color: #CBD5E1 !important;
-  font-weight: 600;
+html.dark main [class*="bg-slate-900"] .text-slate-500 {
+  color: #94A3B8 !important;
 }
 
 /* Sub-wells and inner panels inside Cards in Dark Mode */
@@ -1390,10 +1359,8 @@ html.dark .bg-slate-900:not(aside):not(header) textarea {
 }
 
 html.dark .bg-slate-900:not(aside):not(header) input::placeholder,
-html.dark .bg-slate-900:not(aside):not(header) textarea::placeholder,
-html.dark .fixed input::placeholder,
-html.dark .fixed textarea::placeholder {
-  color: #94A3B8 !important;
+html.dark .bg-slate-900:not(aside):not(header) textarea::placeholder {
+  color: #64748B !important;
 }
 
 /* Primary Action Buttons inside Cards in Dark Mode */
@@ -1936,68 +1903,6 @@ html.dark button.tp-btn-inactive:hover {
 html.dark button.tp-btn-inactive:hover * {
   color: #FFFFFF !important;
 }
-
-/* ==========================================================================
-   Universal High-Contrast Table Architecture
-   ========================================================================== */
-html:not(.dark) table thead,
-html:not(.dark) table thead tr,
-html:not(.dark) table thead th {
-  background-color: #F0F8FF !important;
-  color: #021024 !important;
-  font-weight: 800 !important;
-  border-bottom: 1px solid #C1E8FF !important;
-}
-
-html.dark table thead,
-html.dark table thead tr,
-html.dark table thead th {
-  background-color: #0B0F17 !important;
-  color: #F8FAFC !important;
-  font-weight: 800 !important;
-  border-bottom: 1px solid #1F2937 !important;
-}
-
-html:not(.dark) table tbody tr {
-  border-bottom-color: #EAF4FC !important;
-}
-
-html:not(.dark) table tbody tr:hover {
-  background-color: #F8FAFC !important;
-}
-
-html.dark table tbody tr {
-  border-bottom-color: #1F2937 !important;
-}
-
-html.dark table tbody tr:hover {
-  background-color: #182132 !important;
-}
-
-html:not(.dark) table tbody td {
-  color: #021024 !important;
-}
-
-html.dark table tbody td {
-  color: #F8FAFC !important;
-}
-
-/* ==========================================================================
-   Universal Chat Bubble High-Contrast Enhancements
-   ========================================================================== */
-html:not(.dark) [class*="bg-slate-800"].text-slate-200 {
-  background-color: #FFFFFF !important;
-  color: #021024 !important;
-  border: 1px solid #C1E8FF !important;
-  box-shadow: 0 2px 8px rgba(5, 38, 89, 0.06) !important;
-}
-
-html.dark [class*="bg-slate-800"].text-slate-200 {
-  background-color: #1F2937 !important;
-  color: #F8FAFC !important;
-  border: 1px solid #374151 !important;
-}
-
 
 
 
