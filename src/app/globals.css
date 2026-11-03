@@ -1714,31 +1714,43 @@ html.dark .view-toggle-container {
   border-color: #374151 !important;
 }
 
-/* Active State: Vibrant Electric Blue with Crisp Pure White Text */
-button.view-toggle-active,
-html:not(.dark) button.view-toggle-active,
+/* Active State: Exact Primary CTA Color matching Create Task (#052659 in Light, #2563EB in Dark) */
+html:not(.dark) button.view-toggle-active {
+  background-color: #052659 !important;
+  color: #FFFFFF !important;
+  border-color: #052659 !important;
+  box-shadow: 0 4px 14px rgba(5, 38, 89, 0.28) !important;
+}
+
+html:not(.dark) button.view-toggle-active *,
+html:not(.dark) button.view-toggle-active svg {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}
+
+html:not(.dark) button.view-toggle-active:hover {
+  background-color: #021024 !important;
+  color: #FFFFFF !important;
+  border-color: #021024 !important;
+}
+
 html.dark button.view-toggle-active {
   background-color: #2563EB !important;
   color: #FFFFFF !important;
   border-color: #2563EB !important;
-  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.4) !important;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4) !important;
 }
 
-button.view-toggle-active *,
-button.view-toggle-active svg,
-html:not(.dark) button.view-toggle-active *,
-html:not(.dark) button.view-toggle-active svg,
 html.dark button.view-toggle-active *,
 html.dark button.view-toggle-active svg {
   color: #FFFFFF !important;
   stroke: #FFFFFF !important;
 }
 
-button.view-toggle-active:hover,
-html:not(.dark) button.view-toggle-active:hover,
 html.dark button.view-toggle-active:hover {
   background-color: #1D4ED8 !important;
   color: #FFFFFF !important;
+  border-color: #1D4ED8 !important;
 }
 
 /* Inactive State: Light Mode */
@@ -1758,19 +1770,19 @@ html:not(.dark) button.view-toggle-inactive svg {
   stroke: #1E4D7B !important;
 }
 
-/* Inactive Hover in Light Mode: Distinct Hover Feedback */
+/* Inactive Hover in Light Mode: Distinct Hover Matching Create Task Palette (#052659) */
 button.view-toggle-inactive:hover,
 html:not(.dark) button.view-toggle-inactive:hover {
-  background-color: rgba(37, 99, 235, 0.15) !important;
-  color: #2563EB !important;
+  background-color: rgba(5, 38, 89, 0.12) !important;
+  color: #052659 !important;
 }
 
 button.view-toggle-inactive:hover *,
 button.view-toggle-inactive:hover svg,
 html:not(.dark) button.view-toggle-inactive:hover *,
 html:not(.dark) button.view-toggle-inactive:hover svg {
-  color: #2563EB !important;
-  stroke: #2563EB !important;
+  color: #052659 !important;
+  stroke: #052659 !important;
 }
 
 /* Inactive State: Dark Mode */
@@ -1789,7 +1801,7 @@ html.dark button.view-toggle-inactive svg {
 
 /* Inactive Hover in Dark Mode */
 html.dark button.view-toggle-inactive:hover {
-  background-color: rgba(255, 255, 255, 0.1) !important;
+  background-color: rgba(37, 99, 235, 0.15) !important;
   color: #FFFFFF !important;
 }
 
@@ -1802,8 +1814,22 @@ html.dark button.view-toggle-inactive:hover svg {
 /* ==========================================================================
    AM / PM Toggle Specificity & Hover Styling
    ========================================================================== */
-button.tp-btn-active,
-html:not(.dark) button.tp-btn-active,
+html:not(.dark) button.tp-btn-active {
+  background-color: #052659 !important;
+  color: #FFFFFF !important;
+  border-color: #052659 !important;
+  box-shadow: 0 4px 12px rgba(5, 38, 89, 0.25) !important;
+}
+
+html:not(.dark) button.tp-btn-active * {
+  color: #FFFFFF !important;
+}
+
+html:not(.dark) button.tp-btn-active:hover {
+  background-color: #021024 !important;
+  color: #FFFFFF !important;
+}
+
 html.dark button.tp-btn-active {
   background-color: #2563EB !important;
   color: #FFFFFF !important;
@@ -1811,14 +1837,10 @@ html.dark button.tp-btn-active {
   box-shadow: 0 2px 10px rgba(37, 99, 235, 0.4) !important;
 }
 
-button.tp-btn-active *,
-html:not(.dark) button.tp-btn-active *,
 html.dark button.tp-btn-active * {
   color: #FFFFFF !important;
 }
 
-button.tp-btn-active:hover,
-html:not(.dark) button.tp-btn-active:hover,
 html.dark button.tp-btn-active:hover {
   background-color: #1D4ED8 !important;
   color: #FFFFFF !important;
@@ -1838,13 +1860,13 @@ html:not(.dark) button.tp-btn-inactive * {
 
 button.tp-btn-inactive:hover,
 html:not(.dark) button.tp-btn-inactive:hover {
-  background-color: rgba(37, 99, 235, 0.18) !important;
-  color: #2563EB !important;
+  background-color: rgba(5, 38, 89, 0.14) !important;
+  color: #052659 !important;
 }
 
 button.tp-btn-inactive:hover *,
 html:not(.dark) button.tp-btn-inactive:hover * {
-  color: #2563EB !important;
+  color: #052659 !important;
 }
 
 html.dark button.tp-btn-inactive {
@@ -1858,7 +1880,7 @@ html.dark button.tp-btn-inactive * {
 }
 
 html.dark button.tp-btn-inactive:hover {
-  background-color: rgba(255, 255, 255, 0.14) !important;
+  background-color: rgba(37, 99, 235, 0.15) !important;
   color: #FFFFFF !important;
 }
 
