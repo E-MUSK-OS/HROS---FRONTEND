@@ -7,7 +7,6 @@ import {
   X,
   Check,
   Sparkles,
-  Sliders,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -57,25 +56,12 @@ function to24HourString(hour12: number, minute: number, period: 'AM' | 'PM'): st
   return `${padZero(h24)}:${padZero(minute)}`;
 }
 
-// Common time slots for 1-click select
-const QUICK_SLOTS = [
-  '08:00 AM', '08:30 AM', '09:00 AM', '09:30 AM',
-  '10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM',
-  '12:00 PM', '12:30 PM', '01:00 PM', '01:30 PM',
-  '02:00 PM', '02:30 PM', '03:00 PM', '03:30 PM',
-  '04:00 PM', '04:30 PM', '05:00 PM', '05:30 PM',
-  '06:00 PM', '06:30 PM', '07:00 PM', '08:00 PM',
+const COMMON_PRESETS = [
+  { label: '09:00 AM', time: '09:00' },
+  { label: '11:00 AM', time: '11:00' },
+  { label: '02:00 PM', time: '14:00' },
+  { label: '05:00 PM', time: '17:00' },
 ];
-
-function slotTo24Hour(slotStr: string): string {
-  const [timePart, period] = slotStr.split(' ');
-  const [hStr, mStr] = timePart.split(':');
-  let h = parseInt(hStr, 10);
-  const m = parseInt(mStr, 10);
-  if (period === 'PM' && h !== 12) h += 12;
-  if (period === 'AM' && h === 12) h = 0;
-  return `${padZero(h)}:${padZero(m)}`;
-}
 
 export const TimePicker: React.FC<TimePickerProps> = ({
   label,
@@ -97,7 +83,12 @@ export const TimePicker: React.FC<TimePickerProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [openUpward, setOpenUpward] = useState(false);
   const [alignRight, setAlignRight] = useState(false);
-  const [activeTab, setActiveTab] = useState<'picker' | 'slots'>('picker');
+
+  // References to scroll active items into view
+  const hourScrollRef = useRef<HTMLDivElement>(null);
+  const minuteScrollRef = useRef<HTMLDivElement>(null);
+  const hourItemRefs = useRef<{ [key: number]: HTMLButtonElement | null }>({});
+  const minuteItemRefs = useRef<{ [key: number]: HTMLButtonElement | null }>({});
 
   const [internalValue, setInternalValue] = useState<string>(
     value !== undefined ? value : defaultValue || ''
@@ -124,6 +115,27 @@ export const TimePicker: React.FC<TimePickerProps> = ({
     return { hour12: 9, minute: 0, period: 'AM' as const };
   }, [internalValue]);
 
+  // Scroll active hour and minute into center view when dropdown opens
+  useEffect(() => {
+    if (isOpen) {
+      const timer = setTimeout(() => {
+        const activeHourBtn = hourItemRefs.current[parsedTime.hour12];
+        if (activeHourBtn && hourScrollRef.current) {
+          hourScrollRef.current.scrollTop =
+            activeHourBtn.offsetTop - hourScrollRef.current.offsetTop - 70;
+        }
+
+        const activeMinuteBtn = minuteItemRefs.current[parsedTime.minute];
+        if (activeMinuteBtn && minuteScrollRef.current) {
+          minuteScrollRef.current.scrollTop =
+            activeMinuteBtn.offsetTop - minuteScrollRef.current.offsetTop - 70;
+        }
+      }, 50);
+
+      return () => clearTimeout(timer);
+    }
+  }, [isOpen, parsedTime.hour12, parsedTime.minute]);
+
   // Flip upward if near viewport bottom & align right if near screen edge
   useEffect(() => {
     if (isOpen && containerRef.current) {
@@ -135,7 +147,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
         setOpenUpward(false);
       }
 
-      if (rect.left + 340 > window.innerWidth || rect.left > window.innerWidth / 2) {
+      if (rect.left + 320 > window.innerWidth || rect.left > window.innerWidth / 2) {
         setAlignRight(true);
       } else {
         setAlignRight(false);
@@ -178,13 +190,6 @@ export const TimePicker: React.FC<TimePickerProps> = ({
     updateTime(parsedTime.hour12, parsedTime.minute, period);
   };
 
-  const handleStepMinute = (delta: number) => {
-    let newMin = parsedTime.minute + delta;
-    if (newMin >= 60) newMin = 0;
-    if (newMin < 0) newMin = 59;
-    updateTime(parsedTime.hour12, newMin, parsedTime.period);
-  };
-
   const handleClear = (e: React.MouseEvent) => {
     e.stopPropagation();
     setInternalValue('');
@@ -200,16 +205,18 @@ export const TimePicker: React.FC<TimePickerProps> = ({
     onChange?.(time24);
   };
 
-  const handleSelectSlot = (slotStr: string) => {
-    const time24 = slotTo24Hour(slotStr);
-    setInternalValue(time24);
-    onChange?.(time24);
+  const handleApplyPreset = (timeStr: string) => {
+    setInternalValue(timeStr);
+    onChange?.(timeStr);
   };
 
   const generatedId = id || (label ? label.toLowerCase().replace(/[^a-z0-9]+/g, '-') : undefined);
 
-  // Minutes options in 5-minute increments
-  const minuteOptions = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+  // Hours: 1 through 12
+  const hours = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+
+  // Minutes: 0 through 59
+  const minutes = Array.from({ length: 60 }, (_, i) => i);
 
   return (
     <div ref={containerRef} className={cn('relative w-full space-y-1.5', className)}>
@@ -290,18 +297,18 @@ export const TimePicker: React.FC<TimePickerProps> = ({
         </div>
       </button>
 
-      {/* Modern High-Contrast Time Popover */}
+      {/* Modern Popover with Scrollable Hour & Minute Columns */}
       {isOpen && (
         <div
           className={cn(
-            'tp-popover absolute z-50 w-80 p-4 rounded-2xl shadow-2xl backdrop-blur-xl border space-y-3.5',
+            'tp-popover absolute z-50 w-80 p-4 rounded-2xl shadow-2xl backdrop-blur-xl border space-y-3',
             'animate-in fade-in zoom-in-95 duration-150',
             alignRight ? 'right-0' : 'left-0',
             openUpward ? 'bottom-full mb-2' : 'top-full mt-2'
           )}
         >
           {/* Header Preview & AM/PM Selector */}
-          <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+          <div className="flex items-center justify-between pb-2.5 border-b border-slate-200 dark:border-slate-800">
             {/* Digital Clock Display */}
             <div className="flex items-baseline gap-2 font-mono">
               <span className="text-2xl font-black text-slate-900 dark:text-white tracking-wider">
@@ -312,7 +319,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
               </span>
             </div>
 
-            {/* Segmented AM / PM Switch with Guaranteed High-Contrast */}
+            {/* Segmented AM / PM Switch */}
             <div className="tp-toggle-container flex p-0.5 rounded-xl border">
               <button
                 type="button"
@@ -341,150 +348,137 @@ export const TimePicker: React.FC<TimePickerProps> = ({
             </div>
           </div>
 
-          {/* Mode Switch Tabs: Custom Clock vs Quick Slots */}
-          <div className="flex p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
-            <button
-              type="button"
-              onClick={() => setActiveTab('picker')}
-              className={cn(
-                'flex-1 flex items-center justify-center gap-1.5 py-1 text-xs font-semibold rounded-lg transition-all',
-                activeTab === 'picker'
-                  ? 'tp-btn-active shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              )}
-            >
-              <Clock className="w-3.5 h-3.5" />
-              <span>Select Hour & Min</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('slots')}
-              className={cn(
-                'flex-1 flex items-center justify-center gap-1.5 py-1 text-xs font-semibold rounded-lg transition-all',
-                activeTab === 'slots'
-                  ? 'tp-btn-active shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              )}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Quick Slots</span>
-            </button>
-          </div>
-
-          {/* TAB 1: Dual Column Picker (Hours & Minutes Side-by-Side) */}
-          {activeTab === 'picker' && (
-            <div className="grid grid-cols-2 gap-3 pt-1">
-              {/* Left Column: Hours (1 to 12 in 3 columns x 4 rows) */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between px-0.5">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                    Hour
-                  </span>
-                  <span className="text-[10px] font-medium text-slate-500">1 – 12</span>
-                </div>
-                <div className="grid grid-cols-3 gap-1">
-                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((h) => {
-                    const isSelected = parsedTime.hour12 === h;
-                    return (
-                      <button
-                        key={h}
-                        type="button"
-                        onClick={() => handleSelectHour(h)}
-                        className={cn(
-                          'h-8 text-xs font-mono font-bold rounded-lg flex items-center justify-center transition-all duration-150',
-                          isSelected
-                            ? 'tp-btn-active shadow-md scale-105 z-10'
-                            : 'tp-btn-inactive hover:brightness-95'
-                        )}
-                      >
-                        {padZero(h)}
-                      </button>
-                    );
-                  })}
-                </div>
+          {/* 3 Scrollable Columns: Hour | Minute | Period */}
+          <div className="grid grid-cols-3 gap-2 py-1">
+            {/* COLUMN 1: HOURS (Scrollable 01 to 12) */}
+            <div className="flex flex-col">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center pb-1.5 border-b border-slate-100 dark:border-slate-800">
+                Hour
               </div>
-
-              {/* Right Column: Minutes (00 to 55 in 3 columns x 4 rows + Steppers) */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between px-0.5">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                    Minute
-                  </span>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => handleStepMinute(-1)}
-                      className="px-1.5 py-0.5 text-[10px] font-bold bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded transition-colors"
-                      title="Subtract 1 minute"
-                    >
-                      -1m
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleStepMinute(1)}
-                      className="px-1.5 py-0.5 text-[10px] font-bold bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded transition-colors"
-                      title="Add 1 minute"
-                    >
-                      +1m
-                    </button>
-                  </div>
-                </div>
-                <div className="grid grid-cols-3 gap-1">
-                  {minuteOptions.map((m) => {
-                    const isSelected = parsedTime.minute === m;
-                    return (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => handleSelectMinute(m)}
-                        className={cn(
-                          'h-8 text-xs font-mono font-bold rounded-lg flex items-center justify-center transition-all duration-150',
-                          isSelected
-                            ? 'tp-btn-active shadow-md scale-105 z-10'
-                            : 'tp-btn-inactive hover:brightness-95'
-                        )}
-                      >
-                        {padZero(m)}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 2: Quick Slots (Fast Scrollable Grid) */}
-          {activeTab === 'slots' && (
-            <div className="space-y-1 pt-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 px-0.5 block">
-                Tap Any Slot to Set
-              </span>
-              <div className="grid grid-cols-3 gap-1.5 max-h-44 overflow-y-auto pr-1 custom-scrollbar">
-                {QUICK_SLOTS.map((slot) => {
-                  const slot24 = slotTo24Hour(slot);
-                  const isSelected = internalValue === slot24;
+              <div
+                ref={hourScrollRef}
+                className="h-52 overflow-y-auto time-scroll-col pr-1 pt-1.5 space-y-1"
+              >
+                {hours.map((h) => {
+                  const isSelected = parsedTime.hour12 === h;
                   return (
                     <button
-                      key={slot}
+                      key={h}
+                      ref={(el) => {
+                        hourItemRefs.current[h] = el;
+                      }}
                       type="button"
-                      onClick={() => handleSelectSlot(slot)}
+                      onClick={() => handleSelectHour(h)}
                       className={cn(
-                        'py-1.5 px-1 text-[11px] font-mono font-bold rounded-lg transition-all text-center',
+                        'w-full h-8 text-xs font-mono font-bold rounded-lg flex items-center justify-center transition-all duration-150',
                         isSelected
-                          ? 'tp-btn-active shadow-md scale-105'
+                          ? 'tp-btn-active shadow-md scale-105 z-10'
                           : 'tp-btn-inactive hover:brightness-95'
                       )}
                     >
-                      {slot}
+                      {padZero(h)}
                     </button>
                   );
                 })}
               </div>
             </div>
-          )}
+
+            {/* COLUMN 2: MINUTES (Scrollable 00 to 59) */}
+            <div className="flex flex-col">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center pb-1.5 border-b border-slate-100 dark:border-slate-800">
+                Minute
+              </div>
+              <div
+                ref={minuteScrollRef}
+                className="h-52 overflow-y-auto time-scroll-col pr-1 pt-1.5 space-y-1"
+              >
+                {minutes.map((m) => {
+                  const isSelected = parsedTime.minute === m;
+                  return (
+                    <button
+                      key={m}
+                      ref={(el) => {
+                        minuteItemRefs.current[m] = el;
+                      }}
+                      type="button"
+                      onClick={() => handleSelectMinute(m)}
+                      className={cn(
+                        'w-full h-8 text-xs font-mono font-bold rounded-lg flex items-center justify-center transition-all duration-150',
+                        isSelected
+                          ? 'tp-btn-active shadow-md scale-105 z-10'
+                          : 'tp-btn-inactive hover:brightness-95'
+                      )}
+                    >
+                      {padZero(m)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* COLUMN 3: PERIOD (AM / PM) */}
+            <div className="flex flex-col">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center pb-1.5 border-b border-slate-100 dark:border-slate-800">
+                Period
+              </div>
+              <div className="h-52 pt-1.5 flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleTogglePeriod('AM')}
+                  className={cn(
+                    'w-full h-11 text-xs font-mono font-bold rounded-xl flex items-center justify-center transition-all duration-150',
+                    parsedTime.period === 'AM'
+                      ? 'tp-btn-active shadow-md scale-105'
+                      : 'tp-btn-inactive hover:brightness-95'
+                  )}
+                >
+                  AM
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleTogglePeriod('PM')}
+                  className={cn(
+                    'w-full h-11 text-xs font-mono font-bold rounded-xl flex items-center justify-center transition-all duration-150',
+                    parsedTime.period === 'PM'
+                      ? 'tp-btn-active shadow-md scale-105'
+                      : 'tp-btn-inactive hover:brightness-95'
+                  )}
+                >
+                  PM
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Quick Presets Bar */}
+          <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+              Quick Select
+            </span>
+            <div className="grid grid-cols-4 gap-1.5">
+              {COMMON_PRESETS.map((preset) => {
+                const isSelected = internalValue === preset.time;
+                return (
+                  <button
+                    key={preset.time}
+                    type="button"
+                    onClick={() => handleApplyPreset(preset.time)}
+                    className={cn(
+                      'py-1 px-1 text-[11px] font-mono font-bold rounded-lg transition-all text-center',
+                      isSelected
+                        ? 'tp-btn-active shadow-sm'
+                        : 'tp-btn-inactive hover:brightness-95'
+                    )}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           {/* Footer Actions */}
-          <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-800">
+          <div className="flex items-center justify-between pt-2.5 border-t border-slate-200 dark:border-slate-800">
             <button
               type="button"
               onClick={handleSetNow}

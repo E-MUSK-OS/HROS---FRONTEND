@@ -1677,6 +1677,31 @@ html.dark .tp-toggle-container {
   border-color: #334155 !important;
 }
 
+/* Time Picker Scroll Columns with Clear, Visible Scrollbars */
+.time-scroll-col {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(37, 99, 235, 0.4) rgba(84, 131, 179, 0.08);
+}
+
+.time-scroll-col::-webkit-scrollbar {
+  width: 5px;
+}
+
+.time-scroll-col::-webkit-scrollbar-track {
+  background: rgba(84, 131, 179, 0.08);
+  border-radius: 9999px;
+}
+
+.time-scroll-col::-webkit-scrollbar-thumb {
+  background: rgba(37, 99, 235, 0.45);
+  border-radius: 9999px;
+}
+
+.time-scroll-col::-webkit-scrollbar-thumb:hover {
+  background: rgba(37, 99, 235, 0.8);
+}
+
+
 
 
 
