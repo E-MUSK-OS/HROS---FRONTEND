@@ -1614,6 +1614,70 @@ html:not(.dark) .fixed textarea::placeholder {
   color: #5483B3 !important;
 }
 
+/* ==========================================================================
+   Custom TimePicker & DatePicker High-Contrast Theme Guarantees
+   ========================================================================== */
+.tp-popover,
+.dp-popover {
+  background-color: #FFFFFF !important;
+  border-color: #C1E8FF !important;
+  color: #021024 !important;
+}
+
+html.dark .tp-popover,
+html.dark .dp-popover {
+  background-color: #0F172A !important;
+  border-color: #1F2937 !important;
+  color: #F8FAFC !important;
+}
+
+.tp-btn-active,
+.dp-btn-active {
+  background-color: #2563EB !important;
+  color: #FFFFFF !important;
+  border-color: #2563EB !important;
+}
+
+.tp-btn-active *,
+.dp-btn-active * {
+  color: #FFFFFF !important;
+}
+
+.tp-btn-inactive,
+.dp-btn-inactive {
+  background-color: #F1F5F9 !important;
+  color: #0F172A !important;
+  border-color: #E2E8F0 !important;
+}
+
+.tp-btn-inactive *,
+.dp-btn-inactive * {
+  color: #0F172A !important;
+}
+
+html.dark .tp-btn-inactive,
+html.dark .dp-btn-inactive {
+  background-color: #1E293B !important;
+  color: #E2E8F0 !important;
+  border-color: #334155 !important;
+}
+
+html.dark .tp-btn-inactive *,
+html.dark .dp-btn-inactive * {
+  color: #E2E8F0 !important;
+}
+
+.tp-toggle-container {
+  background-color: #E2E8F0 !important;
+  border-color: #CBD5E1 !important;
+}
+
+html.dark .tp-toggle-container {
+  background-color: #1E293B !important;
+  border-color: #334155 !important;
+}
+
+
 
 
 

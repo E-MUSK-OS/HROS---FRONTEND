@@ -377,8 +377,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
       {isOpen && (
         <div
           className={cn(
-            'absolute z-50 w-72 sm:w-80 p-3.5 rounded-2xl shadow-2xl backdrop-blur-xl',
-            'bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800',
+            'dp-popover absolute z-50 w-72 sm:w-80 p-3.5 rounded-2xl shadow-2xl backdrop-blur-xl border',
             'animate-in fade-in zoom-in-95 duration-150',
             alignRight ? 'right-0' : 'left-0',
             openUpward ? 'bottom-full mb-2' : 'top-full mt-2'
@@ -488,20 +487,20 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                       disabled={d.isDisabled}
                       onClick={() => handleSelectDate(d.dateString)}
                       className={cn(
-                        'h-8 text-xs font-medium rounded-xl flex items-center justify-center transition-all relative',
+                        'h-8 text-xs font-semibold rounded-xl flex items-center justify-center transition-all relative',
                         // Selected day
                         d.isSelected &&
-                          'bg-brand-600 text-white font-bold shadow-md shadow-brand-500/30 scale-105 z-10',
+                          'dp-btn-active font-bold shadow-md shadow-blue-500/30 scale-105 z-10',
                         // Non-selected day
                         !d.isSelected && [
                           d.isCurrentMonth
-                            ? 'text-slate-700 dark:text-slate-200 hover:bg-brand-50 dark:hover:bg-brand-950/40 hover:text-brand-600 dark:hover:text-brand-300'
-                            : 'text-slate-300 dark:text-slate-600 opacity-60 hover:bg-slate-100 dark:hover:bg-slate-800/60',
+                            ? 'text-slate-800 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600 dark:hover:text-blue-300'
+                            : 'text-slate-400 dark:text-slate-500 opacity-60 hover:bg-slate-100 dark:hover:bg-slate-800/60',
                         ],
                         // Today indicator
                         d.isToday &&
                           !d.isSelected &&
-                          'border border-brand-500 text-brand-600 dark:text-brand-400 font-semibold',
+                          'border border-blue-500 text-blue-600 dark:text-blue-400 font-bold',
                         // Disabled
                         d.isDisabled &&
                           'opacity-20 cursor-not-allowed hover:bg-transparent pointer-events-none'
@@ -532,10 +531,10 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                       setViewMode('days');
                     }}
                     className={cn(
-                      'py-2.5 text-xs font-semibold rounded-xl transition-all',
+                      'py-2.5 text-xs font-bold rounded-xl transition-all',
                       isSelected
-                        ? 'bg-brand-600 text-white font-bold shadow-md shadow-brand-500/25'
-                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        ? 'dp-btn-active shadow-md'
+                        : 'dp-btn-inactive hover:brightness-95'
                     )}
                   >
                     {name.slice(0, 3)}
@@ -559,10 +558,10 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                       setViewMode('months');
                     }}
                     className={cn(
-                      'py-2.5 text-xs font-semibold rounded-xl transition-all',
+                      'py-2.5 text-xs font-bold rounded-xl transition-all',
                       isSelected
-                        ? 'bg-brand-600 text-white font-bold shadow-md shadow-brand-500/25'
-                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        ? 'dp-btn-active shadow-md'
+                        : 'dp-btn-inactive hover:brightness-95'
                     )}
                   >
                     {yr}
@@ -573,11 +572,11 @@ export const DatePicker: React.FC<DatePickerProps> = ({
           )}
 
           {/* Footer */}
-          <div className="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 dark:border-slate-800/80">
+          <div className="flex items-center justify-between pt-3 mt-3 border-t border-slate-200 dark:border-slate-800">
             <button
               type="button"
               onClick={handleSetToday}
-              className="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline px-1 py-0.5"
+              className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline px-1 py-0.5"
             >
               Today
             </button>
@@ -586,7 +585,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                 <button
                   type="button"
                   onClick={handleClear}
-                  className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  className="text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                 >
                   Clear
                 </button>
@@ -594,7 +593,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="text-xs font-semibold px-2.5 py-1 bg-brand-600 hover:bg-brand-500 text-white rounded-lg shadow-sm transition-colors"
+                className="dp-btn-active text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition-all hover:brightness-110"
               >
                 Done
               </button>
