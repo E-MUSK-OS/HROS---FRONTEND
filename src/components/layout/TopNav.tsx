@@ -9,6 +9,7 @@ import { NotificationDrawer } from './NotificationDrawer';
 import { api } from '@/lib/api';
 import { useSocket } from '@/context/SocketContext';
 import { getInitials } from '@/lib/utils';
+import { APP_NAME, APP_TAGLINE } from '@/config/app';
 
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 
@@ -119,8 +120,8 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
 
           <div>
             <h1 className="text-base sm:text-lg font-bold text-slate-100 tracking-tight">{getPageTitle()}</h1>
-            <p className="text-[11px] text-slate-400 font-medium hidden sm:block">
-              {workspace?.workspaceName || 'HROS'} Team Operations
+            <p className="text-[11px] text-slate-400 font-medium hidden sm:block truncate max-w-xs md:max-w-md">
+              {workspace?.workspaceName || APP_NAME} &bull; {APP_TAGLINE}
             </p>
           </div>
         </div>

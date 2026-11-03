@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import { APP_NAME, APP_TAGLINE } from '@/config/app';
 
 interface LogoProps {
   size?: 'sm' | 'md' | 'lg';
@@ -43,12 +44,12 @@ export function Logo({
       {shouldRenderText && (
         <div className="min-w-0 overflow-hidden">
           <div className={`font-black tracking-tight text-slate-100 flex items-center gap-1 ${textSizes[size]}`}>
-            <span>HROS</span>
+            <span>{APP_NAME}</span>
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block shrink-0"></span>
           </div>
           {showSubtitle && (
             <p className="text-[11px] font-medium tracking-wider uppercase -mt-1 text-slate-400 truncate">
-              Workspace & Task Ops
+              {APP_TAGLINE}
             </p>
           )}
         </div>

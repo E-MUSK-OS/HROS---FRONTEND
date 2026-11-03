@@ -4,6 +4,7 @@ import { AuthProvider } from '@/context/AuthContext';
 import { SocketProvider } from '@/context/SocketContext';
 import { ToastProvider } from '@/components/ui/Toast';
 import { ThemeProvider } from '@/context/ThemeContext';
+import { APP_NAME, APP_TAGLINE } from '@/config/app';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -13,9 +14,8 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'HROS | Team Workspace & Task Management',
-  description:
-    'HROS is a complete, secure enterprise Team Workspace, HR Operations, Project Management, and Task Collaboration platform.',
+  title: `${APP_NAME} | ${APP_TAGLINE}`,
+  description: `${APP_NAME} is a complete, secure enterprise ${APP_TAGLINE} platform.`,
   manifest: '/site.webmanifest',
   icons: {
     icon: [
@@ -38,6 +38,8 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark" suppressHydrationWarning>
       <head>
+        <title>{`${APP_NAME} | ${APP_TAGLINE}`}</title>
+        <meta name="description" content={`${APP_NAME} - ${APP_TAGLINE}`} />
         <link rel="icon" href="/favicon.ico?v=3" sizes="any" />
         <link rel="icon" href="/icon.svg?v=3" type="image/svg+xml" />
         <link rel="icon" href="/icon.png?v=3" type="image/png" />
