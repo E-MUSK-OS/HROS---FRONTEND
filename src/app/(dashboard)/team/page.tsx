@@ -232,16 +232,16 @@ export default function TeamPage() {
       <Card className="overflow-hidden p-0">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-950/60 border-b border-slate-800 text-slate-400">
+            <thead className="bg-slate-100 dark:bg-slate-950/80 border-b border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200">
               <tr>
-                <th className="py-3 px-4 font-semibold">User Code</th>
-                <th className="py-3 px-4 font-semibold">Member</th>
-                <th className="py-3 px-4 font-semibold">Role</th>
-                <th className="py-3 px-4 font-semibold">Department</th>
-                <th className="py-3 px-4 font-semibold">Status</th>
-                <th className="py-3 px-4 font-semibold">Assigned Tasks</th>
-                <th className="py-3 px-4 font-semibold">Joined Date</th>
-                {isAdmin && <th className="py-3 px-4 font-semibold text-right">Actions</th>}
+                <th className="py-3 px-4 font-bold uppercase tracking-wider text-[11px]">User Code</th>
+                <th className="py-3 px-4 font-bold uppercase tracking-wider text-[11px]">Member</th>
+                <th className="py-3 px-4 font-bold uppercase tracking-wider text-[11px]">Role</th>
+                <th className="py-3 px-4 font-bold uppercase tracking-wider text-[11px]">Department</th>
+                <th className="py-3 px-4 font-bold uppercase tracking-wider text-[11px]">Status</th>
+                <th className="py-3 px-4 font-bold uppercase tracking-wider text-[11px]">Assigned Tasks</th>
+                <th className="py-3 px-4 font-bold uppercase tracking-wider text-[11px]">Joined Date</th>
+                {isAdmin && <th className="py-3 px-4 font-bold uppercase tracking-wider text-[11px] text-right">Actions</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">

@@ -221,7 +221,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         {label && (
           <label
             htmlFor={generatedId}
-            className="block text-xs font-semibold uppercase tracking-wider text-slate-300 dark:text-slate-300"
+            className="block text-xs font-bold uppercase tracking-wider text-[#052659] dark:text-slate-200"
           >
             {label} {required && <span className="text-rose-400">*</span>}
           </label>
@@ -416,8 +416,8 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           )}
         </div>
 
-        {error && <p className="text-xs font-medium text-rose-400">{error}</p>}
-        {!error && helperText && <p className="text-xs text-slate-400">{helperText}</p>}
+        {error && <p className="text-xs font-bold text-rose-600 dark:text-rose-400">{error}</p>}
+        {!error && helperText && <p className="text-xs text-[#1E4D7B] dark:text-slate-300 font-medium">{helperText}</p>}
       </div>
     );
   }

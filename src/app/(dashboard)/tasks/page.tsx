@@ -457,39 +457,39 @@ export default function TasksPage() {
                           </div>
 
                           {t.project && (
-                            <p className="text-[10px] font-semibold text-slate-400 truncate">
+                            <p className="text-[10px] font-bold text-brand-600 dark:text-brand-300 truncate">
                               📁 {t.project.name}
                             </p>
                           )}
 
                           {/* Started Indicator */}
                           {t.startedAt ? (
-                            <div className="flex items-center gap-1 text-[10px] text-emerald-400 font-semibold">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <div className="flex items-center gap-1 text-[10px] text-emerald-700 dark:text-emerald-300 font-bold">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                               <span>Started {formatDate(t.startedAt)}</span>
                             </div>
                           ) : t.status === 'TODO' ? (
-                            <div className="text-[10px] text-slate-500 font-medium">
+                            <div className="text-[10px] text-slate-600 dark:text-slate-300 font-semibold">
                               Not started yet
                             </div>
                           ) : null}
 
                           {/* Forwarded Indicator */}
                           {isFwded && (
-                            <div className="flex items-center gap-1 text-[10px] text-brand-300 font-medium bg-brand-950/60 border border-brand-800/40 rounded px-1.5 py-0.5 truncate">
-                              <Forward className="w-3 h-3 text-brand-400 shrink-0" />
+                            <div className="flex items-center gap-1 text-[10px] text-brand-700 dark:text-brand-200 font-semibold bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800/40 rounded px-1.5 py-0.5 truncate">
+                              <Forward className="w-3 h-3 text-brand-500 shrink-0" />
                               <span className="truncate">
                                 From: {t.initialAssignee?.fullName || fwdHistory[0]?.fromUserName || 'Colleague'}
                               </span>
                             </div>
                           )}
 
-                          <div className="flex items-center justify-between pt-2 border-t border-slate-800/60 text-[10px] text-slate-400">
+                          <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800/60 text-[10px] text-slate-600 dark:text-slate-300 font-semibold">
                             <span className="flex items-center gap-1">
-                              <Calendar className="w-3 h-3 text-slate-500" />
+                              <Calendar className="w-3 h-3 text-slate-500 dark:text-slate-400" />
                               {formatDate(t.dueDate)}
                             </span>
-                            <span className="text-slate-300 font-medium truncate max-w-[120px] flex items-center gap-1">
+                            <span className="text-slate-800 dark:text-slate-200 font-bold truncate max-w-[120px] flex items-center gap-1">
                               <span>{t.assignee?.fullName || 'Unassigned'}</span>
                               {t.assignee?.userCode && (
                                 <span className="text-[9px] font-mono font-bold text-brand-400 bg-brand-500/10 px-1 rounded border border-brand-500/20">
@@ -597,15 +597,15 @@ export default function TasksPage() {
         <Card className="overflow-hidden p-0">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-950/60 border-b border-slate-800 text-slate-400">
+              <thead className="bg-slate-100 dark:bg-slate-950/80 border-b border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200">
                 <tr>
-                  <th className="py-3 px-4 font-semibold">Title</th>
-                  <th className="py-3 px-4 font-semibold">Project</th>
-                  <th className="py-3 px-4 font-semibold">Assignee</th>
-                  <th className="py-3 px-4 font-semibold">Priority</th>
-                  <th className="py-3 px-4 font-semibold">Status</th>
-                  <th className="py-3 px-4 font-semibold">Due Date</th>
-                  <th className="py-3 px-4 font-semibold text-right">Action</th>
+                  <th className="py-3 px-4 font-bold uppercase tracking-wider text-[11px]">Title</th>
+                  <th className="py-3 px-4 font-bold uppercase tracking-wider text-[11px]">Project</th>
+                  <th className="py-3 px-4 font-bold uppercase tracking-wider text-[11px]">Assignee</th>
+                  <th className="py-3 px-4 font-bold uppercase tracking-wider text-[11px]">Priority</th>
+                  <th className="py-3 px-4 font-bold uppercase tracking-wider text-[11px]">Status</th>
+                  <th className="py-3 px-4 font-bold uppercase tracking-wider text-[11px]">Due Date</th>
+                  <th className="py-3 px-4 font-bold uppercase tracking-wider text-[11px] text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
@@ -665,17 +665,17 @@ export default function TasksPage() {
                         <td className="py-3.5 px-4">
                           <StatusBadge status={task.status} />
                           {task.startedAt ? (
-                            <div className="text-[10px] text-emerald-400 font-medium flex items-center gap-1 mt-1">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                            <div className="text-[10px] text-emerald-700 dark:text-emerald-300 font-bold flex items-center gap-1 mt-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                               Started {formatDate(task.startedAt)}
                             </div>
                           ) : task.status === 'TODO' ? (
-                            <div className="text-[10px] text-slate-500 font-medium mt-0.5">
+                            <div className="text-[10px] text-slate-600 dark:text-slate-300 font-semibold mt-0.5">
                               Not started
                             </div>
                           ) : null}
                         </td>
-                        <td className="py-3.5 px-4 text-slate-400">{formatDate(task.dueDate)}</td>
+                        <td className="py-3.5 px-4 text-slate-700 dark:text-slate-200 font-medium">{formatDate(task.dueDate)}</td>
                         <td className="py-3.5 px-4 text-right">
                           <div className="flex items-center justify-end gap-2">
                             {canStart && (
@@ -880,15 +880,15 @@ export default function TasksPage() {
           </div>
 
           {/* Checklist items */}
-          <div className="space-y-2 pt-2 border-t border-slate-800">
+          <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+              <label className="text-xs font-bold uppercase tracking-wider text-[#052659] dark:text-slate-200">
                 Checklist Items
               </label>
               <button
                 type="button"
                 onClick={handleAddChecklistField}
-                className="text-xs text-brand-400 hover:text-brand-300 font-semibold"
+                className="text-xs text-brand-600 dark:text-brand-400 hover:text-brand-700 dark:hover:text-brand-300 font-bold"
               >
                 + Add Item
               </button>
@@ -900,13 +900,13 @@ export default function TasksPage() {
                   value={item}
                   onChange={(e) => handleChecklistChange(idx, e.target.value)}
                   placeholder={`Step ${idx + 1}...`}
-                  className="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-brand-500 shadow-xs"
                 />
                 {checklists.length > 1 && (
                   <button
                     type="button"
                     onClick={() => handleRemoveChecklistField(idx)}
-                    className="p-1.5 text-slate-500 hover:text-rose-400"
+                    className="p-1.5 text-slate-500 hover:text-rose-500"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -915,7 +915,7 @@ export default function TasksPage() {
             ))}
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
+          <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
             <Button variant="ghost" onClick={() => setIsModalOpen(false)}>
               Cancel
             </Button>

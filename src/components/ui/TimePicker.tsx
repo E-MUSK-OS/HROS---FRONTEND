@@ -445,7 +445,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
           <div className="grid grid-cols-2 gap-3 py-1">
             {/* COLUMN 1: HOURS (Circular Infinite 1 to 12) */}
             <div className="flex flex-col">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center pb-1.5 border-b border-slate-100 dark:border-slate-800">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 text-center pb-1.5 border-b border-slate-100 dark:border-slate-800">
                 Hour
               </div>
               <div
@@ -476,7 +476,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
 
             {/* COLUMN 2: MINUTES (Circular Infinite 00 to 59) */}
             <div className="flex flex-col">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center pb-1.5 border-b border-slate-100 dark:border-slate-800">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 text-center pb-1.5 border-b border-slate-100 dark:border-slate-800">
                 Minute
               </div>
               <div
@@ -508,7 +508,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
 
           {/* Quick Presets Bar */}
           <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
-            <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
               Quick Select
             </span>
             <div className="grid grid-cols-4 gap-1.5">

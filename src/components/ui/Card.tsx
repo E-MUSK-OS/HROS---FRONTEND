@@ -36,24 +36,26 @@ export function StatCard({
   return (
     <Card hoverEffect className="flex flex-col justify-between">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">{title}</span>
-        <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60 text-brand-400">
+        <span className="text-xs font-bold uppercase tracking-wider text-[#1E4D7B] dark:text-slate-200">{title}</span>
+        <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 text-brand-600 dark:text-brand-400">
           {icon}
         </div>
       </div>
       <div className="mt-4 flex items-baseline justify-between">
-        <span className="text-3xl font-black text-white tracking-tight">{value}</span>
+        <span className="text-3xl font-black text-[#021024] dark:text-white tracking-tight">{value}</span>
         {trend && (
           <span
-            className={`text-xs font-semibold px-2 py-0.5 rounded-md ${
-              trend.positive ? 'text-emerald-400 bg-emerald-950/60' : 'text-rose-400 bg-rose-950/60'
+            className={`text-xs font-bold px-2 py-0.5 rounded-md ${
+              trend.positive
+                ? 'text-emerald-800 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/60'
+                : 'text-rose-800 dark:text-rose-300 bg-rose-100 dark:bg-rose-950/60'
             }`}
           >
             {trend.value}
           </span>
         )}
       </div>
-      {subtext && <p className="text-xs text-slate-400 mt-2 font-medium">{subtext}</p>}
+      {subtext && <p className="text-xs text-[#1E4D7B] dark:text-slate-300 mt-2 font-medium">{subtext}</p>}
     </Card>
   );
 }

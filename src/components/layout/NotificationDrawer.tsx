@@ -421,9 +421,9 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
                           {n.message}
                         </p>
 
-                        <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500">
+                        <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300 font-medium">
                           <span className="flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
+                            <Clock className="w-3 h-3 text-slate-500 dark:text-slate-400" />
                             {formatDateTime(n.createdAt)}
                           </span>
                           {isAnnouncement && (
