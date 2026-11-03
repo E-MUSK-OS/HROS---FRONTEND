@@ -378,13 +378,57 @@ export default function ProfilePage() {
               </form>
             </Card>
           )}
+
+          {/* Card: Real-Time & Push Notifications */}
+          <Card className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
+                  <Bell className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                    Notifications & Devices
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Configure background push notifications, audio alerts, and device delivery preferences.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={() => setIsNotifSettingsOpen(true)}
+                  className="text-xs font-bold flex items-center justify-center gap-2"
+                >
+                  <Sliders className="w-3.5 h-3.5" />
+                  <span>Configure Push & Alerts</span>
+                </Button>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 text-xs">
+              <span className="text-slate-500 dark:text-slate-400">
+                Want to review all past alerts and system activities?
+              </span>
+              <Link
+                href="/notifications"
+                className="font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300 hover:underline transition inline-flex items-center gap-1 shrink-0"
+              >
+                <span>View Full Notification History</span>
+                <span aria-hidden="true">&rarr;</span>
+              </Link>
+            </div>
+          </Card>
         </div>
 
         {/* Right Column (1 Col): Password & Governance */}
         <div className="lg:col-span-1 space-y-6">
           {/* Change Password Card */}
           <Card className="space-y-4">
-            <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
               <Lock className="w-4 h-4 text-brand-400" />
               Security & Password
             </h3>
@@ -474,41 +518,6 @@ export default function ProfilePage() {
                 </button>
               </div>
             </form>
-          </Card>
-
-          {/* Real-Time & Push Notifications Card */}
-          <Card className="space-y-4">
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 rounded-lg bg-brand-500/10 text-brand-500 border border-brand-500/20">
-                <Bell className="w-4 h-4" />
-              </div>
-              <h3 className="text-sm font-bold text-white uppercase tracking-wider">
-                Notifications & Devices
-              </h3>
-            </div>
-
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Configure background push notifications, audio alerts, and device delivery preferences.
-            </p>
-
-            <div className="space-y-2 pt-1">
-              <Button
-                type="button"
-                variant="primary"
-                onClick={() => setIsNotifSettingsOpen(true)}
-                className="w-full text-xs font-bold flex items-center justify-center gap-2"
-              >
-                <Sliders className="w-3.5 h-3.5" />
-                <span>Configure Push & Alerts</span>
-              </Button>
-
-              <Link
-                href="/notifications"
-                className="block text-center py-2 text-xs font-semibold text-brand-400 hover:text-brand-300 hover:underline transition"
-              >
-                View Full Notification History →
-              </Link>
-            </div>
           </Card>
         </div>
       </div>
