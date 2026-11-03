@@ -206,7 +206,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
       }`}
     >
       {/* Brand Header */}
-      <div className="h-16 flex items-center justify-between px-3.5 border-b border-slate-800 relative overflow-hidden">
+      <div className="h-16 flex items-center justify-between px-3.5 border-b border-slate-800 relative">
         {!collapsed ? (
           <>
             <div className="flex-1 min-w-0 pr-2">
@@ -239,7 +239,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
             </div>
             <button
               onClick={() => setCollapsed(false)}
-              className="absolute -right-3.5 top-1/2 -translate-y-1/2 bg-slate-800 hover:bg-brand-600 border border-slate-700 hover:border-brand-500 text-slate-300 hover:text-white p-1.5 rounded-full shadow-lg hover:scale-110 active:scale-95 transition z-40 hidden lg:flex"
+              className="absolute -right-3.5 top-1/2 -translate-y-1/2 bg-white dark:bg-slate-800 hover:bg-[#052659] dark:hover:bg-blue-600 border border-slate-200 dark:border-slate-700 hover:border-[#052659] dark:hover:border-blue-500 text-slate-700 dark:text-slate-200 hover:text-white dark:hover:text-white p-1.5 rounded-full shadow-md hover:scale-110 active:scale-95 transition-all z-50 hidden lg:flex items-center justify-center cursor-pointer"
               title="Expand sidebar"
               aria-label="Expand sidebar"
             >
