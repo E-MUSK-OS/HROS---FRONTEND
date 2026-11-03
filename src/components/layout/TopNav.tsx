@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Bell, Search, Menu, X, ShieldCheck, User, LogOut, ChevronDown, Crown } from 'lucide-react';
+import { Bell, Search, Menu, X, ShieldCheck, User, LogOut, ChevronDown, ChevronRight, Crown } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { NotificationDrawer } from './NotificationDrawer';
 import { api } from '@/lib/api';
@@ -182,121 +182,198 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
           <div className="relative" ref={profileRef}>
             <button
               onClick={() => setIsProfileOpen((prev) => !prev)}
-              className="flex items-center gap-2 p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-brand-500/50 dark:hover:border-slate-700 shadow-sm transition"
+              className={`group flex items-center gap-2.5 pl-1.5 pr-3 py-1.5 rounded-2xl border transition-all duration-200 cursor-pointer select-none shadow-xs ${
+                isProfileOpen
+                  ? 'border-[#052659] dark:border-blue-500 ring-4 ring-brand-500/15 dark:ring-blue-500/20 bg-white dark:bg-slate-900 shadow-md'
+                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-brand-500/70 dark:hover:border-slate-700 hover:shadow-sm'
+              }`}
               title="My Profile & Settings"
+              aria-expanded={isProfileOpen}
             >
-              {user?.avatarUrl ? (
-                <img
-                  src={user.avatarUrl}
-                  alt={user.fullName}
-                  className="w-7 h-7 rounded-lg object-cover border border-slate-200 dark:border-slate-700"
-                />
-              ) : (
-                <div
-                  className="w-7 h-7 rounded-lg bg-brand-600 avatar-badge flex items-center justify-center text-xs font-bold shadow-sm"
-                  style={{ color: '#FFFFFF' }}
-                >
-                  {getInitials(user?.fullName || 'HR')}
-                </div>
-              )}
-              <span className="hidden sm:inline-block text-xs font-bold text-[#021024] dark:text-slate-100 max-w-[110px] truncate">
-                {user?.fullName?.split(' ')[0] || 'User'}
-              </span>
+              <div className="relative shrink-0">
+                {user?.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.fullName}
+                    className="w-8 h-8 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shadow-xs"
+                  />
+                ) : (
+                  <div
+                    className="w-8 h-8 rounded-xl bg-[#052659] dark:bg-blue-600 flex items-center justify-center text-xs font-black shadow-xs tracking-wider"
+                    style={{ color: '#FFFFFF' }}
+                  >
+                    {getInitials(user?.fullName || 'HR')}
+                  </div>
+                )}
+                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900" />
+              </div>
+
+              <div className="hidden sm:flex flex-col text-left min-w-0 max-w-[120px]">
+                <span className="text-xs font-black text-[#021024] dark:text-slate-100 truncate group-hover:text-brand-600 dark:group-hover:text-blue-400 transition-colors">
+                  {user?.fullName?.split(' ')[0] || 'User'}
+                </span>
+                <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate -mt-0.5">
+                  {isSuperAdmin ? 'Master Admin' : user?.role || 'Member'}
+                </span>
+              </div>
+
               <ChevronDown
-                className={`w-3.5 h-3.5 text-[#052659] dark:text-slate-400 transition-transform duration-200 ${
-                  isProfileOpen ? 'rotate-180 text-brand-600 dark:text-brand-400' : ''
+                className={`w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0 transition-transform duration-200 ease-out group-hover:text-brand-600 dark:group-hover:text-blue-400 ${
+                  isProfileOpen ? 'rotate-180 text-brand-600 dark:text-blue-400' : ''
                 }`}
               />
             </button>
 
             {isProfileOpen && (
-              <div className="absolute right-0 mt-2.5 w-64 rounded-2xl bg-white/98 dark:bg-slate-900/98 backdrop-blur-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-[0_20px_45px_-12px_rgba(0,0,0,0.18)] dark:shadow-[0_25px_50px_-12px_rgba(0,0,0,0.75)] p-2.5 z-50 animate-in fade-in-0 zoom-in-95 duration-150 origin-top-right">
-                {/* User Info Header */}
-                <div className="p-2 border-b border-slate-100 dark:border-slate-800/80 mb-1">
-                  <div className="flex items-center gap-2.5">
-                    {user?.avatarUrl ? (
-                      <img
-                        src={user.avatarUrl}
-                        alt={user.fullName}
-                        className="w-9 h-9 rounded-xl object-cover border border-slate-200 dark:border-slate-700"
+              <div className="absolute right-0 mt-3 w-80 rounded-2xl bg-white/98 dark:bg-slate-900/98 backdrop-blur-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-[0_20px_50px_-12px_rgba(5,38,89,0.18)] dark:shadow-[0_25px_50px_-12px_rgba(0,0,0,0.85)] p-2.5 z-50 animate-in fade-in-0 zoom-in-95 duration-150 origin-top-right">
+                {/* User Profile Header Card */}
+                <div className="p-3 rounded-xl bg-gradient-to-br from-slate-50 via-slate-50/80 to-slate-100/60 dark:from-slate-850 dark:via-slate-850 dark:to-slate-900 border border-slate-200/80 dark:border-slate-800 mb-2">
+                  <div className="flex items-center gap-3">
+                    <div className="relative shrink-0">
+                      {user?.avatarUrl ? (
+                        <img
+                          src={user.avatarUrl}
+                          alt={user.fullName}
+                          className="w-11 h-11 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shadow-xs"
+                        />
+                      ) : (
+                        <div
+                          className="w-11 h-11 rounded-xl bg-[#052659] dark:bg-blue-600 flex items-center justify-center text-sm font-black shadow-xs tracking-wider"
+                          style={{ color: '#FFFFFF' }}
+                        >
+                          {getInitials(user?.fullName || 'HR')}
+                        </div>
+                      )}
+                      <span
+                        className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900 shadow-xs"
+                        title="Online"
                       />
-                    ) : (
-                      <div
-                        className="w-9 h-9 rounded-xl bg-brand-600 avatar-badge flex items-center justify-center text-xs font-bold shadow-sm"
-                        style={{ color: '#FFFFFF' }}
-                      >
-                        {getInitials(user?.fullName || 'HR')}
-                      </div>
-                    )}
+                    </div>
+
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-bold text-[#021024] dark:text-slate-100 truncate">{user?.fullName}</p>
-                      <p className="text-[11px] text-[#1E4D7B] dark:text-slate-400 truncate">{user?.email}</p>
+                      <h4 className="text-sm font-black text-[#021024] dark:text-white truncate">
+                        {user?.fullName}
+                      </h4>
+                      <p className="text-xs font-medium text-[#1E4D7B] dark:text-slate-400 truncate mt-0.5">
+                        {user?.email}
+                      </p>
                     </div>
                   </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+
+                  {/* Badges Row */}
+                  <div className="mt-2.5 pt-2.5 border-t border-slate-200/70 dark:border-slate-800/80 flex flex-wrap items-center gap-1.5">
+                    {user?.isSuperAdmin ? (
+                      <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 inline-flex items-center gap-1">
+                        <Crown className="w-3 h-3 text-amber-500" />
+                        Master Admin
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-500/10 dark:bg-brand-600/15 text-brand-700 dark:text-brand-300 border border-brand-500/25">
+                        {user?.role}
+                      </span>
+                    )}
+
                     {user?.userCode && !user?.isSuperAdmin && (
-                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-brand-500/15 text-brand-700 dark:text-brand-300 border border-brand-500/30">
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
                         {user.userCode}
                       </span>
                     )}
-                    {user?.isSuperAdmin && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-                        Master Admin
-                      </span>
-                    )}
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-brand-500/10 dark:bg-brand-600/15 text-brand-800 dark:text-brand-300 border border-brand-500/20 dark:border-brand-500/30">
-                      {user?.role}
-                    </span>
+
                     {user?.department && (
-                      <span className="text-[10px] text-[#1E4D7B] dark:text-slate-400 truncate">
+                      <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">
                         • {user.department}
                       </span>
                     )}
                   </div>
                 </div>
 
-                {/* Dropdown Links */}
-                <div className="space-y-0.5">
+                {/* Dropdown Navigation Links */}
+                <div className="space-y-1 px-0.5">
                   {isSuperAdmin && (
                     <Link
                       href="/master-admin"
                       onClick={() => setIsProfileOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-amber-700 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-300 hover:bg-amber-50 dark:hover:bg-slate-800/80 transition"
+                      className="group flex items-center justify-between p-2 rounded-xl hover:bg-amber-50/80 dark:hover:bg-amber-950/20 transition-colors"
                     >
-                      <Crown className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                      <span>Master Admin</span>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/20 group-hover:scale-105 transition-transform">
+                          <Crown className="w-4 h-4" />
+                        </div>
+                        <div className="text-left min-w-0">
+                          <p className="text-xs font-bold text-[#021024] dark:text-slate-100 group-hover:text-amber-700 dark:group-hover:text-amber-300">
+                            Master Admin Command
+                          </p>
+                          <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                            Platform watch & approvals
+                          </p>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-amber-600 group-hover:translate-x-0.5 transition-all shrink-0" />
                     </Link>
                   )}
 
                   <Link
                     href="/profile"
                     onClick={() => setIsProfileOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#052659] dark:text-slate-200 hover:text-[#021024] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80 transition"
+                    className="group flex items-center justify-between p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors"
                   >
-                    <User className="w-4 h-4 text-brand-600 dark:text-brand-400" />
-                    <span>My Profile</span>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-blue-500/15 text-brand-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-500/20 group-hover:scale-105 transition-transform">
+                        <User className="w-4 h-4" />
+                      </div>
+                      <div className="text-left min-w-0">
+                        <p className="text-xs font-bold text-[#021024] dark:text-slate-100 group-hover:text-brand-600 dark:group-hover:text-blue-400">
+                          My Account & Profile
+                        </p>
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                          Personal details & preferences
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-brand-600 group-hover:translate-x-0.5 transition-all shrink-0" />
                   </Link>
 
                   <Link
                     href="/profile#password"
                     onClick={() => setIsProfileOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#052659] dark:text-slate-200 hover:text-[#021024] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80 transition"
+                    className="group flex items-center justify-between p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors"
                   >
-                    <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                    <span>Security & Password</span>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20 group-hover:scale-105 transition-transform">
+                        <ShieldCheck className="w-4 h-4" />
+                      </div>
+                      <div className="text-left min-w-0">
+                        <p className="text-xs font-bold text-[#021024] dark:text-slate-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400">
+                          Security & Password
+                        </p>
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                          Credentials & active sessions
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all shrink-0" />
                   </Link>
                 </div>
 
-                <div className="border-t border-slate-100 dark:border-slate-800/80 mt-1.5 pt-1.5">
+                {/* Sign Out Action Button */}
+                <div className="border-t border-slate-200/80 dark:border-slate-800/80 mt-2 pt-2 px-0.5">
                   <button
                     onClick={() => {
                       setIsProfileOpen(false);
                       logout();
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-700 dark:hover:text-rose-300 transition"
+                    className="group w-full flex items-center justify-between p-2 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 transition-colors cursor-pointer"
                   >
-                    <LogOut className="w-4 h-4" />
-                    <span>Sign Out</span>
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 border border-rose-500/20 group-hover:scale-105 transition-transform">
+                        <LogOut className="w-4 h-4" />
+                      </div>
+                      <div className="text-left">
+                        <p className="text-xs font-bold">Sign Out</p>
+                        <p className="text-[10px] text-rose-500/80 dark:text-rose-400/80">Log out of active session</p>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-rose-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
                   </button>
                 </div>
               </div>
