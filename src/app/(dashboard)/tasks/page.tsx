@@ -11,7 +11,7 @@ import { DatePicker } from '@/components/ui/DatePicker';
 import { Modal } from '@/components/ui/Modal';
 import { StatusBadge, PriorityBadge } from '@/components/ui/Badge';
 import { useToast } from '@/components/ui/Toast';
-import { formatDate } from '@/lib/utils';
+import { formatDate, cn } from '@/lib/utils';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -308,26 +308,32 @@ export default function TasksPage() {
         </div>
 
         <div className="flex items-center gap-2.5">
-          <div className="flex items-center bg-slate-900 border border-slate-800 rounded-xl p-1">
+          <div className="view-toggle-container flex items-center rounded-xl p-1 gap-1 border">
             <button
+              type="button"
               onClick={() => setViewMode('kanban')}
-              className={`p-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
+              className={cn(
+                'view-toggle-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all duration-150 cursor-pointer',
                 viewMode === 'kanban'
-                  ? 'bg-slate-800 text-white shadow'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
+                  ? 'view-toggle-active'
+                  : 'view-toggle-inactive'
+              )}
             >
-              <Kanban className="w-4 h-4" /> Kanban
+              <Kanban className="w-4 h-4 shrink-0" />
+              <span>Kanban</span>
             </button>
             <button
+              type="button"
               onClick={() => setViewMode('table')}
-              className={`p-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
+              className={cn(
+                'view-toggle-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all duration-150 cursor-pointer',
                 viewMode === 'table'
-                  ? 'bg-slate-800 text-white shadow'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
+                  ? 'view-toggle-active'
+                  : 'view-toggle-inactive'
+              )}
             >
-              <List className="w-4 h-4" /> Table
+              <List className="w-4 h-4 shrink-0" />
+              <span>Table</span>
             </button>
           </div>
 

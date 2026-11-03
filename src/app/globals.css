@@ -859,7 +859,7 @@ html:not(.dark) main > div a.bg-brand-600 * {
   color: #FFFFFF !important;
 }
 
-html:not(.dark) main > div div:not(.bg-slate-900) > button:not(.bg-brand-600):not(.bg-rose-600):not(.bg-emerald-600) {
+html:not(.dark) main > div div:not(.bg-slate-900) > button:not(.bg-brand-600):not(.bg-rose-600):not(.bg-emerald-600):not([class*="view-toggle"]):not([class*="tp-"]):not([class*="dp-"]) {
   background-color: #FFFFFF !important;
   border-color: #C1E8FF !important;
   color: #052659 !important;
@@ -949,7 +949,7 @@ html:not(.dark) .bg-slate-900:not(aside):not(header) button.bg-brand-600 * {
 }
 
 /* Secondary & Outline Buttons inside Cards in Light Mode */
-html:not(.dark) main [class*="bg-slate-900"]:not([class*="from-brand-950"]) button:not(.bg-brand-600):not(.bg-rose-600):not(.bg-emerald-600) {
+html:not(.dark) main [class*="bg-slate-900"]:not([class*="from-brand-950"]) button:not(.bg-brand-600):not(.bg-rose-600):not(.bg-emerald-600):not([class*="view-toggle"]):not([class*="tp-"]):not([class*="dp-"]) {
   background-color: rgba(84, 131, 179, 0.12) !important;
   border-color: rgba(84, 131, 179, 0.25) !important;
   color: #052659 !important;
@@ -1007,7 +1007,7 @@ html:not(.dark) .rounded-2xl[class*="from-brand-950"] button:not(.bg-brand-600):
 /* Light / White Action Buttons inside Greeting Banner and Canvas */
 html:not(.dark) .rounded-2xl[class*="from-brand-950"] button.bg-white,
 html:not(.dark) .rounded-2xl[class*="from-brand-950"] button[class*="bg-white"],
-html:not(.dark) main > div div:not(.bg-slate-900) > button:not(.bg-brand-600):not(.bg-rose-600):not(.bg-emerald-600) {
+html:not(.dark) main > div div:not(.bg-slate-900) > button:not(.bg-brand-600):not(.bg-rose-600):not(.bg-emerald-600):not([class*="view-toggle"]):not([class*="tp-"]):not([class*="dp-"]) {
   background-color: #FFFFFF !important;
   border-color: #C1E8FF !important;
   color: #052659 !important;
@@ -1017,8 +1017,8 @@ html:not(.dark) .rounded-2xl[class*="from-brand-950"] button.bg-white *,
 html:not(.dark) .rounded-2xl[class*="from-brand-950"] button.bg-white svg,
 html:not(.dark) .rounded-2xl[class*="from-brand-950"] button[class*="bg-white"] *,
 html:not(.dark) .rounded-2xl[class*="from-brand-950"] button[class*="bg-white"] svg,
-html:not(.dark) main > div div:not(.bg-slate-900) > button:not(.bg-brand-600):not(.bg-rose-600):not(.bg-emerald-600) *,
-html:not(.dark) main > div div:not(.bg-slate-900) > button:not(.bg-brand-600):not(.bg-rose-600):not(.bg-emerald-600) svg {
+html:not(.dark) main > div div:not(.bg-slate-900) > button:not(.bg-brand-600):not(.bg-rose-600):not(.bg-emerald-600):not([class*="view-toggle"]):not([class*="tp-"]):not([class*="dp-"]) *,
+html:not(.dark) main > div div:not(.bg-slate-900) > button:not(.bg-brand-600):not(.bg-rose-600):not(.bg-emerald-600):not([class*="view-toggle"]):not([class*="tp-"]):not([class*="dp-"]) svg {
   color: #052659 !important;
   stroke: #052659 !important;
 }
@@ -1283,7 +1283,7 @@ html.dark main > div a.bg-brand-600 * {
   color: #FFFFFF !important;
 }
 
-html.dark main > div div:not(.bg-slate-900) > button:not(.bg-brand-600):not(.bg-rose-600):not(.bg-emerald-600) {
+html.dark main > div div:not(.bg-slate-900) > button:not(.bg-brand-600):not(.bg-rose-600):not(.bg-emerald-600):not([class*="view-toggle"]):not([class*="tp-"]):not([class*="dp-"]) {
   background-color: #111827 !important;
   border-color: #374151 !important;
   color: #F8FAFC !important;
@@ -1367,7 +1367,7 @@ html.dark .bg-slate-900:not(aside):not(header) button.bg-brand-600 * {
 }
 
 /* Secondary & Outline Buttons inside Cards in Dark Mode */
-html.dark main [class*="bg-slate-900"]:not([class*="from-brand-950"]) button:not(.bg-brand-600):not(.bg-rose-600):not(.bg-emerald-600) {
+html.dark main [class*="bg-slate-900"]:not([class*="from-brand-950"]) button:not(.bg-brand-600):not(.bg-rose-600):not(.bg-emerald-600):not([class*="view-toggle"]):not([class*="tp-"]):not([class*="dp-"]) {
   background-color: #1F2937 !important;
   border-color: #374151 !important;
   color: #F8FAFC !important;
@@ -1700,6 +1700,172 @@ html.dark .tp-toggle-container {
 .time-scroll-col::-webkit-scrollbar-thumb:hover {
   background: rgba(37, 99, 235, 0.8);
 }
+
+/* ==========================================================================
+   Segmented View Toggle (Kanban / Table) High-Contrast & Hover Styling
+   ========================================================================== */
+.view-toggle-container {
+  background-color: #E2E8F0 !important;
+  border-color: #CBD5E1 !important;
+}
+
+html.dark .view-toggle-container {
+  background-color: #111827 !important;
+  border-color: #374151 !important;
+}
+
+/* Active State: Vibrant Electric Blue with Crisp Pure White Text */
+button.view-toggle-active,
+html:not(.dark) button.view-toggle-active,
+html.dark button.view-toggle-active {
+  background-color: #2563EB !important;
+  color: #FFFFFF !important;
+  border-color: #2563EB !important;
+  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.4) !important;
+}
+
+button.view-toggle-active *,
+button.view-toggle-active svg,
+html:not(.dark) button.view-toggle-active *,
+html:not(.dark) button.view-toggle-active svg,
+html.dark button.view-toggle-active *,
+html.dark button.view-toggle-active svg {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}
+
+button.view-toggle-active:hover,
+html:not(.dark) button.view-toggle-active:hover,
+html.dark button.view-toggle-active:hover {
+  background-color: #1D4ED8 !important;
+  color: #FFFFFF !important;
+}
+
+/* Inactive State: Light Mode */
+button.view-toggle-inactive,
+html:not(.dark) button.view-toggle-inactive {
+  background-color: transparent !important;
+  color: #1E4D7B !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+button.view-toggle-inactive *,
+button.view-toggle-inactive svg,
+html:not(.dark) button.view-toggle-inactive *,
+html:not(.dark) button.view-toggle-inactive svg {
+  color: #1E4D7B !important;
+  stroke: #1E4D7B !important;
+}
+
+/* Inactive Hover in Light Mode: Distinct Hover Feedback */
+button.view-toggle-inactive:hover,
+html:not(.dark) button.view-toggle-inactive:hover {
+  background-color: rgba(37, 99, 235, 0.15) !important;
+  color: #2563EB !important;
+}
+
+button.view-toggle-inactive:hover *,
+button.view-toggle-inactive:hover svg,
+html:not(.dark) button.view-toggle-inactive:hover *,
+html:not(.dark) button.view-toggle-inactive:hover svg {
+  color: #2563EB !important;
+  stroke: #2563EB !important;
+}
+
+/* Inactive State: Dark Mode */
+html.dark button.view-toggle-inactive {
+  background-color: transparent !important;
+  color: #94A3B8 !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+html.dark button.view-toggle-inactive *,
+html.dark button.view-toggle-inactive svg {
+  color: #94A3B8 !important;
+  stroke: #94A3B8 !important;
+}
+
+/* Inactive Hover in Dark Mode */
+html.dark button.view-toggle-inactive:hover {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  color: #FFFFFF !important;
+}
+
+html.dark button.view-toggle-inactive:hover *,
+html.dark button.view-toggle-inactive:hover svg {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}
+
+/* ==========================================================================
+   AM / PM Toggle Specificity & Hover Styling
+   ========================================================================== */
+button.tp-btn-active,
+html:not(.dark) button.tp-btn-active,
+html.dark button.tp-btn-active {
+  background-color: #2563EB !important;
+  color: #FFFFFF !important;
+  border-color: #2563EB !important;
+  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.4) !important;
+}
+
+button.tp-btn-active *,
+html:not(.dark) button.tp-btn-active *,
+html.dark button.tp-btn-active * {
+  color: #FFFFFF !important;
+}
+
+button.tp-btn-active:hover,
+html:not(.dark) button.tp-btn-active:hover,
+html.dark button.tp-btn-active:hover {
+  background-color: #1D4ED8 !important;
+  color: #FFFFFF !important;
+}
+
+button.tp-btn-inactive,
+html:not(.dark) button.tp-btn-inactive {
+  background-color: rgba(84, 131, 179, 0.12) !important;
+  color: #052659 !important;
+  border-color: transparent !important;
+}
+
+button.tp-btn-inactive *,
+html:not(.dark) button.tp-btn-inactive * {
+  color: #052659 !important;
+}
+
+button.tp-btn-inactive:hover,
+html:not(.dark) button.tp-btn-inactive:hover {
+  background-color: rgba(37, 99, 235, 0.18) !important;
+  color: #2563EB !important;
+}
+
+button.tp-btn-inactive:hover *,
+html:not(.dark) button.tp-btn-inactive:hover * {
+  color: #2563EB !important;
+}
+
+html.dark button.tp-btn-inactive {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  color: #94A3B8 !important;
+  border-color: transparent !important;
+}
+
+html.dark button.tp-btn-inactive * {
+  color: #94A3B8 !important;
+}
+
+html.dark button.tp-btn-inactive:hover {
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  color: #FFFFFF !important;
+}
+
+html.dark button.tp-btn-inactive:hover * {
+  color: #FFFFFF !important;
+}
+
 
 
 

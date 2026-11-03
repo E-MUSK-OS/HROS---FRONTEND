@@ -418,9 +418,9 @@ export const TimePicker: React.FC<TimePickerProps> = ({
                 type="button"
                 onClick={() => handleTogglePeriod('AM')}
                 className={cn(
-                  'px-3.5 py-1 text-xs font-bold rounded-lg transition-all duration-150',
+                  'px-3.5 py-1 text-xs font-bold rounded-lg transition-all duration-150 cursor-pointer',
                   parsedTime.period === 'AM'
-                    ? 'tp-btn-active shadow-md'
+                    ? 'tp-btn-active bg-brand-600 shadow-md'
                     : 'tp-btn-inactive'
                 )}
               >
@@ -430,9 +430,9 @@ export const TimePicker: React.FC<TimePickerProps> = ({
                 type="button"
                 onClick={() => handleTogglePeriod('PM')}
                 className={cn(
-                  'px-3.5 py-1 text-xs font-bold rounded-lg transition-all duration-150',
+                  'px-3.5 py-1 text-xs font-bold rounded-lg transition-all duration-150 cursor-pointer',
                   parsedTime.period === 'PM'
-                    ? 'tp-btn-active shadow-md'
+                    ? 'tp-btn-active bg-brand-600 shadow-md'
                     : 'tp-btn-inactive'
                 )}
               >
