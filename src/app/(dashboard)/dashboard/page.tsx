@@ -310,12 +310,14 @@ export default function DashboardPage() {
                 </h3>
               </div>
               <div className="space-y-3">
-                {Object.entries(data?.statusDistribution || {}).map(([key, val]: any) => (
-                  <div key={key} className="flex items-center justify-between text-xs">
-                    <StatusBadge status={key} />
-                    <span className="font-bold text-slate-200">{val}</span>
-                  </div>
-                ))}
+                {Object.entries(data?.statusDistribution || {})
+                  .filter(([key]) => key !== 'BLOCKED' && key !== 'CANCELLED')
+                  .map(([key, val]: any) => (
+                    <div key={key} className="flex items-center justify-between text-xs">
+                      <StatusBadge status={key} />
+                      <span className="font-bold text-slate-200">{val}</span>
+                    </div>
+                  ))}
               </div>
             </Card>
 

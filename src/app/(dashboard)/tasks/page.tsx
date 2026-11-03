@@ -366,7 +366,6 @@ export default function TasksPage() {
               { label: 'In Progress', value: 'IN_PROGRESS' },
               { label: 'In Review', value: 'IN_REVIEW' },
               { label: 'Completed', value: 'COMPLETED' },
-              { label: 'Blocked', value: 'BLOCKED' },
             ]}
           />
 

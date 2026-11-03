@@ -104,7 +104,9 @@ export default function AnalyticsPage() {
             Workflow Status Distribution
           </h3>
           <div className="space-y-3 pt-2">
-            {Object.entries(statusDist).map(([st, count]: any) => {
+            {Object.entries(statusDist)
+              .filter(([st]) => st !== 'BLOCKED' && st !== 'CANCELLED')
+              .map(([st, count]: any) => {
               const total = metrics.totalTasks || 1;
               const pct = Math.round((count / total) * 100);
               return (
