@@ -108,18 +108,18 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
   return (
     <>
       <header className="h-16 bg-slate-900 border-b border-slate-800 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           {onMobileMenuToggle && (
             <button
               onClick={onMobileMenuToggle}
-              className="lg:hidden p-2 text-slate-400 hover:text-slate-100 rounded-lg hover:bg-slate-800"
+              className="lg:hidden p-2 text-slate-400 hover:text-slate-100 rounded-lg hover:bg-slate-800 shrink-0"
             >
               <Menu className="w-5 h-5" />
             </button>
           )}
 
-          <div>
-            <h1 className="text-base sm:text-lg font-bold text-slate-100 tracking-tight">{getPageTitle()}</h1>
+          <div className="min-w-0">
+            <h1 className="text-base sm:text-lg font-bold text-slate-100 tracking-tight truncate">{getPageTitle()}</h1>
             <p className="text-[11px] text-slate-400 font-medium hidden sm:block truncate max-w-xs md:max-w-md">
               {workspace?.workspaceName || APP_NAME} &bull; {APP_TAGLINE}
             </p>

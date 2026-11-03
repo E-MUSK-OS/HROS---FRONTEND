@@ -5,6 +5,7 @@ import { APP_NAME, APP_TAGLINE } from '@/config/app';
 interface LogoProps {
   size?: 'sm' | 'md' | 'lg';
   showSubtitle?: boolean;
+  subtitleText?: string;
   showText?: boolean;
   iconOnly?: boolean;
   href?: string;
@@ -14,6 +15,7 @@ interface LogoProps {
 export function Logo({
   size = 'md',
   showSubtitle = false,
+  subtitleText,
   showText = true,
   iconOnly = false,
   href,
@@ -34,7 +36,7 @@ export function Logo({
   const shouldRenderText = showText && !iconOnly;
 
   const content = (
-    <div className={`flex items-center select-none ${shouldRenderText ? 'gap-2.5' : 'justify-center'}`}>
+    <div className={`flex items-center select-none min-w-0 max-w-full ${shouldRenderText ? 'gap-2.5' : 'justify-center'}`}>
       <div
         className={`flex items-center justify-center font-black shadow-md transition-colors bg-brand-600 avatar-badge border border-brand-500/40 shrink-0 ${iconSizes[size]}`}
         style={{ color: '#FFFFFF' }}
@@ -43,13 +45,13 @@ export function Logo({
       </div>
       {shouldRenderText && (
         <div className="min-w-0 overflow-hidden">
-          <div className={`font-black tracking-tight text-slate-100 flex items-center gap-1 ${textSizes[size]}`}>
-            <span>{APP_NAME}</span>
+          <div className={`font-black tracking-tight text-slate-100 flex items-center gap-1.5 ${textSizes[size]}`}>
+            <span className="truncate">{APP_NAME}</span>
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block shrink-0"></span>
           </div>
           {showSubtitle && (
-            <p className="text-[11px] font-medium tracking-wider uppercase -mt-1 text-slate-400 truncate">
-              {APP_TAGLINE}
+            <p className="text-[10px] font-semibold tracking-wider uppercase text-slate-400 dark:text-slate-400 truncate max-w-full">
+              {subtitleText || APP_TAGLINE}
             </p>
           )}
         </div>
@@ -59,14 +61,14 @@ export function Logo({
 
   if (href) {
     return (
-      <Link href={href} onClick={onClick} className="inline-block transition-opacity hover:opacity-90">
+      <Link href={href} onClick={onClick} className="inline-flex items-center min-w-0 max-w-full transition-opacity hover:opacity-90">
         {content}
       </Link>
     );
   }
 
   return (
-    <div onClick={onClick} className={onClick ? 'cursor-pointer' : undefined}>
+    <div onClick={onClick} className={`min-w-0 max-w-full ${onClick ? 'cursor-pointer' : undefined}`}>
       {content}
     </div>
   );

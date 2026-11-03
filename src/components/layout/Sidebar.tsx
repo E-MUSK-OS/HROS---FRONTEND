@@ -206,14 +206,16 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
       }`}
     >
       {/* Brand Header */}
-      <div className="h-16 flex items-center justify-between px-3.5 border-b border-slate-800 relative">
+      <div className="h-16 flex items-center justify-between px-3.5 border-b border-slate-800 relative overflow-hidden">
         {!collapsed ? (
           <>
-            <Logo size="md" href={isSuperAdmin ? '/master-admin' : '/dashboard'} showSubtitle onClick={() => onClose?.()} />
+            <div className="flex-1 min-w-0 pr-2">
+              <Logo size="md" href={isSuperAdmin ? '/master-admin' : '/dashboard'} onClick={() => onClose?.()} />
+            </div>
             {onClose ? (
               <button
                 onClick={onClose}
-                className="lg:hidden p-1.5 rounded-xl border border-slate-700/60 bg-slate-800/40 text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition shadow-sm"
+                className="lg:hidden p-1.5 rounded-xl border border-slate-700/60 bg-slate-800/40 text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition shadow-sm shrink-0"
                 title="Close sidebar"
                 aria-label="Close sidebar"
               >
@@ -222,7 +224,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
             ) : (
               <button
                 onClick={() => setCollapsed(true)}
-                className="hidden lg:flex p-1.5 rounded-xl border border-slate-700/60 bg-slate-800/40 text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition shadow-sm active:scale-95"
+                className="hidden lg:flex p-1.5 rounded-xl border border-slate-700/60 bg-slate-800/40 text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition shadow-sm active:scale-95 shrink-0"
                 title="Collapse sidebar"
                 aria-label="Collapse sidebar"
               >
