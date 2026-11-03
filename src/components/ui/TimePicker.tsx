@@ -441,8 +441,8 @@ export const TimePicker: React.FC<TimePickerProps> = ({
             </div>
           </div>
 
-          {/* 3 Columns with Circular Infinite Scroll */}
-          <div className="grid grid-cols-3 gap-2 py-1">
+          {/* 2 Columns with Circular Infinite Scroll: Hour & Minute */}
+          <div className="grid grid-cols-2 gap-3 py-1">
             {/* COLUMN 1: HOURS (Circular Infinite 1 to 12) */}
             <div className="flex flex-col">
               <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center pb-1.5 border-b border-slate-100 dark:border-slate-800">
@@ -502,39 +502,6 @@ export const TimePicker: React.FC<TimePickerProps> = ({
                     </button>
                   );
                 })}
-              </div>
-            </div>
-
-            {/* COLUMN 3: PERIOD (AM / PM) */}
-            <div className="flex flex-col">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center pb-1.5 border-b border-slate-100 dark:border-slate-800">
-                Period
-              </div>
-              <div className="h-52 pt-1.5 flex flex-col gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleTogglePeriod('AM')}
-                  className={cn(
-                    'w-full h-11 text-xs font-mono font-bold rounded-xl flex items-center justify-center transition-all duration-150',
-                    parsedTime.period === 'AM'
-                      ? 'tp-btn-active shadow-md scale-105'
-                      : 'tp-btn-inactive hover:brightness-95'
-                  )}
-                >
-                  AM
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleTogglePeriod('PM')}
-                  className={cn(
-                    'w-full h-11 text-xs font-mono font-bold rounded-xl flex items-center justify-center transition-all duration-150',
-                    parsedTime.period === 'PM'
-                      ? 'tp-btn-active shadow-md scale-105'
-                      : 'tp-btn-inactive hover:brightness-95'
-                  )}
-                >
-                  PM
-                </button>
               </div>
             </div>
           </div>
