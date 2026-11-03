@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import {
   Clock,
   ChevronDown,
@@ -63,6 +63,28 @@ const COMMON_PRESETS = [
   { label: '05:00 PM', time: '17:00' },
 ];
 
+// Constants for circular endless scrolling
+const ITEM_HEIGHT = 36; // 32px height + 4px gap
+const HOUR_CYCLES = 5;
+const MINUTE_CYCLES = 5;
+const MID_CYCLE = 2;
+
+// Generate repeated array for circular infinite hour list (12 * 5 = 60 items)
+const REPEATED_HOURS: { hour: number; uniqueKey: string }[] = [];
+for (let c = 0; c < HOUR_CYCLES; c++) {
+  for (let h = 1; h <= 12; h++) {
+    REPEATED_HOURS.push({ hour: h, uniqueKey: `h-${c}-${h}` });
+  }
+}
+
+// Generate repeated array for circular infinite minute list (60 * 5 = 300 items)
+const REPEATED_MINUTES: { minute: number; uniqueKey: string }[] = [];
+for (let c = 0; c < MINUTE_CYCLES; c++) {
+  for (let m = 0; m < 60; m++) {
+    REPEATED_MINUTES.push({ minute: m, uniqueKey: `m-${c}-${m}` });
+  }
+}
+
 export const TimePicker: React.FC<TimePickerProps> = ({
   label,
   value,
@@ -87,8 +109,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
   // References to scroll active items into view
   const hourScrollRef = useRef<HTMLDivElement>(null);
   const minuteScrollRef = useRef<HTMLDivElement>(null);
-  const hourItemRefs = useRef<{ [key: number]: HTMLButtonElement | null }>({});
-  const minuteItemRefs = useRef<{ [key: number]: HTMLButtonElement | null }>({});
+  const isScrollingWrapRef = useRef(false);
 
   const [internalValue, setInternalValue] = useState<string>(
     value !== undefined ? value : defaultValue || ''
@@ -115,26 +136,89 @@ export const TimePicker: React.FC<TimePickerProps> = ({
     return { hour12: 9, minute: 0, period: 'AM' as const };
   }, [internalValue]);
 
+  // Center the selected hour and minute in the middle cycle
+  const centerSelectedTime = useCallback(
+    (h: number, m: number, smooth: boolean = false) => {
+      if (hourScrollRef.current) {
+        const targetIndex = MID_CYCLE * 12 + (h - 1);
+        const targetScrollTop = targetIndex * ITEM_HEIGHT - 88;
+        if (smooth) {
+          hourScrollRef.current.scrollTo({ top: targetScrollTop, behavior: 'smooth' });
+        } else {
+          hourScrollRef.current.scrollTop = targetScrollTop;
+        }
+      }
+
+      if (minuteScrollRef.current) {
+        const targetIndex = MID_CYCLE * 60 + m;
+        const targetScrollTop = targetIndex * ITEM_HEIGHT - 88;
+        if (smooth) {
+          minuteScrollRef.current.scrollTo({ top: targetScrollTop, behavior: 'smooth' });
+        } else {
+          minuteScrollRef.current.scrollTop = targetScrollTop;
+        }
+      }
+    },
+    []
+  );
+
   // Scroll active hour and minute into center view when dropdown opens
   useEffect(() => {
     if (isOpen) {
       const timer = setTimeout(() => {
-        const activeHourBtn = hourItemRefs.current[parsedTime.hour12];
-        if (activeHourBtn && hourScrollRef.current) {
-          hourScrollRef.current.scrollTop =
-            activeHourBtn.offsetTop - hourScrollRef.current.offsetTop - 70;
-        }
-
-        const activeMinuteBtn = minuteItemRefs.current[parsedTime.minute];
-        if (activeMinuteBtn && minuteScrollRef.current) {
-          minuteScrollRef.current.scrollTop =
-            activeMinuteBtn.offsetTop - minuteScrollRef.current.offsetTop - 70;
-        }
+        centerSelectedTime(parsedTime.hour12, parsedTime.minute, false);
       }, 50);
-
       return () => clearTimeout(timer);
     }
-  }, [isOpen, parsedTime.hour12, parsedTime.minute]);
+  }, [isOpen, centerSelectedTime, parsedTime.hour12, parsedTime.minute]);
+
+  // Infinite Circular Scroll wrapping for Hours
+  const handleHourScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    if (isScrollingWrapRef.current) return;
+    const el = e.currentTarget;
+    const cycleHeight = 12 * ITEM_HEIGHT; // 432px
+
+    // When scrolling past the top threshold, jump down 2 cycles
+    if (el.scrollTop < cycleHeight) {
+      isScrollingWrapRef.current = true;
+      el.scrollTop += cycleHeight * 2;
+      requestAnimationFrame(() => {
+        isScrollingWrapRef.current = false;
+      });
+    }
+    // When scrolling past the bottom threshold, jump up 2 cycles
+    else if (el.scrollTop > cycleHeight * 3) {
+      isScrollingWrapRef.current = true;
+      el.scrollTop -= cycleHeight * 2;
+      requestAnimationFrame(() => {
+        isScrollingWrapRef.current = false;
+      });
+    }
+  };
+
+  // Infinite Circular Scroll wrapping for Minutes
+  const handleMinuteScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    if (isScrollingWrapRef.current) return;
+    const el = e.currentTarget;
+    const cycleHeight = 60 * ITEM_HEIGHT; // 2160px
+
+    // When scrolling past the top threshold, jump down 2 cycles
+    if (el.scrollTop < cycleHeight) {
+      isScrollingWrapRef.current = true;
+      el.scrollTop += cycleHeight * 2;
+      requestAnimationFrame(() => {
+        isScrollingWrapRef.current = false;
+      });
+    }
+    // When scrolling past the bottom threshold, jump up 2 cycles
+    else if (el.scrollTop > cycleHeight * 3) {
+      isScrollingWrapRef.current = true;
+      el.scrollTop -= cycleHeight * 2;
+      requestAnimationFrame(() => {
+        isScrollingWrapRef.current = false;
+      });
+    }
+  };
 
   // Flip upward if near viewport bottom & align right if near screen edge
   useEffect(() => {
@@ -178,12 +262,18 @@ export const TimePicker: React.FC<TimePickerProps> = ({
     onChange?.(time24);
   };
 
-  const handleSelectHour = (h: number) => {
+  const handleSelectHour = (h: number, e?: React.MouseEvent<HTMLButtonElement>) => {
     updateTime(h, parsedTime.minute, parsedTime.period);
+    if (e?.currentTarget) {
+      e.currentTarget.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
   };
 
-  const handleSelectMinute = (m: number) => {
+  const handleSelectMinute = (m: number, e?: React.MouseEvent<HTMLButtonElement>) => {
     updateTime(parsedTime.hour12, m, parsedTime.period);
+    if (e?.currentTarget) {
+      e.currentTarget.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
   };
 
   const handleTogglePeriod = (period: 'AM' | 'PM') => {
@@ -203,20 +293,23 @@ export const TimePicker: React.FC<TimePickerProps> = ({
     const time24 = `${padZero(h24)}:${padZero(m)}`;
     setInternalValue(time24);
     onChange?.(time24);
+
+    const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+    centerSelectedTime(h12, m, true);
   };
 
   const handleApplyPreset = (timeStr: string) => {
     setInternalValue(timeStr);
     onChange?.(timeStr);
+
+    const [hStr, mStr] = timeStr.split(':');
+    const h24 = parseInt(hStr, 10);
+    const m = parseInt(mStr, 10);
+    const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+    centerSelectedTime(h12, m, true);
   };
 
   const generatedId = id || (label ? label.toLowerCase().replace(/[^a-z0-9]+/g, '-') : undefined);
-
-  // Hours: 1 through 12
-  const hours = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-
-  // Minutes: 0 through 59
-  const minutes = Array.from({ length: 60 }, (_, i) => i);
 
   return (
     <div ref={containerRef} className={cn('relative w-full space-y-1.5', className)}>
@@ -297,7 +390,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
         </div>
       </button>
 
-      {/* Modern Popover with Scrollable Hour & Minute Columns */}
+      {/* Modern Popover with Circular Infinite Scroll for Hour and Minute */}
       {isOpen && (
         <div
           className={cn(
@@ -348,68 +441,64 @@ export const TimePicker: React.FC<TimePickerProps> = ({
             </div>
           </div>
 
-          {/* 3 Scrollable Columns: Hour | Minute | Period */}
+          {/* 3 Columns with Circular Infinite Scroll */}
           <div className="grid grid-cols-3 gap-2 py-1">
-            {/* COLUMN 1: HOURS (Scrollable 01 to 12) */}
+            {/* COLUMN 1: HOURS (Circular Infinite 1 to 12) */}
             <div className="flex flex-col">
               <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center pb-1.5 border-b border-slate-100 dark:border-slate-800">
                 Hour
               </div>
               <div
                 ref={hourScrollRef}
-                className="h-52 overflow-y-auto time-scroll-col pr-1 pt-1.5 space-y-1"
+                onScroll={handleHourScroll}
+                className="h-52 overflow-y-auto time-scroll-col pr-1 pt-1.5 flex flex-col gap-1"
               >
-                {hours.map((h) => {
-                  const isSelected = parsedTime.hour12 === h;
+                {REPEATED_HOURS.map(({ hour, uniqueKey }) => {
+                  const isSelected = parsedTime.hour12 === hour;
                   return (
                     <button
-                      key={h}
-                      ref={(el) => {
-                        hourItemRefs.current[h] = el;
-                      }}
+                      key={uniqueKey}
                       type="button"
-                      onClick={() => handleSelectHour(h)}
+                      onClick={(e) => handleSelectHour(hour, e)}
                       className={cn(
-                        'w-full h-8 text-xs font-mono font-bold rounded-lg flex items-center justify-center transition-all duration-150',
+                        'w-full h-8 shrink-0 text-xs font-mono font-bold rounded-lg flex items-center justify-center transition-all duration-150',
                         isSelected
                           ? 'tp-btn-active shadow-md scale-105 z-10'
                           : 'tp-btn-inactive hover:brightness-95'
                       )}
                     >
-                      {padZero(h)}
+                      {padZero(hour)}
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            {/* COLUMN 2: MINUTES (Scrollable 00 to 59) */}
+            {/* COLUMN 2: MINUTES (Circular Infinite 00 to 59) */}
             <div className="flex flex-col">
               <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center pb-1.5 border-b border-slate-100 dark:border-slate-800">
                 Minute
               </div>
               <div
                 ref={minuteScrollRef}
-                className="h-52 overflow-y-auto time-scroll-col pr-1 pt-1.5 space-y-1"
+                onScroll={handleMinuteScroll}
+                className="h-52 overflow-y-auto time-scroll-col pr-1 pt-1.5 flex flex-col gap-1"
               >
-                {minutes.map((m) => {
-                  const isSelected = parsedTime.minute === m;
+                {REPEATED_MINUTES.map(({ minute, uniqueKey }) => {
+                  const isSelected = parsedTime.minute === minute;
                   return (
                     <button
-                      key={m}
-                      ref={(el) => {
-                        minuteItemRefs.current[m] = el;
-                      }}
+                      key={uniqueKey}
                       type="button"
-                      onClick={() => handleSelectMinute(m)}
+                      onClick={(e) => handleSelectMinute(minute, e)}
                       className={cn(
-                        'w-full h-8 text-xs font-mono font-bold rounded-lg flex items-center justify-center transition-all duration-150',
+                        'w-full h-8 shrink-0 text-xs font-mono font-bold rounded-lg flex items-center justify-center transition-all duration-150',
                         isSelected
                           ? 'tp-btn-active shadow-md scale-105 z-10'
                           : 'tp-btn-inactive hover:brightness-95'
                       )}
                     >
-                      {padZero(m)}
+                      {padZero(minute)}
                     </button>
                   );
                 })}
