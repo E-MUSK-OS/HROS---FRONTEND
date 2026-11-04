@@ -24,11 +24,7 @@ import { useRouter } from 'next/navigation';
 import { formatDateTime } from '@/lib/utils';
 import { useSocket } from '@/context/SocketContext';
 import { NotificationSettingsModal } from '../notifications/NotificationSettingsModal';
-import {
-  requestDesktopNotificationPermission,
-  showDesktopNotification,
-  playNotificationChime,
-} from '@/lib/pushManager';
+import { requestDesktopNotificationPermission } from '@/lib/pushManager';
 
 interface NotificationDrawerProps {
   isOpen: boolean;
@@ -58,15 +54,6 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
     if (typeof window !== 'undefined' && 'Notification' in window) {
       setDesktopPerm(Notification.permission);
     }
-  };
-
-  const handleTestDesktop = async () => {
-    playNotificationChime();
-    await showDesktopNotification('🎉 HROS Desktop Alert Test', {
-      body: 'Live notifications are active! You will receive pop-ups on your desktop for tasks and messages.',
-      tag: 'hros-test-drawer',
-      url: '/notifications',
-    });
   };
 
   const fetchNotifications = async () => {
@@ -322,15 +309,7 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
               </span>
             </div>
 
-            {desktopPerm === 'granted' ? (
-              <button
-                type="button"
-                onClick={handleTestDesktop}
-                className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-brand-600 dark:text-brand-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 font-bold text-[11px] transition shadow-xs cursor-pointer"
-              >
-                Test Alert
-              </button>
-            ) : desktopPerm !== 'unsupported' ? (
+            {desktopPerm !== 'granted' && desktopPerm !== 'unsupported' && (
               <button
                 type="button"
                 onClick={handleEnableDesktop}
@@ -338,7 +317,7 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
               >
                 Enable Desktop Alerts
               </button>
-            ) : null}
+            )}
           </div>
 
           {/* Category Filter Pills */}

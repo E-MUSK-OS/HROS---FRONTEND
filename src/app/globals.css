@@ -909,12 +909,12 @@ html:not(.dark) main [class*="bg-slate-900"] h2,
 html:not(.dark) main [class*="bg-slate-900"] h3,
 html:not(.dark) main [class*="bg-slate-900"] h4,
 html:not(.dark) main [class*="bg-slate-900"] th,
-html:not(.dark) main [class*="bg-slate-900"] .text-white:not(.calendar-day-selected):not(.calendar-day-selected *),
-html:not(.dark) main [class*="bg-slate-900"] span:not([class*="badge"]):not([class*="bg-"]):not(button *):not(.calendar-day-selected):not(.calendar-day-selected *),
+html:not(.dark) main [class*="bg-slate-900"] .text-white:not(.calendar-day-selected):not(.calendar-day-selected *):not(.chat-conv-active):not(.chat-conv-active *):not(.chat-conv-avatar-box):not(.chat-conv-avatar-box *):not(button.bg-brand-600 *):not(.chat-msg-avatar):not(.chat-msg-avatar *):not(.chat-msg-avatar-text),
+html:not(.dark) main [class*="bg-slate-900"] span:not([class*="badge"]):not([class*="bg-"]):not(button *):not(.calendar-day-selected):not(.calendar-day-selected *):not(.chat-conv-avatar-box *):not(.chat-msg-avatar *):not(.chat-msg-avatar-text),
 html:not(.dark) .fixed [class*="bg-slate-900"] h1,
 html:not(.dark) .fixed [class*="bg-slate-900"] h2,
 html:not(.dark) .fixed [class*="bg-slate-900"] h3,
-html:not(.dark) .fixed [class*="bg-slate-900"] span:not([class*="badge"]):not([class*="bg-"]):not(button):not(button *) {
+html:not(.dark) .fixed [class*="bg-slate-900"] span:not([class*="badge"]):not([class*="bg-"]):not(button):not(button *):not(.chat-conv-avatar-box *):not(.chat-msg-avatar *):not(.chat-msg-avatar-text) {
   color: #021024 !important;
 }
 
@@ -926,8 +926,8 @@ html:not(.dark) label {
   font-weight: 700 !important;
 }
 
-html:not(.dark) main [class*="bg-slate-900"]:not([class*="from-brand-950"]) p:not([class*="badge"]),
-html:not(.dark) .fixed [class*="bg-slate-900"]:not([class*="from-brand-950"]) p:not([class*="badge"]) {
+html:not(.dark) main [class*="bg-slate-900"]:not([class*="from-brand-950"]) p:not([class*="badge"]):not(.chat-conv-name-active):not(.chat-conv-active *):not(button.bg-brand-600 *),
+html:not(.dark) .fixed [class*="bg-slate-900"]:not([class*="from-brand-950"]) p:not([class*="badge"]):not(.chat-conv-name-active):not(.chat-conv-active *):not(button.bg-brand-600 *) {
   color: #1E4D7B !important;
 }
 
@@ -978,7 +978,7 @@ html:not(.dark) .bg-slate-900:not(aside):not(header) button.bg-brand-600 * {
 }
 
 /* Secondary & Outline Buttons inside Cards in Light Mode */
-html:not(.dark) main [class*="bg-slate-900"]:not([class*="from-brand-950"]) button:not(.bg-brand-600):not(.bg-rose-600):not(.bg-emerald-600):not([class*="view-toggle"]):not([class*="tp-"]):not([class*="dp-"]) {
+html:not(.dark) main [class*="bg-slate-900"]:not([class*="from-brand-950"]) button:not(.bg-brand-600):not(.bg-rose-600):not(.bg-emerald-600):not([class*="view-toggle"]):not([class*="tp-"]):not([class*="dp-"]):not(.chat-conv-item) {
   background-color: rgba(84, 131, 179, 0.12) !important;
   border-color: rgba(84, 131, 179, 0.25) !important;
   color: #052659 !important;
@@ -1942,6 +1942,145 @@ html.dark button.tp-btn-inactive:hover {
 html.dark button.tp-btn-inactive:hover * {
   color: #FFFFFF !important;
 }
+
+/* ==========================================================================
+   Chat Conversation Item Typography & Avatar Visibility Fix
+   ========================================================================== */
+/* Active conversation button background */
+button.chat-conv-active,
+html:not(.dark) main [class*="bg-slate-900"] button.chat-conv-active,
+html.dark main [class*="bg-slate-900"] button.chat-conv-active {
+  background-color: #052659 !important;
+  border-color: #052659 !important;
+  box-shadow: 0 4px 14px rgba(5, 38, 89, 0.4) !important;
+}
+
+/* Active conversation user name - 100% Crisp White */
+html:not(.dark) main [class*="bg-slate-900"] button.chat-conv-active .chat-conv-name-active,
+html:not(.dark) main [class*="bg-slate-900"] button.chat-conv-active p.chat-conv-name-active,
+html:not(.dark) main [class*="bg-slate-900"] .chat-conv-active .chat-conv-name-active,
+html:not(.dark) main [class*="bg-slate-900"] .chat-conv-name-active,
+html:not(.dark) button.chat-conv-active .chat-conv-name-active,
+html.dark main [class*="bg-slate-900"] button.chat-conv-active .chat-conv-name-active,
+html.dark main [class*="bg-slate-900"] button.chat-conv-active p.chat-conv-name-active,
+html.dark main [class*="bg-slate-900"] .chat-conv-name-active,
+button.chat-conv-active .chat-conv-name-active,
+button.chat-conv-active p.chat-conv-name-active,
+.chat-conv-name-active {
+  color: #FFFFFF !important;
+  font-weight: 700 !important;
+}
+
+/* Active conversation snippet (message preview) */
+html:not(.dark) main [class*="bg-slate-900"] button.chat-conv-active .chat-conv-snippet-active,
+html:not(.dark) main [class*="bg-slate-900"] button.chat-conv-active .chat-conv-snippet-active *,
+html.dark main [class*="bg-slate-900"] button.chat-conv-active .chat-conv-snippet-active,
+html.dark main [class*="bg-slate-900"] button.chat-conv-active .chat-conv-snippet-active *,
+button.chat-conv-active .chat-conv-snippet-active,
+button.chat-conv-active .chat-conv-snippet-active *,
+.chat-conv-snippet-active,
+.chat-conv-snippet-active * {
+  color: #DCEAFE !important;
+}
+
+/* Active conversation Avatar initials box - Ocean Sapphire Gradient with Crisp White Frame */
+html:not(.dark) main [class*="bg-slate-900"] button.chat-conv-active .chat-conv-avatar-box,
+html.dark main [class*="bg-slate-900"] button.chat-conv-active .chat-conv-avatar-box,
+button.chat-conv-active .chat-conv-avatar-box {
+  background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.5) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
+  color: #FFFFFF !important;
+}
+
+html:not(.dark) main [class*="bg-slate-900"] button.chat-conv-active .chat-conv-avatar-box *,
+html.dark main [class*="bg-slate-900"] button.chat-conv-active .chat-conv-avatar-box *,
+button.chat-conv-active .chat-conv-avatar-box * {
+  color: #FFFFFF !important;
+  font-weight: 900 !important;
+}
+
+/* Active conversation Avatar photo (when image is uploaded) */
+button.chat-conv-active .chat-conv-avatar-img {
+  border: 2px solid rgba(255, 255, 255, 0.85) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
+}
+
+/* Inactive conversation Avatar box (Unselected state) */
+html:not(.dark) main [class*="bg-slate-900"] button.chat-conv-item:not(.chat-conv-active) .chat-conv-avatar-box {
+  background-color: #EAF4FC !important;
+  border: 1px solid #C1E8FF !important;
+  color: #052659 !important;
+}
+html:not(.dark) main [class*="bg-slate-900"] button.chat-conv-item:not(.chat-conv-active) .chat-conv-avatar-box * {
+  color: #052659 !important;
+  font-weight: 800 !important;
+}
+
+html.dark main [class*="bg-slate-900"] button.chat-conv-item:not(.chat-conv-active) .chat-conv-avatar-box {
+  background-color: #1E293B !important;
+  border: 1px solid #334155 !important;
+  color: #60A5FA !important;
+}
+html.dark main [class*="bg-slate-900"] button.chat-conv-item:not(.chat-conv-active) .chat-conv-avatar-box * {
+  color: #60A5FA !important;
+  font-weight: 800 !important;
+}
+
+/* Inactive conversation name (Unselected state) */
+html:not(.dark) main [class*="bg-slate-900"] button.chat-conv-item:not(.chat-conv-active) .chat-conv-name-inactive {
+  color: #021024 !important;
+  font-weight: 700 !important;
+}
+html.dark main [class*="bg-slate-900"] button.chat-conv-item:not(.chat-conv-active) .chat-conv-name-inactive {
+  color: #F8FAFC !important;
+  font-weight: 700 !important;
+}
+
+/* ==========================================================================
+   Chat Profile Photos & Initials Avatars (Ultra-Crisp Contrast & Visibility)
+   ========================================================================== */
+.chat-msg-avatar,
+html:not(.dark) main [class*="bg-slate-900"] .chat-msg-avatar,
+html.dark main [class*="bg-slate-900"] .chat-msg-avatar,
+html:not(.dark) .fixed [class*="bg-slate-900"] .chat-msg-avatar,
+html.dark .fixed [class*="bg-slate-900"] .chat-msg-avatar {
+  background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.45) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.3) !important;
+}
+
+.chat-msg-avatar span,
+.chat-msg-avatar *,
+.chat-msg-avatar-text,
+html:not(.dark) main [class*="bg-slate-900"] .chat-msg-avatar span,
+html:not(.dark) main [class*="bg-slate-900"] .chat-msg-avatar *,
+html:not(.dark) main [class*="bg-slate-900"] .chat-msg-avatar-text,
+html:not(.dark) .fixed [class*="bg-slate-900"] .chat-msg-avatar span,
+html:not(.dark) .fixed [class*="bg-slate-900"] .chat-msg-avatar *,
+html:not(.dark) .fixed [class*="bg-slate-900"] .chat-msg-avatar-text,
+html.dark main [class*="bg-slate-900"] .chat-msg-avatar span,
+html.dark main [class*="bg-slate-900"] .chat-msg-avatar *,
+html.dark main [class*="bg-slate-900"] .chat-msg-avatar-text,
+html.dark .fixed [class*="bg-slate-900"] .chat-msg-avatar span,
+html.dark .fixed [class*="bg-slate-900"] .chat-msg-avatar *,
+html.dark .fixed [class*="bg-slate-900"] .chat-msg-avatar-text {
+  color: #FFFFFF !important;
+  font-weight: 900 !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+}
+
+.chat-msg-avatar-img {
+  border: 1.5px solid rgba(2, 132, 199, 0.45) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12) !important;
+  object-fit: cover !important;
+}
+
+html.dark .chat-msg-avatar-img {
+  border: 1.5px solid rgba(56, 189, 248, 0.35) !important;
+}
+
 
 
 

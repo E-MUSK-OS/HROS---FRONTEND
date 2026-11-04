@@ -133,9 +133,10 @@ export default function ProjectDetailsPage() {
       <div className="flex items-center justify-between">
         <Link
           href="/projects"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white transition"
+          className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800/80 transition-all group"
         >
-          <ArrowLeft className="w-4 h-4" /> Back to Projects
+          <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5 text-slate-500 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white" />
+          <span>Back to Projects</span>
         </Link>
 
         <div className="flex items-center gap-2">

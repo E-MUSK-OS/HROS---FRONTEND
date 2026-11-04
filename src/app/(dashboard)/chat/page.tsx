@@ -159,6 +159,7 @@ export default function ChatPage() {
   // Tab filter: 'ALL' | 'GROUP'
   const [activeTab, setActiveTab] = useState<'ALL' | 'GROUP'>('ALL');
   const [searchFilter, setSearchFilter] = useState('');
+  const [avatarErrors, setAvatarErrors] = useState<Record<string, boolean>>({});
 
   // All team members (all colleagues in workspace)
   const [teamMembers, setTeamMembers] = useState<any[]>([]);
@@ -432,6 +433,40 @@ export default function ChatPage() {
       socket.off('user_typing', handleUserTyping);
     };
   }, [socket, activeConversation?.id]);
+
+  // Listen for background replies submitted via desktop/mobile notification actions
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+
+    const handleSwMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'HROS_CHAT_REPLY_SENT') {
+        const { conversationId, message } = event.data;
+        if (message && conversationId === activeConversation?.id) {
+          setMessages((prev) => {
+            if (prev.some((m) => m.id === message.id)) return prev;
+            return [...prev, message];
+          });
+        }
+        setConversations((prev) =>
+          prev.map((c) => {
+            if (c.id === conversationId) {
+              return {
+                ...c,
+                messages: message ? [message] : c.messages,
+                updatedAt: new Date(),
+              };
+            }
+            return c;
+          })
+        );
+      }
+    };
+
+    navigator.serviceWorker.addEventListener('message', handleSwMessage);
+    return () => {
+      navigator.serviceWorker.removeEventListener('message', handleSwMessage);
+    };
+  }, [activeConversation?.id]);
 
   // Auto scroll to bottom
   useEffect(() => {
@@ -805,36 +840,45 @@ export default function ChatPage() {
                         <button
                           key={member.id}
                           onClick={() => openDirectWithUser(member)}
-                          className={`w-full text-left p-2.5 rounded-xl transition flex items-center gap-3 mb-1 ${
+                          className={`chat-conv-item w-full text-left p-2.5 rounded-xl transition flex items-center gap-3 mb-1 ${
                             isSelected
-                              ? 'bg-brand-600 text-brand-text shadow-md'
-                              : 'text-slate-300 hover:bg-slate-800/60'
+                              ? 'chat-conv-active bg-brand-600 shadow-md ring-1 ring-white/20'
+                              : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60'
                           }`}
                         >
                           {/* Avatar with Status Indicator */}
                           <div className="relative shrink-0">
-                            {member.avatarUrl ? (
+                            {member.avatarUrl && !avatarErrors[member.id] ? (
                               <img
                                 src={member.avatarUrl}
                                 alt={member.fullName}
-                                className="w-10 h-10 rounded-xl object-cover border border-slate-700"
+                                onError={() => setAvatarErrors((prev) => ({ ...prev, [member.id]: true }))}
+                                className={`w-10 h-10 rounded-xl object-cover shrink-0 ${
+                                  isSelected
+                                    ? 'chat-conv-avatar-img border-2 border-white/80 shadow-md ring-2 ring-white/30'
+                                    : 'border border-slate-300 dark:border-slate-700 shadow-xs'
+                                }`}
                               />
                             ) : (
                               <div
-                                className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-xs ${
+                                className={`chat-conv-avatar-box w-10 h-10 rounded-xl flex items-center justify-center font-black text-xs shrink-0 ${
                                   isSelected
-                                    ? 'bg-brand-700 text-brand-text'
-                                    : 'bg-slate-800 text-brand-400 border border-slate-700'
+                                    ? 'border border-white/40 shadow-xs'
+                                    : 'border border-slate-200 dark:border-slate-700'
                                 }`}
                               >
-                                {getInitials(member.fullName)}
+                                <span className="chat-avatar-text font-black text-xs">
+                                  {getInitials(member.fullName)}
+                                </span>
                               </div>
                             )}
                             <span
-                              className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-slate-900 ${
+                              className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 ${
+                                isSelected ? 'border-brand-600' : 'border-white dark:border-slate-900'
+                              } ${
                                 isUserOnline(member.id)
                                   ? 'bg-emerald-400 animate-pulse ring-2 ring-emerald-500/30'
-                                  : 'bg-slate-500'
+                                  : 'bg-slate-400 dark:bg-slate-500'
                               }`}
                               title={isUserOnline(member.id) ? 'Online now (Socket.IO)' : 'Offline'}
                             />
@@ -843,7 +887,15 @@ export default function ChatPage() {
                           {/* Member info & last message preview */}
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-1">
-                              <p className="text-xs font-bold truncate">{member.fullName}</p>
+                              <p
+                                className={`text-xs font-bold truncate ${
+                                  isSelected
+                                    ? 'chat-conv-name-active text-white'
+                                    : 'chat-conv-name-inactive text-slate-900 dark:text-white'
+                                }`}
+                              >
+                                {member.fullName}
+                              </p>
                               <div className="flex items-center gap-1.5 shrink-0">
                                 {existingConv?.unreadCount > 0 && !isSelected && (
                                   <span className="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-brand-500 text-white shadow-xs animate-pulse">
@@ -854,7 +906,7 @@ export default function ChatPage() {
                                   <span
                                     className={`text-[9px] px-1.5 py-0.2 rounded font-semibold uppercase ${
                                       isSelected
-                                        ? 'bg-brand-700/60 text-brand-100'
+                                        ? 'bg-white/20 text-white border border-white/30'
                                         : 'bg-brand-950 text-brand-300 border border-brand-800/60'
                                     }`}
                                   >
@@ -866,7 +918,9 @@ export default function ChatPage() {
 
                             <p
                               className={`text-[11px] truncate mt-0.5 flex items-center ${
-                                isSelected ? 'opacity-90' : 'text-slate-400'
+                                isSelected
+                                  ? 'chat-conv-snippet-active text-blue-100 dark:text-blue-100'
+                                  : 'text-slate-500 dark:text-slate-400'
                               }`}
                             >
                               {lastMsg ? (
@@ -876,6 +930,8 @@ export default function ChatPage() {
                                       className={`w-3.5 h-3.5 inline shrink-0 mr-1 ${
                                         lastMsg.isSeen
                                           ? 'text-[#0284C7] dark:text-[#38BDF8] stroke-[2.5]'
+                                          : isSelected
+                                          ? 'text-blue-200 stroke-[2]'
                                           : 'text-slate-400 dark:text-slate-500 stroke-[1.8]'
                                       }`}
                                     />
@@ -883,7 +939,7 @@ export default function ChatPage() {
                                   <span className="truncate">{getMessageSnippet(lastMsg)}</span>
                                 </>
                               ) : (
-                                <span className="italic text-slate-500">
+                                <span className={`italic truncate ${isSelected ? 'text-blue-200/90' : 'text-slate-500 dark:text-slate-400'}`}>
                                   {member.jobTitle || member.department || 'Click to message'}
                                 </span>
                               )}
@@ -928,16 +984,16 @@ export default function ChatPage() {
                           <button
                             key={conv.id}
                             onClick={() => selectConversation(conv)}
-                            className={`w-full text-left p-2.5 rounded-xl transition flex items-center gap-3 mb-1 ${
+                            className={`chat-conv-item w-full text-left p-2.5 rounded-xl transition flex items-center gap-3 mb-1 ${
                               isSelected
-                                ? 'bg-brand-600 text-brand-text shadow-md'
-                                : 'text-slate-300 hover:bg-slate-800/60'
+                                ? 'chat-conv-active bg-brand-600 shadow-md ring-1 ring-white/20'
+                                : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60'
                             }`}
                           >
                             <div
                               className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                                 isSelected
-                                  ? 'bg-brand-700 text-brand-text'
+                                  ? 'chat-conv-avatar-box border border-white/40 shadow-xs'
                                   : isProject
                                   ? 'bg-indigo-950/80 text-indigo-300 border border-indigo-800'
                                   : 'bg-emerald-950/80 text-emerald-300 border border-emerald-800'
@@ -948,7 +1004,15 @@ export default function ChatPage() {
 
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center justify-between gap-1">
-                                <p className="text-xs font-bold truncate">{title}</p>
+                                <p
+                                  className={`text-xs font-bold truncate ${
+                                    isSelected
+                                      ? 'chat-conv-name-active text-white'
+                                      : 'chat-conv-name-inactive text-slate-900 dark:text-white'
+                                  }`}
+                                >
+                                  {title}
+                                </p>
                                 <div className="flex items-center gap-1.5 shrink-0">
                                   {conv.unreadCount > 0 && !isSelected && (
                                     <span className="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-brand-500 text-white shadow-xs animate-pulse">
@@ -958,7 +1022,7 @@ export default function ChatPage() {
                                   <span
                                     className={`text-[9px] px-1.5 py-0.2 rounded font-semibold uppercase ${
                                       isSelected
-                                        ? 'bg-brand-700/60 text-brand-100'
+                                        ? 'bg-white/20 text-white border border-white/30'
                                         : isProject
                                         ? 'bg-indigo-950 text-indigo-400 border border-indigo-800/60'
                                         : 'bg-emerald-950 text-emerald-400 border border-emerald-800/60'
@@ -971,7 +1035,9 @@ export default function ChatPage() {
 
                               <p
                                 className={`text-[11px] truncate mt-0.5 flex items-center ${
-                                  isSelected ? 'opacity-90' : 'text-slate-400'
+                                  isSelected
+                                    ? 'chat-conv-snippet-active text-blue-100 dark:text-blue-100'
+                                    : 'text-slate-500 dark:text-slate-400'
                                 }`}
                               >
                                 {lastMsg ? (
@@ -981,19 +1047,23 @@ export default function ChatPage() {
                                         className={`w-3.5 h-3.5 inline shrink-0 mr-1 ${
                                           lastMsg.isSeen
                                             ? 'text-[#0284C7] dark:text-[#38BDF8] stroke-[2.5]'
+                                            : isSelected
+                                            ? 'text-blue-200 stroke-[2]'
                                             : 'text-slate-400 dark:text-slate-500 stroke-[1.8]'
                                         }`}
                                       />
                                     )}
                                     {lastMsg.senderId !== user?.id && lastMsg.sender?.fullName && (
-                                      <span className="font-semibold mr-1">
+                                      <span className={`font-semibold mr-1 ${isSelected ? 'text-white' : ''}`}>
                                         {lastMsg.sender.fullName}:
                                       </span>
                                     )}
                                     <span className="truncate">{getMessageSnippet(lastMsg)}</span>
                                   </>
                                 ) : (
-                                  `${conv.memberships?.length || 0} participants`
+                                  <span className={`truncate ${isSelected ? 'text-blue-200/90' : 'text-slate-500 dark:text-slate-400'}`}>
+                                    {`${conv.memberships?.length || 0} participants`}
+                                  </span>
                                 )}
                               </p>
                             </div>
@@ -1026,16 +1096,28 @@ export default function ChatPage() {
                   </button>
                   <div className="shrink-0">
                     {activeConversation.type === 'DIRECT' ? (
-                      <div className="w-9 h-9 rounded-xl bg-brand-600 text-brand-text flex items-center justify-center font-bold text-xs shadow-sm">
-                        {getInitials(getConversationTitle(activeConversation))}
-                      </div>
+                      (() => {
+                        const otherMember = getOtherDirectMember(activeConversation);
+                        return otherMember?.avatarUrl && !avatarErrors[otherMember.id] ? (
+                          <img
+                            src={otherMember.avatarUrl}
+                            alt={otherMember.fullName}
+                            onError={() => setAvatarErrors((prev) => ({ ...prev, [otherMember.id]: true }))}
+                            className="chat-msg-avatar-img w-10 h-10 rounded-xl object-cover border-2 border-brand-500/40 shadow-sm shrink-0"
+                          />
+                        ) : (
+                          <div className="chat-msg-avatar w-10 h-10 rounded-xl flex items-center justify-center font-black text-xs shadow-sm border border-white/20 shrink-0">
+                            <span className="chat-msg-avatar-text text-white font-black">{getInitials(getConversationTitle(activeConversation))}</span>
+                          </div>
+                        );
+                      })()
                     ) : activeConversation.type === 'PROJECT' ? (
-                      <div className="w-9 h-9 rounded-xl bg-indigo-950 text-indigo-300 border border-indigo-800 flex items-center justify-center">
-                        <Hash className="w-4 h-4" />
+                      <div className="w-10 h-10 rounded-xl bg-indigo-950 text-indigo-300 border border-indigo-800 flex items-center justify-center shrink-0">
+                        <Hash className="w-5 h-5" />
                       </div>
                     ) : (
-                      <div className="w-9 h-9 rounded-xl bg-emerald-950 text-emerald-300 border border-emerald-800 flex items-center justify-center">
-                        <Users className="w-4 h-4" />
+                      <div className="w-10 h-10 rounded-xl bg-emerald-950 text-emerald-300 border border-emerald-800 flex items-center justify-center shrink-0">
+                        <Users className="w-5 h-5" />
                       </div>
                     )}
                   </div>
@@ -1144,9 +1226,20 @@ export default function ChatPage() {
                     return (
                       <div key={m.id} className={`flex gap-3 ${isMe ? 'justify-end' : 'justify-start'}`}>
                         {!isMe && (
-                          <div className="w-8 h-8 rounded-xl bg-slate-800 flex items-center justify-center text-[10px] font-bold text-slate-300 shrink-0 mt-1 border border-slate-700">
-                            {getInitials(m.sender?.fullName || 'HR')}
-                          </div>
+                          m.sender?.avatarUrl && !avatarErrors[`msg_${m.id}`] ? (
+                            <img
+                              src={m.sender.avatarUrl}
+                              alt={m.sender?.fullName || 'User'}
+                              onError={() => setAvatarErrors((prev) => ({ ...prev, [`msg_${m.id}`]: true }))}
+                              className="chat-msg-avatar-img w-8 h-8 rounded-xl object-cover shrink-0 mt-1 shadow-xs"
+                            />
+                          ) : (
+                            <div className="chat-msg-avatar w-8 h-8 rounded-xl flex items-center justify-center text-[10px] font-black shrink-0 mt-1 border border-white/20 shadow-xs">
+                              <span className="chat-msg-avatar-text font-black text-[10px] tracking-wider text-white">
+                                {getInitials(m.sender?.fullName || 'HR')}
+                              </span>
+                            </div>
+                          )
                         )}
 
                         <div className={`max-w-md ${isMe ? 'items-end' : 'items-start'} flex flex-col`}>
@@ -1518,11 +1611,11 @@ export default function ChatPage() {
                             <img
                               src={m.avatarUrl}
                               alt={m.fullName}
-                              className="w-8 h-8 rounded-xl object-cover shrink-0"
+                              className="chat-msg-avatar-img w-8 h-8 rounded-xl object-cover shrink-0"
                             />
                           ) : (
-                            <div className="w-8 h-8 rounded-xl bg-slate-800 text-slate-200 flex items-center justify-center font-bold text-xs shrink-0">
-                              {getInitials(m.fullName)}
+                            <div className="chat-msg-avatar w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 border border-white/20 shadow-xs">
+                              <span className="chat-msg-avatar-text font-black text-xs text-white">{getInitials(m.fullName)}</span>
                             </div>
                           )}
                           <div className="min-w-0">
@@ -1603,11 +1696,11 @@ export default function ChatPage() {
                           <img
                             src={m.user.avatarUrl}
                             alt={m.user.fullName}
-                            className="w-9 h-9 rounded-xl object-cover shrink-0"
+                            className="chat-msg-avatar-img w-9 h-9 rounded-xl object-cover shrink-0"
                           />
                         ) : (
-                          <div className="w-9 h-9 rounded-xl bg-slate-800 text-slate-200 flex items-center justify-center font-bold text-xs shrink-0">
-                            {getInitials(m.user?.fullName || 'HR')}
+                          <div className="chat-msg-avatar w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 border border-white/20 shadow-xs">
+                            <span className="chat-msg-avatar-text font-black text-xs text-white">{getInitials(m.user?.fullName || 'HR')}</span>
                           </div>
                         )}
                         <div className="min-w-0">
@@ -1694,11 +1787,11 @@ export default function ChatPage() {
                             <img
                               src={m.avatarUrl}
                               alt={m.fullName}
-                              className="w-8 h-8 rounded-xl object-cover shrink-0"
+                              className="chat-msg-avatar-img w-8 h-8 rounded-xl object-cover shrink-0"
                             />
                           ) : (
-                            <div className="w-8 h-8 rounded-xl bg-slate-800 text-slate-200 flex items-center justify-center font-bold text-xs shrink-0">
-                              {getInitials(m.fullName)}
+                            <div className="chat-msg-avatar w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 border border-white/20 shadow-xs">
+                              <span className="chat-msg-avatar-text font-black text-xs text-white">{getInitials(m.fullName)}</span>
                             </div>
                           )}
                           <div className="min-w-0">

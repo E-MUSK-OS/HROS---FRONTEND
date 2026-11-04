@@ -4,7 +4,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import { io, Socket } from 'socket.io-client';
 import { useAuth } from './AuthContext';
 import { useToast } from '../components/ui/Toast';
-import { playNotificationChime, registerServiceWorker, showDesktopNotification } from '@/lib/pushManager';
+import { playNotificationChime, registerServiceWorker, showDesktopNotification, syncAuthTokenToIndexedDB } from '@/lib/pushManager';
 
 interface SocketContextType {
   socket: Socket | null;
@@ -39,6 +39,9 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     }
 
     const token = typeof window !== 'undefined' ? localStorage.getItem('hros_token') : null;
+    if (token) {
+      syncAuthTokenToIndexedDB(token).catch(() => {});
+    }
     const rawApiUrl = process.env.NEXT_PUBLIC_API_URL || '';
     const deducedWsUrl = rawApiUrl ? rawApiUrl.replace(/\/api\/v1\/?$/, '') : '';
 
@@ -133,7 +136,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       }).catch(() => {});
     });
 
-    newSocket.on('chat_notification', (data: { conversationId: string; senderName: string; snippet: string }) => {
+    newSocket.on('chat_notification', (data: { conversationId: string; senderName: string; snippet: string; senderAvatarUrl?: string }) => {
       // Check if user is currently actively viewing this chat in the foreground
       const isVisible = typeof document !== 'undefined' ? document.visibilityState === 'visible' : true;
       const activeChatId = (typeof window !== 'undefined' && (window as any).__ACTIVE_CHAT_ID) || null;
@@ -154,6 +157,10 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         body: data.snippet,
         url: `/chat?c=${data.conversationId}`,
         tag: `chat-${data.conversationId}`,
+        conversationId: data.conversationId,
+        senderName: data.senderName,
+        senderAvatarUrl: data.senderAvatarUrl,
+        isChat: true,
       }).catch(() => {});
     });
 

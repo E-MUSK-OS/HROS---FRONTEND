@@ -102,7 +102,7 @@ function ResetPasswordForm() {
               </Button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-4" autoComplete="off">
               {errorMessage && (
                 <div className="p-4 rounded-xl bg-rose-950/60 border border-rose-800/60 text-rose-200 text-xs font-medium">
                   {errorMessage}
@@ -123,11 +123,14 @@ function ResetPasswordForm() {
                   <Input
                     label="6-Digit Verification OTP"
                     type="text"
+                    name="otp"
+                    autoComplete="one-time-code"
+                    inputMode="numeric"
                     required
                     maxLength={6}
                     value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    placeholder="123456"
+                    placeholder=""
                     className="font-mono text-center tracking-[0.3em] font-bold"
                     icon={<KeyRound className="w-4 h-4" />}
                   />
@@ -137,6 +140,7 @@ function ResetPasswordForm() {
               <Input
                 label="New Password"
                 type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -163,6 +167,7 @@ function ResetPasswordForm() {
               <Input
                 label="Confirm New Password"
                 type={showConfirmPassword ? 'text' : 'password'}
+                autoComplete="new-password"
                 required
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}

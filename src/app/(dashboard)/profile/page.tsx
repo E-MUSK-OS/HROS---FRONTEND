@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useToast } from '@/components/ui/Toast';
-import { getInitials } from '@/lib/utils';
+import { getInitials, cn } from '@/lib/utils';
 import {
   User,
   Mail,
@@ -67,11 +67,17 @@ export default function ProfilePage() {
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanPhone = phone ? phone.trim().replace(/\D/g, '') : '';
+    if (cleanPhone && cleanPhone.length !== 10) {
+      toastError('Phone number must be exactly 10 digits.');
+      return;
+    }
+
     try {
       setSavingProfile(true);
       await api.users.updateProfile({
         fullName,
-        phone,
+        phone: cleanPhone || null,
         department,
         jobTitle,
         avatarUrl,
@@ -265,10 +271,20 @@ export default function ProfilePage() {
                 <Input
                   label="Phone Number"
                   type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+1 (555) 000-0000"
+                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                  placeholder="10-digit mobile number"
                   icon={<Phone className="w-4 h-4" />}
+                  labelRight={
+                    phone ? (
+                      <span className={cn('text-xs font-semibold', phone.length === 10 ? 'text-emerald-500' : 'text-amber-500')}>
+                        {phone.length}/10 digits
+                      </span>
+                    ) : undefined
+                  }
+                  helperText={phone && phone.length < 10 ? `${10 - phone.length} more digit${10 - phone.length > 1 ? 's' : ''} required` : undefined}
                 />
 
                 <Input

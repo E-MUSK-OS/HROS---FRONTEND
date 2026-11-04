@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import { cn } from '@/lib/utils';
 
 interface AuthSliderProps {
   initialMode?: 'login' | 'signup';
@@ -254,6 +255,12 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
       return;
     }
 
+    const cleanPhone = phone.trim().replace(/\D/g, '');
+    if (cleanPhone && cleanPhone.length !== 10) {
+      setSignupError('Phone number must be exactly 10 digits.');
+      return;
+    }
+
     try {
       setSignupLoading(true);
       const res = await register({
@@ -261,7 +268,7 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
         email: signupEmail,
         password: signupPassword,
         role,
-        phone: phone.trim() || undefined,
+        phone: cleanPhone || undefined,
         department: department.trim() || (role === 'MASTER_ADMIN' ? 'Executive Leadership' : role === 'ADMIN' ? 'Executive Administration' : undefined),
         jobTitle: jobTitle.trim() || (role === 'MASTER_ADMIN' ? 'Master Workspace Administrator' : role === 'ADMIN' ? 'Workspace Administrator' : undefined),
       });
@@ -455,7 +462,7 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                         </div>
                       )}
 
-                      <form onSubmit={handleResetPassword} className="space-y-3.5">
+                      <form onSubmit={handleResetPassword} className="space-y-3.5" autoComplete="off">
                         <div>
                           <div className="flex items-center justify-between mb-1.5">
                             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
@@ -478,11 +485,14 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                           </div>
                           <Input
                             type="text"
+                            name="forgotOtp"
+                            autoComplete="one-time-code"
+                            inputMode="numeric"
                             required
                             maxLength={6}
                             value={forgotOtp}
                             onChange={(e) => setForgotOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                            placeholder="123456"
+                            placeholder=""
                             className="font-mono text-center tracking-[0.4em] text-lg font-bold"
                             icon={<KeyRound className="w-4 h-4" />}
                           />
@@ -491,6 +501,7 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                         <Input
                           label="New Password"
                           type={showForgotNewPassword ? 'text' : 'password'}
+                          autoComplete="new-password"
                           required
                           value={forgotNewPassword}
                           onChange={(e) => setForgotNewPassword(e.target.value)}
@@ -511,6 +522,7 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                         <Input
                           label="Confirm New Password"
                           type={showForgotConfirmPassword ? 'text' : 'password'}
+                          autoComplete="new-password"
                           required
                           value={forgotConfirmPassword}
                           onChange={(e) => setForgotConfirmPassword(e.target.value)}
@@ -841,10 +853,20 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                       <Input
                         label="Phone Number"
                         type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
                         value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder="+1 (555) 000-0000"
+                        onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                        placeholder="10-digit mobile number"
                         icon={<Phone className="w-4 h-4" />}
+                        labelRight={
+                          phone.length > 0 ? (
+                            <span className={cn('text-xs font-semibold', phone.length === 10 ? 'text-emerald-400' : 'text-amber-400')}>
+                              {phone.length}/10 digits
+                            </span>
+                          ) : undefined
+                        }
+                        helperText={phone.length > 0 && phone.length < 10 ? `${10 - phone.length} more digit${10 - phone.length > 1 ? 's' : ''} required` : undefined}
                       />
                     </div>
 

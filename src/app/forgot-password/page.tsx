@@ -178,7 +178,7 @@ export default function ForgotPasswordPage() {
           )}
 
           {step === 'OTP_AND_PASSWORD' && (
-            <form onSubmit={handleResetPassword} className="space-y-4 animate-in fade-in duration-300">
+            <form onSubmit={handleResetPassword} className="space-y-4 animate-in fade-in duration-300" autoComplete="off">
               <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
                 <span className="text-slate-400">
                   OTP sent to <strong className="text-slate-200">{email}</strong>
@@ -217,11 +217,14 @@ export default function ForgotPasswordPage() {
                 </div>
                 <Input
                   type="text"
+                  name="otp"
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
                   required
                   maxLength={6}
                   value={otp}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="123456"
+                  placeholder=""
                   className="font-mono text-center tracking-[0.4em] text-lg font-bold"
                   icon={<KeyRound className="w-4 h-4" />}
                 />
@@ -230,6 +233,7 @@ export default function ForgotPasswordPage() {
               <Input
                 label="New Password"
                 type={showNewPassword ? 'text' : 'password'}
+                autoComplete="new-password"
                 required
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
@@ -250,6 +254,7 @@ export default function ForgotPasswordPage() {
               <Input
                 label="Confirm New Password"
                 type={showConfirmPassword ? 'text' : 'password'}
+                autoComplete="new-password"
                 required
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}

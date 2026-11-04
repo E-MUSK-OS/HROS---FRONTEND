@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { DatePicker } from '@/components/ui/DatePicker';
 import { useToast } from '@/components/ui/Toast';
-import { formatDateTime, getInitials } from '@/lib/utils';
+import { formatDateTime, getInitials, cn } from '@/lib/utils';
 import {
   CalendarClock,
   Calendar,
@@ -114,12 +114,12 @@ export default function LeavesPage() {
   }, [user?.fullName]);
 
   // Fetch leaves from API
-  const fetchLeaves = useCallback(async () => {
+  const fetchLeaves = useCallback(async (showLoading = false) => {
     try {
-      setLoading(true);
+      if (showLoading) setLoading(true);
       const res = await api.leaves.list({
-        status: statusFilter !== 'ALL' ? statusFilter : undefined,
-        myOnly: myOnly || (!isAdmin && !isSuperAdmin),
+        // For admin, fetch all leaves so client-side filter is instant with zero blinking
+        myOnly: (!isAdmin && !isSuperAdmin),
       });
       setLeaves(res.leaves || []);
     } catch (err: any) {
@@ -127,10 +127,10 @@ export default function LeavesPage() {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, myOnly, isAdmin, isSuperAdmin, toastError]);
+  }, [isAdmin, isSuperAdmin, toastError]);
 
   useEffect(() => {
-    fetchLeaves();
+    fetchLeaves(true);
   }, [fetchLeaves]);
 
   // Real-time socket updates
@@ -138,7 +138,7 @@ export default function LeavesPage() {
     if (!socket) return;
 
     const handleLeaveUpdate = () => {
-      fetchLeaves();
+      fetchLeaves(false);
     };
 
     socket.on('leave_status_updated', handleLeaveUpdate);
@@ -150,16 +150,20 @@ export default function LeavesPage() {
 
   // Summary Metrics
   const metrics = useMemo(() => {
-    const total = leaves.length;
-    const pending = leaves.filter((l) => l.status === 'PENDING').length;
-    const approved = leaves.filter((l) => l.status === 'APPROVED').length;
-    const rejected = leaves.filter((l) => l.status === 'REJECTED').length;
+    const list = myOnly ? leaves.filter((l) => l.userId === user?.id) : leaves;
+    const total = list.length;
+    const pending = list.filter((l) => l.status === 'PENDING').length;
+    const approved = list.filter((l) => l.status === 'APPROVED').length;
+    const rejected = list.filter((l) => l.status === 'REJECTED').length;
     return { total, pending, approved, rejected };
-  }, [leaves]);
+  }, [leaves, myOnly, user?.id]);
 
-  // Filtered leaves by search
+  // Filtered leaves by myOnly, statusFilter, and search
   const filteredLeaves = useMemo(() => {
     let result = leaves;
+    if (myOnly) {
+      result = result.filter((l) => l.userId === user?.id);
+    }
     if (statusFilter !== 'ALL') {
       result = result.filter((l) => l.status === statusFilter);
     }
@@ -175,7 +179,7 @@ export default function LeavesPage() {
       );
     }
     return result;
-  }, [leaves, statusFilter, searchQuery]);
+  }, [leaves, myOnly, user?.id, statusFilter, searchQuery]);
 
   // Handle Apply for Leave
   const handleOpenApplyModal = () => {
@@ -406,28 +410,28 @@ export default function LeavesPage() {
           <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
             {/* Admin Toggle: Team Requests vs My Requests */}
             {(isAdmin || isSuperAdmin) && (
-              <div className="inline-flex rounded-xl bg-slate-850 dark:bg-slate-850 p-1 border border-slate-200 dark:border-slate-800">
+              <div className="view-toggle-container flex items-center rounded-xl p-1 gap-1 border">
                 <button
                   type="button"
                   onClick={() => setMyOnly(false)}
-                  className={`px-3 py-1 text-xs font-bold rounded-lg transition ${
-                    !myOnly
-                      ? 'bg-white dark:bg-slate-800 text-brand-600 dark:text-white shadow-xs'
-                      : 'text-slate-500 hover:text-brand-600 dark:hover:text-white'
-                  }`}
+                  className={cn(
+                    'view-toggle-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all duration-150 cursor-pointer',
+                    !myOnly ? 'view-toggle-active' : 'view-toggle-inactive'
+                  )}
                 >
-                  All Team
+                  <Users className="w-4 h-4 shrink-0" />
+                  <span>All Team</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setMyOnly(true)}
-                  className={`px-3 py-1 text-xs font-bold rounded-lg transition ${
-                    myOnly
-                      ? 'bg-white dark:bg-slate-800 text-brand-600 dark:text-white shadow-xs'
-                      : 'text-slate-500 hover:text-brand-600 dark:hover:text-white'
-                  }`}
+                  className={cn(
+                    'view-toggle-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all duration-150 cursor-pointer',
+                    myOnly ? 'view-toggle-active' : 'view-toggle-inactive'
+                  )}
                 >
-                  My Requests
+                  <User className="w-4 h-4 shrink-0" />
+                  <span>My Requests</span>
                 </button>
               </div>
             )}

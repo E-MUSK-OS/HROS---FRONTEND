@@ -12,11 +12,12 @@ import { Button } from '@/components/ui/Button';
 import { Badge, StatusBadge, PriorityBadge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
-import { formatDate, getInitials } from '@/lib/utils';
+import { formatDate, getInitials, cn } from '@/lib/utils';
 import {
   Crown,
   ShieldCheck,
   ShieldAlert,
+  User,
   Users,
   CheckCircle2,
   XCircle,
@@ -41,6 +42,7 @@ import {
   ArrowRightLeft,
   Lock,
   Eye,
+  EyeOff,
   CheckSquare,
   Building,
   Briefcase,
@@ -149,15 +151,19 @@ function MasterAdminContent() {
   const [newMasterEmail, setNewMasterEmail] = useState('');
   const [newMasterPassword, setNewMasterPassword] = useState('');
   const [newMasterConfirmPassword, setNewMasterConfirmPassword] = useState('');
+  const [showNewMasterPassword, setShowNewMasterPassword] = useState(false);
+  const [showNewMasterConfirmPassword, setShowNewMasterConfirmPassword] = useState(false);
   const [newMasterPhone, setNewMasterPhone] = useState('');
   const [newMasterDepartment, setNewMasterDepartment] = useState('Executive Leadership');
   const [newMasterJobTitle, setNewMasterJobTitle] = useState('Co-Master Administrator');
   const [masterSecurityPassword, setMasterSecurityPassword] = useState('');
+  const [showMasterSecurityPassword, setShowMasterSecurityPassword] = useState(false);
   const [isCreatingMaster, setIsCreatingMaster] = useState(false);
 
   // Promote existing admin state
   const [promoteAdminId, setPromoteAdminId] = useState('');
   const [promoteMasterPassword, setPromoteMasterPassword] = useState('');
+  const [showPromoteMasterPassword, setShowPromoteMasterPassword] = useState(false);
   const [isPromotingMaster, setIsPromotingMaster] = useState(false);
 
   // Current Master Admins list
@@ -519,6 +525,12 @@ function MasterAdminContent() {
       return;
     }
 
+    const cleanPhone = newMasterPhone ? newMasterPhone.trim().replace(/\D/g, '') : '';
+    if (cleanPhone && cleanPhone.length !== 10) {
+      toastError('Phone number must be exactly 10 digits.');
+      return;
+    }
+
     setIsCreatingMaster(true);
     try {
       const res = await api.masterAdmin.createMasterAdmin({
@@ -526,7 +538,7 @@ function MasterAdminContent() {
         email: newMasterEmail.trim(),
         password: newMasterPassword,
         masterPassword: masterSecurityPassword,
-        phone: newMasterPhone.trim() || undefined,
+        phone: cleanPhone || undefined,
         department: newMasterDepartment.trim() || undefined,
         jobTitle: newMasterJobTitle.trim() || undefined,
       });
@@ -2930,11 +2942,11 @@ function MasterAdminContent() {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className={`grid gap-3 ${masterAdminsList.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
                   {masterAdminsList.map((m) => (
                     <div
                       key={m.id}
-                      className="p-3.5 rounded-xl bg-slate-850 border border-slate-800 flex items-center justify-between gap-3"
+                      className="p-3.5 rounded-xl bg-slate-850 border border-slate-800 flex items-center justify-between gap-3 w-full"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/30 text-amber-300 flex items-center justify-center font-bold text-xs shrink-0">
@@ -3041,30 +3053,52 @@ function MasterAdminContent() {
                         <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
                           New Account Password * (Min. 8 chars)
                         </label>
-                        <input
-                          type="password"
-                          required
-                          minLength={8}
-                          value={newMasterPassword}
-                          onChange={(e) => setNewMasterPassword(e.target.value)}
-                          placeholder="••••••••••••"
-                          className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-sm focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition"
-                        />
+                        <div className="relative">
+                          <input
+                            type={showNewMasterPassword ? 'text' : 'password'}
+                            required
+                            minLength={8}
+                            value={newMasterPassword}
+                            onChange={(e) => setNewMasterPassword(e.target.value)}
+                            placeholder="••••••••••••"
+                            className="w-full pl-4 pr-11 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-sm focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowNewMasterPassword((prev) => !prev)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition focus:outline-none cursor-pointer p-1"
+                            title={showNewMasterPassword ? 'Hide password' : 'Show password'}
+                            aria-label={showNewMasterPassword ? 'Hide password' : 'Show password'}
+                          >
+                            {showNewMasterPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </button>
+                        </div>
                       </div>
 
                       <div>
                         <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
                           Confirm Password *
                         </label>
-                        <input
-                          type="password"
-                          required
-                          minLength={8}
-                          value={newMasterConfirmPassword}
-                          onChange={(e) => setNewMasterConfirmPassword(e.target.value)}
-                          placeholder="••••••••••••"
-                          className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-sm focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition"
-                        />
+                        <div className="relative">
+                          <input
+                            type={showNewMasterConfirmPassword ? 'text' : 'password'}
+                            required
+                            minLength={8}
+                            value={newMasterConfirmPassword}
+                            onChange={(e) => setNewMasterConfirmPassword(e.target.value)}
+                            placeholder="••••••••••••"
+                            className="w-full pl-4 pr-11 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-sm focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowNewMasterConfirmPassword((prev) => !prev)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition focus:outline-none cursor-pointer p-1"
+                            title={showNewMasterConfirmPassword ? 'Hide password' : 'Show password'}
+                            aria-label={showNewMasterConfirmPassword ? 'Hide password' : 'Show password'}
+                          >
+                            {showNewMasterConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </button>
+                        </div>
                       </div>
                     </div>
 
@@ -3096,16 +3130,30 @@ function MasterAdminContent() {
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
-                          Phone (Optional)
-                        </label>
+                        <div className="flex items-center justify-between mb-2">
+                          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+                            Phone (Optional)
+                          </label>
+                          {newMasterPhone && (
+                            <span className={cn('text-xs font-semibold', newMasterPhone.length === 10 ? 'text-emerald-400' : 'text-amber-400')}>
+                              {newMasterPhone.length}/10 digits
+                            </span>
+                          )}
+                        </div>
                         <input
                           type="tel"
+                          inputMode="numeric"
+                          maxLength={10}
                           value={newMasterPhone}
-                          onChange={(e) => setNewMasterPhone(e.target.value)}
-                          placeholder="+1 555-0100"
+                          onChange={(e) => setNewMasterPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                          placeholder="10-digit mobile number"
                           className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-sm focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition"
                         />
+                        {newMasterPhone && newMasterPhone.length < 10 && (
+                          <p className="mt-1 text-xs text-amber-400 font-medium">
+                            {10 - newMasterPhone.length} more digit{10 - newMasterPhone.length > 1 ? 's' : ''} required
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -3114,14 +3162,25 @@ function MasterAdminContent() {
                         <Lock className="w-3.5 h-3.5 text-amber-400" />
                         <span>Enter Your Current Master Password (Security Check) *</span>
                       </label>
-                      <input
-                        type="password"
-                        required
-                        value={masterSecurityPassword}
-                        onChange={(e) => setMasterSecurityPassword(e.target.value)}
-                        placeholder="Enter your Master Admin password to authorize"
-                        className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-amber-500/40 text-slate-100 text-sm focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition"
-                      />
+                      <div className="relative">
+                        <input
+                          type={showMasterSecurityPassword ? 'text' : 'password'}
+                          required
+                          value={masterSecurityPassword}
+                          onChange={(e) => setMasterSecurityPassword(e.target.value)}
+                          placeholder="Enter your Master Admin password to authorize"
+                          className="w-full pl-4 pr-11 py-2.5 rounded-xl bg-slate-900 border border-amber-500/40 text-slate-100 text-sm focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowMasterSecurityPassword((prev) => !prev)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition focus:outline-none cursor-pointer p-1"
+                          title={showMasterSecurityPassword ? 'Hide password' : 'Show password'}
+                          aria-label={showMasterSecurityPassword ? 'Hide password' : 'Show password'}
+                        >
+                          {showMasterSecurityPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
                     </div>
 
                     <Button
@@ -3181,14 +3240,25 @@ function MasterAdminContent() {
                         <Lock className="w-3.5 h-3.5 text-amber-400" />
                         <span>Enter Your Current Master Password (Security Check) *</span>
                       </label>
-                      <input
-                        type="password"
-                        required
-                        value={promoteMasterPassword}
-                        onChange={(e) => setPromoteMasterPassword(e.target.value)}
-                        placeholder="Enter your Master Admin password to authorize"
-                        className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-amber-500/40 text-slate-100 text-sm focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition"
-                      />
+                      <div className="relative">
+                        <input
+                          type={showPromoteMasterPassword ? 'text' : 'password'}
+                          required
+                          value={promoteMasterPassword}
+                          onChange={(e) => setPromoteMasterPassword(e.target.value)}
+                          placeholder="Enter your Master Admin password to authorize"
+                          className="w-full pl-4 pr-11 py-2.5 rounded-xl bg-slate-900 border border-amber-500/40 text-slate-100 text-sm focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPromoteMasterPassword((prev) => !prev)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition focus:outline-none cursor-pointer p-1"
+                          title={showPromoteMasterPassword ? 'Hide password' : 'Show password'}
+                          aria-label={showPromoteMasterPassword ? 'Hide password' : 'Show password'}
+                        >
+                          {showPromoteMasterPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
                     </div>
 
                     <Button
@@ -3230,34 +3300,139 @@ function MasterAdminContent() {
 
             {/* Select Role */}
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                Assign Workspace Role
-              </label>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="flex items-center justify-between mb-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#052659] dark:text-slate-300">
+                  Assign Workspace Role
+                </label>
+                <div
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold shadow-sm"
+                  style={{
+                    backgroundColor: approveRole === 'USER' ? '#EFF6FF' : '#EEF2FF',
+                    border: `1px solid ${approveRole === 'USER' ? '#BFDBFE' : '#C7D2FE'}`,
+                    color: approveRole === 'USER' ? '#1D4ED8' : '#4338CA',
+                  }}
+                >
+                  <span
+                    className="w-2 h-2 rounded-full animate-pulse"
+                    style={{ backgroundColor: approveRole === 'USER' ? '#2563EB' : '#4F46E5' }}
+                  />
+                  <span>
+                    Selected: <strong className="font-extrabold">{approveRole === 'USER' ? 'Workspace Member' : 'Administrator'}</strong>
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                {/* Workspace Member Option */}
                 <button
                   type="button"
+                  role="radio"
+                  aria-checked={approveRole === 'USER'}
                   onClick={() => setApproveRole('USER')}
-                  className={`p-3 rounded-xl border text-left transition ${
+                  className={cn(
+                    'relative p-3.5 rounded-xl border-2 text-left cursor-pointer transition-all duration-200 group',
+                    'hover:-translate-y-0.5 hover:shadow-md',
                     approveRole === 'USER'
-                      ? 'bg-brand-600/15 border-brand-500 text-slate-100'
-                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
-                  }`}
+                      ? 'border-blue-600 dark:border-blue-400 shadow-sm ring-2 ring-blue-500/20'
+                      : 'border-slate-200 dark:border-slate-800 hover:border-blue-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-850'
+                  )}
+                  style={{
+                    backgroundColor: approveRole === 'USER' ? 'rgba(219, 234, 254, 0.45)' : undefined,
+                    borderColor: approveRole === 'USER' ? '#2563EB' : undefined,
+                  }}
                 >
-                  <p className="font-bold text-xs">Workspace Member</p>
-                  <p className="text-[10px] text-slate-400">Works under an assigned administrator</p>
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <div className="flex items-center gap-2.5">
+                      <div
+                        className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-all shadow-xs"
+                        style={
+                          approveRole === 'USER'
+                            ? { backgroundColor: '#DBEAFE', border: '1px solid #BFDBFE', color: '#1D4ED8' }
+                            : { backgroundColor: '#F1F5F9', border: '1px solid #E2E8F0', color: '#4B5563' }
+                        }
+                      >
+                        <User className="w-4 h-4" style={{ strokeWidth: 2.2 }} />
+                      </div>
+                      <p
+                        className="font-bold text-xs"
+                        style={{ color: approveRole === 'USER' ? '#052659' : '#334155' }}
+                      >
+                        Workspace Member
+                      </p>
+                    </div>
+
+                    {/* Radio / Selection Circle */}
+                    {approveRole === 'USER' ? (
+                      <div
+                        className="w-4 h-4 rounded-full flex items-center justify-center shrink-0 mt-0.5 shadow-sm"
+                        style={{ backgroundColor: '#2563EB' }}
+                      >
+                        <Check className="w-2.5 h-2.5" style={{ stroke: '#FFFFFF', color: '#FFFFFF', strokeWidth: 3.5 }} />
+                      </div>
+                    ) : (
+                      <div className="w-4 h-4 rounded-full border-2 border-slate-300 dark:border-slate-600 group-hover:border-slate-400 shrink-0 mt-0.5" />
+                    )}
+                  </div>
+
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                    Works under an assigned administrator
+                  </p>
                 </button>
 
+                {/* Administrator Option */}
                 <button
                   type="button"
+                  role="radio"
+                  aria-checked={approveRole === 'ADMIN'}
                   onClick={() => setApproveRole('ADMIN')}
-                  className={`p-3 rounded-xl border text-left transition ${
+                  className={cn(
+                    'relative p-3.5 rounded-xl border-2 text-left cursor-pointer transition-all duration-200 group',
+                    'hover:-translate-y-0.5 hover:shadow-md',
                     approveRole === 'ADMIN'
-                      ? 'bg-brand-600/15 border-brand-500 text-slate-100'
-                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
-                  }`}
+                      ? 'border-indigo-600 dark:border-indigo-400 shadow-sm ring-2 ring-indigo-500/20'
+                      : 'border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-850'
+                  )}
+                  style={{
+                    backgroundColor: approveRole === 'ADMIN' ? 'rgba(224, 231, 255, 0.45)' : undefined,
+                    borderColor: approveRole === 'ADMIN' ? '#4F46E5' : undefined,
+                  }}
                 >
-                  <p className="font-bold text-xs">Administrator</p>
-                  <p className="text-[10px] text-slate-400">Can manage team members & projects</p>
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <div className="flex items-center gap-2.5">
+                      <div
+                        className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-all shadow-xs"
+                        style={
+                          approveRole === 'ADMIN'
+                            ? { backgroundColor: '#E0E7FF', border: '1px solid #C7D2FE', color: '#4338CA' }
+                            : { backgroundColor: '#F1F5F9', border: '1px solid #E2E8F0', color: '#4B5563' }
+                        }
+                      >
+                        <ShieldCheck className="w-4 h-4" style={{ strokeWidth: 2.2 }} />
+                      </div>
+                      <p
+                        className="font-bold text-xs"
+                        style={{ color: approveRole === 'ADMIN' ? '#1E1B4B' : '#334155' }}
+                      >
+                        Administrator
+                      </p>
+                    </div>
+
+                    {/* Radio / Selection Circle */}
+                    {approveRole === 'ADMIN' ? (
+                      <div
+                        className="w-4 h-4 rounded-full flex items-center justify-center shrink-0 mt-0.5 shadow-sm"
+                        style={{ backgroundColor: '#4F46E5' }}
+                      >
+                        <Check className="w-2.5 h-2.5" style={{ stroke: '#FFFFFF', color: '#FFFFFF', strokeWidth: 3.5 }} />
+                      </div>
+                    ) : (
+                      <div className="w-4 h-4 rounded-full border-2 border-slate-300 dark:border-slate-600 group-hover:border-slate-400 shrink-0 mt-0.5" />
+                    )}
+                  </div>
+
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                    Can manage team members & projects
+                  </p>
                 </button>
               </div>
             </div>

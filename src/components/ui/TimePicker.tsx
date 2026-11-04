@@ -102,6 +102,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
   size = 'md',
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [openUpward, setOpenUpward] = useState(false);
   const [alignRight, setAlignRight] = useState(false);
@@ -136,12 +137,12 @@ export const TimePicker: React.FC<TimePickerProps> = ({
     return { hour12: 9, minute: 0, period: 'AM' as const };
   }, [internalValue]);
 
-  // Center the selected hour and minute in the middle cycle
+  // Center the selected hour and minute in the middle cycle (h-36 is 144px, center offset: (144-36)/2 = 54px)
   const centerSelectedTime = useCallback(
     (h: number, m: number, smooth: boolean = false) => {
       if (hourScrollRef.current) {
         const targetIndex = MID_CYCLE * 12 + (h - 1);
-        const targetScrollTop = targetIndex * ITEM_HEIGHT - 88;
+        const targetScrollTop = targetIndex * ITEM_HEIGHT - 54;
         if (smooth) {
           hourScrollRef.current.scrollTo({ top: targetScrollTop, behavior: 'smooth' });
         } else {
@@ -151,7 +152,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
 
       if (minuteScrollRef.current) {
         const targetIndex = MID_CYCLE * 60 + m;
-        const targetScrollTop = targetIndex * ITEM_HEIGHT - 88;
+        const targetScrollTop = targetIndex * ITEM_HEIGHT - 54;
         if (smooth) {
           minuteScrollRef.current.scrollTo({ top: targetScrollTop, behavior: 'smooth' });
         } else {
@@ -224,18 +225,35 @@ export const TimePicker: React.FC<TimePickerProps> = ({
   useEffect(() => {
     if (isOpen && containerRef.current) {
       const rect = containerRef.current.getBoundingClientRect();
+      const popoverEstimatedHeight = 325;
       const spaceBelow = window.innerHeight - rect.bottom;
-      if (spaceBelow < 420 && rect.top > spaceBelow) {
-        setOpenUpward(true);
-      } else {
-        setOpenUpward(false);
-      }
+      const spaceAbove = rect.top;
 
-      if (rect.left + 320 > window.innerWidth || rect.left > window.innerWidth / 2) {
+      // Only flip upward if space below is too small AND space above is greater than space below AND spaceAbove >= 280
+      const shouldOpenUpward = spaceBelow < popoverEstimatedHeight && spaceAbove > spaceBelow && spaceAbove >= 280;
+      setOpenUpward(shouldOpenUpward);
+
+      if (rect.left + 300 > window.innerWidth || rect.left > window.innerWidth / 2) {
         setAlignRight(true);
       } else {
         setAlignRight(false);
       }
+
+      // Smoothly ensure popover and its header are 100% visible inside modals and viewports
+      const timer = setTimeout(() => {
+        if (popoverRef.current) {
+          const popRect = popoverRef.current.getBoundingClientRect();
+          if (popRect.top < 16) {
+            popoverRef.current.scrollIntoView({ block: 'start', behavior: 'smooth' });
+          } else if (popRect.bottom > window.innerHeight - 16) {
+            popoverRef.current.scrollIntoView({ block: 'end', behavior: 'smooth' });
+          }
+        } else if (containerRef.current) {
+          containerRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+      }, 50);
+
+      return () => clearTimeout(timer);
     }
   }, [isOpen]);
 
@@ -393,21 +411,22 @@ export const TimePicker: React.FC<TimePickerProps> = ({
       {/* Modern Popover with Circular Infinite Scroll for Hour and Minute */}
       {isOpen && (
         <div
+          ref={popoverRef}
           className={cn(
-            'tp-popover absolute z-50 w-80 p-4 rounded-2xl shadow-2xl backdrop-blur-xl border space-y-3',
+            'tp-popover absolute z-50 w-72 sm:w-80 p-3 rounded-2xl shadow-2xl backdrop-blur-xl border space-y-2',
             'animate-in fade-in zoom-in-95 duration-150',
             alignRight ? 'right-0' : 'left-0',
-            openUpward ? 'bottom-full mb-2' : 'top-full mt-2'
+            openUpward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
           )}
         >
           {/* Header Preview & AM/PM Selector */}
-          <div className="flex items-center justify-between pb-2.5 border-b border-slate-200 dark:border-slate-800">
+          <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
             {/* Digital Clock Display */}
             <div className="flex items-baseline gap-2 font-mono">
-              <span className="text-2xl font-black text-slate-900 dark:text-white tracking-wider">
+              <span className="text-xl font-black text-slate-900 dark:text-white tracking-wider">
                 {padZero(parsedTime.hour12)}:{padZero(parsedTime.minute)}
               </span>
-              <span className="text-xs font-extrabold uppercase px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300">
+              <span className="text-[11px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300">
                 {parsedTime.period}
               </span>
             </div>
@@ -418,7 +437,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
                 type="button"
                 onClick={() => handleTogglePeriod('AM')}
                 className={cn(
-                  'px-3.5 py-1 text-xs font-bold rounded-lg transition-all duration-150 cursor-pointer',
+                  'px-3 py-0.5 text-xs font-bold rounded-lg transition-all duration-150 cursor-pointer',
                   parsedTime.period === 'AM'
                     ? 'tp-btn-active bg-brand-600 shadow-md'
                     : 'tp-btn-inactive'
@@ -430,7 +449,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
                 type="button"
                 onClick={() => handleTogglePeriod('PM')}
                 className={cn(
-                  'px-3.5 py-1 text-xs font-bold rounded-lg transition-all duration-150 cursor-pointer',
+                  'px-3 py-0.5 text-xs font-bold rounded-lg transition-all duration-150 cursor-pointer',
                   parsedTime.period === 'PM'
                     ? 'tp-btn-active bg-brand-600 shadow-md'
                     : 'tp-btn-inactive'
@@ -442,16 +461,16 @@ export const TimePicker: React.FC<TimePickerProps> = ({
           </div>
 
           {/* 2 Columns with Circular Infinite Scroll: Hour & Minute */}
-          <div className="grid grid-cols-2 gap-3 py-1">
+          <div className="grid grid-cols-2 gap-2.5 py-0.5">
             {/* COLUMN 1: HOURS (Circular Infinite 1 to 12) */}
             <div className="flex flex-col">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center pb-1.5 border-b border-slate-100 dark:border-slate-800">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center pb-1 border-b border-slate-100 dark:border-slate-800">
                 Hour
               </div>
               <div
                 ref={hourScrollRef}
                 onScroll={handleHourScroll}
-                className="h-52 overflow-y-auto time-scroll-col pr-1 pt-1.5 flex flex-col gap-1"
+                className="h-36 overflow-y-auto time-scroll-col pr-1 pt-1 flex flex-col gap-1"
               >
                 {REPEATED_HOURS.map(({ hour, uniqueKey }) => {
                   const isSelected = parsedTime.hour12 === hour;
@@ -476,13 +495,13 @@ export const TimePicker: React.FC<TimePickerProps> = ({
 
             {/* COLUMN 2: MINUTES (Circular Infinite 00 to 59) */}
             <div className="flex flex-col">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center pb-1.5 border-b border-slate-100 dark:border-slate-800">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center pb-1 border-b border-slate-100 dark:border-slate-800">
                 Minute
               </div>
               <div
                 ref={minuteScrollRef}
                 onScroll={handleMinuteScroll}
-                className="h-52 overflow-y-auto time-scroll-col pr-1 pt-1.5 flex flex-col gap-1"
+                className="h-36 overflow-y-auto time-scroll-col pr-1 pt-1 flex flex-col gap-1"
               >
                 {REPEATED_MINUTES.map(({ minute, uniqueKey }) => {
                   const isSelected = parsedTime.minute === minute;
@@ -507,8 +526,8 @@ export const TimePicker: React.FC<TimePickerProps> = ({
           </div>
 
           {/* Quick Presets Bar */}
-          <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
-            <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+          <div className="pt-1.5 border-t border-slate-200 dark:border-slate-800">
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
               Quick Select
             </span>
             <div className="grid grid-cols-4 gap-1.5">
@@ -520,7 +539,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
                     type="button"
                     onClick={() => handleApplyPreset(preset.time)}
                     className={cn(
-                      'py-1 px-1 text-[11px] font-mono font-bold rounded-lg transition-all text-center',
+                      'py-1 px-1 text-[10px] font-mono font-bold rounded-lg transition-all text-center',
                       isSelected
                         ? 'tp-btn-active shadow-sm'
                         : 'tp-btn-inactive hover:brightness-95'
@@ -534,7 +553,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
           </div>
 
           {/* Footer Actions */}
-          <div className="flex items-center justify-between pt-2.5 border-t border-slate-200 dark:border-slate-800">
+          <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
             <button
               type="button"
               onClick={handleSetNow}
@@ -555,7 +574,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="tp-btn-active text-xs font-bold px-3.5 py-1.5 rounded-lg shadow-md transition-all hover:brightness-110"
+                className="tp-btn-active text-xs font-bold px-3 py-1 rounded-lg shadow-md transition-all hover:brightness-110"
               >
                 Done
               </button>

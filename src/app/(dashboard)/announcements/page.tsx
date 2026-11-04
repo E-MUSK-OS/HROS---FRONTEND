@@ -8,9 +8,23 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input, Textarea, Select } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
+import { DatePicker } from '@/components/ui/DatePicker';
+import { TimePicker } from '@/components/ui/TimePicker';
 import { useToast } from '@/components/ui/Toast';
-import { formatDate } from '@/lib/utils';
-import { Megaphone, Plus, AlertCircle, Clock, CheckCircle2, Trash2 } from 'lucide-react';
+import { formatDate, cn } from '@/lib/utils';
+import { Megaphone, Plus, AlertCircle, Clock, CheckCircle2, Trash2, Calendar as CalendarIcon } from 'lucide-react';
+
+function formatDisplayTime(time24?: string): string {
+  if (!time24) return '';
+  const parts = time24.split(':');
+  if (parts.length < 2) return time24;
+  const h24 = parseInt(parts[0], 10);
+  const m = parseInt(parts[1], 10);
+  if (isNaN(h24) || isNaN(m)) return time24;
+  const period = h24 >= 12 ? 'PM' : 'AM';
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h12 < 10 ? '0' + h12 : h12}:${m < 10 ? '0' + m : m} ${period}`;
+}
 
 export default function AnnouncementsPage() {
   const { user, isAdmin, isSuperAdmin } = useAuth();
@@ -29,8 +43,16 @@ export default function AnnouncementsPage() {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [priority, setPriority] = useState<'NORMAL' | 'URGENT'>('NORMAL');
-  const [scheduledFor, setScheduledFor] = useState('');
+  const [publishMode, setPublishMode] = useState<'NOW' | 'SCHEDULE'>('NOW');
+  const [scheduleDate, setScheduleDate] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  });
+  const [scheduleTime, setScheduleTime] = useState('09:00');
   const [submitting, setSubmitting] = useState(false);
+
+  const today = new Date();
+  const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
   const fetchAnnouncements = async () => {
     try {
@@ -88,21 +110,44 @@ export default function AnnouncementsPage() {
     e.preventDefault();
     if (!title.trim() || !content.trim()) return;
 
+    let finalScheduledFor: string | null = null;
+    if (publishMode === 'SCHEDULE') {
+      const timeStr = scheduleTime || '09:00';
+      const [hours, minutes] = timeStr.split(':').map(Number);
+      const [year, month, day] = scheduleDate.split('-').map(Number);
+      const schedDate = new Date(year, month - 1, day, hours, minutes, 0);
+
+      if (schedDate.getTime() <= Date.now()) {
+        toastError('Scheduled publication date and time must be in the future.');
+        return;
+      }
+      finalScheduledFor = schedDate.toISOString();
+    }
+
     try {
       setSubmitting(true);
       await api.announcements.create({
         title,
         content,
         priority,
-        scheduledFor: scheduledFor ? new Date(scheduledFor).toISOString() : null,
+        scheduledFor: finalScheduledFor,
       });
 
-      success('Announcement published successfully!');
+      success(
+        finalScheduledFor
+          ? 'Announcement scheduled successfully!'
+          : 'Announcement published successfully!'
+      );
       setIsModalOpen(false);
       setTitle('');
       setContent('');
       setPriority('NORMAL');
-      setScheduledFor('');
+      setPublishMode('NOW');
+      const d = new Date();
+      setScheduleDate(
+        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+      );
+      setScheduleTime('09:00');
       fetchAnnouncements();
     } catch (err: any) {
       toastError(err.message || 'Failed to publish announcement');
@@ -179,10 +224,17 @@ export default function AnnouncementsPage() {
                         <AlertCircle className="w-3 h-3" /> Urgent Notice
                       </span>
                     )}
+                    {ann.status === 'DRAFT' && ann.scheduledFor && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-blue-950/80 border border-blue-800 text-blue-300">
+                        <Clock className="w-3 h-3" /> Scheduled
+                      </span>
+                    )}
                     <h3 className="text-base font-bold text-white">{ann.title}</h3>
                   </div>
                   <p className="text-[11px] text-slate-400">
-                    Published by {ann.author?.fullName} on {formatDate(ann.publishedAt || ann.createdAt)}
+                    {ann.status === 'DRAFT' && ann.scheduledFor
+                      ? `Scheduled by ${ann.author?.fullName} for ${formatDate(ann.scheduledFor)}`
+                      : `Published by ${ann.author?.fullName} on ${formatDate(ann.publishedAt || ann.createdAt)}`}
                   </p>
                 </div>
 
@@ -229,10 +281,11 @@ export default function AnnouncementsPage() {
         onClose={() => setIsModalOpen(false)}
         title="Broadcast Announcement"
         description="Share official news, updates, or schedule upcoming announcements"
+        maxWidth="lg"
       >
         <form onSubmit={handleCreateAnnouncement} className="space-y-4">
           <Input
-            label="Announcement Title"
+            label="Announcement Title *"
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -240,7 +293,7 @@ export default function AnnouncementsPage() {
           />
 
           <Textarea
-            label="Message Content"
+            label="Message Content *"
             required
             rows={5}
             value={content}
@@ -248,24 +301,75 @@ export default function AnnouncementsPage() {
             placeholder="Write your announcement..."
           />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Select
-              label="Priority"
-              value={priority}
-              onChange={(e) => setPriority(e.target.value as any)}
-              options={[
-                { label: 'Normal Announcement', value: 'NORMAL' },
-                { label: 'Urgent / Critical', value: 'URGENT' },
-              ]}
-            />
+          <Select
+            label="Priority"
+            value={priority}
+            onChange={(e) => setPriority(e.target.value as any)}
+            options={[
+              { label: 'Normal Announcement', value: 'NORMAL' },
+              { label: 'Urgent / Critical', value: 'URGENT' },
+            ]}
+          />
 
-            <Input
-              label="Schedule Publication (Optional)"
-              type="datetime-local"
-              value={scheduledFor}
-              onChange={(e) => setScheduledFor(e.target.value)}
-              helperText="Leave empty to publish immediately"
-            />
+          {/* Publishing Schedule Selector */}
+          <div className="space-y-2.5 pt-1">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+              Publishing Schedule
+            </label>
+            <div className="view-toggle-container inline-flex items-center rounded-xl p-1 gap-1 border">
+              <button
+                type="button"
+                onClick={() => setPublishMode('NOW')}
+                className={cn(
+                  'view-toggle-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all duration-150 cursor-pointer',
+                  publishMode === 'NOW'
+                    ? 'view-toggle-active'
+                    : 'view-toggle-inactive'
+                )}
+              >
+                <Megaphone className="w-3.5 h-3.5 shrink-0" />
+                <span>Publish Immediately</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPublishMode('SCHEDULE')}
+                className={cn(
+                  'view-toggle-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all duration-150 cursor-pointer',
+                  publishMode === 'SCHEDULE'
+                    ? 'view-toggle-active'
+                    : 'view-toggle-inactive'
+                )}
+              >
+                <CalendarIcon className="w-3.5 h-3.5 shrink-0" />
+                <span>Schedule for Later</span>
+              </button>
+            </div>
+
+            {/* Exactly the Date & Time Grid matching Calendar Reminder Task */}
+            {publishMode === 'SCHEDULE' && (
+              <div className="space-y-2 pt-1 pb-4 animate-in fade-in duration-200">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <DatePicker
+                    label="Date *"
+                    required
+                    min={todayKey}
+                    value={scheduleDate}
+                    onChange={setScheduleDate}
+                  />
+
+                  <TimePicker
+                    label="Time *"
+                    required
+                    value={scheduleTime}
+                    onChange={setScheduleTime}
+                  />
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                  Announcement will be automatically published on {scheduleDate} at {formatDisplayTime(scheduleTime)}.
+                </p>
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
@@ -273,7 +377,7 @@ export default function AnnouncementsPage() {
               Cancel
             </Button>
             <Button type="submit" variant="primary" isLoading={submitting}>
-              Publish Announcement
+              {publishMode === 'SCHEDULE' ? 'Schedule Announcement' : 'Publish Announcement'}
             </Button>
           </div>
         </form>

@@ -244,20 +244,77 @@ export async function requestDesktopNotificationPermission(): Promise<boolean> {
   }
 }
 
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5002/api/v1';
+
+/**
+ * Persist user's JWT token in IndexedDB so the background Service Worker can authenticate offline/background replies
+ */
+export async function syncAuthTokenToIndexedDB(token: string | null): Promise<void> {
+  if (typeof window === 'undefined') return;
+
+  const resolvedToken = token || localStorage.getItem('hros_token') || null;
+
+  // 1. Post to active service worker controller immediately
+  if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+    try {
+      navigator.serviceWorker.controller.postMessage({
+        type: 'HROS_SET_AUTH_TOKEN',
+        token: resolvedToken,
+        apiBaseUrl: API_BASE_URL,
+      });
+    } catch {}
+  }
+
+  // 2. Persist in IndexedDB
+  if ('indexedDB' in window) {
+    try {
+      const request = indexedDB.open('hros_storage', 1);
+      request.onupgradeneeded = (e: any) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains('auth')) {
+          db.createObjectStore('auth');
+        }
+      };
+      request.onsuccess = (e: any) => {
+        try {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('auth')) return;
+          const tx = db.transaction(['auth'], 'readwrite');
+          const store = tx.objectStore('auth');
+          if (resolvedToken) {
+            store.put(resolvedToken, 'token');
+          } else {
+            store.delete('token');
+          }
+          store.put(API_BASE_URL, 'apiBaseUrl');
+        } catch {}
+      };
+    } catch (err) {
+      console.warn('[HROS Push] Could not sync token to IndexedDB:', err);
+    }
+  }
+}
+
+export interface DesktopNotificationOptions {
+  body?: string;
+  icon?: string;
+  badge?: string;
+  tag?: string;
+  url?: string;
+  requireInteraction?: boolean;
+  silent?: boolean;
+  conversationId?: string;
+  senderName?: string;
+  senderAvatarUrl?: string;
+  isChat?: boolean;
+}
+
 /**
  * Display a desktop notification using native Notification API or Service Worker
  */
 export async function showDesktopNotification(
   title: string,
-  options?: {
-    body?: string;
-    icon?: string;
-    badge?: string;
-    tag?: string;
-    url?: string;
-    requireInteraction?: boolean;
-    silent?: boolean;
-  }
+  options?: DesktopNotificationOptions
 ): Promise<void> {
   if (typeof window === 'undefined' || !('Notification' in window)) {
     return;
@@ -267,44 +324,100 @@ export async function showDesktopNotification(
     return;
   }
 
-  const notificationOptions: NotificationOptions = {
+  const isChat = options?.isChat || Boolean(options?.conversationId);
+  const targetUrl = options?.url || (options?.conversationId ? `/chat?c=${options.conversationId}` : '/notifications');
+  const localToken = typeof window !== 'undefined' ? localStorage.getItem('hros_token') : null;
+
+  // Rich Service Worker Notification Options with Inline Reply Action
+  const swNotificationOptions: any = {
     body: options?.body || '',
-    icon: options?.icon || '/icon-192.png',
+    icon: options?.senderAvatarUrl || options?.icon || '/icon-192.png',
     badge: options?.badge || '/icon.png',
-    tag: options?.tag || `hros-${Date.now()}`,
+    tag: options?.tag || (options?.conversationId ? `chat-${options.conversationId}` : `hros-${Date.now()}`),
     data: {
-      url: options?.url || '/notifications',
+      url: targetUrl,
+      conversationId: options?.conversationId,
+      senderName: options?.senderName,
+      senderAvatarUrl: options?.senderAvatarUrl,
+      type: isChat ? 'CHAT_MESSAGE' : 'GENERAL',
+      apiBaseUrl: API_BASE_URL,
+      token: localToken || undefined,
     },
-    requireInteraction: options?.requireInteraction ?? false,
+    requireInteraction: options?.requireInteraction ?? isChat,
     silent: options?.silent ?? false,
+    actions: isChat
+      ? [
+          {
+            action: 'reply',
+            type: 'text',
+            title: 'Reply',
+            placeholder: 'Type a reply...',
+          },
+          {
+            action: 'open',
+            title: 'Open Chat',
+          },
+        ]
+      : [
+          {
+            action: 'open',
+            title: 'View Details',
+          },
+          {
+            action: 'close',
+            title: 'Dismiss',
+          },
+        ],
   };
 
-  // 1. Desktop native Notification API (Instant on Windows/Mac, zero dependency on SW state)
+  // 1. For Chat notifications: Prioritize Service Worker registration.showNotification
+  // This allows Windows / Android to render the interactive action buttons and text input!
+  if (isChat && 'serviceWorker' in navigator) {
+    try {
+      const reg = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+      ]);
+      if (reg && reg.showNotification) {
+        await reg.showNotification(title, swNotificationOptions);
+        return;
+      }
+    } catch (swErr) {
+      console.warn('[HROS Push] SW showNotification fallback to native Notification:', swErr);
+    }
+  }
+
+  // 2. Desktop native Notification API (Fallback)
   try {
-    const notif = new Notification(title, notificationOptions);
-    if (options?.url) {
+    const notif = new Notification(title, {
+      body: options?.body || '',
+      icon: options?.senderAvatarUrl || options?.icon || '/icon-192.png',
+      badge: options?.badge || '/icon.png',
+      tag: swNotificationOptions.tag,
+      data: swNotificationOptions.data,
+      requireInteraction: swNotificationOptions.requireInteraction,
+      silent: swNotificationOptions.silent,
+    });
+    if (targetUrl) {
       notif.onclick = () => {
         try {
           window.focus();
-          window.location.href = options.url!;
+          window.location.href = targetUrl;
         } catch {}
         notif.close();
       };
     }
     return;
   } catch (nativeErr) {
-    // Some mobile devices or environments restrict direct constructor
+    // Non-fatal
   }
 
-  // 2. Service Worker fallback for mobile devices / background
+  // 3. General Service Worker fallback for background
   try {
     if ('serviceWorker' in navigator) {
-      const reg = await Promise.race([
-        navigator.serviceWorker.ready,
-        new Promise<null>((resolve) => setTimeout(() => resolve(null), 1200)),
-      ]);
+      const reg = await navigator.serviceWorker.ready;
       if (reg && reg.showNotification) {
-        await reg.showNotification(title, notificationOptions);
+        await reg.showNotification(title, swNotificationOptions);
       }
     }
   } catch (error) {

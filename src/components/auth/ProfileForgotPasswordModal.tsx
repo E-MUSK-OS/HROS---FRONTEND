@@ -215,22 +215,12 @@ export function ProfileForgotPasswordModal({
                   </span>
                 </button>
               </div>
-
-              <div className="text-center pt-2">
-                <Link
-                  href="/forgot-password"
-                  onClick={handleClose}
-                  className="text-xs font-semibold text-[#052659] hover:text-[#021024] dark:text-brand-400 dark:hover:text-brand-300 hover:underline transition"
-                >
-                  Need full recovery page instead? Click here
-                </Link>
-              </div>
             </div>
           )}
 
           {/* STEP 2: VERIFY OTP AND SET NEW PASSWORD */}
           {step === 'VERIFY_AND_RESET' && (
-            <form onSubmit={handleResetPassword} className="space-y-4">
+            <form onSubmit={handleResetPassword} className="space-y-4" autoComplete="off">
               <div className="p-3 rounded-xl bg-[#F0F8FF] dark:bg-slate-800 border border-[#C1E8FF] dark:border-slate-700 text-xs text-[#052659] dark:text-slate-200 flex items-center justify-between gap-2">
                 <span className="truncate font-medium">
                   Code sent to <strong className="text-[#021024] dark:text-white font-bold">{email}</strong>
@@ -262,11 +252,14 @@ export function ProfileForgotPasswordModal({
                 </div>
                 <Input
                   type="text"
+                  name="otp"
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
                   maxLength={6}
                   required
                   value={otp}
-                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                  placeholder="123456"
+                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder=""
                   className="font-mono text-center text-lg tracking-widest font-bold"
                   icon={<KeyRound className="w-4 h-4" />}
                 />
@@ -276,6 +269,7 @@ export function ProfileForgotPasswordModal({
               <Input
                 label="New Password"
                 type={showNewPassword ? 'text' : 'password'}
+                autoComplete="new-password"
                 required
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
@@ -298,6 +292,7 @@ export function ProfileForgotPasswordModal({
               <Input
                 label="Confirm New Password"
                 type={showConfirmPassword ? 'text' : 'password'}
+                autoComplete="new-password"
                 required
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}

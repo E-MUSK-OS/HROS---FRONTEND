@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
 import { useRouter, usePathname } from 'next/navigation';
+import { syncAuthTokenToIndexedDB } from '@/lib/pushManager';
 
 export interface User {
   id: string;
@@ -111,6 +112,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       if (data.token && typeof window !== 'undefined') {
         localStorage.setItem('hros_token', data.token);
+        syncAuthTokenToIndexedDB(data.token).catch(() => {});
       }
     } catch {
       setUser(null);
@@ -118,6 +120,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         localStorage.removeItem('hros_token');
         localStorage.removeItem('hros_cached_user');
         localStorage.removeItem('hros_cached_workspace');
+        syncAuthTokenToIndexedDB(null).catch(() => {});
       }
     } finally {
       setLoading(false);
@@ -126,12 +129,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     refreshUser();
+    if (typeof window !== 'undefined') {
+      const storedToken = localStorage.getItem('hros_token');
+      if (storedToken) {
+        syncAuthTokenToIndexedDB(storedToken).catch(() => {});
+      }
+    }
   }, [refreshUser]);
 
   const login = async (credentials: { email: string; password: string }) => {
     const res = await api.auth.login(credentials);
     if (res.token && typeof window !== 'undefined') {
       localStorage.setItem('hros_token', res.token);
+      syncAuthTokenToIndexedDB(res.token).catch(() => {});
     }
     if (res.user && typeof window !== 'undefined') {
       localStorage.setItem('hros_cached_user', JSON.stringify(res.user));
@@ -157,6 +167,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!res.requiresApproval && res.token) {
       if (typeof window !== 'undefined') {
         localStorage.setItem('hros_token', res.token);
+        syncAuthTokenToIndexedDB(res.token).catch(() => {});
       }
       if (res.user && typeof window !== 'undefined') {
         localStorage.setItem('hros_cached_user', JSON.stringify(res.user));
@@ -179,6 +190,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         localStorage.removeItem('hros_token');
         localStorage.removeItem('hros_cached_user');
         localStorage.removeItem('hros_cached_workspace');
+        syncAuthTokenToIndexedDB(null).catch(() => {});
       }
       setUser(null);
       router.push('/login');

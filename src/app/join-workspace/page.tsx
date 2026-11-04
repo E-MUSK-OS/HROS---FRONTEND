@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useToast } from '@/components/ui/Toast';
 import { UserPlus, ArrowRight, Lock, User, Phone, Briefcase, Building, CheckCircle2, AlertOctagon, Eye, EyeOff } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 function JoinWorkspaceForm() {
   const searchParams = useSearchParams();
@@ -76,13 +77,19 @@ function JoinWorkspaceForm() {
       return;
     }
 
+    const cleanPhone = phone ? phone.trim().replace(/\D/g, '') : '';
+    if (cleanPhone && cleanPhone.length !== 10) {
+      setFormError('Phone number must be exactly 10 digits.');
+      return;
+    }
+
     try {
       setSubmitting(true);
       const res = await api.invitations.accept({
         token,
         fullName,
         password,
-        phone,
+        phone: cleanPhone || undefined,
         department,
         jobTitle,
         timezone: typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' : 'UTC',
@@ -217,10 +224,20 @@ function JoinWorkspaceForm() {
             <Input
               label="Phone (Optional)"
               type="tel"
+              inputMode="numeric"
+              maxLength={10}
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="+1 (555) 000-0000"
+              onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+              placeholder="10-digit mobile number"
               icon={<Phone className="w-4 h-4" />}
+              labelRight={
+                phone ? (
+                  <span className={cn('text-xs font-semibold', phone.length === 10 ? 'text-emerald-400' : 'text-amber-400')}>
+                    {phone.length}/10 digits
+                  </span>
+                ) : undefined
+              }
+              helperText={phone && phone.length < 10 ? `${10 - phone.length} more digit${10 - phone.length > 1 ? 's' : ''} required` : undefined}
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

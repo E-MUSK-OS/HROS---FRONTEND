@@ -94,6 +94,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   size = 'md',
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [openUpward, setOpenUpward] = useState(false);
   const [alignRight, setAlignRight] = useState(false);
@@ -137,18 +138,35 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   useEffect(() => {
     if (isOpen && containerRef.current) {
       const rect = containerRef.current.getBoundingClientRect();
+      const popoverEstimatedHeight = 310;
       const spaceBelow = window.innerHeight - rect.bottom;
-      if (spaceBelow < 380 && rect.top > spaceBelow) {
-        setOpenUpward(true);
-      } else {
-        setOpenUpward(false);
-      }
+      const spaceAbove = rect.top;
 
-      if (rect.left + 320 > window.innerWidth || rect.left > window.innerWidth / 2) {
+      // Only open upward if space below is limited AND space above is greater than space below AND spaceAbove >= 280
+      const shouldOpenUpward = spaceBelow < popoverEstimatedHeight && spaceAbove > spaceBelow && spaceAbove >= 280;
+      setOpenUpward(shouldOpenUpward);
+
+      if (rect.left + 300 > window.innerWidth || rect.left > window.innerWidth / 2) {
         setAlignRight(true);
       } else {
         setAlignRight(false);
       }
+
+      // Smoothly ensure popover and its header are 100% visible inside modals and viewports
+      const timer = setTimeout(() => {
+        if (popoverRef.current) {
+          const popRect = popoverRef.current.getBoundingClientRect();
+          if (popRect.top < 16) {
+            popoverRef.current.scrollIntoView({ block: 'start', behavior: 'smooth' });
+          } else if (popRect.bottom > window.innerHeight - 16) {
+            popoverRef.current.scrollIntoView({ block: 'end', behavior: 'smooth' });
+          }
+        } else if (containerRef.current) {
+          containerRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+      }, 50);
+
+      return () => clearTimeout(timer);
     }
   }, [isOpen]);
 
@@ -376,11 +394,12 @@ export const DatePicker: React.FC<DatePickerProps> = ({
       {/* Calendar Popover */}
       {isOpen && (
         <div
+          ref={popoverRef}
           className={cn(
             'dp-popover absolute z-50 w-72 sm:w-80 p-3.5 rounded-2xl shadow-2xl backdrop-blur-xl border',
             'animate-in fade-in zoom-in-95 duration-150',
             alignRight ? 'right-0' : 'left-0',
-            openUpward ? 'bottom-full mb-2' : 'top-full mt-2'
+            openUpward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
           )}
         >
           {/* Header */}
