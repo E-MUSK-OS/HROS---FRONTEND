@@ -138,7 +138,7 @@ export default function DashboardPage() {
             <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
               Welcome to HROS, {user?.fullName}!
             </h2>
-            <p className="text-sm text-slate-300 mt-1 max-w-2xl">
+            <p className="text-sm text-[#EAF4FC] dark:text-[#BFDBFE] mt-1 max-w-2xl font-medium leading-relaxed">
               {isAdmin
                 ? 'Oversee active initiatives, track employee tasks, review milestone reports, and manage workspace members.'
                 : 'Manage your assigned tasks, record progress reports with evidence, and collaborate in real-time with your team.'}

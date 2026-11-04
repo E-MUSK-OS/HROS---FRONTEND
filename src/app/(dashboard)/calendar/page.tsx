@@ -449,7 +449,7 @@ export default function CalendarPage() {
             <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
               Self-Schedule & Smart Alerts
             </h2>
-            <p className="text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
+            <p className="text-sm text-[#EAF4FC] dark:text-[#BFDBFE] mt-1 max-w-2xl font-medium leading-relaxed">
               Create personal reminders for calls, meetings, and daily tasks with automatic advance notifications delivered to your screen and desktop.
             </p>
           </div>

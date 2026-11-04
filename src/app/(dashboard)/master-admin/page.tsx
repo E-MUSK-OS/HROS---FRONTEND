@@ -1387,7 +1387,7 @@ function MasterAdminContent() {
             <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
               Master Admin Command Center
             </h2>
-            <p className="text-sm text-slate-200 mt-1 max-w-2xl">
+            <p className="text-sm text-[#EAF4FC] dark:text-[#BFDBFE] mt-1 max-w-2xl font-medium leading-relaxed">
               High-level supervisory oversight. Monitor total administrators and workspace hierarchies, authorize new user sign-up requests, and observe all workspace projects and tasks in read-only mode.
             </p>
           </div>

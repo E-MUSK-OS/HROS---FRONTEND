@@ -839,7 +839,7 @@ html:not(.dark) main h3:not(.bg-slate-900 *) svg {
   color: #021024 !important;
 }
 
-html:not(.dark) main p:not(.bg-slate-900 *):not(button *):not([class*="badge"]) {
+html:not(.dark) main p:not(.bg-slate-900 *):not(button *):not([class*="badge"]):not([class*="from-brand-950"] *):not([class*="bg-gradient-"] *) {
   color: #1E4D7B !important;
 }
 
@@ -897,8 +897,8 @@ html:not(.dark) label {
   font-weight: 700 !important;
 }
 
-html:not(.dark) main [class*="bg-slate-900"] p:not([class*="badge"]),
-html:not(.dark) .fixed [class*="bg-slate-900"] p:not([class*="badge"]) {
+html:not(.dark) main [class*="bg-slate-900"]:not([class*="from-brand-950"]) p:not([class*="badge"]),
+html:not(.dark) .fixed [class*="bg-slate-900"]:not([class*="from-brand-950"]) p:not([class*="badge"]) {
   color: #1E4D7B !important;
 }
 
@@ -970,7 +970,12 @@ html:not(.dark) .rounded-2xl[class*="from-brand-950"] .text-white {
   color: #FFFFFF !important;
 }
 
+html:not(.dark) main [class*="from-brand-950"] p,
+html:not(.dark) main [class*="from-brand-950"] .text-slate-200,
+html:not(.dark) main [class*="from-brand-950"] .text-slate-300,
+html:not(.dark) main [class*="from-brand-950"] .text-slate-400,
 html:not(.dark) .rounded-2xl[class*="from-brand-950"] p,
+html:not(.dark) .rounded-2xl[class*="from-brand-950"] .text-slate-200,
 html:not(.dark) .rounded-2xl[class*="from-brand-950"] .text-slate-300,
 html:not(.dark) .rounded-2xl[class*="from-brand-950"] .text-slate-400 {
   color: #EAF4FC !important;
@@ -1271,7 +1276,7 @@ html.dark main h3:not(.bg-slate-900 *) svg {
   color: #60A5FA !important;
 }
 
-html.dark main p:not(.bg-slate-900 *):not(button *):not([class*="badge"]) {
+html.dark main p:not(.bg-slate-900 *):not(button *):not([class*="badge"]):not([class*="from-brand-950"] *):not([class*="bg-gradient-"] *) {
   color: #94A3B8 !important;
 }
 
@@ -1327,8 +1332,8 @@ html.dark .fixed [class*="bg-slate-900"] label {
   color: #E2E8F0 !important;
 }
 
-html.dark main [class*="bg-slate-900"] p:not([class*="badge"]),
-html.dark .fixed [class*="bg-slate-900"] p:not([class*="badge"]) {
+html.dark main [class*="bg-slate-900"]:not([class*="from-brand-950"]) p:not([class*="badge"]),
+html.dark .fixed [class*="bg-slate-900"]:not([class*="from-brand-950"]) p:not([class*="badge"]) {
   color: #94A3B8 !important;
 }
 
@@ -1401,7 +1406,12 @@ html.dark .rounded-2xl[class*="from-brand-950"] .text-white {
   color: #FFFFFF !important;
 }
 
+html.dark main [class*="from-brand-950"] p,
+html.dark main [class*="from-brand-950"] .text-slate-200,
+html.dark main [class*="from-brand-950"] .text-slate-300,
+html.dark main [class*="from-brand-950"] .text-slate-400,
 html.dark .rounded-2xl[class*="from-brand-950"] p,
+html.dark .rounded-2xl[class*="from-brand-950"] .text-slate-200,
 html.dark .rounded-2xl[class*="from-brand-950"] .text-slate-300,
 html.dark .rounded-2xl[class*="from-brand-950"] .text-slate-400 {
   color: #BFDBFE !important;

@@ -294,7 +294,7 @@ export default function LeavesPage() {
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
               Leave & Holiday Permissions
             </h1>
-            <p className="text-xs sm:text-sm text-slate-400 max-w-2xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#EAF4FC] dark:text-[#BFDBFE] max-w-2xl font-medium leading-relaxed">
               {isAdmin || isSuperAdmin
                 ? 'Review, approve, or reject employee leave and holiday permission requests.'
                 : 'Submit permission requests for upcoming leaves or holidays with automatic admin review and notification delivery.'}
