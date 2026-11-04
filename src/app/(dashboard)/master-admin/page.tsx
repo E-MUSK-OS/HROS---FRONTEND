@@ -632,6 +632,7 @@ function MasterAdminContent() {
       if (selectedAdminId) {
         await loadAdminWorkspace(selectedAdminId, true);
       }
+      await loadRequestHistory(historyPage);
     } catch (err: any) {
       toastError(err.message || 'Failed to delete user.');
     } finally {
@@ -651,6 +652,8 @@ function MasterAdminContent() {
       if (selectedAdminId === targetId) {
         handleBackFromAdminWorkspace();
       }
+      await loadAllUsers(allUsersPage);
+      await loadRequestHistory(historyPage);
     } catch (err: any) {
       toastError(err.message || 'Failed to delete company administrator.');
     } finally {
@@ -2200,13 +2203,14 @@ function MasterAdminContent() {
                       <table className="w-full text-left text-xs">
                         <thead>
                           <tr className="border-b border-slate-800 text-slate-400 font-semibold uppercase tracking-wider bg-slate-900/50">
-                            <th className="py-3 px-4">Administrator</th>
+                            <th className="py-3 px-4">User / Administrator</th>
                             <th className="py-3 px-4">Department & Title</th>
                             <th className="py-3 px-4">Submitted</th>
                             <th className="py-3 px-4">Decision</th>
                             <th className="py-3 px-4">Granted Role</th>
                             <th className="py-3 px-4">Users Under Admin</th>
-                            <th className="py-3 px-4 text-right">Decided Date</th>
+                            <th className="py-3 px-4">Decided Date</th>
+                            <th className="py-3 px-4 text-right">Actions</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-800/40">
@@ -2290,10 +2294,16 @@ function MasterAdminContent() {
                                   </td>
                                   <td className="py-3.5 px-4">
                                     {item.decision === 'APPROVED' ? (
-                                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-brand-500/20 text-brand-300 border border-brand-500/30">
-                                        <ShieldCheck className="w-3 h-3 text-brand-400" />
-                                        Company Admin
-                                      </span>
+                                      item.role === 'ADMIN' ? (
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-brand-500/20 text-brand-300 border border-brand-500/30">
+                                          <ShieldCheck className="w-3 h-3 text-brand-400" />
+                                          Company Admin
+                                        </span>
+                                      ) : (
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-slate-800 text-slate-300 border border-slate-700">
+                                          Employee
+                                        </span>
+                                      )
                                     ) : (
                                       <span className="text-slate-400 italic">
                                         Requested {item.role === 'ADMIN' ? 'Admin' : 'User'}
@@ -2328,7 +2338,7 @@ function MasterAdminContent() {
                                       <span className="text-slate-400 italic">Unassigned</span>
                                     )}
                                   </td>
-                                  <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                                  <td className="py-3.5 px-4 whitespace-nowrap">
                                     {item.decidedAt ? (
                                       <div>
                                         <p className="text-slate-300 font-medium">{formatDate(item.decidedAt)}</p>
@@ -2338,12 +2348,24 @@ function MasterAdminContent() {
                                       <span className="text-amber-400 text-[11px] font-medium">Pending Decision</span>
                                     )}
                                   </td>
+                                  <td className="py-3.5 px-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                                    <Button
+                                      size="sm"
+                                      variant="danger"
+                                      onClick={() => (item.role === 'ADMIN' ? setDeleteAdminModal(item) : setDeleteUserModal(item))}
+                                      title={item.role === 'ADMIN' ? 'Delete Administrator' : 'Delete User'}
+                                      className="px-2.5 py-1 text-xs"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5 mr-1" />
+                                      Delete
+                                    </Button>
+                                  </td>
                                 </tr>
 
                                 {/* Expandable Sub-table Dropdown for Users Under Admin */}
                                 {isCompanyAdmin && isExpanded && (
                                   <tr className="bg-slate-900/70 border-y border-brand-500/20">
-                                    <td colSpan={7} className="p-0">
+                                    <td colSpan={8} className="p-0">
                                       <div className="p-4 sm:p-5 space-y-3 bg-slate-900/50 dark:bg-slate-950/60">
                                         <div className="flex items-center justify-between pb-2 border-b border-slate-800">
                                           <div className="flex items-center gap-2">
@@ -2373,7 +2395,8 @@ function MasterAdminContent() {
                                                   <th className="py-2.5 px-3">Submitted</th>
                                                   <th className="py-2.5 px-3">Decision</th>
                                                   <th className="py-2.5 px-3">Role</th>
-                                                  <th className="py-2.5 px-3 text-right">Decided Date</th>
+                                                  <th className="py-2.5 px-3">Decided Date</th>
+                                                  <th className="py-2.5 px-3 text-right">Actions</th>
                                                 </tr>
                                               </thead>
                                               <tbody className="divide-y divide-slate-800/40">
@@ -2423,7 +2446,7 @@ function MasterAdminContent() {
                                                         Employee
                                                       </span>
                                                     </td>
-                                                    <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                                                    <td className="py-2.5 px-3 whitespace-nowrap">
                                                       {u.decidedAt ? (
                                                         <div>
                                                           <p className="text-slate-300 font-medium">{formatDate(u.decidedAt)}</p>
@@ -2432,6 +2455,18 @@ function MasterAdminContent() {
                                                       ) : (
                                                         <span className="text-amber-400 text-[10px] font-medium">Pending Decision</span>
                                                       )}
+                                                    </td>
+                                                    <td className="py-2.5 px-3 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                                                      <Button
+                                                        size="sm"
+                                                        variant="danger"
+                                                        onClick={() => setDeleteUserModal(u)}
+                                                        title="Delete User"
+                                                        className="px-2 py-0.5 text-[11px] h-7"
+                                                      >
+                                                        <Trash2 className="w-3 h-3 mr-1" />
+                                                        Delete
+                                                      </Button>
                                                     </td>
                                                   </tr>
                                                 ))}
