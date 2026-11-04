@@ -1421,21 +1421,45 @@ function MasterAdminContent() {
       {/* 4 StatCards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div onClick={() => { setActiveTab('admins'); router.push('/master-admin?tab=admins'); }} className="cursor-pointer group">
-          <StatCard
-            title="Total Administrators"
-            value={overview?.totalAdmins || 0}
-            icon={<ShieldCheck className="w-5 h-5 text-brand-400" />}
-            subtext="Authorized workspace admins"
-          />
+          <Card hoverEffect className="flex flex-col justify-between h-full border-brand-500/30 group-hover:border-brand-400/50">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                Total Administrators
+              </span>
+              <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60 text-brand-400 group-hover:scale-110 transition-transform">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+            </div>
+            <div className="mt-4 flex items-baseline justify-between">
+              <span className="text-3xl font-black text-white tracking-tight">
+                {overview?.totalAdmins || 0}
+              </span>
+            </div>
+            <p className="text-xs text-slate-400 mt-2 font-medium">
+              Authorized workspace admins &rarr;
+            </p>
+          </Card>
         </div>
 
         <div onClick={() => { setActiveTab('users'); router.push('/master-admin?tab=users'); }} className="cursor-pointer group">
-          <StatCard
-            title="Total Workspace Users"
-            value={overview?.totalUsers || 0}
-            icon={<Users className="w-5 h-5 text-emerald-400" />}
-            subtext="Distributed under administrators"
-          />
+          <Card hoverEffect className="flex flex-col justify-between h-full border-brand-500/30 group-hover:border-emerald-400/50">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                Total Workspace Users
+              </span>
+              <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60 text-emerald-400 group-hover:scale-110 transition-transform">
+                <Users className="w-5 h-5" />
+              </div>
+            </div>
+            <div className="mt-4 flex items-baseline justify-between">
+              <span className="text-3xl font-black text-white tracking-tight">
+                {overview?.totalUsers || 0}
+              </span>
+            </div>
+            <p className="text-xs text-slate-400 mt-2 font-medium">
+              Distributed under administrators &rarr;
+            </p>
+          </Card>
         </div>
 
         <div onClick={() => { setActiveTab('approvals'); router.push('/master-admin?tab=approvals'); }} className="cursor-pointer group">

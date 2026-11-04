@@ -875,6 +875,35 @@ html:not(.dark) .fixed [class*="bg-slate-900"] {
   box-shadow: 0 4px 20px rgba(5, 38, 89, 0.06) !important;
 }
 
+/* Interactive Card Hover States in Light Mode */
+html:not(.dark) .cursor-pointer.group:hover > div[class*="bg-slate-900"],
+html:not(.dark) .cursor-pointer.group:hover [class*="bg-slate-900"],
+html:not(.dark) div[class*="bg-slate-900"].cursor-pointer:hover {
+  box-shadow: 0 10px 25px rgba(5, 38, 89, 0.12) !important;
+  transform: translateY(-2px);
+}
+
+html:not(.dark) .cursor-pointer.group:hover div[class*="group-hover:border-brand-"] {
+  border-color: #2563EB !important;
+}
+html:not(.dark) .cursor-pointer.group:hover div[class*="group-hover:border-emerald-"] {
+  border-color: #059669 !important;
+}
+html:not(.dark) .cursor-pointer.group:hover div[class*="group-hover:border-amber-"] {
+  border-color: #D97706 !important;
+}
+html:not(.dark) .cursor-pointer.group:hover div[class*="group-hover:border-blue-"] {
+  border-color: #0284C7 !important;
+}
+
+/* Interactive Card Hover States in Dark Mode */
+html.dark .cursor-pointer.group:hover > div[class*="bg-slate-900"],
+html.dark .cursor-pointer.group:hover [class*="bg-slate-900"],
+html.dark div[class*="bg-slate-900"].cursor-pointer:hover {
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45) !important;
+  transform: translateY(-2px);
+}
+
 html:not(.dark) main [class*="bg-slate-900"] h1,
 html:not(.dark) main [class*="bg-slate-900"] h2,
 html:not(.dark) main [class*="bg-slate-900"] h3,
