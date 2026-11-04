@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { api } from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
 import {
   Bell,
   CheckCheck,
@@ -18,6 +19,7 @@ import {
   Clock,
   ArrowRight,
   Filter,
+  UserPlus,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { formatDateTime } from '@/lib/utils';
@@ -37,10 +39,11 @@ interface NotificationDrawerProps {
 
 export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: NotificationDrawerProps) {
   const router = useRouter();
+  const { isSuperAdmin } = useAuth();
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'ALL' | 'UNREAD' | 'TASKS' | 'REPORTS' | 'ANNOUNCEMENTS'>('ALL');
+  const [activeTab, setActiveTab] = useState<'ALL' | 'UNREAD' | 'TASKS' | 'REPORTS' | 'ANNOUNCEMENTS' | 'REGISTRATIONS' | 'SYSTEM'>('ALL');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [desktopPerm, setDesktopPerm] = useState<NotificationPermission | 'unsupported'>('unsupported');
   const { socket } = useSocket();
@@ -71,7 +74,17 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
     try {
       setLoading(true);
       const res = await api.notifications.list({ limit: 40 });
-      setNotifications(res.notifications || []);
+      let loaded = res.notifications || [];
+      if (isSuperAdmin) {
+        loaded = loaded.filter(
+          (n: any) =>
+            n.type !== 'ANNOUNCEMENT' &&
+            !n.type.startsWith('LEAVE_') &&
+            !n.type.startsWith('REPORT_') &&
+            !n.type.startsWith('TASK_')
+        );
+      }
+      setNotifications(loaded);
       const count = res.unreadCount || 0;
       setUnreadCount(count);
       onUnreadChange?.(count);
@@ -157,8 +170,10 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
     if (!notif.isRead) {
       await handleMarkAsRead(notif.id);
     }
-    // Only announcement notifications can be opened and ALWAYS redirect to /announcements
-    if (notif.type === 'ANNOUNCEMENT') {
+    if (notif.type === 'USER_REGISTRATION') {
+      onClose();
+      router.push('/master-admin');
+    } else if (notif.type === 'ANNOUNCEMENT') {
       if (notif.metadata?.announcementId) {
         api.announcements.markRead(notif.metadata.announcementId).catch(() => {});
       }
@@ -173,8 +188,27 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
     }
   };
 
-  // Filter based on active tab
+  // Filter based on active tab & user role
   const filteredNotifications = notifications.filter((n) => {
+    if (isSuperAdmin) {
+      if (
+        n.type.startsWith('REPORT_') ||
+        n.type.startsWith('TASK_') ||
+        n.type.startsWith('LEAVE_') ||
+        n.type === 'ANNOUNCEMENT'
+      ) {
+        return false;
+      }
+      if (activeTab === 'UNREAD') return !n.isRead;
+      if (activeTab === 'REGISTRATIONS') {
+        return n.type === 'USER_REGISTRATION' || n.type === 'USER_APPROVED';
+      }
+      if (activeTab === 'SYSTEM') {
+        return n.type === 'SYSTEM_ALERT' || n.type === 'SECURITY_ALERT';
+      }
+      return true;
+    }
+
     if (activeTab === 'UNREAD') return !n.isRead;
     if (activeTab === 'TASKS') {
       return (
@@ -199,6 +233,10 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
 
   const getCategoryIcon = (type: string) => {
     switch (type) {
+      case 'USER_REGISTRATION':
+        return <UserPlus className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />;
+      case 'USER_APPROVED':
+        return <ShieldAlert className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />;
       case 'TASK_ASSIGNED':
       case 'TASK_REASSIGNED':
       case 'TASK_STATUS_CHANGED':
@@ -218,8 +256,6 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
         return <Clock className="w-4 h-4 text-purple-600 dark:text-purple-400" />;
       case 'SYSTEM_ALERT':
       case 'SECURITY_ALERT':
-      case 'USER_REGISTRATION':
-      case 'USER_APPROVED':
         return <ShieldAlert className="w-4 h-4 text-rose-600 dark:text-rose-400" />;
       default:
         return <Bell className="w-4 h-4 text-slate-500" />;
@@ -324,19 +360,27 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
 
           {/* Category Filter Pills */}
           <div className="px-3 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-[#F0F8FF] dark:bg-slate-950/40 overflow-x-auto flex items-center gap-1.5 scrollbar-none">
-            {[
-              { id: 'ALL', label: 'All' },
-              { id: 'UNREAD', label: `Unread (${unreadCount})` },
-              { id: 'TASKS', label: 'Tasks' },
-              { id: 'REPORTS', label: 'Reports' },
-              {
-                id: 'ANNOUNCEMENTS',
-                label:
-                  notifications.filter((n) => n.type === 'ANNOUNCEMENT' && !n.isRead).length > 0
-                    ? `Announcements (${notifications.filter((n) => n.type === 'ANNOUNCEMENT' && !n.isRead).length})`
-                    : 'Announcements',
-              },
-            ].map((tab) => (
+            {(isSuperAdmin
+              ? [
+                  { id: 'ALL', label: 'All' },
+                  { id: 'UNREAD', label: `Unread (${unreadCount})` },
+                  { id: 'REGISTRATIONS', label: 'Registrations' },
+                  { id: 'SYSTEM', label: 'System & Security' },
+                ]
+              : [
+                  { id: 'ALL', label: 'All' },
+                  { id: 'UNREAD', label: `Unread (${unreadCount})` },
+                  { id: 'TASKS', label: 'Tasks' },
+                  { id: 'REPORTS', label: 'Reports' },
+                  {
+                    id: 'ANNOUNCEMENTS',
+                    label:
+                      notifications.filter((n) => n.type === 'ANNOUNCEMENT' && !n.isRead).length > 0
+                        ? `Announcements (${notifications.filter((n) => n.type === 'ANNOUNCEMENT' && !n.isRead).length})`
+                        : 'Announcements',
+                  },
+                ]
+            ).map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
@@ -379,7 +423,8 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
               filteredNotifications.map((n) => {
                 const isAnnouncement = n.type === 'ANNOUNCEMENT';
                 const isReminder = n.type === 'CALENDAR_REMINDER';
-                const isClickable = isAnnouncement || isReminder;
+                const isRegistration = n.type === 'USER_REGISTRATION';
+                const isClickable = isAnnouncement || isReminder || isRegistration || !!n.link;
 
                 return (
                   <div
@@ -434,6 +479,11 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
                           {isReminder && (
                             <span className="text-purple-600 dark:text-purple-400 group-hover:underline flex items-center gap-1 font-semibold text-[11px] cursor-pointer">
                               Open Calendar <ExternalLink className="w-3 h-3" />
+                            </span>
+                          )}
+                          {isRegistration && (
+                            <span className="text-brand-600 dark:text-brand-400 group-hover:underline flex items-center gap-1 font-semibold text-[11px] cursor-pointer">
+                              Review Request <ExternalLink className="w-3 h-3" />
                             </span>
                           )}
                         </div>

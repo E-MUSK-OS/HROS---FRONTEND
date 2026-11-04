@@ -88,7 +88,13 @@ export default function NotificationsPage() {
       const res = await api.notifications.list(params);
       let loaded = res.notifications || [];
       if (isSuperAdmin) {
-        loaded = loaded.filter((n: any) => n.type !== 'ANNOUNCEMENT' && !n.type.startsWith('LEAVE_'));
+        loaded = loaded.filter(
+          (n: any) =>
+            n.type !== 'ANNOUNCEMENT' &&
+            !n.type.startsWith('LEAVE_') &&
+            !n.type.startsWith('REPORT_') &&
+            !n.type.startsWith('TASK_')
+        );
       }
       setNotifications(loaded);
       setPagination(res.pagination || { total: 0, page: 1, limit: 15, totalPages: 1 });
