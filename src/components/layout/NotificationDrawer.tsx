@@ -8,7 +8,6 @@ import {
   CheckCheck,
   Check,
   Trash2,
-  ExternalLink,
   X,
   CheckSquare,
   FileText,
@@ -169,22 +168,6 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
   const handleNotificationClick = async (notif: any) => {
     if (!notif.isRead) {
       await handleMarkAsRead(notif.id);
-    }
-    if (notif.type === 'USER_REGISTRATION') {
-      onClose();
-      router.push('/master-admin');
-    } else if (notif.type === 'ANNOUNCEMENT') {
-      if (notif.metadata?.announcementId) {
-        api.announcements.markRead(notif.metadata.announcementId).catch(() => {});
-      }
-      onClose();
-      router.push('/announcements');
-    } else if (notif.type === 'CALENDAR_REMINDER') {
-      onClose();
-      router.push('/calendar');
-    } else if (notif.type === 'CHAT_MESSAGE' || notif.link) {
-      onClose();
-      router.push(notif.link || '/chat');
     }
   };
 
@@ -421,10 +404,7 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
 
             {!loading &&
               filteredNotifications.map((n) => {
-                const isAnnouncement = n.type === 'ANNOUNCEMENT';
-                const isReminder = n.type === 'CALENDAR_REMINDER';
-                const isRegistration = n.type === 'USER_REGISTRATION';
-                const isClickable = isAnnouncement || isReminder || isRegistration || !!n.link;
+                const isClickable = !n.isRead;
 
                 return (
                   <div
@@ -466,26 +446,11 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
                           {n.message}
                         </p>
 
-                        <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300 font-medium">
+                        <div className="mt-2.5 flex items-center text-[11px] text-slate-600 dark:text-slate-300 font-medium">
                           <span className="flex items-center gap-1">
                             <Clock className="w-3 h-3 text-slate-500 dark:text-slate-400" />
                             {formatDateTime(n.createdAt)}
                           </span>
-                          {isAnnouncement && (
-                            <span className="text-brand-600 dark:text-brand-400 group-hover:underline flex items-center gap-1 font-semibold text-[11px] cursor-pointer">
-                              View Announcement <ExternalLink className="w-3 h-3" />
-                            </span>
-                          )}
-                          {isReminder && (
-                            <span className="text-purple-600 dark:text-purple-400 group-hover:underline flex items-center gap-1 font-semibold text-[11px] cursor-pointer">
-                              Open Calendar <ExternalLink className="w-3 h-3" />
-                            </span>
-                          )}
-                          {isRegistration && (
-                            <span className="text-brand-600 dark:text-brand-400 group-hover:underline flex items-center gap-1 font-semibold text-[11px] cursor-pointer">
-                              Review Request <ExternalLink className="w-3 h-3" />
-                            </span>
-                          )}
                         </div>
                       </div>
                     </div>

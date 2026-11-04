@@ -14,7 +14,6 @@ import {
   CheckCheck,
   Check,
   Trash2,
-  ExternalLink,
   Sliders,
   Search,
   Filter,
@@ -217,26 +216,6 @@ export default function NotificationsPage() {
     if (!notif.isRead) {
       await handleMarkAsRead(notif.id);
     }
-    // Announcements redirect to /announcements, Calendar Reminders redirect to /calendar
-    if (notif.type === 'ANNOUNCEMENT') {
-      if (notif.metadata?.announcementId) {
-        api.announcements.markRead(notif.metadata.announcementId).catch(() => {});
-      }
-      router.push('/announcements');
-    } else if (notif.type === 'CALENDAR_REMINDER') {
-      router.push('/calendar');
-    } else if (notif.type === 'CHAT_MESSAGE') {
-      // Automatically delete chat message notification when clicked to open chat
-      api.notifications.delete(notif.id).catch(() => {});
-      setNotifications((prev) => prev.filter((n) => n.id !== notif.id));
-      router.push(notif.link || '/chat');
-    } else if (notif.type.startsWith('LEAVE_')) {
-      router.push('/leaves');
-    } else if (notif.type === 'USER_REGISTRATION') {
-      router.push('/master-admin');
-    } else if (notif.link) {
-      router.push(notif.link);
-    }
   };
 
   const getCategoryIcon = (type: string) => {
@@ -411,15 +390,7 @@ export default function NotificationsPage() {
 
           {!loading &&
             notifications.map((n) => {
-              const isAnnouncement = n.type === 'ANNOUNCEMENT';
-              const isReminder = n.type === 'CALENDAR_REMINDER';
-              const isChat = n.type === 'CHAT_MESSAGE';
-              const isTask = n.type.startsWith('TASK_') || n.type === 'DEADLINE_UPCOMING';
-              const isReport = n.type.startsWith('REPORT_');
-              const isLeave = n.type.startsWith('LEAVE_');
-              const isRegistration = n.type === 'USER_REGISTRATION';
-              const hasGenericLink = !isAnnouncement && !isReminder && !isChat && !isTask && !isReport && !isLeave && !isRegistration && Boolean(n.link);
-              const isClickable = isAnnouncement || isReminder || isChat || isLeave || isRegistration || Boolean(n.link);
+              const isClickable = !n.isRead;
 
               return (
                 <div
@@ -464,51 +435,11 @@ export default function NotificationsPage() {
                         {n.message}
                       </p>
 
-                      <div className="mt-3 flex items-center justify-between text-xs text-slate-400 dark:text-slate-500">
+                      <div className="mt-3 flex items-center text-xs text-slate-400 dark:text-slate-500">
                         <span className="flex items-center gap-1.5">
                           <Clock className="w-3.5 h-3.5" />
                           {formatDateTime(n.createdAt)}
                         </span>
-                        {isAnnouncement && (
-                          <span className="text-brand-600 dark:text-brand-400 group-hover:underline flex items-center gap-1 font-bold text-xs cursor-pointer">
-                            View Announcement <ExternalLink className="w-3.5 h-3.5" />
-                          </span>
-                        )}
-                        {isReminder && (
-                          <span className="text-purple-600 dark:text-purple-400 group-hover:underline flex items-center gap-1 font-bold text-xs cursor-pointer">
-                            Open Calendar <ExternalLink className="w-3.5 h-3.5" />
-                          </span>
-                        )}
-                        {isChat && (
-                          <span className="text-sky-600 dark:text-sky-400 group-hover:underline flex items-center gap-1 font-bold text-xs cursor-pointer">
-                            Open Chat <ExternalLink className="w-3.5 h-3.5" />
-                          </span>
-                        )}
-                        {isTask && n.link && (
-                          <span className="text-emerald-600 dark:text-emerald-400 group-hover:underline flex items-center gap-1 font-bold text-xs cursor-pointer">
-                            View Task <ExternalLink className="w-3.5 h-3.5" />
-                          </span>
-                        )}
-                        {isReport && n.link && (
-                          <span className="text-indigo-600 dark:text-indigo-400 group-hover:underline flex items-center gap-1 font-bold text-xs cursor-pointer">
-                            View Report <ExternalLink className="w-3.5 h-3.5" />
-                          </span>
-                        )}
-                        {isLeave && (
-                          <span className="text-amber-600 dark:text-amber-400 group-hover:underline flex items-center gap-1 font-bold text-xs cursor-pointer">
-                            View Leave Request <ExternalLink className="w-3.5 h-3.5" />
-                          </span>
-                        )}
-                        {isRegistration && (
-                          <span className="text-indigo-600 dark:text-indigo-400 group-hover:underline flex items-center gap-1 font-bold text-xs cursor-pointer">
-                            Review Registration <ExternalLink className="w-3.5 h-3.5" />
-                          </span>
-                        )}
-                        {hasGenericLink && (
-                          <span className="text-slate-600 dark:text-slate-400 group-hover:underline flex items-center gap-1 font-bold text-xs cursor-pointer">
-                            View Details <ExternalLink className="w-3.5 h-3.5" />
-                          </span>
-                        )}
                       </div>
                     </div>
                   </div>
