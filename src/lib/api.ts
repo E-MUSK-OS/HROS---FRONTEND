@@ -278,9 +278,38 @@ export const api = {
     leave: (id: string) =>
       fetcher<{ message: string }>(`/conversations/${id}/leave`, { method: 'POST' }),
     getMessages: (id: string, page = 1) => fetcher<{ messages: any[]; pagination: any }>(`/conversations/${id}/messages?page=${page}`),
+    getMedia: (id: string) => fetcher<{ messages: any[] }>(`/conversations/${id}/media`),
     markAsRead: (id: string) => fetcher<{ success: boolean }>(`/conversations/${id}/read`, { method: 'POST' }),
-    sendMessage: (id: string, data: { content: string; attachmentUrl?: string }) =>
+    sendMessage: (id: string, data: { content: string; attachmentUrl?: string; replyToId?: string }) =>
       fetcher<{ message: any }>(`/conversations/${id}/messages`, { method: 'POST', body: JSON.stringify(data) }),
+    react: (conversationId: string, messageId: string, emoji: string) =>
+      fetcher<{ messageId: string; reactions: any[] }>(`/conversations/${conversationId}/messages/${messageId}/reactions`, {
+        method: 'POST',
+        body: JSON.stringify({ emoji }),
+      }),
+    editMessage: (conversationId: string, messageId: string, content: string) =>
+      fetcher<{ message: any }>(`/conversations/${conversationId}/messages/${messageId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ content }),
+      }),
+    deleteMessage: (conversationId: string, messageId: string, mode: 'for_me' | 'for_everyone') =>
+      fetcher<{ mode: string; messageId?: string; message?: any }>(`/conversations/${conversationId}/messages/${messageId}`, {
+        method: 'DELETE',
+        body: JSON.stringify({ mode }),
+      }),
+    togglePin: (conversationId: string, messageId: string) =>
+      fetcher<{ message: any; isPinned: boolean }>(
+        `/conversations/${conversationId}/messages/${messageId}/pin`,
+        { method: 'PATCH' }
+      ),
+    forward: (conversationId: string, data: { messageId: string; targetConversationIds: string[] }) =>
+      fetcher<{ messages: any[]; count: number }>(
+        `/conversations/${conversationId}/messages/forward`,
+        {
+          method: 'POST',
+          body: JSON.stringify(data),
+        }
+      ),
   },
 
   // Notifications

@@ -396,7 +396,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         <div
           ref={popoverRef}
           className={cn(
-            'dp-popover absolute z-50 w-72 sm:w-80 p-3.5 rounded-2xl shadow-2xl backdrop-blur-xl border',
+            'dp-popover absolute z-50 w-72 sm:w-80 max-w-[calc(100vw-32px)] p-3.5 rounded-2xl shadow-2xl backdrop-blur-xl border',
             'animate-in fade-in zoom-in-95 duration-150',
             alignRight ? 'right-0' : 'left-0',
             openUpward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'

@@ -231,7 +231,7 @@ export default function TeamPage() {
       {/* Team Table */}
       <Card className="overflow-hidden p-0">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-xs min-w-[750px]">
             <thead className="bg-slate-950/60 border-b border-slate-800 text-slate-400">
               <tr>
                 <th className="py-3 px-4 font-semibold">User Code</th>

@@ -413,7 +413,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
         <div
           ref={popoverRef}
           className={cn(
-            'tp-popover absolute z-50 w-72 sm:w-80 p-3 rounded-2xl shadow-2xl backdrop-blur-xl border space-y-2',
+            'tp-popover absolute z-50 w-72 sm:w-80 max-w-[calc(100vw-32px)] p-3 rounded-2xl shadow-2xl backdrop-blur-xl border space-y-2',
             'animate-in fade-in zoom-in-95 duration-150',
             alignRight ? 'right-0' : 'left-0',
             openUpward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'

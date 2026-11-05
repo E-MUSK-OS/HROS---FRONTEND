@@ -10,6 +10,7 @@ import { StatusBadge, PriorityBadge } from '@/components/ui/Badge';
 import { formatDate, getInitials } from '@/lib/utils';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { BirthdaySection } from '@/components/dashboard/BirthdaySection';
 import {
   Users,
   FolderKanban,
@@ -97,6 +98,8 @@ export default function DashboardPage() {
     socket.on('project:updated', handleLiveRefresh);
     socket.on('project:deleted', handleLiveRefresh);
     socket.on('team:member_joined', handleLiveRefresh);
+    socket.on('birthday:today', handleLiveRefresh);
+    socket.on('birthday:update', handleLiveRefresh);
 
     return () => {
       socket.off('task:created', handleLiveRefresh);
@@ -106,6 +109,8 @@ export default function DashboardPage() {
       socket.off('project:updated', handleLiveRefresh);
       socket.off('project:deleted', handleLiveRefresh);
       socket.off('team:member_joined', handleLiveRefresh);
+      socket.off('birthday:today', handleLiveRefresh);
+      socket.off('birthday:update', handleLiveRefresh);
     };
   }, [socket]);
 
@@ -234,6 +239,9 @@ export default function DashboardPage() {
           </Link>
         </div>
       </Card>
+
+      {/* Birthday Celebrations Section */}
+      <BirthdaySection birthdays={data?.birthdays} />
 
       {/* Admin Dashboard */}
       {isAdmin && (
@@ -414,7 +422,7 @@ export default function DashboardPage() {
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
+                  <table className="w-full text-left text-xs min-w-[500px]">
                     <thead>
                       <tr className="border-b border-slate-800 text-slate-400">
                         <th className="pb-3 font-semibold">Title</th>

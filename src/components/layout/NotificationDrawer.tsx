@@ -19,6 +19,7 @@ import {
   ArrowRight,
   Filter,
   UserPlus,
+  Cake,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { formatDateTime } from '@/lib/utils';
@@ -61,14 +62,9 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
       setLoading(true);
       const res = await api.notifications.list({ limit: 40 });
       let loaded = res.notifications || [];
+      // Master Admin only sees new registration requests
       if (isSuperAdmin) {
-        loaded = loaded.filter(
-          (n: any) =>
-            n.type !== 'ANNOUNCEMENT' &&
-            !n.type.startsWith('LEAVE_') &&
-            !n.type.startsWith('REPORT_') &&
-            !n.type.startsWith('TASK_')
-        );
+        loaded = loaded.filter((n: any) => n.type === 'USER_REGISTRATION');
       }
       setNotifications(loaded);
       const count = res.unreadCount || 0;
@@ -91,6 +87,8 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
     if (!socket) return;
 
     const handleNotif = (notif: any) => {
+      // Master Admin only receives USER_REGISTRATION notifications in real-time
+      if (isSuperAdmin && notif.type !== 'USER_REGISTRATION') return;
       setNotifications((prev) => [notif, ...prev]);
       setUnreadCount((c) => {
         const next = c + 1;
@@ -161,21 +159,9 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
   // Filter based on active tab & user role
   const filteredNotifications = notifications.filter((n) => {
     if (isSuperAdmin) {
-      if (
-        n.type.startsWith('REPORT_') ||
-        n.type.startsWith('TASK_') ||
-        n.type.startsWith('LEAVE_') ||
-        n.type === 'ANNOUNCEMENT'
-      ) {
-        return false;
-      }
+      // Master Admin: strictly only USER_REGISTRATION
+      if (n.type !== 'USER_REGISTRATION') return false;
       if (activeTab === 'UNREAD') return !n.isRead;
-      if (activeTab === 'REGISTRATIONS') {
-        return n.type === 'USER_REGISTRATION' || n.type === 'USER_APPROVED';
-      }
-      if (activeTab === 'SYSTEM') {
-        return n.type === 'SYSTEM_ALERT' || n.type === 'SECURITY_ALERT';
-      }
       return true;
     }
 
@@ -224,6 +210,8 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
         return <MessageSquare className="w-4 h-4 text-sky-600 dark:text-sky-400" />;
       case 'CALENDAR_REMINDER':
         return <Clock className="w-4 h-4 text-purple-600 dark:text-purple-400" />;
+      case 'BIRTHDAY':
+        return <Cake className="w-4 h-4 text-pink-600 dark:text-pink-400" />;
       case 'SYSTEM_ALERT':
       case 'SECURITY_ALERT':
         return <ShieldAlert className="w-4 h-4 text-rose-600 dark:text-rose-400" />;
@@ -324,10 +312,8 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
           <div className="px-3 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-[#F0F8FF] dark:bg-slate-950/40 overflow-x-auto flex items-center gap-1.5 scrollbar-none">
             {(isSuperAdmin
               ? [
-                  { id: 'ALL', label: 'All' },
+                  { id: 'ALL', label: 'All Requests' },
                   { id: 'UNREAD', label: `Unread (${unreadCount})` },
-                  { id: 'REGISTRATIONS', label: 'Registrations' },
-                  { id: 'SYSTEM', label: 'System & Security' },
                 ]
               : [
                   { id: 'ALL', label: 'All' },

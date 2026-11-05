@@ -109,7 +109,7 @@ body {
 }
 
 /* Primary text headings & text-white */
-html:not(.dark) .text-white:not(button.text-white):not(button.text-white *):not(.btn-primary):not(.btn-primary *):not([class*="bg-brand-600"]):not([class*="bg-brand-600"] *):not([class*="bg-brand-700"]):not([class*="bg-brand-700"] *):not([class*="bg-rose-600"]):not([class*="bg-rose-600"] *):not([class*="bg-red-500"]):not([class*="bg-red-500"] *):not([class*="bg-emerald-600"]):not([class*="bg-emerald-600"] *):not([class*="from-brand-950"]):not([class*="from-brand-950"] *):not(.notif-tab-active):not(.notif-tab-active *):not(.calendar-day-selected):not(.calendar-day-selected *) {
+html:not(.dark) .text-white:not(button.text-white):not(button.text-white *):not(.btn-primary):not(.btn-primary *):not([class*="bg-brand-600"]):not([class*="bg-brand-600"] *):not([class*="bg-brand-700"]):not([class*="bg-brand-700"] *):not([class*="bg-rose-600"]):not([class*="bg-rose-600"] *):not([class*="bg-red-500"]):not([class*="bg-red-500"] *):not([class*="bg-emerald-600"]):not([class*="bg-emerald-600"] *):not([class*="from-brand-950"]):not([class*="from-brand-950"] *):not(.notif-tab-active):not(.notif-tab-active *):not(.calendar-day-selected):not(.calendar-day-selected *):not(.chat-reply-quote-me *):not(.chat-reply-text) {
   color: #021024 !important;
 }
 
@@ -839,7 +839,7 @@ html:not(.dark) main h3:not(.bg-slate-900 *) svg {
   color: #021024 !important;
 }
 
-html:not(.dark) main p:not(.bg-slate-900 *):not(button *):not([class*="badge"]):not([class*="from-brand-950"] *):not([class*="bg-gradient-"] *) {
+html:not(.dark) main p:not(.bg-slate-900 *):not(button *):not([class*="badge"]):not([class*="from-brand-950"] *):not([class*="bg-gradient-"] *):not([class*="bg-brand-600"] *):not(.chat-reply-quote-me *):not(.chat-reply-quote-them *):not(.chat-reply-text):not(.chat-reply-deleted) {
   color: #1E4D7B !important;
 }
 
@@ -909,8 +909,8 @@ html:not(.dark) main [class*="bg-slate-900"] h2,
 html:not(.dark) main [class*="bg-slate-900"] h3,
 html:not(.dark) main [class*="bg-slate-900"] h4,
 html:not(.dark) main [class*="bg-slate-900"] th,
-html:not(.dark) main [class*="bg-slate-900"] .text-white:not(.calendar-day-selected):not(.calendar-day-selected *):not(.chat-conv-active):not(.chat-conv-active *):not(.chat-conv-avatar-box):not(.chat-conv-avatar-box *):not(button.bg-brand-600 *):not(.chat-msg-avatar):not(.chat-msg-avatar *):not(.chat-msg-avatar-text),
-html:not(.dark) main [class*="bg-slate-900"] span:not([class*="badge"]):not([class*="bg-"]):not(button *):not(.calendar-day-selected):not(.calendar-day-selected *):not(.chat-conv-avatar-box *):not(.chat-msg-avatar *):not(.chat-msg-avatar-text),
+html:not(.dark) main [class*="bg-slate-900"] .text-white:not(.calendar-day-selected):not(.calendar-day-selected *):not(.chat-conv-active):not(.chat-conv-active *):not(.chat-conv-avatar-box):not(.chat-conv-avatar-box *):not(button.bg-brand-600 *):not(.chat-msg-avatar):not(.chat-msg-avatar *):not(.chat-msg-avatar-text):not(.chat-reply-quote-me *):not(.chat-reply-text):not(.chat-reply-quote *):not([class*="chat-reply-"] *),
+html:not(.dark) main [class*="bg-slate-900"] span:not([class*="badge"]):not([class*="bg-"]):not(button *):not(.calendar-day-selected):not(.calendar-day-selected *):not(.chat-conv-avatar-box *):not(.chat-msg-avatar *):not(.chat-msg-avatar-text):not(.chat-reply-quote-me *):not(.chat-reply-quote-them *):not(.chat-reply-sender):not(.chat-reply-bar-title):not(.chat-edit-bar-title),
 html:not(.dark) .fixed [class*="bg-slate-900"] h1,
 html:not(.dark) .fixed [class*="bg-slate-900"] h2,
 html:not(.dark) .fixed [class*="bg-slate-900"] h3,
@@ -926,7 +926,7 @@ html:not(.dark) label {
   font-weight: 700 !important;
 }
 
-html:not(.dark) main [class*="bg-slate-900"]:not([class*="from-brand-950"]) p:not([class*="badge"]):not(.chat-conv-name-active):not(.chat-conv-active *):not(button.bg-brand-600 *),
+html:not(.dark) main [class*="bg-slate-900"]:not([class*="from-brand-950"]) p:not([class*="badge"]):not(.chat-conv-name-active):not(.chat-conv-active *):not(button.bg-brand-600 *):not(.chat-reply-quote-me *):not(.chat-reply-quote-them *):not(.chat-reply-text):not(.chat-reply-deleted):not(.chat-reply-bar-title):not(.chat-reply-bar-text):not(.chat-edit-bar-title):not(.chat-edit-bar-text),
 html:not(.dark) .fixed [class*="bg-slate-900"]:not([class*="from-brand-950"]) p:not([class*="badge"]):not(.chat-conv-name-active):not(.chat-conv-active *):not(button.bg-brand-600 *) {
   color: #1E4D7B !important;
 }
@@ -1305,7 +1305,7 @@ html.dark main h3:not(.bg-slate-900 *) svg {
   color: #60A5FA !important;
 }
 
-html.dark main p:not(.bg-slate-900 *):not(button *):not([class*="badge"]):not([class*="from-brand-950"] *):not([class*="bg-gradient-"] *) {
+html.dark main p:not(.bg-slate-900 *):not(button *):not([class*="badge"]):not([class*="from-brand-950"] *):not([class*="bg-gradient-"] *):not([class*="bg-brand-600"] *):not(.chat-reply-quote-me *):not(.chat-reply-quote-them *):not(.chat-reply-text):not(.chat-reply-deleted) {
   color: #94A3B8 !important;
 }
 
@@ -2081,6 +2081,40 @@ html.dark .chat-msg-avatar-img {
   border: 1.5px solid rgba(56, 189, 248, 0.35) !important;
 }
 
+/* ==========================================================================
+   Mobile Responsiveness & Touch Experience Utilities
+   ========================================================================== */
+
+/* Prevent iOS Safari from automatic viewport zooming on form input focus */
+@media (max-width: 640px) {
+  input[type="text"],
+  input[type="password"],
+  input[type="email"],
+  input[type="number"],
+  input[type="tel"],
+  input[type="search"],
+  input[type="url"],
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Native smooth momentum scrolling for tables and containers on mobile */
+.overflow-x-auto,
+.overflow-y-auto {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Support for device notch safe areas */
+@supports (padding-top: env(safe-area-inset-top)) {
+  .safe-area-top {
+    padding-top: env(safe-area-inset-top);
+  }
+  .safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
 
 
 
@@ -2089,3 +2123,341 @@ html.dark .chat-msg-avatar-img {
 
 
 
+
+
+
+/* ==========================================================================
+   WhatsApp-Style Quoted Reply & Input Banner Visibility & Contrast
+   ========================================================================== */
+
+/* 1. Outgoing Message Bubble Quoted Reply (.chat-reply-quote-me) */
+.chat-reply-quote-me,
+html:not(.dark) main .chat-reply-quote-me,
+html.dark main .chat-reply-quote-me {
+  background-color: rgba(0, 0, 0, 0.32) !important;
+  border-left: 4px solid #7DD3FC !important;
+  border-radius: 0.5rem !important;
+  padding: 0.5rem 0.65rem !important;
+  margin-bottom: 0.5rem !important;
+  transition: background-color 0.15s ease !important;
+}
+.chat-reply-quote-me:hover,
+html:not(.dark) main .chat-reply-quote-me:hover,
+html.dark main .chat-reply-quote-me:hover {
+  background-color: rgba(0, 0, 0, 0.45) !important;
+}
+
+/* Sender name inside outgoing quote */
+.chat-reply-quote-me .chat-reply-sender,
+.chat-reply-quote-me span.chat-reply-sender,
+html:not(.dark) main .chat-reply-quote-me .chat-reply-sender,
+html:not(.dark) main .chat-reply-quote-me span.chat-reply-sender,
+html.dark main .chat-reply-quote-me .chat-reply-sender,
+html.dark main .chat-reply-quote-me span.chat-reply-sender {
+  color: #7DD3FC !important;
+  font-weight: 700 !important;
+  font-size: 11px !important;
+  letter-spacing: -0.01em !important;
+  display: block !important;
+}
+
+/* Quoted text snippet inside outgoing quote (div, p, span) */
+.chat-reply-quote-me .chat-reply-text,
+.chat-reply-quote-me div.chat-reply-text,
+.chat-reply-quote-me p.chat-reply-text,
+html:not(.dark) main .chat-reply-quote-me .chat-reply-text,
+html:not(.dark) main .chat-reply-quote-me div,
+html:not(.dark) main .chat-reply-quote-me p,
+html:not(.dark) main .chat-reply-quote-me span:not(.chat-reply-sender),
+html.dark main .chat-reply-quote-me .chat-reply-text,
+html.dark main .chat-reply-quote-me div,
+html.dark main .chat-reply-quote-me p,
+html.dark main .chat-reply-quote-me span:not(.chat-reply-sender),
+.chat-reply-quote-me div,
+.chat-reply-quote-me p {
+  color: #FFFFFF !important;
+  opacity: 0.95 !important;
+  font-size: 11px !important;
+}
+
+/* Deleted indicator inside outgoing quote */
+.chat-reply-quote-me .chat-reply-deleted,
+html:not(.dark) main .chat-reply-quote-me .chat-reply-deleted,
+html.dark main .chat-reply-quote-me .chat-reply-deleted {
+  color: #CBD5E1 !important;
+  font-style: italic !important;
+  opacity: 0.75 !important;
+}
+
+/* 2. Incoming Message Bubble Quoted Reply (.chat-reply-quote-them) */
+/* Light Mode */
+html:not(.dark) .chat-reply-quote-them,
+html:not(.dark) main .chat-reply-quote-them {
+  background-color: rgba(5, 38, 89, 0.08) !important;
+  border-left: 4px solid #052659 !important;
+  border-radius: 0.5rem !important;
+  padding: 0.5rem 0.65rem !important;
+  margin-bottom: 0.5rem !important;
+  transition: background-color 0.15s ease !important;
+}
+html:not(.dark) .chat-reply-quote-them:hover,
+html:not(.dark) main .chat-reply-quote-them:hover {
+  background-color: rgba(5, 38, 89, 0.14) !important;
+}
+html:not(.dark) main .chat-reply-quote-them .chat-reply-sender,
+html:not(.dark) main .chat-reply-quote-them span.chat-reply-sender,
+html:not(.dark) .chat-reply-quote-them .chat-reply-sender {
+  color: #052659 !important;
+  font-weight: 700 !important;
+  font-size: 11px !important;
+  display: block !important;
+}
+html:not(.dark) main .chat-reply-quote-them .chat-reply-text,
+html:not(.dark) main .chat-reply-quote-them div,
+html:not(.dark) main .chat-reply-quote-them p,
+html:not(.dark) .chat-reply-quote-them .chat-reply-text {
+  color: #1E4D7B !important;
+  font-size: 11px !important;
+  opacity: 0.95 !important;
+}
+html:not(.dark) main .chat-reply-quote-them .chat-reply-deleted {
+  color: #5483B3 !important;
+  font-style: italic !important;
+}
+
+/* Dark Mode */
+html.dark .chat-reply-quote-them,
+html.dark main .chat-reply-quote-them {
+  background-color: rgba(0, 0, 0, 0.35) !important;
+  border-left: 4px solid #38BDF8 !important;
+  border-radius: 0.5rem !important;
+  padding: 0.5rem 0.65rem !important;
+  margin-bottom: 0.5rem !important;
+  transition: background-color 0.15s ease !important;
+}
+html.dark .chat-reply-quote-them:hover,
+html.dark main .chat-reply-quote-them:hover {
+  background-color: rgba(0, 0, 0, 0.5) !important;
+}
+html.dark main .chat-reply-quote-them .chat-reply-sender,
+html.dark main .chat-reply-quote-them span.chat-reply-sender,
+html.dark .chat-reply-quote-them .chat-reply-sender {
+  color: #38BDF8 !important;
+  font-weight: 700 !important;
+  font-size: 11px !important;
+  display: block !important;
+}
+html.dark main .chat-reply-quote-them .chat-reply-text,
+html.dark main .chat-reply-quote-them div,
+html.dark main .chat-reply-quote-them p,
+html.dark .chat-reply-quote-them .chat-reply-text {
+  color: #F1F5F9 !important;
+  font-size: 11px !important;
+  opacity: 0.95 !important;
+}
+html.dark main .chat-reply-quote-them .chat-reply-deleted {
+  color: #94A3B8 !important;
+  font-style: italic !important;
+}
+
+/* 3. Reply Input Banner above chat textarea */
+html:not(.dark) .chat-reply-input-bar {
+  background-color: #F0F8FF !important;
+  border-color: #C1E8FF !important;
+}
+html:not(.dark) .chat-reply-input-inner {
+  border-color: #052659 !important;
+}
+html:not(.dark) .chat-reply-input-bar .chat-reply-input-icon {
+  color: #052659 !important;
+}
+html:not(.dark) main .chat-reply-input-bar .chat-reply-bar-title,
+html:not(.dark) .chat-reply-input-bar .chat-reply-bar-title {
+  color: #052659 !important;
+  font-weight: 700 !important;
+}
+html:not(.dark) main .chat-reply-input-bar .chat-reply-bar-text,
+html:not(.dark) .chat-reply-input-bar .chat-reply-bar-text {
+  color: #1E4D7B !important;
+}
+html:not(.dark) .chat-reply-bar-close {
+  color: #5483B3 !important;
+}
+html:not(.dark) .chat-reply-bar-close:hover {
+  color: #021024 !important;
+  background-color: #C1E8FF !important;
+}
+
+html.dark .chat-reply-input-bar {
+  background-color: #0B1120 !important;
+  border-color: #1E293B !important;
+}
+html.dark .chat-reply-input-inner {
+  border-color: #38BDF8 !important;
+}
+html.dark .chat-reply-input-bar .chat-reply-input-icon {
+  color: #38BDF8 !important;
+}
+html.dark main .chat-reply-input-bar .chat-reply-bar-title,
+html.dark .chat-reply-input-bar .chat-reply-bar-title {
+  color: #38BDF8 !important;
+  font-weight: 700 !important;
+}
+html.dark main .chat-reply-input-bar .chat-reply-bar-text,
+html.dark .chat-reply-input-bar .chat-reply-bar-text {
+  color: #94A3B8 !important;
+}
+html.dark .chat-reply-bar-close {
+  color: #94A3B8 !important;
+}
+html.dark .chat-reply-bar-close:hover {
+  color: #FFFFFF !important;
+  background-color: #1E293B !important;
+}
+
+/* 4. Edit Input Banner */
+html:not(.dark) .chat-edit-input-bar {
+  background-color: #FEF3C7 !important;
+  border-color: #FCD34D !important;
+}
+html:not(.dark) .chat-edit-input-inner {
+  border-color: #D97706 !important;
+}
+html:not(.dark) .chat-edit-input-bar .chat-edit-input-icon {
+  color: #D97706 !important;
+}
+html:not(.dark) main .chat-edit-input-bar .chat-edit-bar-title,
+html:not(.dark) .chat-edit-input-bar .chat-edit-bar-title {
+  color: #B45309 !important;
+  font-weight: 700 !important;
+}
+html:not(.dark) main .chat-edit-input-bar .chat-edit-bar-text,
+html:not(.dark) .chat-edit-input-bar .chat-edit-bar-text {
+  color: #78350F !important;
+}
+html:not(.dark) .chat-edit-bar-close {
+  color: #B45309 !important;
+}
+html:not(.dark) .chat-edit-bar-close:hover {
+  color: #78350F !important;
+  background-color: #FDE68A !important;
+}
+
+html.dark .chat-edit-input-bar {
+  background-color: #1C1917 !important;
+  border-color: #78350F !important;
+}
+html.dark .chat-edit-input-inner {
+  border-color: #F59E0B !important;
+}
+html.dark .chat-edit-input-bar .chat-edit-input-icon {
+  color: #F59E0B !important;
+}
+html.dark main .chat-edit-input-bar .chat-edit-bar-title,
+html.dark .chat-edit-input-bar .chat-edit-bar-title {
+  color: #FBBF24 !important;
+  font-weight: 700 !important;
+}
+html.dark main .chat-edit-input-bar .chat-edit-bar-text,
+html.dark .chat-edit-input-bar .chat-edit-bar-text {
+  color: #D1D5DB !important;
+}
+html.dark .chat-edit-bar-close {
+  color: #9CA3AF !important;
+}
+html.dark .chat-edit-bar-close:hover {
+  color: #FFFFFF !important;
+  background-color: #292524 !important;
+}
+
+/* 5. WhatsApp Contact & Group Info Drawer */
+html:not(.dark) .chat-info-drawer {
+  background-color: #FFFFFF !important;
+  border-color: #E2E8F0 !important;
+  color: #021024 !important;
+}
+
+html:not(.dark) .chat-info-drawer-header {
+  background-color: #F8FAFC !important;
+  border-color: #E2E8F0 !important;
+}
+
+html:not(.dark) .chat-info-drawer-header h3,
+html:not(.dark) .chat-info-drawer-profile h4 {
+  color: #021024 !important;
+}
+
+html:not(.dark) .chat-info-drawer-profile p,
+html:not(.dark) .chat-info-drawer-profile span {
+  color: #1E4D7B !important;
+}
+
+html:not(.dark) .chat-info-drawer-card {
+  background-color: #F8FAFC !important;
+  border-color: #E2E8F0 !important;
+}
+
+html:not(.dark) .chat-info-drawer-item {
+  background-color: #FFFFFF !important;
+  border-color: #E2E8F0 !important;
+  color: #021024 !important;
+}
+
+html:not(.dark) .chat-info-drawer-item:hover {
+  background-color: #F1F5F9 !important;
+}
+
+html:not(.dark) .chat-info-drawer-tab-bar {
+  background-color: #F1F5F9 !important;
+  border-color: #CBD5E1 !important;
+}
+
+html:not(.dark) .chat-info-drawer-tab-inactive {
+  color: #475569 !important;
+}
+
+html:not(.dark) .chat-info-drawer-tab-inactive:hover {
+  background-color: #E2E8F0 !important;
+  color: #021024 !important;
+}
+
+html.dark .chat-info-drawer {
+  background-color: #030712 !important;
+  border-color: #1E293B !important;
+}
+
+html.dark .chat-info-drawer-header {
+  background-color: #0B1120 !important;
+  border-color: #1E293B !important;
+}
+
+/* ==========================================================================
+   WhatsApp Full Emoji Picker & Drawer Styling (Zero Clipping & Full Width)
+   ========================================================================== */
+.EmojiPickerReact {
+  border: none !important;
+  font-family: inherit !important;
+  max-width: 100% !important;
+}
+
+.EmojiPickerReact .epr-header {
+  padding: 8px 12px 6px 12px !important;
+}
+
+.EmojiPickerReact .epr-search-container {
+  padding: 0 4px !important;
+}
+
+.EmojiPickerReact .epr-search-container input.epr-search {
+  border-radius: 10px !important;
+  font-size: 13px !important;
+  height: 36px !important;
+}
+
+.EmojiPickerReact .epr-category-nav {
+  padding: 4px 6px !important;
+}
+
+.EmojiPickerReact .epr-body {
+  padding: 0 4px !important;
+}

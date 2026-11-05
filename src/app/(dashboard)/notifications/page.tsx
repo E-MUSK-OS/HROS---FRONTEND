@@ -33,6 +33,7 @@ import {
   CheckCircle2,
   XCircle,
   UserPlus,
+  Cake,
 } from 'lucide-react';
 import { NotificationSettingsModal } from '@/components/notifications/NotificationSettingsModal';
 import { getPushSupportStatus, PushSupportStatus } from '@/lib/pushManager';
@@ -86,14 +87,9 @@ export default function NotificationsPage() {
 
       const res = await api.notifications.list(params);
       let loaded = res.notifications || [];
+      // Master Admin: only show new registration requests
       if (isSuperAdmin) {
-        loaded = loaded.filter(
-          (n: any) =>
-            n.type !== 'ANNOUNCEMENT' &&
-            !n.type.startsWith('LEAVE_') &&
-            !n.type.startsWith('REPORT_') &&
-            !n.type.startsWith('TASK_')
-        );
+        loaded = loaded.filter((n: any) => n.type === 'USER_REGISTRATION');
       }
       setNotifications(loaded);
       setPagination(res.pagination || { total: 0, page: 1, limit: 15, totalPages: 1 });
@@ -122,6 +118,8 @@ export default function NotificationsPage() {
     if (!socket) return;
 
     const handleNotif = (notif: any) => {
+      // Master Admin only receives USER_REGISTRATION notifications in real-time
+      if (isSuperAdmin && notif.type !== 'USER_REGISTRATION') return;
       setNotifications((prev) => [notif, ...prev]);
       setUnreadCount((c) => (typeof notif?.unreadCount === 'number' ? notif.unreadCount : c + 1));
     };
@@ -247,6 +245,8 @@ export default function NotificationsPage() {
         return <MessageSquare className="w-5 h-5 text-sky-600 dark:text-sky-400" />;
       case 'CALENDAR_REMINDER':
         return <Clock className="w-5 h-5 text-purple-600 dark:text-purple-400" />;
+      case 'BIRTHDAY':
+        return <Cake className="w-5 h-5 text-pink-500" />;
       case 'SYSTEM_ALERT':
       case 'SECURITY_ALERT':
         return <ShieldAlert className="w-5 h-5 text-rose-600 dark:text-rose-400" />;
@@ -308,10 +308,8 @@ export default function NotificationsPage() {
           <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1 md:pb-0">
             {(isSuperAdmin
               ? [
-                  { id: 'ALL', label: 'All Notifications' },
+                  { id: 'ALL', label: 'All Requests' },
                   { id: 'UNREAD', label: `Unread (${unreadCount})` },
-                  { id: 'REGISTRATIONS', label: 'Registration Requests' },
-                  { id: 'SYSTEM', label: 'System & Security' },
                 ]
               : [
                   { id: 'ALL', label: 'All Notifications' },

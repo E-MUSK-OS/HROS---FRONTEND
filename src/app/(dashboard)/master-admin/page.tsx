@@ -1075,7 +1075,7 @@ function MasterAdminContent() {
             ) : (
               <Card className="p-0 overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-xs text-left">
+                  <table className="w-full text-xs text-left min-w-[650px]">
                     <thead className="bg-slate-850 text-slate-400 font-semibold border-b border-slate-800 uppercase tracking-wider text-[10px]">
                       <tr>
                         <th className="py-3 px-4">User</th>
@@ -1215,7 +1215,7 @@ function MasterAdminContent() {
             ) : (
               <Card className="p-0 overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-xs text-left">
+                  <table className="w-full text-xs text-left min-w-[650px]">
                     <thead className="bg-slate-850 text-slate-400 font-semibold border-b border-slate-800 uppercase tracking-wider text-[10px]">
                       <tr>
                         <th className="py-3 px-4">Task</th>
@@ -1672,7 +1672,7 @@ function MasterAdminContent() {
                             </div>
                           ) : (
                             <div className="overflow-x-auto">
-                              <table className="w-full text-left text-xs">
+                              <table className="w-full text-left text-xs min-w-[700px]">
                                 <thead>
                                   <tr className="border-b border-slate-800 text-slate-400 font-semibold uppercase tracking-wider">
                                     <th className="py-2.5 px-3">Team Member</th>
@@ -1743,7 +1743,7 @@ function MasterAdminContent() {
                   </div>
 
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
+                    <table className="w-full text-left text-xs min-w-[700px]">
                       <thead>
                         <tr className="border-b border-slate-800 text-slate-400 font-semibold uppercase tracking-wider">
                           <th className="py-2.5 px-3">User</th>
@@ -2236,7 +2236,7 @@ function MasterAdminContent() {
                     </div>
                   ) : (
                     <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs">
+                      <table className="w-full text-left text-xs min-w-[700px]">
                         <thead>
                           <tr className="border-b border-slate-800 text-slate-400 font-semibold uppercase tracking-wider bg-slate-900/50">
                             <th className="py-3 px-4">User / Administrator</th>
@@ -2423,7 +2423,7 @@ function MasterAdminContent() {
                                           </div>
                                         ) : (
                                           <div className="overflow-x-auto rounded-xl border border-slate-800/80 bg-slate-950/50">
-                                            <table className="w-full text-left text-xs">
+                                            <table className="w-full text-left text-xs min-w-[700px]">
                                               <thead>
                                                 <tr className="border-b border-slate-800 text-slate-400 font-semibold uppercase tracking-wider text-[10px] bg-slate-900/60">
                                                   <th className="py-2.5 px-3">Team Member</th>
@@ -2611,7 +2611,7 @@ function MasterAdminContent() {
               {watchSubTab === 'projects' && (
                 <Card className="p-0 overflow-hidden">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
+                    <table className="w-full text-left text-xs min-w-[700px]">
                       <thead>
                         <tr className="border-b border-slate-800 bg-slate-850/50 text-slate-400 uppercase tracking-wider font-semibold">
                           <th className="py-3 px-4">Project Initiative</th>
@@ -2671,7 +2671,7 @@ function MasterAdminContent() {
               {watchSubTab === 'tasks' && (
                 <Card className="p-0 overflow-hidden">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
+                    <table className="w-full text-left text-xs min-w-[700px]">
                       <thead>
                         <tr className="border-b border-slate-800 bg-slate-850/50 text-slate-400 uppercase tracking-wider font-semibold">
                           <th className="py-3 px-4">Task</th>

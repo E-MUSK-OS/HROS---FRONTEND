@@ -596,7 +596,7 @@ export default function TasksPage() {
         /* Table View */
         <Card className="overflow-hidden p-0">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-left text-xs min-w-[650px]">
               <thead className="bg-slate-950/60 border-b border-slate-800 text-slate-400">
                 <tr>
                   <th className="py-3 px-4 font-semibold">Title</th>

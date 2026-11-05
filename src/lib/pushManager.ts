@@ -171,6 +171,36 @@ export async function unsubscribeFromPush(): Promise<boolean> {
 }
 
 /**
+ * Automatically re-associate existing browser push subscription with current user on backend
+ */
+export async function syncExistingPushSubscriptionToBackend(): Promise<void> {
+  if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') {
+    return;
+  }
+  try {
+    const sub = await getCurrentPushSubscription();
+    if (sub) {
+      const subJson = sub.toJSON();
+      if (subJson.endpoint && subJson.keys?.p256dh && subJson.keys?.auth) {
+        const { api } = await import('@/lib/api');
+        await api.notifications.subscribePush({
+          endpoint: subJson.endpoint,
+          keys: {
+            p256dh: subJson.keys.p256dh,
+            auth: subJson.keys.auth,
+          },
+          userAgent: navigator.userAgent,
+          deviceType: detectDeviceType(),
+        });
+        console.log('[HROS Push] Existing push subscription seamlessly synchronized for authenticated user.');
+      }
+    }
+  } catch (err) {
+    console.warn('[HROS Push] Background push sync skipped:', err);
+  }
+}
+
+/**
  * Synthesize a harmonic, pleasant two-tone chime using Web Audio API
  * Guaranteed to work without external mp3 files or network latency
  */
@@ -321,7 +351,16 @@ export async function showDesktopNotification(
   }
 
   if (Notification.permission !== 'granted') {
-    return;
+    if (Notification.permission === 'default') {
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') return;
+      } catch {
+        return;
+      }
+    } else {
+      return;
+    }
   }
 
   const isChat = options?.isChat || Boolean(options?.conversationId);
@@ -370,9 +409,9 @@ export async function showDesktopNotification(
         ],
   };
 
-  // 1. For Chat notifications: Prioritize Service Worker registration.showNotification
-  // This allows Windows / Android to render the interactive action buttons and text input!
-  if (isChat && 'serviceWorker' in navigator) {
+  // 1. Prioritize Service Worker registration.showNotification
+  // This allows Windows / macOS / Android to render notifications reliably in both foreground and background!
+  if ('serviceWorker' in navigator) {
     try {
       const reg = await Promise.race([
         navigator.serviceWorker.ready,

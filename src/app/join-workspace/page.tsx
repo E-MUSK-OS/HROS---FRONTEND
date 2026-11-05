@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useToast } from '@/components/ui/Toast';
-import { UserPlus, ArrowRight, Lock, User, Phone, Briefcase, Building, CheckCircle2, AlertOctagon, Eye, EyeOff } from 'lucide-react';
+import { UserPlus, ArrowRight, Lock, User, Phone, Briefcase, Building, CheckCircle2, AlertOctagon, Eye, EyeOff, Calendar } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 function JoinWorkspaceForm() {
@@ -40,6 +40,7 @@ function JoinWorkspaceForm() {
   const [phone, setPhone] = useState('');
   const [department, setDepartment] = useState('');
   const [jobTitle, setJobTitle] = useState('');
+  const [dateOfBirth, setDateOfBirth] = useState('');
   const [formError, setFormError] = useState('');
 
   useEffect(() => {
@@ -51,10 +52,11 @@ function JoinWorkspaceForm() {
 
     api.invitations
       .validateToken(token)
-      .then((data) => {
+      .then((data: any) => {
         setInvitationData(data);
         if (data.department) setDepartment(data.department);
         if (data.jobTitle) setJobTitle(data.jobTitle);
+        if (data.existingDateOfBirth) setDateOfBirth(data.existingDateOfBirth);
         setLoading(false);
       })
       .catch((err: any) => {
@@ -83,6 +85,22 @@ function JoinWorkspaceForm() {
       return;
     }
 
+    if (!dateOfBirth) {
+      setFormError('Date of Birth is required before completing onboarding.');
+      return;
+    }
+
+    const parsedDob = new Date(dateOfBirth);
+    if (isNaN(parsedDob.getTime())) {
+      setFormError('Please enter a valid Date of Birth.');
+      return;
+    }
+
+    if (parsedDob > new Date()) {
+      setFormError('Date of Birth cannot be in the future.');
+      return;
+    }
+
     try {
       setSubmitting(true);
       const res = await api.invitations.accept({
@@ -92,6 +110,7 @@ function JoinWorkspaceForm() {
         phone: cleanPhone || undefined,
         department,
         jobTitle,
+        dateOfBirth,
         timezone: typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' : 'UTC',
       });
 
@@ -221,24 +240,37 @@ function JoinWorkspaceForm() {
               />
             </div>
 
-            <Input
-              label="Phone (Optional)"
-              type="tel"
-              inputMode="numeric"
-              maxLength={10}
-              value={phone}
-              onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-              placeholder="10-digit mobile number"
-              icon={<Phone className="w-4 h-4" />}
-              labelRight={
-                phone ? (
-                  <span className={cn('text-xs font-semibold', phone.length === 10 ? 'text-emerald-400' : 'text-amber-400')}>
-                    {phone.length}/10 digits
-                  </span>
-                ) : undefined
-              }
-              helperText={phone && phone.length < 10 ? `${10 - phone.length} more digit${10 - phone.length > 1 ? 's' : ''} required` : undefined}
-            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Input
+                label="Date of Birth"
+                type="date"
+                required
+                value={dateOfBirth}
+                onChange={(e) => setDateOfBirth(e.target.value)}
+                max={new Date().toISOString().split('T')[0]}
+                icon={<Calendar className="w-4 h-4" />}
+                helperText="Used for team celebrations (year is private)"
+              />
+
+              <Input
+                label="Phone (Optional)"
+                type="tel"
+                inputMode="numeric"
+                maxLength={10}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                placeholder="10-digit mobile number"
+                icon={<Phone className="w-4 h-4" />}
+                labelRight={
+                  phone ? (
+                    <span className={cn('text-xs font-semibold', phone.length === 10 ? 'text-emerald-400' : 'text-amber-400')}>
+                      {phone.length}/10 digits
+                    </span>
+                  ) : undefined
+                }
+                helperText={phone && phone.length < 10 ? `${10 - phone.length} more digit${10 - phone.length > 1 ? 's' : ''} required` : undefined}
+              />
+            </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input

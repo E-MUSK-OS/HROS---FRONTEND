@@ -82,8 +82,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return null;
   }
 
+  const isChatRoute = pathname === '/chat' || pathname.startsWith('/chat/');
+
   return (
-    <div className="flex h-screen bg-slate-950 text-slate-100 overflow-hidden">
+    <div className="flex h-screen h-[100dvh] bg-slate-950 text-slate-100 overflow-hidden">
       {/* Desktop Sidebar */}
       <div className="hidden lg:flex shrink-0 relative z-30">
         <Sidebar />
@@ -105,8 +107,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <TopNav onMobileMenuToggle={() => setMobileMenuOpen(true)} />
-        <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-6 bg-slate-950">
-          <div className="w-full space-y-6">
+        <main
+          className={`flex-1 overflow-y-auto bg-slate-950 ${
+            isChatRoute
+              ? 'p-2 sm:px-6 sm:py-6 flex flex-col'
+              : 'px-3 sm:px-6 py-4 sm:py-6'
+          }`}
+        >
+          <div className={`w-full ${isChatRoute ? 'flex-1 flex flex-col min-h-0' : 'space-y-6'}`}>
             <DesktopNotificationPrompt />
             {children}
           </div>

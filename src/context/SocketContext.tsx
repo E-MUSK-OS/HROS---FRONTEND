@@ -136,7 +136,16 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       }).catch(() => {});
     });
 
-    newSocket.on('chat_notification', (data: { conversationId: string; senderName: string; snippet: string; senderAvatarUrl?: string }) => {
+    newSocket.on('chat_notification', (data: {
+      conversationId: string;
+      senderName: string;
+      snippet: string;
+      senderAvatarUrl?: string;
+      title?: string;
+      type?: string;
+      isReply?: boolean;
+      isForwarded?: boolean;
+    }) => {
       // Check if user is currently actively viewing this chat in the foreground
       const isVisible = typeof document !== 'undefined' ? document.visibilityState === 'visible' : true;
       const activeChatId = (typeof window !== 'undefined' && (window as any).__ACTIVE_CHAT_ID) || null;
@@ -146,17 +155,22 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         (activeChatId === data.conversationId || window.location.search.includes(data.conversationId)) &&
         isVisible;
 
-      // If viewing active chat in foreground, don't interrupt with toast or desktop alert
-      if (isViewingActiveChat) {
+      // Reactions, direct replies, and pinned alerts notify the user even if they are in the active conversation
+      const isPriorityAlert = data.isReply || data.type === 'REACTION' || data.type === 'PIN';
+
+      // If viewing active chat in foreground and not a high-priority reaction/reply/pin, don't interrupt
+      if (isViewingActiveChat && !isPriorityAlert) {
         return;
       }
 
-      info(`💬 ${data.senderName}: ${data.snippet}`);
+      const notifTitle = data.title || `💬 ${data.senderName}`;
+      info(`${notifTitle}: ${data.snippet}`);
       triggerAudio();
-      showDesktopNotification(`💬 ${data.senderName}`, {
+
+      showDesktopNotification(notifTitle, {
         body: data.snippet,
         url: `/chat?c=${data.conversationId}`,
-        tag: `chat-${data.conversationId}`,
+        tag: `chat-${data.conversationId}-${Date.now()}`,
         conversationId: data.conversationId,
         senderName: data.senderName,
         senderAvatarUrl: data.senderAvatarUrl,

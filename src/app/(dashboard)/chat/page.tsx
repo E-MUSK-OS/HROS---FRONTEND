@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { useSocket } from '@/context/SocketContext';
@@ -33,7 +33,29 @@ import {
   X,
   Loader2,
   ArrowLeft,
+  Smile,
+  CornerUpLeft,
+  Copy,
+  Pencil,
+  Trash2,
+  MoreVertical,
+  Ban,
+  Pin,
+  PinOff,
+  Forward,
+  Info,
+  Globe,
+  Play,
+  ChevronRight,
+  Mail,
+  Building,
+  Link as LinkIcon,
+  FolderOpen,
 } from 'lucide-react';
+import { WhatsAppEmojiPicker } from '@/components/chat/WhatsAppEmojiPicker';
+import { WhatsAppReactionsModal } from '@/components/chat/WhatsAppReactionsModal';
+
+const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 
 interface ParsedAttachment {
   url: string;
@@ -113,6 +135,29 @@ function getMessageSnippet(msg: any): string {
   return msg.content || '';
 }
 
+function getDocTypeDetails(fileName: string, mime?: string) {
+  const ext = (fileName.split('.').pop() || '').toLowerCase();
+  if (ext === 'pdf' || mime === 'application/pdf') {
+    return { label: 'PDF', color: 'bg-rose-500/15 text-rose-400 border-rose-500/30' };
+  }
+  if (['doc', 'docx'].includes(ext)) {
+    return { label: 'DOC', color: 'bg-sky-500/15 text-sky-400 border-sky-500/30' };
+  }
+  if (['xls', 'xlsx', 'csv'].includes(ext)) {
+    return { label: 'XLS', color: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' };
+  }
+  if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) {
+    return { label: 'ZIP', color: 'bg-amber-500/15 text-amber-400 border-amber-500/30' };
+  }
+  if (['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'].includes(ext)) {
+    return { label: 'AUDIO', color: 'bg-purple-500/15 text-purple-400 border-purple-500/30' };
+  }
+  if (['js', 'ts', 'jsx', 'tsx', 'py', 'json', 'html', 'css', 'sql'].includes(ext)) {
+    return { label: ext.toUpperCase(), color: 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30' };
+  }
+  return { label: ext.toUpperCase() || 'FILE', color: 'bg-slate-800 text-slate-300 border-slate-700' };
+}
+
 export default function ChatPage() {
   const { user, isAdmin, isSuperAdmin } = useAuth();
   const { socket, isConnected, isUserOnline } = useSocket();
@@ -121,6 +166,10 @@ export default function ChatPage() {
 
   const [conversations, setConversations] = useState<any[]>([]);
   const [activeConversation, setActiveConversation] = useState<any | null>(null);
+  const activeConversationRef = useRef<any>(activeConversation);
+  useEffect(() => {
+    activeConversationRef.current = activeConversation;
+  }, [activeConversation]);
 
   // Helper to select a conversation, keep window tracking updated, and sync URL
   const selectConversation = (conv: any) => {
@@ -182,11 +231,374 @@ export default function ChatPage() {
   // Attachment & preview state
   const [stagedFile, setStagedFile] = useState<File | null>(null);
   const [stagedPreview, setStagedPreview] = useState<string | null>(null);
+
+  // Pin & Forward Message State
+  const [togglingPinId, setTogglingPinId] = useState<string | null>(null);
+  const [forwardModal, setForwardModal] = useState<{ isOpen: boolean; message: any | null }>({
+    isOpen: false,
+    message: null,
+  });
+  const [forwardTargetIds, setForwardTargetIds] = useState<string[]>([]);
+  const [forwardSearch, setForwardSearch] = useState('');
+  const [forwarding, setForwarding] = useState(false);
+
+  const [activePinnedIndex, setActivePinnedIndex] = useState(0);
+
+  // WhatsApp Contact / Group Info & Media Drawer State
+  const [isInfoDrawerOpen, setIsInfoDrawerOpen] = useState(false);
+  const [infoTab, setInfoTab] = useState<'MEDIA' | 'DOCS' | 'LINKS' | 'PINNED' | 'MEMBERS'>('MEDIA');
+  const [historyMediaMessages, setHistoryMediaMessages] = useState<any[]>([]);
+  const [loadingHistoryMedia, setLoadingHistoryMedia] = useState(false);
+  const [drawerMemberSearch, setDrawerMemberSearch] = useState('');
+
+  // Toggle Message Pin
+  const handleTogglePin = async (messageId: string) => {
+    if (!activeConversation) return;
+    const targetMsg = messages.find((m) => m.id === messageId);
+    if (targetMsg?.isPinned) {
+      const canUnpin = !targetMsg.pinnedById || targetMsg.pinnedById === user?.id || isAdmin || isSuperAdmin;
+      if (!canUnpin) {
+        toastError('Only the person who pinned this message can unpin it');
+        return;
+      }
+    }
+    try {
+      setTogglingPinId(messageId);
+      const res: any = await api.conversations.togglePin(activeConversation.id, messageId);
+      const isPinned = typeof res?.isPinned === 'boolean'
+        ? res.isPinned
+        : typeof res?.data?.isPinned === 'boolean'
+        ? res.data.isPinned
+        : true;
+      const updatedMsg = res?.message || res?.data?.message;
+
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId
+            ? {
+                ...m,
+                ...(updatedMsg || {}),
+                isPinned: Boolean(isPinned),
+                pinnedAt: isPinned ? (updatedMsg?.pinnedAt || new Date().toISOString()) : null,
+                pinnedById: isPinned ? (updatedMsg?.pinnedById || user?.id) : null,
+              }
+            : m
+        )
+      );
+      success(isPinned ? 'Message pinned to conversation' : 'Message unpinned');
+      setActiveActionMenu(null);
+    } catch (err: any) {
+      toastError(err.message || 'Failed to update pin');
+    } finally {
+      setTogglingPinId(null);
+    }
+  };
+
+  // Submit Forward Message
+  const handleForwardMessage = async () => {
+    if (!activeConversation || !forwardModal.message || forwardTargetIds.length === 0) return;
+    try {
+      setForwarding(true);
+      const res: any = await api.conversations.forward(activeConversation.id, {
+        messageId: forwardModal.message.id,
+        targetConversationIds: forwardTargetIds,
+      });
+
+      const createdMessages: any[] = res?.messages || res?.data?.messages || [];
+      if (forwardTargetIds.includes(activeConversation.id) && createdMessages.length > 0) {
+        const currentTargetMsg = createdMessages.find(
+          (m: any) => m.conversationId === activeConversation.id
+        );
+        if (currentTargetMsg) {
+          setMessages((prev) => {
+            if (prev.some((m) => m.id === currentTargetMsg.id)) return prev;
+            return [...prev, currentTargetMsg];
+          });
+        }
+      }
+
+      success(`Forwarded to ${forwardTargetIds.length} chat${forwardTargetIds.length === 1 ? '' : 's'}`);
+      setForwardModal({ isOpen: false, message: null });
+      setForwardTargetIds([]);
+      setForwardSearch('');
+    } catch (err: any) {
+      toastError(err.message || 'Failed to forward message');
+    } finally {
+      setForwarding(false);
+    }
+  };
+
+  // Fetch media, docs, and links for active conversation when info drawer is opened
+  useEffect(() => {
+    if (!activeConversation?.id || !isInfoDrawerOpen) return;
+    let isCancelled = false;
+
+    const fetchMedia = async () => {
+      try {
+        setLoadingHistoryMedia(true);
+        const res: any = await api.conversations.getMedia(activeConversation.id);
+        if (!isCancelled) {
+          const list = res?.messages || res?.data?.messages || [];
+          setHistoryMediaMessages(list);
+        }
+      } catch (err) {
+        console.error('Failed to load conversation media:', err);
+      } finally {
+        if (!isCancelled) setLoadingHistoryMedia(false);
+      }
+    };
+
+    fetchMedia();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [activeConversation?.id, isInfoDrawerOpen]);
+
+  // Combined media items (history + real-time in active state)
+  const allMediaMessages = useMemo(() => {
+    const map = new Map<string, any>();
+    for (const m of historyMediaMessages) {
+      if (m?.id && !m.isDeleted) map.set(m.id, m);
+    }
+    for (const m of messages) {
+      if (m?.id && !m.isDeleted) {
+        if (m.attachmentUrl || (m.content && m.content.includes('http'))) {
+          map.set(m.id, m);
+        }
+      }
+    }
+    return Array.from(map.values()).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }, [historyMediaMessages, messages]);
+
+  const mediaItems = useMemo(() => {
+    const list: Array<{ messageId: string; attachment: ParsedAttachment; createdAt: string; sender: any }> = [];
+    for (const m of allMediaMessages) {
+      const att = parseAttachment(m.attachmentUrl);
+      if (att && (att.type === 'image' || att.type === 'video')) {
+        list.push({ messageId: m.id, attachment: att, createdAt: m.createdAt, sender: m.sender });
+      }
+    }
+    return list;
+  }, [allMediaMessages]);
+
+  const docItems = useMemo(() => {
+    const list: Array<{ messageId: string; attachment: ParsedAttachment; createdAt: string; sender: any }> = [];
+    for (const m of allMediaMessages) {
+      const att = parseAttachment(m.attachmentUrl);
+      if (att && (att.type === 'pdf' || att.type === 'file' || att.type === 'audio')) {
+        list.push({ messageId: m.id, attachment: att, createdAt: m.createdAt, sender: m.sender });
+      }
+    }
+    return list;
+  }, [allMediaMessages]);
+
+  const linkItems = useMemo(() => {
+    const list: Array<{ messageId: string; url: string; domain: string; snippet: string; createdAt: string; sender: any }> = [];
+    const urlRegex = /(https?:\/\/[^\s]+)/gi;
+    for (const m of allMediaMessages) {
+      if (!m.content) continue;
+      const matches = m.content.match(urlRegex);
+      if (matches) {
+        for (const url of matches) {
+          try {
+            const cleanUrl = url.replace(/[.,;!?)]+$/, '');
+            const parsed = new URL(cleanUrl);
+            list.push({
+              messageId: m.id,
+              url: cleanUrl,
+              domain: parsed.hostname.replace(/^www\./, ''),
+              snippet: m.content,
+              createdAt: m.createdAt,
+              sender: m.sender,
+            });
+          } catch {
+            // invalid URL
+          }
+        }
+      }
+    }
+    return list;
+  }, [allMediaMessages]);
+
+  const pinnedItems = useMemo(() => {
+    return messages.filter((m) => m.isPinned && !m.isDeleted);
+  }, [messages]);
   const [uploadingAttachment, setUploadingAttachment] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [activeImagePreview, setActiveImagePreview] = useState<{ url: string; name: string } | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // WhatsApp Features State: Reply, Reaction, Edit, Delete
+  const [replyingTo, setReplyingTo] = useState<any | null>(null);
+  const [editingMessage, setEditingMessage] = useState<any | null>(null);
+  const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean; message: any | null }>({
+    isOpen: false,
+    message: null,
+  });
+  const [deletingMessage, setDeletingMessage] = useState(false);
+  const [activeReactionPicker, setActiveReactionPicker] = useState<string | null>(null);
+  const [activeActionMenu, setActiveActionMenu] = useState<string | null>(null);
+  const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(null);
+
+  // Full WhatsApp Emoji Picker & Reactions States
+  const [isInputEmojiPickerOpen, setIsInputEmojiPickerOpen] = useState(false);
+  const [fullReactionPickerMessageId, setFullReactionPickerMessageId] = useState<string | null>(null);
+  const [reactionsModalMessage, setReactionsModalMessage] = useState<any | null>(null);
+  const messageInputRef = useRef<HTMLInputElement>(null);
+
+  // Keep reactionsModalMessage in sync with latest message state for live reactions
+  const activeReactionsMessage = useMemo(() => {
+    if (!reactionsModalMessage) return null;
+    return messages.find((m) => m.id === reactionsModalMessage.id) || reactionsModalMessage;
+  }, [messages, reactionsModalMessage]);
+
+  // Insert emoji at current cursor position in message input and preserve focus
+  const handleInputEmojiSelect = (emoji: string) => {
+    const input = messageInputRef.current;
+    if (!input) {
+      setNewMessage((prev) => prev + emoji);
+      return;
+    }
+    const start = input.selectionStart ?? newMessage.length;
+    const end = input.selectionEnd ?? newMessage.length;
+    const nextVal = newMessage.substring(0, start) + emoji + newMessage.substring(end);
+    setNewMessage(nextVal);
+    const nextCursor = start + emoji.length;
+    setTimeout(() => {
+      input.focus();
+      input.setSelectionRange(nextCursor, nextCursor);
+    }, 0);
+  };
+
+  const scrollToMessage = (msgId: string) => {
+    const el = document.getElementById(`msg-${msgId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setHighlightedMessageId(msgId);
+      setTimeout(() => {
+        setHighlightedMessageId((curr) => (curr === msgId ? null : curr));
+      }, 2000);
+    }
+  };
+
+  const getGroupedReactions = (reactions: any[] = []) => {
+    const map = new Map<string, { count: number; users: string[]; hasReacted: boolean }>();
+    for (const r of reactions) {
+      const existing = map.get(r.emoji) || { count: 0, users: [], hasReacted: false };
+      existing.count += 1;
+      const userName = r.user?.fullName || (r.userId === user?.id ? 'You' : 'User');
+      if (!existing.users.includes(userName)) {
+        existing.users.push(userName);
+      }
+      if (r.userId === user?.id) {
+        existing.hasReacted = true;
+      }
+      map.set(r.emoji, existing);
+    }
+    return Array.from(map.entries()).map(([emoji, data]) => ({ emoji, ...data }));
+  };
+
+  const handleReaction = async (messageId: string, emoji: string) => {
+    if (!activeConversation?.id) return;
+    try {
+      // Optimistic update
+      setMessages((prev) =>
+        prev.map((m) => {
+          if (m.id !== messageId) return m;
+          const currentReactions = m.reactions || [];
+          const existingIdx = currentReactions.findIndex((r: any) => r.userId === user?.id);
+          let newReactions = [...currentReactions];
+          if (existingIdx >= 0) {
+            if (newReactions[existingIdx].emoji === emoji) {
+              // toggle off
+              newReactions.splice(existingIdx, 1);
+            } else {
+              // change emoji
+              newReactions[existingIdx] = {
+                ...newReactions[existingIdx],
+                emoji,
+              };
+            }
+          } else {
+            // add new
+            newReactions.push({
+              id: 'temp-' + Date.now(),
+              messageId,
+              userId: user?.id,
+              emoji,
+              user: {
+                id: user?.id,
+                fullName: user?.fullName,
+                avatarUrl: user?.avatarUrl,
+              },
+            });
+          }
+          return { ...m, reactions: newReactions };
+        })
+      );
+
+      const res = await api.conversations.react(activeConversation.id, messageId, emoji);
+      if (res?.reactions) {
+        setMessages((prev) =>
+          prev.map((m) => (m.id === messageId ? { ...m, reactions: res.reactions } : m))
+        );
+      }
+    } catch (err: any) {
+      toastError(err.message || 'Failed to update reaction');
+    }
+  };
+
+  const handleDeleteMessage = async (mode: 'for_me' | 'for_everyone') => {
+    if (!activeConversation?.id || !deleteModal.message) return;
+    const msgId = deleteModal.message.id;
+    try {
+      setDeletingMessage(true);
+      await api.conversations.deleteMessage(activeConversation.id, msgId, mode);
+
+      if (mode === 'for_me') {
+        setMessages((prev) => prev.filter((m) => m.id !== msgId));
+        success('Message deleted for you');
+      } else {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === msgId
+              ? { ...m, isDeleted: true, content: 'This message was deleted', attachmentUrl: null, reactions: [] }
+              : m
+          )
+        );
+        success('Message deleted for everyone');
+      }
+      setDeleteModal({ isOpen: false, message: null });
+    } catch (err: any) {
+      toastError(err.message || 'Failed to delete message');
+    } finally {
+      setDeletingMessage(false);
+    }
+  };
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target?.closest('.chat-action-menu') ||
+        target?.closest('.chat-reaction-picker') ||
+        target?.closest('.chat-action-trigger') ||
+        target?.closest('.emoji-picker-trigger') ||
+        target?.closest('.EmojiPickerReact')
+      ) {
+        return;
+      }
+      setActiveActionMenu(null);
+      setActiveReactionPicker(null);
+      setIsInputEmojiPickerOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Load conversations & team members
   const fetchData = async () => {
@@ -416,12 +828,75 @@ export default function ChatPage() {
       }
     };
 
+    const handleReactionUpdated = (data: { messageId: string; reactions: any[] }) => {
+      setMessages((prev) =>
+        prev.map((m) => (m.id === data.messageId ? { ...m, reactions: data.reactions } : m))
+      );
+    };
+
+    const handleMessageEdited = (updatedMsg: any) => {
+      setMessages((prev) =>
+        prev.map((m) => (m.id === updatedMsg.id ? { ...m, ...updatedMsg } : m))
+      );
+      setConversations((prev) =>
+        prev.map((c) => {
+          if (c.id === updatedMsg.conversationId && c.messages?.[0]?.id === updatedMsg.id) {
+            return {
+              ...c,
+              messages: [updatedMsg],
+            };
+          }
+          return c;
+        })
+      );
+    };
+
+    const handleMessageDeleted = (data: { messageId: string; mode: string; message?: any }) => {
+      if (data.mode === 'for_everyone' && data.message) {
+        setMessages((prev) =>
+          prev.map((m) => (m.id === data.messageId ? { ...m, ...data.message, isDeleted: true } : m))
+        );
+      } else {
+        setMessages((prev) => prev.filter((m) => m.id !== data.messageId));
+      }
+    };
+
     socket.on('new_message', handleNewMessage);
     socket.on('messages_seen', handleMessagesSeen);
     socket.on('chat_notification', handleChatNotification);
     socket.on('new_conversation', handleNewConversation);
     socket.on('members_updated', handleMembersUpdated);
     socket.on('user_typing', handleUserTyping);
+    socket.on('message_reaction_updated', handleReactionUpdated);
+    socket.on('message_edited', handleMessageEdited);
+    socket.on('message_deleted', handleMessageDeleted);
+
+    const handleMessagePinned = (data: {
+      conversationId: string;
+      messageId: string;
+      isPinned: boolean;
+      pinnedAt?: string;
+      pinnedById?: string;
+      message?: any;
+    }) => {
+      const currentActiveId = activeConversationRef.current?.id || activeConversation?.id;
+      if (currentActiveId === data.conversationId) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === data.messageId
+              ? {
+                  ...m,
+                  ...(data.message || {}),
+                  isPinned: Boolean(data.isPinned),
+                  pinnedAt: data.pinnedAt || (data.isPinned ? new Date().toISOString() : null),
+                  pinnedById: data.pinnedById || null,
+                }
+              : m
+          )
+        );
+      }
+    };
+    socket.on('message_pinned', handleMessagePinned);
 
     return () => {
       clearTimeout(typingTimeout);
@@ -431,6 +906,10 @@ export default function ChatPage() {
       socket.off('new_conversation', handleNewConversation);
       socket.off('members_updated', handleMembersUpdated);
       socket.off('user_typing', handleUserTyping);
+      socket.off('message_reaction_updated', handleReactionUpdated);
+      socket.off('message_edited', handleMessageEdited);
+      socket.off('message_deleted', handleMessageDeleted);
+      socket.off('message_pinned', handleMessagePinned);
     };
   }, [socket, activeConversation?.id]);
 
@@ -543,6 +1022,28 @@ export default function ChatPage() {
 
     try {
       setSending(true);
+
+      // Handle message edit mode
+      if (editingMessage) {
+        const text = newMessage.trim();
+        if (!text) {
+          toastError('Message content cannot be empty');
+          return;
+        }
+        await api.conversations.editMessage(activeConversation.id, editingMessage.id, text);
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === editingMessage.id
+              ? { ...m, content: text, isEdited: true, editedAt: new Date() }
+              : m
+          )
+        );
+        setEditingMessage(null);
+        setNewMessage('');
+        success('Message updated');
+        return;
+      }
+
       let attachmentPayload: string | undefined = undefined;
 
       if (stagedFile) {
@@ -558,12 +1059,15 @@ export default function ChatPage() {
       }
 
       const text = newMessage.trim();
+      const replyId = replyingTo?.id;
       setNewMessage('');
+      setReplyingTo(null);
       clearStagedFile();
 
       await api.conversations.sendMessage(activeConversation.id, {
         content: text,
         attachmentUrl: attachmentPayload,
+        replyToId: replyId,
       });
     } catch (err: any) {
       toastError(err.message || 'Failed to send message');
@@ -727,9 +1231,101 @@ export default function ChatPage() {
   const availableToAdd = teamMembers.filter((m) => !existingMemberIds.has(m.id));
 
   return (
-    <div className="h-[calc(100vh-140px)] flex flex-col space-y-4">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="h-[calc(100dvh-5.5rem)] md:h-[calc(100vh-140px)] flex-1 flex flex-col space-y-2 sm:space-y-4 min-h-0">
+      {/* WhatsApp Chat Quoted Reply & Input Contrast Scoped Styles */}
+      <style>{`
+        .chat-reply-quote-me {
+          background-color: rgba(0, 0, 0, 0.35) !important;
+          border-left: 4px solid #7DD3FC !important;
+        }
+        .chat-reply-quote-me * {
+          color: #FFFFFF !important;
+        }
+        .chat-reply-quote-me .chat-reply-sender,
+        .chat-reply-quote-me .chat-reply-sender * {
+          color: #7DD3FC !important;
+          font-weight: 700 !important;
+        }
+        .chat-reply-quote-me .chat-reply-text,
+        .chat-reply-quote-me .chat-reply-text * {
+          color: #FFFFFF !important;
+          opacity: 1 !important;
+          font-weight: 500 !important;
+        }
+        .chat-reply-quote-me .chat-reply-deleted,
+        .chat-reply-quote-me .chat-reply-deleted * {
+          color: #CBD5E1 !important;
+          font-style: italic !important;
+        }
+        html:not(.dark) .chat-reply-quote-them {
+          background-color: rgba(5, 38, 89, 0.08) !important;
+          border-left: 4px solid #052659 !important;
+        }
+        html:not(.dark) .chat-reply-quote-them,
+        html:not(.dark) .chat-reply-quote-them * {
+          color: #1E4D7B !important;
+        }
+        html:not(.dark) .chat-reply-quote-them .chat-reply-sender,
+        html:not(.dark) .chat-reply-quote-them .chat-reply-sender * {
+          color: #052659 !important;
+          font-weight: 700 !important;
+        }
+        html.dark .chat-reply-quote-them {
+          background-color: rgba(0, 0, 0, 0.35) !important;
+          border-left: 4px solid #38BDF8 !important;
+        }
+        html.dark .chat-reply-quote-them,
+        html.dark .chat-reply-quote-them * {
+          color: #F1F5F9 !important;
+        }
+        html.dark .chat-reply-quote-them .chat-reply-sender,
+        html.dark .chat-reply-quote-them .chat-reply-sender * {
+          color: #38BDF8 !important;
+          font-weight: 700 !important;
+        }
+        html:not(.dark) .chat-reply-input-bar {
+          background-color: #F0F8FF !important;
+          border-color: #C1E8FF !important;
+        }
+        html:not(.dark) .chat-reply-input-inner {
+          border-color: #052659 !important;
+        }
+        html:not(.dark) .chat-reply-bar-title {
+          color: #052659 !important;
+          font-weight: 700 !important;
+        }
+        html:not(.dark) .chat-reply-bar-text {
+          color: #1E4D7B !important;
+        }
+        html.dark .chat-reply-input-bar {
+          background-color: #0B1120 !important;
+          border-color: #1E293B !important;
+        }
+        html.dark .chat-reply-input-inner {
+          border-color: #38BDF8 !important;
+        }
+        html.dark .chat-reply-bar-title {
+          color: #38BDF8 !important;
+          font-weight: 700 !important;
+        }
+        html.dark .chat-reply-bar-text {
+          color: #94A3B8 !important;
+        }
+        html:not(.dark) .chat-pinned-banner {
+          background-color: #FEF3C7 !important;
+          border-bottom-color: #FCD34D !important;
+        }
+        html:not(.dark) .chat-pinned-banner * {
+          color: #78350F !important;
+        }
+        html:not(.dark) .chat-pinned-banner .text-amber-400,
+        html:not(.dark) .chat-pinned-banner svg {
+          color: #B45309 !important;
+        }
+      `}</style>
+
+      {/* Header (On mobile, hide when an active conversation is open to maximize chat screen) */}
+      <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${activeConversation ? 'hidden md:flex' : 'flex'}`}>
         <div>
           <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center gap-2">
             <MessageSquare className="w-6 h-6 text-brand-400" />
@@ -761,7 +1357,7 @@ export default function ChatPage() {
       </div>
 
       {/* Main Chat Interface */}
-      <div className="flex-1 flex bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl min-h-[500px]">
+      <div className="flex-1 flex bg-slate-900 border border-slate-800 rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl min-h-0 md:min-h-[500px]">
         {/* Conversations Sidebar (Full width on mobile when no chat active, hidden on mobile when active) */}
         <div className={`w-full md:w-80 border-r border-slate-800 flex flex-col bg-slate-950/70 shrink-0 ${activeConversation ? 'hidden md:flex' : 'flex'}`}>
           {/* Tabs Filter */}
@@ -1083,18 +1679,25 @@ export default function ChatPage() {
           {activeConversation ? (
             <>
               {/* Active Chat Header */}
-              <div className="h-16 border-b border-slate-800 px-3 sm:px-6 flex items-center justify-between bg-slate-950/60">
-                <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <div className="h-16 border-b border-slate-800 px-3 sm:px-6 flex items-center justify-between bg-slate-950/60 shrink-0">
+                <div
+                  onClick={() => setIsInfoDrawerOpen(true)}
+                  className="flex items-center gap-2 sm:gap-3 min-w-0 cursor-pointer group hover:opacity-90 transition rounded-xl p-1 -m-1"
+                  title="Click to view contact info, shared photos, documents & links"
+                >
                   <button
                     type="button"
-                    onClick={() => selectConversation(null)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      selectConversation(null);
+                    }}
                     className="md:hidden p-1.5 -ml-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition shrink-0"
                     title="Back to conversations"
                     aria-label="Back to conversations"
                   >
                     <ArrowLeft className="w-5 h-5" />
                   </button>
-                  <div className="shrink-0">
+                  <div className="shrink-0 group-hover:scale-105 transition">
                     {activeConversation.type === 'DIRECT' ? (
                       (() => {
                         const otherMember = getOtherDirectMember(activeConversation);
@@ -1124,7 +1727,7 @@ export default function ChatPage() {
 
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <h3 className="font-bold text-sm text-white truncate">
+                      <h3 className="font-bold text-sm text-white truncate group-hover:text-brand-300 transition">
                         {getConversationTitle(activeConversation)}
                       </h3>
                       {activeConversation.type !== 'DIRECT' && (
@@ -1170,7 +1773,22 @@ export default function ChatPage() {
                 </div>
 
                 {/* Header Controls */}
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 sm:gap-3">
+                  {/* WhatsApp Media & Info Button */}
+                  <button
+                    type="button"
+                    onClick={() => setIsInfoDrawerOpen((prev) => !prev)}
+                    className={`p-2 rounded-xl transition cursor-pointer flex items-center gap-1.5 ${
+                      isInfoDrawerOpen
+                        ? 'bg-brand-500/20 text-brand-300 border border-brand-500/40 shadow-xs'
+                        : 'bg-slate-900/80 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800'
+                    }`}
+                    title={isInfoDrawerOpen ? 'Close info panel' : 'View shared photos, docs & links'}
+                  >
+                    <FolderOpen className="w-4 h-4 text-brand-400" />
+                    <span className="text-xs hidden xl:inline font-medium">Media & Docs</span>
+                  </button>
+
                   {/* View Members Button (for Groups & Projects) */}
                   {activeConversation.type !== 'DIRECT' && (
                     <Button
@@ -1183,7 +1801,7 @@ export default function ChatPage() {
                       }}
                       icon={<Users className="w-3.5 h-3.5" />}
                     >
-                      {activeConversation.memberships?.length || 0} Members
+                      <span className="hidden sm:inline">{activeConversation.memberships?.length || 0}</span> Members
                     </Button>
                   )}
 
@@ -1201,8 +1819,75 @@ export default function ChatPage() {
                 </div>
               </div>
 
+              {/* Main Chat Body (Feed + WhatsApp Info Drawer) */}
+              <div className="flex-1 flex overflow-hidden relative">
+                {/* Chat Message Column */}
+                <div className="flex-1 flex flex-col h-full overflow-hidden min-w-0">
+
+              {/* Pinned Messages Top Banner */}
+              {(() => {
+                const pinnedList = messages.filter((msg) => msg.isPinned && !msg.isDeleted);
+                if (pinnedList.length === 0) return null;
+                const safeIndex = activePinnedIndex % pinnedList.length;
+                const currentPinned = pinnedList[safeIndex];
+
+                return (
+                  <div className="chat-pinned-banner px-3 sm:px-4 py-2 border-b flex items-center justify-between gap-3 text-xs bg-amber-500/10 dark:bg-amber-950/35 border-amber-300/40 dark:border-amber-500/25 backdrop-blur-xs transition">
+                    <div
+                      onClick={() => {
+                        const nextIdx = pinnedList.length > 1 ? (safeIndex + 1) % pinnedList.length : safeIndex;
+                        setActivePinnedIndex(nextIdx);
+                        scrollToMessage(pinnedList[pinnedList.length > 1 ? nextIdx : safeIndex].id);
+                      }}
+                      className="flex items-center gap-2.5 min-w-0 cursor-pointer flex-1 group"
+                      title={pinnedList.length > 1 ? 'Click to jump to next pinned message' : 'Click to jump to pinned message'}
+                    >
+                      <div className="p-1 rounded-md bg-amber-500/20 text-amber-600 dark:text-amber-400 shrink-0 group-hover:scale-110 transition">
+                        <Pin className="w-3.5 h-3.5 fill-amber-500/40" />
+                      </div>
+                      <div className="min-w-0 flex items-center gap-2">
+                        <span className="font-bold text-amber-700 dark:text-amber-400 text-[11px] shrink-0">
+                          Pinned {pinnedList.length > 1 ? `(${safeIndex + 1}/${pinnedList.length})` : ''}:
+                        </span>
+                        <span className="text-slate-800 dark:text-slate-200 text-[11px] truncate">
+                          <span className="font-semibold text-slate-900 dark:text-white">
+                            {currentPinned.sender?.fullName || 'User'}:{' '}
+                          </span>
+                          {getMessageSnippet(currentPinned)}
+                        </span>
+                      </div>
+                    </div>
+                    {(() => {
+                      const canUnpin = !currentPinned.pinnedById || currentPinned.pinnedById === user?.id || isAdmin || isSuperAdmin;
+                      return (
+                        <div className="flex items-center gap-1 shrink-0">
+                          {canUnpin ? (
+                            <button
+                              type="button"
+                              onClick={() => handleTogglePin(currentPinned.id)}
+                              disabled={togglingPinId === currentPinned.id}
+                              className="p-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-300 hover:bg-amber-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                              title="Unpin message"
+                            >
+                              <PinOff className="w-3.5 h-3.5" />
+                            </button>
+                          ) : (
+                            <span
+                              className="p-1 text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-60"
+                              title="Only the person who pinned this message can unpin it"
+                            >
+                              <Pin className="w-3.5 h-3.5 fill-amber-400/20 text-amber-500/50" />
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })()}
+                  </div>
+                );
+              })()}
+
               {/* Message Feed */}
-              <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              <div className="flex-1 overflow-y-auto p-2.5 sm:p-5 space-y-2.5 sm:space-y-4">
                 {loadingMessages ? (
                   <div className="space-y-3">
                     {[1, 2, 3].map((i) => (
@@ -1222,9 +1907,21 @@ export default function ChatPage() {
                     const isMe = m.senderId === user?.id;
                     const attachment = parseAttachment(m.attachmentUrl);
                     const hasText = m.content && m.content.trim() && m.content !== 'Sent an attachment';
+                    const groupedReactions = getGroupedReactions(m.reactions);
+                    const isHighlighted = highlightedMessageId === m.id;
 
                     return (
-                      <div key={m.id} className={`flex gap-3 ${isMe ? 'justify-end' : 'justify-start'}`}>
+                      <div
+                        key={m.id}
+                        id={`msg-${m.id}`}
+                        className={`flex gap-3 group relative transition-all duration-300 rounded-2xl ${
+                          isMe ? 'justify-end' : 'justify-start'
+                        } ${
+                          isHighlighted
+                            ? 'ring-2 ring-brand-400 ring-offset-4 ring-offset-slate-950 bg-brand-500/10 p-1.5'
+                            : ''
+                        }`}
+                      >
                         {!isMe && (
                           m.sender?.avatarUrl && !avatarErrors[`msg_${m.id}`] ? (
                             <img
@@ -1242,7 +1939,7 @@ export default function ChatPage() {
                           )
                         )}
 
-                        <div className={`max-w-md ${isMe ? 'items-end' : 'items-start'} flex flex-col`}>
+                        <div className={`max-w-[85%] sm:max-w-md ${isMe ? 'items-end' : 'items-start'} flex flex-col relative`}>
                           {!isMe && (
                             <div className="flex items-center gap-1.5 mb-1 ml-1">
                               <span className="text-[11px] text-slate-300 font-bold">
@@ -1256,135 +1953,514 @@ export default function ChatPage() {
                             </div>
                           )}
 
-                          <div
-                            className={`p-3 rounded-2xl text-xs leading-relaxed ${
-                              isMe
-                                ? 'bg-brand-600 text-brand-text rounded-tr-none shadow-md shadow-brand-600/20'
-                                : 'bg-slate-800 text-slate-200 rounded-tl-none border border-slate-700/60'
-                            }`}
-                          >
-                            {/* Rich Attachment Rendering */}
-                            {attachment && (
-                              <div className={hasText ? 'mb-2' : ''}>
-                                {attachment.type === 'image' && (
-                                  <div className="relative group overflow-hidden rounded-xl border border-white/10 max-w-sm">
-                                    <img
-                                      src={attachment.url}
-                                      alt={attachment.name || 'Chat photo'}
-                                      className="w-full max-h-72 object-cover rounded-xl cursor-pointer hover:scale-[1.02] transition duration-200"
-                                      onClick={() =>
-                                        setActiveImagePreview({
-                                          url: attachment.url,
-                                          name: attachment.name,
-                                        })
-                                      }
-                                      loading="lazy"
-                                    />
-                                    <div
-                                      onClick={() =>
-                                        setActiveImagePreview({
-                                          url: attachment.url,
-                                          name: attachment.name,
-                                        })
-                                      }
-                                      className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-2 cursor-pointer"
-                                    >
-                                      <span className="px-2.5 py-1 rounded-md bg-black/75 text-white text-[11px] font-medium backdrop-blur-sm flex items-center gap-1.5 shadow-lg">
-                                        <ExternalLink className="w-3 h-3" /> View Full Image
-                                      </span>
-                                    </div>
-                                  </div>
-                                )}
+                          {/* Message Bubble + Action Toolbar Row */}
+                          <div className={`relative flex items-center gap-2 ${isMe ? 'flex-row-reverse' : 'flex-row'}`}>
+                            {/* Message Bubble */}
+                            <div
+                              className={`p-3 rounded-2xl text-xs leading-relaxed transition-all ${
+                                m.isPinned && !m.isDeleted ? 'ring-2 ring-amber-400/80 shadow-md shadow-amber-500/10 ' : ''
+                              }${
+                                m.isDeleted
+                                  ? isMe
+                                    ? 'bg-brand-950/30 text-brand-300/70 border border-brand-500/20 rounded-tr-none'
+                                    : 'bg-slate-900/60 text-slate-400 border border-slate-800 rounded-tl-none'
+                                  : isMe
+                                  ? 'bg-brand-600 text-brand-text rounded-tr-none shadow-md shadow-brand-600/20'
+                                  : 'bg-slate-800 text-slate-200 rounded-tl-none border border-slate-700/60'
+                              }`}
+                            >
+                              {/* WhatsApp Forwarded Indicator */}
+                              {m.isForwarded && (
+                                <div className="flex items-center gap-1.5 mb-1 text-[10px] text-slate-400/90 italic font-medium select-none">
+                                  <Forward className="w-3 h-3 text-slate-400 shrink-0" />
+                                  <span>Forwarded</span>
+                                </div>
+                              )}
 
-                                {attachment.type === 'video' && (
-                                  <div className="max-w-sm rounded-xl overflow-hidden border border-white/10 bg-black/40">
-                                    <video
-                                      src={attachment.url}
-                                      controls
-                                      preload="metadata"
-                                      className="w-full max-h-72 rounded-t-xl bg-black"
-                                    />
-                                    <div className="p-2 flex items-center justify-between gap-2 text-[11px] bg-slate-950/60">
-                                      <span className="truncate text-slate-200 font-medium" title={attachment.name}>
-                                        {attachment.name}
-                                      </span>
-                                      <a
-                                        href={attachment.url}
-                                        download={attachment.name}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="p-1 rounded hover:bg-white/10 text-slate-300 hover:text-white transition shrink-0"
-                                        title="Download video"
-                                      >
-                                        <Download className="w-3.5 h-3.5" />
-                                      </a>
-                                    </div>
-                                  </div>
-                                )}
+                              {/* WhatsApp Pinned Indicator inside Bubble */}
+                              {m.isPinned && !m.isDeleted && (
+                                <div className="flex items-center gap-1 mb-1 text-[10px] text-amber-300 font-semibold select-none">
+                                  <Pin className="w-3 h-3 text-amber-400 fill-amber-400/50 shrink-0" />
+                                  <span>Pinned message</span>
+                                </div>
+                              )}
 
-                                {attachment.type === 'audio' && (
-                                  <div className="w-64 max-w-full space-y-1.5">
-                                    <audio src={attachment.url} controls className="w-full h-8" />
-                                    <div className="flex items-center justify-between text-[10px] text-slate-300/80 px-1">
-                                      <span className="truncate max-w-[170px]">{attachment.name}</span>
-                                      {attachment.size && <span>{formatFileSize(attachment.size)}</span>}
-                                    </div>
-                                  </div>
-                                )}
-
-                                {(attachment.type === 'pdf' || attachment.type === 'file') && (
-                                  <div
-                                    className={`flex items-center gap-3 p-2.5 rounded-xl border ${
-                                      isMe
-                                        ? 'bg-brand-700/60 border-brand-500/40 text-brand-text'
-                                        : 'bg-slate-900/80 border-slate-700/80 text-white'
-                                    }`}
-                                  >
-                                    <div
-                                      className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
-                                        attachment.type === 'pdf'
-                                          ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                                          : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'
+                              {/* WhatsApp Quoted Reply Header */}
+                              {m.replyTo && (
+                                <div
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    scrollToMessage(m.replyTo.id);
+                                  }}
+                                  className={`chat-reply-quote mb-2 p-2 rounded-lg text-[11px] border-l-4 cursor-pointer transition select-none ${
+                                    isMe
+                                      ? 'chat-reply-quote-me bg-black/30 hover:bg-black/40 border-sky-300'
+                                      : 'chat-reply-quote-them bg-brand-500/10 hover:bg-brand-500/20 border-brand-500 dark:bg-black/35 dark:border-sky-400'
+                                  }`}
+                                  style={{
+                                    backgroundColor: isMe ? 'rgba(0, 0, 0, 0.32)' : undefined,
+                                    borderLeftColor: isMe ? '#7DD3FC' : undefined,
+                                  }}
+                                  title="Click to view original message"
+                                >
+                                  <div className="flex items-center justify-between gap-2 mb-0.5">
+                                    <span
+                                      className={`chat-reply-sender font-bold text-[11px] leading-tight ${
+                                        isMe ? 'text-sky-200' : 'text-brand-600 dark:text-sky-300'
                                       }`}
+                                      style={isMe ? { color: '#7DD3FC' } : undefined}
                                     >
-                                      {attachment.type === 'pdf' ? (
-                                        <FileText className="w-5 h-5" />
-                                      ) : (
-                                        <FileIcon className="w-5 h-5" />
+                                      {m.replyTo.senderId === user?.id ? 'You' : m.replyTo.sender?.fullName || 'User'}
+                                    </span>
+                                  </div>
+                                  <div
+                                    className="chat-reply-text truncate text-[11px] leading-snug font-normal"
+                                    style={isMe ? { color: '#FFFFFF' } : undefined}
+                                  >
+                                    {m.replyTo.isDeleted ? (
+                                      <span className="chat-reply-deleted italic opacity-75">This message was deleted</span>
+                                    ) : (
+                                      getMessageSnippet(m.replyTo)
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+
+                              {/* Deleted Message Placeholder */}
+                              {m.isDeleted ? (
+                                <div className="flex items-center gap-2 py-1 italic opacity-75">
+                                  <Ban className="w-3.5 h-3.5 shrink-0 opacity-70" />
+                                  <span>This message was deleted</span>
+                                </div>
+                              ) : (
+                                <>
+                                  {/* Rich Attachment Rendering */}
+                                  {attachment && (
+                                    <div className={hasText ? 'mb-2' : ''}>
+                                      {attachment.type === 'image' && (
+                                        <div className="relative group overflow-hidden rounded-xl border border-white/10 max-w-sm">
+                                          <img
+                                            src={attachment.url}
+                                            alt={attachment.name || 'Chat photo'}
+                                            className="w-full max-h-72 object-cover rounded-xl cursor-pointer hover:scale-[1.02] transition duration-200"
+                                            onClick={() =>
+                                              setActiveImagePreview({
+                                                url: attachment.url,
+                                                name: attachment.name,
+                                              })
+                                            }
+                                            loading="lazy"
+                                          />
+                                          <div
+                                            onClick={() =>
+                                              setActiveImagePreview({
+                                                url: attachment.url,
+                                                name: attachment.name,
+                                              })
+                                            }
+                                            className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-2 cursor-pointer"
+                                          >
+                                            <span className="px-2.5 py-1 rounded-md bg-black/75 text-white text-[11px] font-medium backdrop-blur-sm flex items-center gap-1.5 shadow-lg">
+                                              <ExternalLink className="w-3 h-3" /> View Full Image
+                                            </span>
+                                          </div>
+                                        </div>
+                                      )}
+
+                                      {attachment.type === 'video' && (
+                                        <div className="max-w-sm rounded-xl overflow-hidden border border-white/10 bg-black/40">
+                                          <video
+                                            src={attachment.url}
+                                            controls
+                                            preload="metadata"
+                                            className="w-full max-h-72 rounded-t-xl bg-black"
+                                          />
+                                          <div className="p-2 flex items-center justify-between gap-2 text-[11px] bg-slate-950/60">
+                                            <span className="truncate text-slate-200 font-medium" title={attachment.name}>
+                                              {attachment.name}
+                                            </span>
+                                            <a
+                                              href={attachment.url}
+                                              download={attachment.name}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className="p-1 rounded hover:bg-white/10 text-slate-300 hover:text-white transition shrink-0"
+                                              title="Download video"
+                                            >
+                                              <Download className="w-3.5 h-3.5" />
+                                            </a>
+                                          </div>
+                                        </div>
+                                      )}
+
+                                      {attachment.type === 'audio' && (
+                                        <div className="w-64 max-w-full space-y-1.5">
+                                          <audio src={attachment.url} controls className="w-full h-8" />
+                                          <div className="flex items-center justify-between text-[10px] text-slate-300/80 px-1">
+                                            <span className="truncate max-w-[170px]">{attachment.name}</span>
+                                            {attachment.size && <span>{formatFileSize(attachment.size)}</span>}
+                                          </div>
+                                        </div>
+                                      )}
+
+                                      {(attachment.type === 'pdf' || attachment.type === 'file') && (
+                                        <div
+                                          className={`flex items-center gap-3 p-2.5 rounded-xl border ${
+                                            isMe
+                                              ? 'bg-brand-700/60 border-brand-500/40 text-brand-text'
+                                              : 'bg-slate-900/80 border-slate-700/80 text-white'
+                                          }`}
+                                        >
+                                          <div
+                                            className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
+                                              attachment.type === 'pdf'
+                                                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                                                : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'
+                                            }`}
+                                          >
+                                            {attachment.type === 'pdf' ? (
+                                              <FileText className="w-5 h-5" />
+                                            ) : (
+                                              <FileIcon className="w-5 h-5" />
+                                            )}
+                                          </div>
+                                          <div className="min-w-0 flex-1">
+                                            <p className="font-semibold text-xs truncate" title={attachment.name}>
+                                              {attachment.name}
+                                            </p>
+                                            <p className="text-[10px] opacity-75 mt-0.5">
+                                              {attachment.size ? formatFileSize(attachment.size) : 'File attachment'}
+                                            </p>
+                                          </div>
+                                          <a
+                                            href={attachment.url}
+                                            download={attachment.name}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="p-2 rounded-lg hover:bg-white/10 transition shrink-0"
+                                            title="Download attachment"
+                                          >
+                                            <Download className="w-4 h-4" />
+                                          </a>
+                                        </div>
                                       )}
                                     </div>
-                                    <div className="min-w-0 flex-1">
-                                      <p className="font-semibold text-xs truncate" title={attachment.name}>
-                                        {attachment.name}
-                                      </p>
-                                      <p className="text-[10px] opacity-75 mt-0.5">
-                                        {attachment.size ? formatFileSize(attachment.size) : 'File attachment'}
-                                      </p>
-                                    </div>
-                                    <a
-                                      href={attachment.url}
-                                      download={attachment.name}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="p-2 rounded-lg hover:bg-white/10 transition shrink-0"
-                                      title="Download attachment"
+                                  )}
+
+                                  {/* Text Content */}
+                                  {hasText ? <div>{m.content}</div> : !attachment && <div>{m.content}</div>}
+                                </>
+                              )}
+                            </div>
+
+                            {/* Floating Action Toolbar (React, Reply, 3-dots) */}
+                            {!m.isDeleted && (
+                              <div
+                                className={`flex items-center gap-1 transition-opacity duration-150 shrink-0 ${
+                                  activeActionMenu === m.id || activeReactionPicker === m.id
+                                    ? 'opacity-100 pointer-events-auto'
+                                    : 'opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto'
+                                }`}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActiveActionMenu(null);
+                                    setActiveReactionPicker(activeReactionPicker === m.id ? null : m.id);
+                                  }}
+                                  className="chat-action-trigger p-1 sm:p-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 text-slate-400 hover:text-amber-400 border border-slate-700/70 shadow-md transition cursor-pointer"
+                                  title="Add reaction"
+                                >
+                                  <Smile className="w-3.5 h-3.5" />
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setReplyingTo(m);
+                                    setEditingMessage(null);
+                                    setActiveActionMenu(null);
+                                    setActiveReactionPicker(null);
+                                  }}
+                                  className="chat-action-trigger p-1 sm:p-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 text-slate-400 hover:text-brand-400 border border-slate-700/70 shadow-md transition cursor-pointer"
+                                  title="Reply"
+                                >
+                                  <CornerUpLeft className="w-3.5 h-3.5" />
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setForwardModal({ isOpen: true, message: m });
+                                    setForwardTargetIds([]);
+                                    setForwardSearch('');
+                                    setActiveActionMenu(null);
+                                    setActiveReactionPicker(null);
+                                  }}
+                                  className="chat-action-trigger p-1 sm:p-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 text-slate-400 hover:text-sky-400 border border-slate-700/70 shadow-md transition cursor-pointer"
+                                  title="Forward message"
+                                >
+                                  <Forward className="w-3.5 h-3.5" />
+                                </button>
+
+                                {(() => {
+                                  const canUnpin = !m.pinnedById || m.pinnedById === user?.id || isAdmin || isSuperAdmin;
+                                  return (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        if (m.isPinned && !canUnpin) {
+                                          toastError('Only the person who pinned this message can unpin it');
+                                          return;
+                                        }
+                                        handleTogglePin(m.id);
+                                      }}
+                                      disabled={togglingPinId === m.id || (m.isPinned && !canUnpin)}
+                                      className={`chat-action-trigger p-1 sm:p-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-slate-700/70 shadow-md transition ${
+                                        m.isPinned && !canUnpin
+                                          ? 'text-amber-500/50 opacity-60 cursor-not-allowed'
+                                          : m.isPinned
+                                          ? 'text-amber-400 cursor-pointer'
+                                          : 'text-slate-400 hover:text-amber-400 cursor-pointer'
+                                      }`}
+                                      title={
+                                        m.isPinned
+                                          ? canUnpin
+                                            ? 'Unpin message'
+                                            : 'Pinned (Only the pinner can unpin)'
+                                          : 'Pin message'
+                                      }
                                     >
-                                      <Download className="w-4 h-4" />
-                                    </a>
-                                  </div>
-                                )}
+                                      {m.isPinned ? (
+                                        <Pin className="w-3.5 h-3.5 fill-amber-400/30" />
+                                      ) : (
+                                        <Pin className="w-3.5 h-3.5" />
+                                      )}
+                                    </button>
+                                  );
+                                })()}
+
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActiveReactionPicker(null);
+                                    setActiveActionMenu(activeActionMenu === m.id ? null : m.id);
+                                  }}
+                                  className="chat-action-trigger p-1 sm:p-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-700/70 shadow-md transition cursor-pointer"
+                                  title="More actions"
+                                >
+                                  <MoreVertical className="w-3.5 h-3.5" />
+                                </button>
                               </div>
                             )}
 
-                            {/* Text Content */}
-                            {hasText ? <div>{m.content}</div> : !attachment && <div>{m.content}</div>}
+                            {/* Quick Emoji Reaction Bar (When Clicked) */}
+                            {activeReactionPicker === m.id && !m.isDeleted && (
+                              <div
+                                className={`chat-reaction-picker absolute -top-11 sm:-top-12 ${
+                                  isMe ? 'right-0' : 'left-0'
+                                } z-40 max-w-[calc(100vw-36px)] flex items-center gap-1 sm:gap-1.5 bg-slate-900 border border-slate-700/90 rounded-full shadow-2xl px-2.5 sm:px-3 py-1 sm:py-1.5 animate-in zoom-in-95 duration-150 backdrop-blur-md overflow-x-auto`}
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                {QUICK_REACTIONS.map((emoji) => (
+                                  <button
+                                    key={emoji}
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleReaction(m.id, emoji);
+                                      setActiveReactionPicker(null);
+                                    }}
+                                    className="text-lg hover:scale-130 active:scale-95 transform transition-transform duration-100 p-0.5 select-none cursor-pointer"
+                                    title={`React ${emoji}`}
+                                  >
+                                    {emoji}
+                                  </button>
+                                ))}
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActiveReactionPicker(null);
+                                    setFullReactionPickerMessageId(m.id);
+                                  }}
+                                  className="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer shrink-0 ml-0.5 border border-slate-700/60"
+                                  title="Pick any emoji reaction"
+                                >
+                                  <Plus className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            )}
+
+                            {/* More Options Dropdown Menu */}
+                            {activeActionMenu === m.id && !m.isDeleted && (
+                              <div
+                                className={`chat-action-menu absolute top-full mt-1.5 ${
+                                  isMe ? 'right-0' : 'left-0'
+                                } z-40 w-40 bg-slate-900 border border-slate-700/90 rounded-xl shadow-2xl py-1 text-xs animate-in zoom-in-95 duration-100 divide-y divide-slate-800`}
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <div className="py-1">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setReplyingTo(m);
+                                      setEditingMessage(null);
+                                      setActiveActionMenu(null);
+                                    }}
+                                    className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-left text-slate-200 transition cursor-pointer"
+                                  >
+                                    <CornerUpLeft className="w-3.5 h-3.5 text-brand-400" /> Reply
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setActiveActionMenu(null);
+                                      setActiveReactionPicker(m.id);
+                                    }}
+                                    className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-left text-amber-300 transition cursor-pointer"
+                                  >
+                                    <Smile className="w-3.5 h-3.5 text-amber-400" /> React
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setForwardModal({ isOpen: true, message: m });
+                                      setForwardTargetIds([]);
+                                      setForwardSearch('');
+                                      setActiveActionMenu(null);
+                                    }}
+                                    className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-left text-sky-300 hover:text-sky-200 transition cursor-pointer"
+                                  >
+                                    <Forward className="w-3.5 h-3.5 text-sky-400" /> Forward
+                                  </button>
+                                  {(() => {
+                                    const canUnpin = !m.pinnedById || m.pinnedById === user?.id || isAdmin || isSuperAdmin;
+                                    if (m.isPinned && !canUnpin) {
+                                      return (
+                                        <div
+                                          className="w-full px-3 py-1.5 flex items-center gap-2 text-slate-500 opacity-60 cursor-not-allowed select-none text-left"
+                                          title="Only the person who pinned this message can unpin it"
+                                        >
+                                          <Pin className="w-3.5 h-3.5 text-amber-500/50" /> Pinned (Pinner only)
+                                        </div>
+                                      );
+                                    }
+                                    return (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleTogglePin(m.id);
+                                        }}
+                                        disabled={togglingPinId === m.id}
+                                        className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-left text-amber-300 hover:text-amber-200 transition cursor-pointer"
+                                      >
+                                        {m.isPinned ? (
+                                          <>
+                                            <PinOff className="w-3.5 h-3.5 text-amber-400" /> Unpin Message
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Pin className="w-3.5 h-3.5 text-amber-400" /> Pin Message
+                                          </>
+                                        )}
+                                      </button>
+                                    );
+                                  })()}
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      const text = m.content || '';
+                                      navigator.clipboard.writeText(text);
+                                      success('Message copied');
+                                      setActiveActionMenu(null);
+                                    }}
+                                    className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-left text-slate-200 transition cursor-pointer"
+                                  >
+                                    <Copy className="w-3.5 h-3.5 text-slate-400" /> Copy
+                                  </button>
+                                  {isMe && !m.isDeleted && (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setEditingMessage(m);
+                                        setNewMessage(m.content || '');
+                                        setReplyingTo(null);
+                                        setActiveActionMenu(null);
+                                      }}
+                                      className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-left text-brand-300 transition cursor-pointer"
+                                    >
+                                      <Pencil className="w-3.5 h-3.5 text-brand-400" /> Edit
+                                    </button>
+                                  )}
+                                </div>
+                                <div className="py-1">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setDeleteModal({ isOpen: true, message: m });
+                                      setActiveActionMenu(null);
+                                    }}
+                                    className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-rose-950/40 text-left text-rose-400 transition cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5 text-rose-400" /> Delete
+                                  </button>
+                                </div>
+                              </div>
+                            )}
                           </div>
 
+                          {/* Reaction Pills Under Bubble */}
+                          {!m.isDeleted && groupedReactions.length > 0 && (
+                            <div className={`flex flex-wrap gap-1 mt-1 ${isMe ? 'justify-end' : 'justify-start'}`}>
+                              {groupedReactions.map((gr) => (
+                                <button
+                                  key={gr.emoji}
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setReactionsModalMessage(m);
+                                  }}
+                                  title={`Reacted by: ${gr.users.join(', ')} (Click to view)`}
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border transition cursor-pointer select-none ${
+                                    gr.hasReacted
+                                      ? 'bg-brand-600/30 border-brand-500/70 text-brand-200 shadow-xs ring-1 ring-brand-500/30'
+                                      : 'bg-slate-800/80 border-slate-700/60 text-slate-300 hover:bg-slate-700 hover:border-slate-600'
+                                  }`}
+                                >
+                                  <span>{gr.emoji}</span>
+                                  <span className="text-[10px] opacity-80">{gr.count}</span>
+                                </button>
+                              ))}
+                            </div>
+                          )}
+
+                          {/* Message Timestamp & Status */}
                           <div className={`flex items-center gap-1 mt-1 mx-1 ${isMe ? 'justify-end' : 'justify-start'}`}>
+                            {m.isPinned && !m.isDeleted && (
+                              <span title="Pinned message" className="inline-flex items-center text-amber-500 dark:text-amber-400">
+                                <Pin className="w-2.5 h-2.5 fill-amber-400 shrink-0" />
+                              </span>
+                            )}
+                            {m.isEdited && !m.isDeleted && (
+                              <span className="text-[9px] text-slate-400 italic">edited</span>
+                            )}
                             <span className="text-[9px] text-slate-500 dark:text-slate-400 font-medium">
                               {formatDateTime(m.createdAt)}
                             </span>
-                            {isMe && (
+                            {isMe && !m.isDeleted && (
                               <span
                                 title={m.isSeen ? 'Seen' : 'Delivered (Unseen)'}
                                 className="inline-flex items-center ml-0.5"
@@ -1466,12 +2542,102 @@ export default function ChatPage() {
                 </div>
               )}
 
+              {/* WhatsApp Reply Preview Banner */}
+              {replyingTo && (
+                <div className="chat-reply-input-bar px-3 sm:px-4 py-2 border-t flex items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-2 duration-150">
+                  <div className="chat-reply-input-inner flex items-center gap-2.5 min-w-0 border-l-4 border-sky-400 dark:border-sky-400 pl-2.5 py-0.5">
+                    <CornerUpLeft className="chat-reply-input-icon w-4 h-4 text-sky-500 dark:text-sky-400 shrink-0" />
+                    <div className="min-w-0">
+                      <div className="chat-reply-bar-title text-[11px] font-bold">
+                        Replying to {replyingTo.senderId === user?.id ? 'yourself' : replyingTo.sender?.fullName || 'User'}
+                      </div>
+                      <div className="chat-reply-bar-text text-[11px] truncate max-w-sm sm:max-w-md">
+                        {replyingTo.isDeleted ? 'This message was deleted' : getMessageSnippet(replyingTo)}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setReplyingTo(null)}
+                    className="chat-reply-bar-close p-1.5 rounded-lg transition shrink-0"
+                    title="Cancel reply"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+
+              {/* Message Edit Mode Banner */}
+              {editingMessage && (
+                <div className="chat-edit-input-bar px-3 sm:px-4 py-2 border-t flex items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-2 duration-150">
+                  <div className="chat-edit-input-inner flex items-center gap-2.5 min-w-0 border-l-4 border-amber-500 pl-2.5 py-0.5">
+                    <Pencil className="chat-edit-input-icon w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0" />
+                    <div className="min-w-0">
+                      <div className="chat-edit-bar-title text-[11px] font-bold">Editing message</div>
+                      <div className="chat-edit-bar-text text-[11px] truncate max-w-sm sm:max-w-md">{editingMessage.content}</div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingMessage(null);
+                      setNewMessage('');
+                    }}
+                    className="chat-edit-bar-close p-1.5 rounded-lg transition shrink-0"
+                    title="Cancel editing"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+
+              {/* Mobile WhatsApp Emoji Drawer (Inline Full-Width, Never Cut Off) */}
+              {isInputEmojiPickerOpen && (
+                <div className="block sm:hidden border-t border-slate-800 bg-slate-950/95 w-full shrink-0 animate-in slide-in-from-bottom-2 duration-150">
+                  <div className="flex items-center justify-between px-3 py-1.5 border-b border-slate-800 text-[11px] font-bold text-slate-400 bg-slate-900/50">
+                    <span className="flex items-center gap-1.5 text-slate-300">
+                      <Smile className="w-3.5 h-3.5 text-brand-400" /> WhatsApp Emojis
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setIsInputEmojiPickerOpen(false)}
+                      className="p-1 rounded-md text-slate-400 hover:text-white transition cursor-pointer"
+                      title="Close emoji panel"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <WhatsAppEmojiPicker
+                    isOpen={isInputEmojiPickerOpen}
+                    onClose={() => setIsInputEmojiPickerOpen(false)}
+                    onEmojiSelect={handleInputEmojiSelect}
+                    position="inline"
+                    width="100%"
+                    height={280}
+                  />
+                </div>
+              )}
+
               {/* Message Input Bar */}
               <form
                 onSubmit={handleSendMessage}
                 onPaste={handlePaste}
-                className="p-3 sm:p-4 border-t border-slate-800 bg-slate-950/70 flex items-center gap-2 sm:gap-3"
+                className="w-full p-2 sm:p-4 border-t border-slate-800 bg-slate-950/70 flex items-center gap-1.5 sm:gap-3 min-w-0 relative"
               >
+                {/* Desktop WhatsApp Emoji Popover Card (Anchored Above Input, Never Cut Off) */}
+                {isInputEmojiPickerOpen && (
+                  <div className="hidden sm:block absolute bottom-full mb-3 left-2 sm:left-4 z-50 animate-in fade-in zoom-in-95 duration-100">
+                    <WhatsAppEmojiPicker
+                      isOpen={isInputEmojiPickerOpen}
+                      onClose={() => setIsInputEmojiPickerOpen(false)}
+                      onEmojiSelect={handleInputEmojiSelect}
+                      position="popover"
+                      width={360}
+                      height={380}
+                    />
+                  </div>
+                )}
+
                 {/* Hidden File Input */}
                 <input
                   type="file"
@@ -1485,18 +2651,36 @@ export default function ChatPage() {
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  disabled={sending}
-                  className={`p-2.5 rounded-xl border transition flex items-center justify-center shrink-0 ${
+                  disabled={sending || !!editingMessage}
+                  className={`p-2 sm:p-2.5 rounded-xl border transition flex items-center justify-center shrink-0 ${
                     stagedFile
                       ? 'bg-brand-600/20 border-brand-500/50 text-brand-400'
-                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700 hover:bg-slate-800'
+                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700 hover:bg-slate-800 disabled:opacity-40'
                   }`}
                   title="Attach files, images, videos, audio..."
                 >
                   <Paperclip className="w-4 h-4" />
                 </button>
 
+                {/* WhatsApp Emoji Picker Button */}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsInputEmojiPickerOpen((prev) => !prev);
+                  }}
+                  className={`emoji-picker-trigger p-2 sm:p-2.5 rounded-xl border transition flex items-center justify-center shrink-0 cursor-pointer ${
+                    isInputEmojiPickerOpen
+                      ? 'bg-brand-600/25 border-brand-500/70 text-brand-300 ring-1 ring-brand-500/40 shadow-xs'
+                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700 hover:bg-slate-800'
+                  }`}
+                  title={isInputEmojiPickerOpen ? 'Close emojis' : 'Choose emoji'}
+                >
+                  <Smile className="w-4 h-4" />
+                </button>
+
                 <input
+                  ref={messageInputRef}
                   type="text"
                   value={newMessage}
                   onChange={(e) => {
@@ -1506,25 +2690,576 @@ export default function ChatPage() {
                     }
                   }}
                   placeholder={
-                    stagedFile
+                    editingMessage
+                      ? 'Edit your message...'
+                      : replyingTo
+                      ? `Replying to ${replyingTo.senderId === user?.id ? 'yourself' : replyingTo.sender?.fullName || 'User'}...`
+                      : stagedFile
                       ? 'Add a caption (optional)...'
                       : `Message ${getConversationTitle(activeConversation)}...`
                   }
-                  className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 transition"
+                  className="flex-1 min-w-0 bg-slate-900 border border-slate-800 rounded-xl px-3 sm:px-4 py-2 sm:py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 transition"
                 />
 
                 <Button
                   type="submit"
                   variant="primary"
-                  size="md"
+                  size="sm"
                   isLoading={sending}
                   disabled={!newMessage.trim() && !stagedFile}
-                  icon={<Send className="w-3.5 h-3.5" />}
+                  icon={editingMessage ? <Check className="w-4 h-4 stroke-[3]" /> : <Send className="w-4 h-4" />}
+                  className="shrink-0 px-3 sm:px-4 py-2 sm:py-2 text-xs sm:text-sm font-semibold"
                 >
-                  Send
+                  <span className="hidden sm:inline">{editingMessage ? 'Save' : 'Send'}</span>
                 </Button>
               </form>
-            </>
+            </div>
+
+            {/* WhatsApp Contact / Group Info & Media Drawer */}
+            {isInfoDrawerOpen && (
+              <aside className="chat-info-drawer w-full sm:w-96 md:w-96 shrink-0 border-l border-slate-800 bg-slate-950/95 dark:bg-slate-950/98 backdrop-blur-md flex flex-col h-full overflow-hidden z-30 absolute inset-0 md:relative animate-in slide-in-from-right duration-200">
+                {/* Drawer Header */}
+                <div className="chat-info-drawer-header h-16 border-b border-slate-800 px-4 flex items-center justify-between shrink-0 bg-slate-950/80">
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setIsInfoDrawerOpen(false)}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+                      title="Close"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                    <h3 className="font-bold text-sm text-white">
+                      {activeConversation.type === 'DIRECT' ? 'Contact info' : 'Group info'}
+                    </h3>
+                  </div>
+                  <span className="text-[11px] font-semibold text-brand-400 bg-brand-500/10 px-2.5 py-0.5 rounded-full border border-brand-500/20">
+                    {allMediaMessages.length} files & links
+                  </span>
+                </div>
+
+                {/* Drawer Scrollable Content */}
+                <div className="flex-1 overflow-y-auto divide-y divide-slate-800/80">
+                  {/* Section: Profile Card */}
+                  <div className="chat-info-drawer-profile p-5 flex flex-col items-center text-center bg-slate-950/30">
+                    <div className="relative mb-3">
+                      {activeConversation.type === 'DIRECT' ? (
+                        (() => {
+                          const otherMember = getOtherDirectMember(activeConversation);
+                          return otherMember?.avatarUrl && !avatarErrors[`drawer_${otherMember.id}`] ? (
+                            <img
+                              src={otherMember.avatarUrl}
+                              alt={otherMember.fullName}
+                              onError={() => setAvatarErrors((prev) => ({ ...prev, [`drawer_${otherMember.id}`]: true }))}
+                              onClick={() => otherMember.avatarUrl && setActiveImagePreview({ url: otherMember.avatarUrl, name: otherMember.fullName })}
+                              className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-brand-500/50 shadow-xl cursor-pointer hover:scale-105 transition"
+                            />
+                          ) : (
+                            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-brand-600 flex items-center justify-center font-black text-2xl text-white shadow-xl border-2 border-brand-400/40">
+                              {getInitials(getConversationTitle(activeConversation))}
+                            </div>
+                          );
+                        })()
+                      ) : activeConversation.type === 'PROJECT' ? (
+                        <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-indigo-950 text-indigo-300 border-2 border-indigo-700/60 flex items-center justify-center shadow-xl">
+                          <Hash className="w-10 h-10" />
+                        </div>
+                      ) : (
+                        <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-emerald-950 text-emerald-300 border-2 border-emerald-700/60 flex items-center justify-center shadow-xl">
+                          <Users className="w-10 h-10" />
+                        </div>
+                      )}
+
+                      {activeConversation.type === 'DIRECT' && isUserOnline(getOtherDirectMember(activeConversation)?.id) && (
+                        <span className="absolute bottom-1 right-1 w-4 h-4 rounded-full bg-emerald-400 ring-4 ring-slate-950 animate-pulse" />
+                      )}
+                    </div>
+
+                    <h4 className="text-base font-bold text-white">
+                      {getConversationTitle(activeConversation)}
+                    </h4>
+
+                    {activeConversation.type === 'DIRECT' ? (
+                      (() => {
+                        const other = getOtherDirectMember(activeConversation);
+                        return (
+                          <div className="mt-1 space-y-1">
+                            <p className="text-xs text-slate-400">
+                              {isUserOnline(other?.id) ? (
+                                <span className="text-emerald-400 font-medium">● Online now</span>
+                              ) : (
+                                <span>Offline</span>
+                              )}
+                            </p>
+                            {other?.jobTitle && (
+                              <p className="text-xs text-slate-300 font-medium">{other.jobTitle}</p>
+                            )}
+                            {other?.role && (
+                              <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                                {other.role}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })()
+                    ) : (
+                      <div className="mt-1 space-y-1">
+                        <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-brand-500/20 text-brand-300 border border-brand-500/30">
+                          {activeConversation.type === 'PROJECT' ? 'Project Channel' : 'Group Discussion'}
+                        </span>
+                        <p className="text-xs text-slate-400">
+                          {activeConversation.memberships?.length || 0} participants
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Section: Direct Contact Details (Email, Role, Department) */}
+                  {activeConversation.type === 'DIRECT' && (() => {
+                    const other = getOtherDirectMember(activeConversation);
+                    if (!other) return null;
+                    return (
+                      <div className="p-4 space-y-3 bg-slate-900/30 text-xs">
+                        {other.email && (
+                          <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/60 border border-slate-800">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <Mail className="w-4 h-4 text-brand-400 shrink-0" />
+                              <div className="min-w-0">
+                                <p className="text-[10px] text-slate-400">Email Address</p>
+                                <p className="text-slate-200 font-medium truncate">{other.email}</p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(other.email);
+                                success('Email copied to clipboard');
+                              }}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+                              title="Copy email"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        )}
+
+                        {other.department && (
+                          <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-900/60 border border-slate-800">
+                            <Building className="w-4 h-4 text-emerald-400 shrink-0" />
+                            <div className="min-w-0">
+                              <p className="text-[10px] text-slate-400">Department</p>
+                              <p className="text-slate-200 font-medium truncate">{other.department}</p>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+
+                  {/* Section: WhatsApp Media, Links and Docs Header & Tabs */}
+                  <div className="p-3 bg-slate-950/40">
+                    <div className="flex items-center justify-between mb-2.5 px-1">
+                      <span className="text-xs font-bold text-slate-200">Media, links and docs</span>
+                      <span className="text-[11px] text-slate-400">{allMediaMessages.length} total</span>
+                    </div>
+
+                    {/* WhatsApp Tabs */}
+                    <div className="chat-info-drawer-tab-bar flex items-center gap-1 p-1 bg-slate-900 border border-slate-800 rounded-xl overflow-x-auto">
+                      <button
+                        type="button"
+                        onClick={() => setInfoTab('MEDIA')}
+                        className={`flex-1 min-w-[68px] py-1.5 px-2 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                          infoTab === 'MEDIA'
+                            ? 'bg-brand-600 text-white shadow-xs'
+                            : 'chat-info-drawer-tab-inactive text-slate-400 hover:text-white hover:bg-slate-800'
+                        }`}
+                      >
+                        <ImageIcon className="w-3.5 h-3.5" />
+                        <span>Media</span>
+                        <span className="text-[10px] px-1 py-0.1 rounded-full bg-black/30 font-bold">{mediaItems.length}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setInfoTab('DOCS')}
+                        className={`flex-1 min-w-[68px] py-1.5 px-2 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                          infoTab === 'DOCS'
+                            ? 'bg-brand-600 text-white shadow-xs'
+                            : 'chat-info-drawer-tab-inactive text-slate-400 hover:text-white hover:bg-slate-800'
+                        }`}
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>Docs</span>
+                        <span className="text-[10px] px-1 py-0.1 rounded-full bg-black/30 font-bold">{docItems.length}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setInfoTab('LINKS')}
+                        className={`flex-1 min-w-[68px] py-1.5 px-2 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                          infoTab === 'LINKS'
+                            ? 'bg-brand-600 text-white shadow-xs'
+                            : 'chat-info-drawer-tab-inactive text-slate-400 hover:text-white hover:bg-slate-800'
+                        }`}
+                      >
+                        <LinkIcon className="w-3.5 h-3.5" />
+                        <span>Links</span>
+                        <span className="text-[10px] px-1 py-0.1 rounded-full bg-black/30 font-bold">{linkItems.length}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setInfoTab('PINNED')}
+                        className={`flex-1 min-w-[68px] py-1.5 px-2 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                          infoTab === 'PINNED'
+                            ? 'bg-brand-600 text-white shadow-xs'
+                            : 'chat-info-drawer-tab-inactive text-slate-400 hover:text-white hover:bg-slate-800'
+                        }`}
+                      >
+                        <Pin className="w-3.5 h-3.5" />
+                        <span>Pinned</span>
+                        <span className="text-[10px] px-1 py-0.1 rounded-full bg-black/30 font-bold">{pinnedItems.length}</span>
+                      </button>
+
+                      {activeConversation.type !== 'DIRECT' && (
+                        <button
+                          type="button"
+                          onClick={() => setInfoTab('MEMBERS')}
+                          className={`flex-1 min-w-[75px] py-1.5 px-2 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                            infoTab === 'MEMBERS'
+                              ? 'bg-brand-600 text-white shadow-xs'
+                              : 'chat-info-drawer-tab-inactive text-slate-400 hover:text-white hover:bg-slate-800'
+                          }`}
+                        >
+                          <Users className="w-3.5 h-3.5" />
+                          <span>Members</span>
+                          <span className="text-[10px] px-1 py-0.1 rounded-full bg-black/30 font-bold">{activeConversation.memberships?.length || 0}</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Tab Panels */}
+                  <div className="p-3">
+                    {loadingHistoryMedia && mediaItems.length === 0 && docItems.length === 0 && linkItems.length === 0 ? (
+                      <div className="p-8 flex flex-col items-center justify-center text-slate-400 space-y-2">
+                        <Loader2 className="w-6 h-6 animate-spin text-brand-400" />
+                        <p className="text-xs">Loading media & documents...</p>
+                      </div>
+                    ) : null}
+
+                    {/* TAB 1: MEDIA */}
+                    {infoTab === 'MEDIA' && (
+                      mediaItems.length === 0 ? (
+                        <div className="p-8 text-center flex flex-col items-center justify-center text-slate-400">
+                          <div className="w-12 h-12 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center mb-2.5 text-slate-500">
+                            <ImageIcon className="w-6 h-6" />
+                          </div>
+                          <p className="text-xs font-semibold text-slate-300">No media yet</p>
+                          <p className="text-[11px] text-slate-500 mt-1 max-w-[200px]">
+                            Photos and videos shared in this chat will appear here.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {mediaItems.map((item: any, idx: number) => (
+                            <div
+                              key={`${item.messageId}-${idx}`}
+                              onClick={() => {
+                                if (item.attachment.type === 'image') {
+                                  setActiveImagePreview({ url: item.attachment.url, name: item.attachment.name });
+                                } else {
+                                  window.open(item.attachment.url, '_blank');
+                                }
+                              }}
+                              className="group relative aspect-square rounded-xl overflow-hidden bg-slate-900 border border-slate-800 cursor-pointer shadow-xs"
+                              title={item.attachment.name}
+                            >
+                              {item.attachment.type === 'image' ? (
+                                <img
+                                  src={item.attachment.url}
+                                  alt={item.attachment.name}
+                                  className="w-full h-full object-cover group-hover:scale-105 transition duration-200"
+                                  loading="lazy"
+                                />
+                              ) : (
+                                <div className="w-full h-full bg-slate-950 flex flex-col items-center justify-center text-slate-400">
+                                  <div className="w-8 h-8 rounded-full bg-brand-600/80 flex items-center justify-center text-white shadow-md">
+                                    <Play className="w-3.5 h-3.5 fill-white ml-0.5" />
+                                  </div>
+                                </div>
+                              )}
+                              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                                <ExternalLink className="w-4 h-4 text-white" />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )
+                    )}
+
+                    {/* TAB 2: DOCS */}
+                    {infoTab === 'DOCS' && (
+                      docItems.length === 0 ? (
+                        <div className="p-8 text-center flex flex-col items-center justify-center text-slate-400">
+                          <div className="w-12 h-12 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center mb-2.5 text-slate-500">
+                            <FileText className="w-6 h-6" />
+                          </div>
+                          <p className="text-xs font-semibold text-slate-300">No documents yet</p>
+                          <p className="text-[11px] text-slate-500 mt-1 max-w-[200px]">
+                            PDFs, spreadsheets, and files shared in this chat will appear here.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          {docItems.map((item: any, idx: number) => {
+                            const docType = getDocTypeDetails(item.attachment.name, item.attachment.mime);
+                            return (
+                              <div
+                                key={`${item.messageId}-${idx}`}
+                                className="p-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-850 border border-slate-800/80 flex items-center justify-between gap-2.5 group transition"
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                  <div className={`w-9 h-9 rounded-lg flex items-center justify-center font-black text-[10px] shrink-0 border ${docType.color}`}>
+                                    {docType.label}
+                                  </div>
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-xs font-semibold text-slate-200 truncate group-hover:text-brand-300 transition" title={item.attachment.name}>
+                                      {item.attachment.name}
+                                    </p>
+                                    <p className="text-[10px] text-slate-400 truncate mt-0.5">
+                                      {item.attachment.size ? formatFileSize(item.attachment.size) : 'File'} • {formatDateTime(item.createdAt)}
+                                    </p>
+                                  </div>
+                                </div>
+                                <a
+                                  href={item.attachment.url}
+                                  download={item.attachment.name}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition shrink-0"
+                                  title="Download file"
+                                >
+                                  <Download className="w-4 h-4" />
+                                </a>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )
+                    )}
+
+                    {/* TAB 3: LINKS */}
+                    {infoTab === 'LINKS' && (
+                      linkItems.length === 0 ? (
+                        <div className="p-8 text-center flex flex-col items-center justify-center text-slate-400">
+                          <div className="w-12 h-12 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center mb-2.5 text-slate-500">
+                            <LinkIcon className="w-6 h-6" />
+                          </div>
+                          <p className="text-xs font-semibold text-slate-300">No links yet</p>
+                          <p className="text-[11px] text-slate-500 mt-1 max-w-[200px]">
+                            URLs and web links shared in this conversation will appear here.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          {linkItems.map((item: any, idx: number) => (
+                            <div
+                              key={`${item.messageId}-${idx}`}
+                              className="p-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-850 border border-slate-800/80 flex items-center justify-between gap-2.5 group transition"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                <div className="w-9 h-9 rounded-lg bg-sky-500/15 text-sky-400 border border-sky-500/30 flex items-center justify-center shrink-0">
+                                  <Globe className="w-4 h-4" />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-[10px] font-bold text-sky-400 uppercase tracking-wider">{item.domain}</span>
+                                    <span className="text-[9px] text-slate-500">• {formatDateTime(item.createdAt)}</span>
+                                  </div>
+                                  <a
+                                    href={item.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-xs font-semibold text-slate-200 hover:text-sky-300 truncate block transition mt-0.5"
+                                    title={item.url}
+                                  >
+                                    {item.url}
+                                  </a>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    navigator.clipboard.writeText(item.url);
+                                    success('Link copied to clipboard');
+                                  }}
+                                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+                                  title="Copy link"
+                                >
+                                  <Copy className="w-3.5 h-3.5" />
+                                </button>
+                                <a
+                                  href={item.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
+                                  title="Open link"
+                                >
+                                  <ExternalLink className="w-3.5 h-3.5" />
+                                </a>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )
+                    )}
+
+                    {/* TAB 4: PINNED */}
+                    {infoTab === 'PINNED' && (
+                      pinnedItems.length === 0 ? (
+                        <div className="p-8 text-center flex flex-col items-center justify-center text-slate-400">
+                          <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mb-2.5 text-amber-400">
+                            <Pin className="w-6 h-6" />
+                          </div>
+                          <p className="text-xs font-semibold text-slate-300">No pinned messages</p>
+                          <p className="text-[11px] text-slate-500 mt-1 max-w-[200px]">
+                            Pin important messages so everyone in the chat can easily find them.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          {pinnedItems.map((m: any) => (
+                            <div
+                              key={m.id}
+                              onClick={() => scrollToMessage(m.id)}
+                              className="p-2.5 rounded-xl bg-amber-950/20 hover:bg-amber-950/35 border border-amber-500/30 flex items-center justify-between gap-2.5 cursor-pointer group transition"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                <div className="p-1.5 rounded-lg bg-amber-500/20 text-amber-400 shrink-0 group-hover:scale-110 transition">
+                                  <Pin className="w-4 h-4 fill-amber-400/40" />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-[11px] font-bold text-amber-400">{m.sender?.fullName || 'User'}</span>
+                                    <span className="text-[9px] text-slate-500">• {formatDateTime(m.createdAt)}</span>
+                                  </div>
+                                  <p className="text-xs text-slate-200 truncate mt-0.5">
+                                    {getMessageSnippet(m)}
+                                  </p>
+                                </div>
+                              </div>
+                              {(() => {
+                                const canUnpin = !m.pinnedById || m.pinnedById === user?.id || isAdmin || isSuperAdmin;
+                                if (!canUnpin) {
+                                  return (
+                                    <span
+                                      className="text-[10px] text-slate-500 italic shrink-0"
+                                      title="Only the person who pinned this message can unpin it"
+                                    >
+                                      Pinner only
+                                    </span>
+                                  );
+                                }
+                                return (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleTogglePin(m.id);
+                                    }}
+                                    disabled={togglingPinId === m.id}
+                                    className="p-1.5 rounded-lg text-slate-400 hover:text-amber-300 hover:bg-slate-800 transition cursor-pointer shrink-0"
+                                    title="Unpin message"
+                                  >
+                                    <PinOff className="w-3.5 h-3.5" />
+                                  </button>
+                                );
+                              })()}
+                            </div>
+                          ))}
+                        </div>
+                      )
+                    )}
+
+                    {/* TAB 5: MEMBERS (for Groups & Projects) */}
+                    {infoTab === 'MEMBERS' && activeConversation.type !== 'DIRECT' && (
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-slate-300">
+                            {activeConversation.memberships?.length || 0} Participants
+                          </span>
+                          {(isAdmin || isSuperAdmin) && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setIsAddMemberMode(true);
+                                setAddMemberIds([]);
+                                setIsMembersModalOpen(true);
+                              }}
+                              className="text-[11px] font-bold text-brand-400 hover:text-brand-300 flex items-center gap-1 cursor-pointer"
+                            >
+                              <UserPlus className="w-3.5 h-3.5" /> Add
+                            </button>
+                          )}
+                        </div>
+
+                        <input
+                          type="text"
+                          value={drawerMemberSearch}
+                          onChange={(e) => setDrawerMemberSearch(e.target.value)}
+                          placeholder="Search participants..."
+                          className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+                        />
+
+                        <div className="space-y-1.5 max-h-72 overflow-y-auto">
+                          {(activeConversation.memberships || [])
+                            .filter((m: any) =>
+                              !drawerMemberSearch ||
+                              m.user?.fullName?.toLowerCase().includes(drawerMemberSearch.toLowerCase()) ||
+                              m.user?.email?.toLowerCase().includes(drawerMemberSearch.toLowerCase())
+                            )
+                            .map((m: any) => (
+                              <div
+                                key={m.userId}
+                                className="p-2 rounded-xl bg-slate-900/60 border border-slate-800 flex items-center justify-between gap-2"
+                              >
+                                <div className="flex items-center gap-2 min-w-0">
+                                  {m.user?.avatarUrl ? (
+                                    <img
+                                      src={m.user.avatarUrl}
+                                      alt={m.user.fullName}
+                                      className="w-7 h-7 rounded-lg object-cover border border-brand-500/30 shrink-0"
+                                    />
+                                  ) : (
+                                    <div className="w-7 h-7 rounded-lg bg-brand-700/60 flex items-center justify-center font-bold text-[10px] text-white shrink-0">
+                                      {getInitials(m.user?.fullName || 'User')}
+                                    </div>
+                                  )}
+                                  <div className="min-w-0">
+                                    <p className="text-xs font-semibold text-slate-200 truncate">
+                                      {m.user?.fullName} {m.userId === user?.id && <span className="text-[10px] text-brand-400">(You)</span>}
+                                    </p>
+                                    <p className="text-[10px] text-slate-400 truncate">{m.user?.jobTitle || m.user?.role}</p>
+                                  </div>
+                                </div>
+                                {m.user?.role === 'ADMIN' && (
+                                  <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0">
+                                    Admin
+                                  </span>
+                                )}
+                              </div>
+                            ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </aside>
+            )}
+          </div>
+        </>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
               <div className="w-16 h-16 rounded-2xl bg-slate-800/60 border border-slate-700/60 flex items-center justify-center mb-4 text-brand-400">
@@ -1845,6 +3580,189 @@ export default function ChatPage() {
         </div>
       </Modal>
 
+      {/* Delete Message Confirmation Modal */}
+      <Modal
+        isOpen={deleteModal.isOpen}
+        onClose={() => !deletingMessage && setDeleteModal({ isOpen: false, message: null })}
+        title="Delete Message"
+        description="Are you sure you want to delete this message?"
+        maxWidth="sm"
+      >
+        {deleteModal.message && (
+          <div className="space-y-4 pt-2">
+            <p className="text-xs text-slate-300 leading-relaxed">
+              {deleteModal.message.senderId === user?.id || isAdmin || isSuperAdmin
+                ? 'You can delete this message for everyone in this conversation, or hide it just for yourself.'
+                : 'This message will be removed from your chat view.'}
+            </p>
+
+            <div className="flex flex-col gap-2 pt-2">
+              {(deleteModal.message.senderId === user?.id || isAdmin || isSuperAdmin) && (
+                <Button
+                  variant="danger"
+                  size="md"
+                  isLoading={deletingMessage}
+                  onClick={() => handleDeleteMessage('for_everyone')}
+                >
+                  Delete for Everyone
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                size="md"
+                isLoading={deletingMessage}
+                onClick={() => handleDeleteMessage('for_me')}
+              >
+                Delete for Me
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={deletingMessage}
+                onClick={() => setDeleteModal({ isOpen: false, message: null })}
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Forward Message Modal */}
+      <Modal
+        isOpen={forwardModal.isOpen}
+        onClose={() => !forwarding && setForwardModal({ isOpen: false, message: null })}
+        title="Forward Message"
+        description="Share this message with colleagues or group channels"
+        maxWidth="md"
+      >
+        {forwardModal.message && (
+          <div className="space-y-3 pt-1">
+            {/* Snippet Preview */}
+            <div className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 flex items-start gap-2.5">
+              <Forward className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+              <div className="min-w-0 flex-1">
+                <span className="text-[11px] font-bold text-sky-400 block mb-0.5">
+                  {forwardModal.message.sender?.fullName || 'User'}
+                </span>
+                <p className="text-xs text-slate-200 line-clamp-2">
+                  {forwardModal.message.isDeleted ? 'This message was deleted' : getMessageSnippet(forwardModal.message)}
+                </p>
+              </div>
+            </div>
+
+            {/* Search Input */}
+            <div className="relative">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+              <input
+                type="text"
+                placeholder="Search chats..."
+                value={forwardSearch}
+                onChange={(e) => setForwardSearch(e.target.value)}
+                className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+              />
+            </div>
+
+            {/* Conversation Selection List */}
+            <div className="space-y-1.5 max-h-60 overflow-y-auto pr-1 border border-slate-800 rounded-xl p-2 bg-slate-950/60">
+              {conversations
+                .filter((c) => {
+                  if (!forwardSearch.trim()) return true;
+                  const q = forwardSearch.toLowerCase();
+                  const title = getConversationTitle(c).toLowerCase();
+                  return title.includes(q);
+                })
+                .map((conv) => {
+                  const isSelected = forwardTargetIds.includes(conv.id);
+                  const title = getConversationTitle(conv);
+                  const isDirect = conv.type === 'DIRECT';
+                  const otherMember = isDirect ? getOtherDirectMember(conv) : null;
+                  const isOnline = otherMember ? isUserOnline(otherMember.id) : false;
+
+                  return (
+                    <div
+                      key={conv.id}
+                      onClick={() => {
+                        setForwardTargetIds((prev) =>
+                          prev.includes(conv.id) ? prev.filter((id) => id !== conv.id) : [...prev, conv.id]
+                        );
+                      }}
+                      className={`p-2 rounded-xl border transition flex items-center justify-between cursor-pointer select-none ${
+                        isSelected
+                          ? 'bg-brand-950/60 border-brand-500/80 shadow-xs'
+                          : 'bg-slate-900 border-slate-800 hover:border-slate-700'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {isDirect ? (
+                          otherMember?.avatarUrl ? (
+                            <img
+                              src={otherMember.avatarUrl}
+                              alt={title}
+                              className="w-8 h-8 rounded-xl object-cover shrink-0"
+                            />
+                          ) : (
+                            <div className="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 border border-white/20 bg-brand-600 text-white">
+                              {getInitials(title)}
+                            </div>
+                          )
+                        ) : (
+                          <div className="w-8 h-8 rounded-xl bg-emerald-950 text-emerald-300 border border-emerald-800 flex items-center justify-center shrink-0">
+                            <Users className="w-4 h-4" />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-white truncate flex items-center gap-1.5">
+                            {title}
+                            {isDirect && isOnline && (
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" title="Online" />
+                            )}
+                          </p>
+                          <p className="text-[10px] text-slate-400 truncate">
+                            {isDirect ? otherMember?.jobTitle || otherMember?.department || 'Direct Message' : 'Group Channel'}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div
+                        className={`w-5 h-5 rounded-lg flex items-center justify-center transition shrink-0 ml-2 ${
+                          isSelected
+                            ? 'bg-brand-500 text-brand-text'
+                            : 'border border-slate-700 bg-slate-800'
+                        }`}
+                      >
+                        {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+
+            {/* Actions */}
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setForwardModal({ isOpen: false, message: null })}
+                disabled={forwarding}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleForwardMessage}
+                isLoading={forwarding}
+                disabled={forwardTargetIds.length === 0}
+                icon={<Forward className="w-3.5 h-3.5" />}
+              >
+                Forward {forwardTargetIds.length > 0 ? `(${forwardTargetIds.length})` : ''}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
       {/* Image Preview Lightbox Modal */}
       <Modal
         isOpen={!!activeImagePreview}
@@ -1887,6 +3805,33 @@ export default function ChatPage() {
           </div>
         )}
       </Modal>
+
+      {/* Full WhatsApp Emoji Picker for Reactions */}
+      {fullReactionPickerMessageId && (
+        <WhatsAppEmojiPicker
+          isOpen={!!fullReactionPickerMessageId}
+          onClose={() => setFullReactionPickerMessageId(null)}
+          onEmojiSelect={(emoji) => {
+            handleReaction(fullReactionPickerMessageId, emoji);
+            setFullReactionPickerMessageId(null);
+          }}
+          position="modal"
+          title="React with Emoji"
+        />
+      )}
+
+      {/* WhatsApp Reactions Detail Modal (User List & Remove Action) */}
+      {reactionsModalMessage && activeReactionsMessage && (
+        <WhatsAppReactionsModal
+          isOpen={!!reactionsModalMessage}
+          onClose={() => setReactionsModalMessage(null)}
+          reactions={activeReactionsMessage.reactions || []}
+          currentUserId={user?.id}
+          onRemoveReaction={(emoji) => {
+            handleReaction(activeReactionsMessage.id, emoji);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -279,7 +279,31 @@ self.addEventListener('push', (event) => {
   };
 
   event.waitUntil(
-    self.registration.showNotification(payload.title, notificationOptions)
+    (async () => {
+      try {
+        // Deduplication check: Suppress OS popup only if the user is currently looking at this specific conversation
+        const clientList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        const isChatActiveAndFocused = clientList.some((c) => {
+          if (!c.focused) return false;
+          if (payload.data?.conversationId) {
+            return (
+              c.url.includes('/chat') &&
+              (c.url.includes(`c=${payload.data.conversationId}`) || c.url.includes(`id=${payload.data.conversationId}`))
+            );
+          }
+          return false;
+        });
+
+        if (isChatActiveAndFocused) {
+          console.log('[HROS SW] Suppressed OS notification: active conversation is currently focused in foreground tab.');
+          return;
+        }
+
+        await self.registration.showNotification(payload.title, notificationOptions);
+      } catch (displayErr) {
+        console.error('[HROS SW] Error displaying notification in push handler:', displayErr);
+      }
+    })()
   );
 });
 

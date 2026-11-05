@@ -437,7 +437,7 @@ export default function CalendarPage() {
   return (
     <div className="w-full space-y-6">
       {/* Top Banner & Header matching Dashboard UI */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-950 via-slate-900 to-slate-900 border border-slate-800 p-6 sm:p-8">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-950 via-slate-900 to-slate-900 border border-slate-800 p-4 sm:p-8">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-300 text-xs font-semibold uppercase tracking-wider mb-2">
@@ -469,14 +469,14 @@ export default function CalendarPage() {
       </div>
 
       {/* Main Calendar Body: 2 Columns on desktop */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
         {/* Left Column: Interactive Month Grid (7 cols) */}
         <div className="lg:col-span-7 space-y-4">
-          <Card className="p-5 sm:p-6 space-y-5">
+          <Card className="p-2.5 sm:p-6 space-y-3 sm:space-y-5">
             {/* Calendar Month Header Controls */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <h2 className="text-lg sm:text-xl font-black text-slate-50 dark:text-white tracking-tight">
+                <h2 className="text-base sm:text-xl font-black text-slate-50 dark:text-white tracking-tight">
                   {monthNames[currentMonth]} {currentYear}
                 </h2>
                 <button
@@ -509,14 +509,14 @@ export default function CalendarPage() {
             </div>
 
             {/* Days of Week Header */}
-            <div className="grid grid-cols-7 gap-1 sm:gap-2 text-center text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 pb-2 border-b border-slate-200 dark:border-slate-800">
-              <div>Sun</div>
-              <div>Mon</div>
-              <div>Tue</div>
-              <div>Wed</div>
-              <div>Thu</div>
-              <div>Fri</div>
-              <div>Sat</div>
+            <div className="grid grid-cols-7 gap-1 sm:gap-2 text-center text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 pb-2 border-b border-slate-200 dark:border-slate-800">
+              <div><span className="sm:hidden">Su</span><span className="hidden sm:inline">Sun</span></div>
+              <div><span className="sm:hidden">Mo</span><span className="hidden sm:inline">Mon</span></div>
+              <div><span className="sm:hidden">Tu</span><span className="hidden sm:inline">Tue</span></div>
+              <div><span className="sm:hidden">We</span><span className="hidden sm:inline">Wed</span></div>
+              <div><span className="sm:hidden">Th</span><span className="hidden sm:inline">Thu</span></div>
+              <div><span className="sm:hidden">Fr</span><span className="hidden sm:inline">Fri</span></div>
+              <div><span className="sm:hidden">Sa</span><span className="hidden sm:inline">Sat</span></div>
             </div>
 
             {/* Calendar Days Matrix */}
@@ -533,7 +533,7 @@ export default function CalendarPage() {
                     key={idx}
                     onClick={() => setSelectedDate(item.date)}
                     title={isPast ? 'Past date (view only)' : isToday ? 'Today' : undefined}
-                    className={`min-h-[64px] sm:min-h-[82px] p-1.5 sm:p-2 rounded-xl sm:rounded-2xl border transition-all flex flex-col justify-between relative group cursor-pointer ${
+                    className={`h-11 sm:h-auto sm:min-h-[82px] p-0.5 sm:p-2 rounded-xl sm:rounded-2xl border transition-all flex flex-col items-center justify-center sm:items-stretch sm:justify-between relative group cursor-pointer ${
                       isSelected
                         ? 'border-2 border-brand-600 dark:border-brand-400 bg-brand-500/10 dark:bg-brand-500/20 shadow-md ring-2 ring-brand-500/40'
                         : isToday
@@ -545,9 +545,9 @@ export default function CalendarPage() {
                         : 'border-slate-100 dark:border-slate-900/50 bg-slate-850/30 dark:bg-slate-950/30 opacity-40'
                     }`}
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-center sm:justify-between w-full">
                       <span
-                        className={`calendar-day-badge text-xs sm:text-sm font-bold rounded-lg w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center transition-all ${
+                        className={`calendar-day-badge text-xs sm:text-sm font-bold rounded-lg w-6 h-6 sm:w-8 sm:h-8 flex items-center justify-center transition-all ${
                           isSelected
                             ? 'calendar-day-selected bg-[#052659] dark:bg-blue-600 text-white font-black shadow-md'
                             : isToday
@@ -568,14 +568,14 @@ export default function CalendarPage() {
                       </span>
 
                       {hasEvents && (
-                        <span className="text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400">
+                        <span className="hidden sm:inline text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400">
                           {dayEvents.length}
                         </span>
                       )}
                     </div>
 
-                    {/* Event Preview Pills / Dots */}
-                    <div className="space-y-1 mt-1 overflow-hidden">
+                    {/* Desktop Event Preview Pills */}
+                    <div className="hidden sm:block space-y-1 mt-1 overflow-hidden">
                       {dayEvents.slice(0, 2).map((ev) => {
                         const catKey = ((ev.category || 'GENERAL').toUpperCase()) as keyof typeof CATEGORY_CONFIG;
                         const cfg = CATEGORY_CONFIG[catKey] || CATEGORY_CONFIG.GENERAL;
@@ -594,20 +594,20 @@ export default function CalendarPage() {
                           </div>
                         );
                       })}
-
-                      {/* Dot for mobile view */}
-                      {hasEvents && (
-                        <div className="flex sm:hidden items-center justify-center gap-0.5 pt-1">
-                          {dayEvents.slice(0, 3).map((ev, i) => (
-                            <span
-                              key={i}
-                              className="w-1.5 h-1.5 rounded-full"
-                              style={{ backgroundColor: ev.color || '#3B82F6' }}
-                            />
-                          ))}
-                        </div>
-                      )}
                     </div>
+
+                    {/* Mobile Event Dots (Clean, Compact, Native) */}
+                    {hasEvents && (
+                      <div className="flex sm:hidden items-center justify-center gap-1 mt-0.5">
+                        {dayEvents.slice(0, 3).map((ev, i) => (
+                          <span
+                            key={i}
+                            className="w-1.5 h-1.5 rounded-full shrink-0"
+                            style={{ backgroundColor: ev.color || '#3B82F6' }}
+                          />
+                        ))}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -617,7 +617,7 @@ export default function CalendarPage() {
 
         {/* Right Column: Selected Day Schedule & Timeline (5 cols) */}
         <div className="lg:col-span-5 space-y-4">
-          <Card className="p-5 sm:p-6 space-y-5">
+          <Card className="p-2.5 sm:p-6 space-y-3 sm:space-y-5">
             {/* Selected Date Header */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
               <div>
