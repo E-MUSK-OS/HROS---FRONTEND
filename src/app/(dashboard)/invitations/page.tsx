@@ -26,27 +26,6 @@ import {
   Trash2,
 } from 'lucide-react';
 
-// Predefined department options — consistent across the entire app
-const DEPARTMENT_OPTIONS = [
-  { label: 'Select Department *', value: '' },
-  { label: 'Engineering', value: 'Engineering' },
-  { label: 'Product', value: 'Product' },
-  { label: 'Design', value: 'Design' },
-  { label: 'Marketing', value: 'Marketing' },
-  { label: 'Sales', value: 'Sales' },
-  { label: 'Human Resources', value: 'Human Resources' },
-  { label: 'Finance & Accounting', value: 'Finance & Accounting' },
-  { label: 'Operations', value: 'Operations' },
-  { label: 'Customer Support', value: 'Customer Support' },
-  { label: 'Legal & Compliance', value: 'Legal & Compliance' },
-  { label: 'Administration', value: 'Administration' },
-  { label: 'Business Development', value: 'Business Development' },
-  { label: 'Data & Analytics', value: 'Data & Analytics' },
-  { label: 'IT & Infrastructure', value: 'IT & Infrastructure' },
-  { label: 'Research & Development', value: 'Research & Development' },
-  { label: 'Other', value: 'Other' },
-];
-
 export default function InvitationsPage() {
   const { user, isAdmin } = useAuth();
   const { success, error: toastError, info } = useToast();
@@ -116,8 +95,8 @@ export default function InvitationsPage() {
   const handleSendInvitation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
-    if (!department) {
-      toastError('Please select a department before sending the invitation.');
+    if (!department.trim()) {
+      toastError('Please enter a department before sending the invitation.');
       return;
     }
     if (!jobTitle.trim()) {
@@ -385,12 +364,12 @@ export default function InvitationsPage() {
               icon={<Mail className="w-4 h-4" />}
             />
 
-            <Select
-              label="Department"
+            <Input
+              label="Department *"
               required
               value={department}
               onChange={(e) => setDepartment(e.target.value)}
-              options={DEPARTMENT_OPTIONS}
+              placeholder="e.g. Engineering"
               icon={<Building className="w-4 h-4" />}
               helperText="Department the employee will join"
             />

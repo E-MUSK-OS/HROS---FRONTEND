@@ -50,11 +50,6 @@ const DEPARTMENT_OPTIONS = [
   { label: 'Other', value: 'Other' },
 ];
 
-const INVITE_DEPARTMENT_OPTIONS = [
-  { label: 'Select Department *', value: '' },
-  ...DEPARTMENT_OPTIONS.slice(1),
-];
-
 export default function TeamPage() {
   const { user: currentUser, isAdmin } = useAuth();
   const { socket } = useSocket();
@@ -176,8 +171,8 @@ export default function TeamPage() {
   const handleSendInvitation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inviteEmail.trim()) return;
-    if (!inviteDepartment) {
-      toastError('Please select a department before sending the invitation.');
+    if (!inviteDepartment.trim()) {
+      toastError('Please enter a department before sending the invitation.');
       return;
     }
     if (!inviteJobTitle.trim()) {
@@ -496,12 +491,12 @@ export default function TeamPage() {
               icon={<Mail className="w-4 h-4" />}
             />
 
-            <Select
-              label="Department"
+            <Input
+              label="Department *"
               required
               value={inviteDepartment}
               onChange={(e) => setInviteDepartment(e.target.value)}
-              options={INVITE_DEPARTMENT_OPTIONS}
+              placeholder="e.g. Engineering"
               icon={<Building className="w-4 h-4" />}
               helperText="Department the employee will join"
             />
