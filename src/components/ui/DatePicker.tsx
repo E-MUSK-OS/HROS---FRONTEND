@@ -58,7 +58,8 @@ function formatDisplayDate(isoString?: string): string {
   const d = new Date(year, month, day);
   if (isNaN(d.getTime())) return isoString;
 
-  return d.toLocaleDateString('en-US', {
+  return d.toLocaleDateString('en-IN', {
+    timeZone: 'Asia/Kolkata',
     weekday: 'short',
     month: 'short',
     day: 'numeric',

@@ -176,6 +176,14 @@ export default function TeamPage() {
   const handleSendInvitation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inviteEmail.trim()) return;
+    if (!inviteDepartment) {
+      toastError('Please select a department before sending the invitation.');
+      return;
+    }
+    if (!inviteJobTitle.trim()) {
+      toastError('Please enter a job title before sending the invitation.');
+      return;
+    }
 
     try {
       setSendingInvite(true);
@@ -500,20 +508,24 @@ export default function TeamPage() {
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label="Department (Optional)"
+            <Select
+              label="Department *"
+              required
               value={inviteDepartment}
               onChange={(e) => setInviteDepartment(e.target.value)}
-              placeholder="e.g. Engineering"
+              options={INVITE_DEPARTMENT_OPTIONS}
               icon={<Building className="w-4 h-4" />}
+              helperText="Department the employee will join"
             />
 
             <Input
-              label="Job Title (Optional)"
+              label="Job Title *"
+              required
               value={inviteJobTitle}
               onChange={(e) => setInviteJobTitle(e.target.value)}
               placeholder="e.g. Software Engineer"
               icon={<Briefcase className="w-4 h-4" />}
+              helperText="Employee's role or designation"
             />
           </div>
 

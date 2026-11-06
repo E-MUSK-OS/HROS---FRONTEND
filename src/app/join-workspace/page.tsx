@@ -225,18 +225,24 @@ function JoinWorkspaceForm() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input
-                label="Department"
+                label="Department *"
+                required
                 value={department}
                 onChange={(e) => setDepartment(e.target.value)}
                 placeholder="e.g. Engineering"
                 icon={<Building className="w-4 h-4" />}
+                disabled={Boolean(invitationData?.department)}
+                helperText={invitationData?.department ? 'Pre-assigned by administrator' : 'Your department'}
               />
               <Input
-                label="Role / Title"
+                label="Role / Title *"
+                required
                 value={jobTitle}
                 onChange={(e) => setJobTitle(e.target.value)}
                 placeholder="e.g. Software Engineer"
                 icon={<Briefcase className="w-4 h-4" />}
+                disabled={Boolean(invitationData?.jobTitle)}
+                helperText={invitationData?.jobTitle ? 'Pre-assigned by administrator' : 'Your job title'}
               />
             </div>
 

@@ -496,13 +496,15 @@ export default function LeavesPage() {
             const isMyLeave = leave.userId === user?.id;
             const canAdminReview = (isAdmin || isSuperAdmin) && !isMyLeave && isPending;
 
-            const startStr = new Date(leave.startDate).toLocaleDateString(undefined, {
+            const startStr = new Date(leave.startDate).toLocaleDateString('en-IN', {
+              timeZone: 'Asia/Kolkata',
               weekday: 'short',
               month: 'short',
               day: 'numeric',
               year: 'numeric',
             });
-            const endStr = new Date(leave.endDate).toLocaleDateString(undefined, {
+            const endStr = new Date(leave.endDate).toLocaleDateString('en-IN', {
+              timeZone: 'Asia/Kolkata',
               weekday: 'short',
               month: 'short',
               day: 'numeric',
@@ -788,8 +790,8 @@ export default function LeavesPage() {
                 Applicant: {selectedLeaveToReject.applicantName}
               </p>
               <p className="text-slate-500 dark:text-slate-400">
-                Requested Dates: {new Date(selectedLeaveToReject.startDate).toLocaleDateString()} to{' '}
-                {new Date(selectedLeaveToReject.endDate).toLocaleDateString()}
+                Requested Dates: {new Date(selectedLeaveToReject.startDate).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', month: 'short', day: 'numeric', year: 'numeric' })} to{' '}
+                {new Date(selectedLeaveToReject.endDate).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', month: 'short', day: 'numeric', year: 'numeric' })}
               </p>
               <p className="text-slate-600 dark:text-slate-300 italic">
                 Reason: "{selectedLeaveToReject.reason}"

@@ -188,7 +188,7 @@ export default function CalendarPage() {
           // If within 30 seconds of reminder time
           if (Math.abs(now.getTime() - remindTime.getTime()) < 35000 && now.getTime() >= remindTime.getTime()) {
             ev.isReminded = true;
-            const timeStr = new Date(ev.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const timeStr = new Date(ev.date).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
             info(`⏰ Reminder: ${ev.title} (Starts ${timeStr})`);
             playNotificationChime();
             showDesktopNotification(`⏰ Reminder: ${ev.title}`, {
@@ -623,7 +623,8 @@ export default function CalendarPage() {
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <h3 className="text-base sm:text-lg font-black text-slate-50 dark:text-white">
-                    {selectedDate.toLocaleDateString('en-US', {
+                    {selectedDate.toLocaleDateString('en-IN', {
+                      timeZone: 'Asia/Kolkata',
                       weekday: 'long',
                       month: 'short',
                       day: 'numeric',
@@ -711,7 +712,8 @@ export default function CalendarPage() {
                 selectedDayEvents.map((ev) => {
                   const cfg = CATEGORY_CONFIG[ev.category] || CATEGORY_CONFIG.GENERAL;
                   const Icon = cfg.icon;
-                  const timeFormatted = new Date(ev.date).toLocaleTimeString([], {
+                  const timeFormatted = new Date(ev.date).toLocaleTimeString('en-IN', {
+                    timeZone: 'Asia/Kolkata',
                     hour: '2-digit',
                     minute: '2-digit',
                   });
@@ -843,11 +845,13 @@ export default function CalendarPage() {
                 </h4>
                 <div className="space-y-2">
                   {upcomingReminders.slice(0, 3).map((up) => {
-                    const upDateStr = new Date(up.date).toLocaleDateString([], {
+                    const upDateStr = new Date(up.date).toLocaleDateString('en-IN', {
+                      timeZone: 'Asia/Kolkata',
                       month: 'short',
                       day: 'numeric',
                     });
-                    const upTimeStr = new Date(up.date).toLocaleTimeString([], {
+                    const upTimeStr = new Date(up.date).toLocaleTimeString('en-IN', {
+                      timeZone: 'Asia/Kolkata',
                       hour: '2-digit',
                       minute: '2-digit',
                     });
