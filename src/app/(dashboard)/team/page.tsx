@@ -29,6 +29,32 @@ import {
   Hash,
 } from 'lucide-react';
 
+// Predefined department options — consistent across the entire app
+const DEPARTMENT_OPTIONS = [
+  { label: 'All Departments', value: '' },
+  { label: 'Engineering', value: 'Engineering' },
+  { label: 'Product', value: 'Product' },
+  { label: 'Design', value: 'Design' },
+  { label: 'Marketing', value: 'Marketing' },
+  { label: 'Sales', value: 'Sales' },
+  { label: 'Human Resources', value: 'Human Resources' },
+  { label: 'Finance & Accounting', value: 'Finance & Accounting' },
+  { label: 'Operations', value: 'Operations' },
+  { label: 'Customer Support', value: 'Customer Support' },
+  { label: 'Legal & Compliance', value: 'Legal & Compliance' },
+  { label: 'Administration', value: 'Administration' },
+  { label: 'Business Development', value: 'Business Development' },
+  { label: 'Data & Analytics', value: 'Data & Analytics' },
+  { label: 'IT & Infrastructure', value: 'IT & Infrastructure' },
+  { label: 'Research & Development', value: 'Research & Development' },
+  { label: 'Other', value: 'Other' },
+];
+
+const INVITE_DEPARTMENT_OPTIONS = [
+  { label: 'Select Department *', value: '' },
+  ...DEPARTMENT_OPTIONS.slice(1),
+];
+
 export default function TeamPage() {
   const { user: currentUser, isAdmin } = useAuth();
   const { socket } = useSocket();

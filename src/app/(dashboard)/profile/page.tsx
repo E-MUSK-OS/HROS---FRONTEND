@@ -24,19 +24,14 @@ import {
   Sliders,
   Smartphone,
   KeyRound,
-  Calendar,
-  Gift,
 } from 'lucide-react';
 import Link from 'next/link';
 import { NotificationSettingsModal } from '@/components/notifications/NotificationSettingsModal';
 import { ProfileForgotPasswordModal } from '@/components/auth/ProfileForgotPasswordModal';
 
 export default function ProfilePage() {
-  const { user, isAdmin, isSuperAdmin, refreshUser } = useAuth();
+  const { user, refreshUser } = useAuth();
   const { success, error: toastError } = useToast();
-
-  // Strict employee flag: Only regular employees have birthday tracking
-  const isEmployee = Boolean(user && user.role === 'USER' && !isAdmin && !user.isSuperAdmin && !isSuperAdmin);
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -44,8 +39,6 @@ export default function ProfilePage() {
   const [jobTitle, setJobTitle] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
   const [userCodePrefix, setUserCodePrefix] = useState('');
-  const [dateOfBirth, setDateOfBirth] = useState('');
-  const [showBirthdayToTeam, setShowBirthdayToTeam] = useState(true);
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingPrefix, setSavingPrefix] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -69,15 +62,6 @@ export default function ProfilePage() {
       setJobTitle(user.jobTitle || '');
       setAvatarUrl(user.avatarUrl || '');
       setUserCodePrefix(user.userCodePrefix || (user.fullName ? user.fullName.trim().split(/\s+/)[0].toUpperCase().replace(/[^A-Z0-9]/g, '') : ''));
-      if (user.dateOfBirth) {
-        const dStr = typeof user.dateOfBirth === 'string'
-          ? user.dateOfBirth.split('T')[0]
-          : new Date(user.dateOfBirth).toISOString().split('T')[0];
-        setDateOfBirth(dStr);
-      } else {
-        setDateOfBirth('');
-      }
-      setShowBirthdayToTeam(user.showBirthdayToTeam !== false);
     }
   }, [user]);
 
@@ -89,18 +73,6 @@ export default function ProfilePage() {
       return;
     }
 
-    if (isEmployee && dateOfBirth) {
-      const d = new Date(dateOfBirth);
-      if (isNaN(d.getTime())) {
-        toastError('Please enter a valid Date of Birth.');
-        return;
-      }
-      if (d > new Date()) {
-        toastError('Date of Birth cannot be in the future.');
-        return;
-      }
-    }
-
     try {
       setSavingProfile(true);
       await api.users.updateProfile({
@@ -109,10 +81,6 @@ export default function ProfilePage() {
         department,
         jobTitle,
         avatarUrl,
-        ...(isEmployee && {
-          dateOfBirth: dateOfBirth || null,
-          showBirthdayToTeam,
-        }),
       });
       await refreshUser();
       success('Personal details updated successfully!');
@@ -211,27 +179,7 @@ export default function ProfilePage() {
         </p>
       </div>
 
-      {/* Profile Completion Prompt Banner if Birthday Missing (Employees Only - Never shown for Admins) */}
-      {isEmployee && !user?.dateOfBirth && (
-        <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/15 via-brand-500/10 to-purple-500/15 border border-amber-500/30 flex items-start sm:items-center justify-between gap-4 shadow-sm animate-in fade-in duration-200">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-500 flex items-center justify-center shrink-0 text-xl shadow-sm">
-              🎂
-            </div>
-            <div>
-              <h4 className="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-2">
-                Complete Your Profile: Add Date of Birth
-              </h4>
-              <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-                Save your birthday so your team and company can celebrate with you! Your birth year is kept strictly confidential.
-              </p>
-            </div>
-          </div>
-          <span className="shrink-0 text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-500/30">
-            Action Required
-          </span>
-        </div>
-      )}
+
 
       {/* Profile Photo & Summary Card */}
       <Card className="flex flex-col sm:flex-row items-center gap-6 p-6">
@@ -358,45 +306,6 @@ export default function ProfilePage() {
                 />
               </div>
 
-              {/* Birthday and Privacy Settings (Employees Only - Completely Hidden for Admin Profile) */}
-              {isEmployee && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Input
-                    label="Date of Birth"
-                    type="date"
-                    value={dateOfBirth}
-                    onChange={(e) => setDateOfBirth(e.target.value)}
-                    max={new Date().toISOString().split('T')[0]}
-                    icon={<Calendar className="w-4 h-4 text-brand-400" />}
-                    helperText={
-                      user?.dateOfBirth
-                        ? 'Saved on your profile (birth year is never visible to peers)'
-                        : 'Required to receive team birthday wishes'
-                    }
-                  />
-
-                  <div className="flex flex-col justify-center space-y-1.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
-                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                      <Gift className="w-3.5 h-3.5 text-purple-400" />
-                      Birthday Privacy
-                    </label>
-                    <label className="flex items-center gap-2.5 cursor-pointer text-xs text-slate-700 dark:text-slate-300 select-none">
-                      <input
-                        type="checkbox"
-                        checked={showBirthdayToTeam}
-                        onChange={(e) => setShowBirthdayToTeam(e.target.checked)}
-                        className="w-4 h-4 rounded text-brand-600 border-slate-300 dark:border-slate-700 focus:ring-brand-500 bg-white dark:bg-slate-950"
-                      />
-                      <span>Show my birthday celebration on the dashboard</span>
-                    </label>
-                    <p className="text-[11px] text-slate-400 dark:text-slate-500">
-                      {showBirthdayToTeam
-                        ? 'Teammates see your birthday card (year is always hidden).'
-                        : 'Only company administrators can see your birthday.'}
-                    </p>
-                  </div>
-                </div>
-              )}
 
               <div className="flex justify-end pt-2">
                 <Button type="submit" variant="primary" isLoading={savingProfile}>

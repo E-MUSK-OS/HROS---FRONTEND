@@ -26,6 +26,27 @@ import {
   Trash2,
 } from 'lucide-react';
 
+// Predefined department options — consistent across the entire app
+const DEPARTMENT_OPTIONS = [
+  { label: 'Select Department *', value: '' },
+  { label: 'Engineering', value: 'Engineering' },
+  { label: 'Product', value: 'Product' },
+  { label: 'Design', value: 'Design' },
+  { label: 'Marketing', value: 'Marketing' },
+  { label: 'Sales', value: 'Sales' },
+  { label: 'Human Resources', value: 'Human Resources' },
+  { label: 'Finance & Accounting', value: 'Finance & Accounting' },
+  { label: 'Operations', value: 'Operations' },
+  { label: 'Customer Support', value: 'Customer Support' },
+  { label: 'Legal & Compliance', value: 'Legal & Compliance' },
+  { label: 'Administration', value: 'Administration' },
+  { label: 'Business Development', value: 'Business Development' },
+  { label: 'Data & Analytics', value: 'Data & Analytics' },
+  { label: 'IT & Infrastructure', value: 'IT & Infrastructure' },
+  { label: 'Research & Development', value: 'Research & Development' },
+  { label: 'Other', value: 'Other' },
+];
+
 export default function InvitationsPage() {
   const { user, isAdmin } = useAuth();
   const { success, error: toastError, info } = useToast();
@@ -95,6 +116,14 @@ export default function InvitationsPage() {
   const handleSendInvitation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
+    if (!department) {
+      toastError('Please select a department before sending the invitation.');
+      return;
+    }
+    if (!jobTitle.trim()) {
+      toastError('Please enter a job title before sending the invitation.');
+      return;
+    }
 
     try {
       setSending(true);
@@ -368,20 +397,24 @@ export default function InvitationsPage() {
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label="Department (Optional)"
+            <Select
+              label="Department *"
+              required
               value={department}
               onChange={(e) => setDepartment(e.target.value)}
-              placeholder="e.g. Product Engineering"
+              options={DEPARTMENT_OPTIONS}
               icon={<Building className="w-4 h-4" />}
+              helperText="Department the employee will join"
             />
 
             <Input
-              label="Job Title (Optional)"
+              label="Job Title *"
+              required
               value={jobTitle}
               onChange={(e) => setJobTitle(e.target.value)}
               placeholder="e.g. Full-Stack Developer"
               icon={<Briefcase className="w-4 h-4" />}
+              helperText="Employee's role or designation"
             />
           </div>
 
