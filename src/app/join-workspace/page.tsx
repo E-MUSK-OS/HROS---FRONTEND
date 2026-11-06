@@ -170,7 +170,7 @@ function JoinWorkspaceForm() {
       <div className="absolute top-6 right-6 z-20">
         <ThemeToggle showLabel />
       </div>
-      <div className="sm:mx-auto sm:w-full sm:max-w-lg text-center px-4">
+      <div className="sm:mx-auto sm:w-full sm:max-w-xl lg:max-w-2xl text-center px-4">
         <div className="inline-block mb-3">
           <Logo size="lg" />
         </div>
@@ -180,7 +180,7 @@ function JoinWorkspaceForm() {
         </p>
       </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-lg px-4">
+      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-xl lg:max-w-2xl px-4">
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
           {formError && (
             <div className="mb-6 p-4 rounded-xl bg-rose-950/60 border border-rose-800/60 text-rose-200 text-xs font-medium">

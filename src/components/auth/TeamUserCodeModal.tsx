@@ -74,7 +74,7 @@ export function TeamUserCodeModal({ isOpen, onClose, onSuccess }: TeamUserCodeMo
       />
 
       {/* Modal Dialog Card */}
-      <div className="relative w-full max-w-xl bg-slate-900 border border-slate-700/80 rounded-2xl p-6 sm:p-8 shadow-2xl z-10 animate-in fade-in zoom-in-95 my-auto">
+      <div className="relative w-full max-w-2xl sm:max-w-3xl lg:max-w-4xl bg-slate-900 border border-slate-700/80 rounded-2xl p-6 sm:p-8 shadow-2xl z-10 animate-in fade-in zoom-in-95 my-auto">
         {/* Header Icon, Title & Close Button */}
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-4">

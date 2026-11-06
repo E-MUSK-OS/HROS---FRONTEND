@@ -10,7 +10,8 @@ export interface ModalProps {
   title: string;
   description?: string;
   children: React.ReactNode;
-  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
+  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl' | 'full';
+  className?: string;
 }
 
 export function Modal({
@@ -20,6 +21,7 @@ export function Modal({
   description,
   children,
   maxWidth = 'md',
+  className,
 }: ModalProps) {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -38,11 +40,15 @@ export function Modal({
   if (!isOpen) return null;
 
   const maxWidths = {
-    sm: 'max-w-sm',
-    md: 'max-w-md',
-    lg: 'max-w-lg',
-    xl: 'max-w-xl',
-    '2xl': 'max-w-2xl',
+    sm: 'max-w-md sm:max-w-lg',
+    md: 'max-w-xl sm:max-w-2xl lg:max-w-3xl',
+    lg: 'max-w-2xl sm:max-w-3xl lg:max-w-4xl',
+    xl: 'max-w-3xl sm:max-w-4xl lg:max-w-5xl',
+    '2xl': 'max-w-4xl sm:max-w-5xl lg:max-w-6xl',
+    '3xl': 'max-w-5xl sm:max-w-6xl lg:max-w-7xl',
+    '4xl': 'max-w-6xl sm:max-w-7xl',
+    '5xl': 'max-w-7xl',
+    full: 'max-w-[96vw]',
   };
 
   return (
@@ -58,7 +64,8 @@ export function Modal({
       <div
         className={cn(
           'relative w-full max-h-[92vh] flex flex-col bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-2xl z-10 transition-all transform animate-in fade-in zoom-in-95 my-auto',
-          maxWidths[maxWidth]
+          maxWidths[maxWidth] || 'max-w-xl sm:max-w-2xl lg:max-w-3xl',
+          className
         )}
       >
         <div className="flex items-start justify-between gap-3 pb-3 sm:pb-4 border-b border-slate-800 shrink-0">

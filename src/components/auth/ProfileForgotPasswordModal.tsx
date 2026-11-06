@@ -143,7 +143,7 @@ export function ProfileForgotPasswordModal({
       {/* Clickable Backdrop */}
       <div className="fixed inset-0" onClick={handleClose} />
 
-      <div className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden flex flex-col my-auto animate-in zoom-in-95 duration-200 z-10">
+      <div className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-xl sm:max-w-2xl lg:max-w-3xl w-full shadow-2xl overflow-hidden flex flex-col my-auto animate-in zoom-in-95 duration-200 z-10">
         {/* Modal Header */}
         <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900">
           <div className="flex items-center gap-3">
