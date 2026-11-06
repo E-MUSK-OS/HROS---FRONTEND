@@ -474,42 +474,35 @@ export default function TeamPage() {
         description="Send an invitation email with a secure registration link"
       >
         <form onSubmit={handleSendInvitation} className="space-y-4">
-          <div className="p-3 rounded-xl bg-brand-500/10 dark:bg-brand-500/15 border border-brand-500/20 flex items-center justify-between gap-3">
-            <div>
-              <span className="text-[11px] font-bold text-brand-600 dark:text-brand-300 uppercase tracking-wider block">
-                Assigned User Code (Unique ID)
-              </span>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Sequential identifier generated automatically upon invitation
-              </p>
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
+            <div className="sm:col-span-5">
+              <Input
+                label="User Code"
+                value={inviteUserCode}
+                onChange={(e) => setInviteUserCode(e.target.value.toUpperCase())}
+                placeholder="e.g. NETU-002"
+                helperText="Auto-assigned unique ID"
+                icon={<Hash className="w-4 h-4" />}
+              />
             </div>
-            <div className="font-mono font-black text-sm text-brand-600 dark:text-brand-300 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-lg border border-brand-500/30 shadow-sm select-all">
-              {inviteUserCode || '—'}
+
+            <div className="sm:col-span-7">
+              <Input
+                label="Employee Work Email *"
+                type="email"
+                required
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+                placeholder="colleague@company.com"
+                helperText="Invitation link will be dispatched here"
+                icon={<Mail className="w-4 h-4" />}
+              />
             </div>
           </div>
 
-          <Input
-            label="User Code (Unique Identifier)"
-            value={inviteUserCode}
-            onChange={(e) => setInviteUserCode(e.target.value.toUpperCase())}
-            placeholder="e.g. KAPIL-002"
-            helperText="Sequential 3-digit unique ID. Team members begin from 002 (001 is reserved for Admin)."
-            icon={<Hash className="w-4 h-4" />}
-          />
-
-          <Input
-            label="Employee Work Email"
-            type="email"
-            required
-            value={inviteEmail}
-            onChange={(e) => setInviteEmail(e.target.value)}
-            placeholder="colleague@company.com"
-            icon={<Mail className="w-4 h-4" />}
-          />
-
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Select
-              label="Department *"
+              label="Department"
               required
               value={inviteDepartment}
               onChange={(e) => setInviteDepartment(e.target.value)}
