@@ -63,7 +63,7 @@ export function Modal({
       {/* Modal Dialog Card */}
       <div
         className={cn(
-          'relative w-full max-h-[92vh] flex flex-col bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-2xl z-10 transition-all transform animate-in fade-in zoom-in-95 my-auto',
+          'relative w-full min-h-[380px] sm:min-h-[440px] max-h-[92vh] flex flex-col bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-2xl z-10 transition-all transform animate-in fade-in zoom-in-95 my-auto',
           maxWidths[maxWidth] || 'max-w-xl sm:max-w-2xl lg:max-w-3xl',
           className
         )}
@@ -81,7 +81,7 @@ export function Modal({
           </button>
         </div>
 
-        <div className="mt-3 sm:mt-4 overflow-y-auto flex-1 custom-scrollbar pr-0.5">{children}</div>
+        <div className="mt-4 sm:mt-5 overflow-y-auto flex-1 custom-scrollbar pr-0.5 flex flex-col">{children}</div>
       </div>
     </div>
   );
