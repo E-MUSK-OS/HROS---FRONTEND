@@ -57,6 +57,7 @@ function JoinWorkspaceForm() {
         if (data.department) setDepartment(data.department);
         if (data.jobTitle) setJobTitle(data.jobTitle);
         if (data.existingDateOfBirth) setDateOfBirth(data.existingDateOfBirth);
+        setPhone('');
         setLoading(false);
       })
       .catch((err: any) => {
@@ -64,6 +65,15 @@ function JoinWorkspaceForm() {
         setLoading(false);
       });
   }, [token]);
+
+  // Ensure phone starts completely blank and cannot be hijacked by browser credential managers
+  useEffect(() => {
+    setPhone('');
+    const t = setTimeout(() => {
+      setPhone((p) => (/\D/.test(p) ? '' : p));
+    }, 150);
+    return () => clearTimeout(t);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,7 +90,11 @@ function JoinWorkspaceForm() {
     }
 
     const cleanPhone = phone ? phone.trim().replace(/\D/g, '') : '';
-    if (cleanPhone && cleanPhone.length !== 10) {
+    if (!cleanPhone) {
+      setFormError('Phone number is required before completing onboarding.');
+      return;
+    }
+    if (cleanPhone.length !== 10) {
       setFormError('Phone number must be exactly 10 digits.');
       return;
     }
@@ -188,7 +202,7 @@ function JoinWorkspaceForm() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4" autoComplete="off">
             {invitationData.userCode && (
               <div className="p-3.5 rounded-xl bg-brand-500/10 dark:bg-brand-500/15 border border-brand-500/25 flex items-center justify-between gap-3">
                 <div>
@@ -208,8 +222,10 @@ function JoinWorkspaceForm() {
             <Input
               label="Work Email (Verified)"
               type="email"
+              name="email"
+              id="work_email"
+              autoComplete="username"
               readOnly
-              disabled
               value={invitationData.email}
               helperText="Assigned by workspace administrator and cryptographically verified"
             />
@@ -259,13 +275,24 @@ function JoinWorkspaceForm() {
               />
 
               <Input
-                label="Phone (Optional)"
+                label="Phone Number *"
+                name="phone_number"
+                id="phone_number"
                 type="tel"
+                autoComplete="new-password"
+                required
                 inputMode="numeric"
                 maxLength={10}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                placeholder="10-digit mobile number"
+                onInput={(e: React.FormEvent<HTMLInputElement>) => {
+                  const target = e.currentTarget;
+                  const cleaned = target.value.replace(/\D/g, '').slice(0, 10);
+                  if (target.value !== cleaned) {
+                    target.value = cleaned;
+                    setPhone(cleaned);
+                  }
+                }}
                 icon={<Phone className="w-4 h-4" />}
                 labelRight={
                   phone ? (
@@ -281,6 +308,9 @@ function JoinWorkspaceForm() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input
                 label="Choose Password"
+                name="new_password"
+                id="new_password"
+                autoComplete="new-password"
                 type={showPassword ? 'text' : 'password'}
                 required
                 value={password}
@@ -306,6 +336,9 @@ function JoinWorkspaceForm() {
               />
               <Input
                 label="Confirm Password"
+                name="confirm_new_password"
+                id="confirm_new_password"
+                autoComplete="new-password"
                 type={showConfirmPassword ? 'text' : 'password'}
                 required
                 value={confirmPassword}

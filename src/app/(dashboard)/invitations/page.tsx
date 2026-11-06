@@ -39,9 +39,28 @@ export default function InvitationsPage() {
   const [isTeamCodeModalOpen, setIsTeamCodeModalOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [userCode, setUserCode] = useState('');
-  const [department, setDepartment] = useState('');
+  const [selectedDepartment, setSelectedDepartment] = useState('');
+  const [departmentOptions, setDepartmentOptions] = useState<string[]>([]);
+  const [loadingDepartments, setLoadingDepartments] = useState(false);
   const [jobTitle, setJobTitle] = useState('');
   const [sending, setSending] = useState(false);
+
+  const fetchDepartments = async () => {
+    try {
+      setLoadingDepartments(true);
+      const res = await api.departments.list();
+      const list = (res.departments || [])
+        .filter((d: any) => d.status !== 'INACTIVE')
+        .map((d: any) => d.name.trim())
+        .filter(Boolean);
+      const unique = Array.from(new Set(list));
+      setDepartmentOptions(unique);
+    } catch {
+      setDepartmentOptions([]);
+    } finally {
+      setLoadingDepartments(false);
+    }
+  };
 
   const handleOpenModal = async () => {
     // If company admin hasn't configured team user code prefix yet, ask them first!
@@ -56,6 +75,8 @@ export default function InvitationsPage() {
       return;
     }
 
+    setSelectedDepartment('');
+    fetchDepartments();
     setIsModalOpen(true);
     try {
       const res = await api.invitations.getNextCode();
@@ -84,6 +105,7 @@ export default function InvitationsPage() {
 
   useEffect(() => {
     fetchInvitations();
+    fetchDepartments();
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       if (params.get('invite') === 'true' || params.get('new') === 'true') {
@@ -95,10 +117,12 @@ export default function InvitationsPage() {
   const handleSendInvitation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
-    if (!department.trim()) {
-      toastError('Please enter a department before sending the invitation.');
+
+    if (!selectedDepartment.trim()) {
+      toastError('Please select a department from the dropdown before sending the invitation.');
       return;
     }
+
     if (!jobTitle.trim()) {
       toastError('Please enter a job title before sending the invitation.');
       return;
@@ -109,8 +133,8 @@ export default function InvitationsPage() {
       const res = await api.invitations.create({
         email,
         userCode: userCode.trim() || undefined,
-        department: department || undefined,
-        jobTitle: jobTitle || undefined,
+        department: selectedDepartment.trim(),
+        jobTitle: jobTitle.trim() || undefined,
       });
 
       if (res.emailDelivery?.accepted) {
@@ -122,7 +146,7 @@ export default function InvitationsPage() {
       setIsModalOpen(false);
       setEmail('');
       setUserCode('');
-      setDepartment('');
+      setSelectedDepartment('');
       setJobTitle('');
       fetchInvitations();
     } catch (err: any) {
@@ -340,6 +364,7 @@ export default function InvitationsPage() {
         onClose={() => setIsModalOpen(false)}
         title="Invite New Employee"
         description="A real invitation email with an onboarding token link will be dispatched"
+        overflowVisible
       >
         <form onSubmit={handleSendInvitation} className="space-y-6 pt-2 flex flex-col justify-between flex-1">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6">
@@ -364,14 +389,24 @@ export default function InvitationsPage() {
               icon={<Mail className="w-4 h-4" />}
             />
 
-            <Input
-              label="Department *"
+            <Select
+              label="Department"
               required
-              value={department}
-              onChange={(e) => setDepartment(e.target.value)}
-              placeholder="e.g. Engineering"
+              placeholder="Select Department"
+              value={selectedDepartment}
+              onChange={(e) => setSelectedDepartment(e.target.value)}
+              options={[
+                ...departmentOptions.map((name) => ({ label: name, value: name })),
+                { label: 'Other', value: 'Other' },
+              ]}
               icon={<Building className="w-4 h-4" />}
-              helperText="Department the employee will join"
+              helperText={
+                loadingDepartments
+                  ? 'Loading departments...'
+                  : departmentOptions.length === 0
+                  ? 'No created departments found'
+                  : 'Select from created departments or Other'
+              }
             />
 
             <Input

@@ -27,28 +27,8 @@ import {
   Building,
   Briefcase,
   Hash,
+  Edit,
 } from 'lucide-react';
-
-// Predefined department options — consistent across the entire app
-const DEPARTMENT_OPTIONS = [
-  { label: 'All Departments', value: '' },
-  { label: 'Engineering', value: 'Engineering' },
-  { label: 'Product', value: 'Product' },
-  { label: 'Design', value: 'Design' },
-  { label: 'Marketing', value: 'Marketing' },
-  { label: 'Sales', value: 'Sales' },
-  { label: 'Human Resources', value: 'Human Resources' },
-  { label: 'Finance & Accounting', value: 'Finance & Accounting' },
-  { label: 'Operations', value: 'Operations' },
-  { label: 'Customer Support', value: 'Customer Support' },
-  { label: 'Legal & Compliance', value: 'Legal & Compliance' },
-  { label: 'Administration', value: 'Administration' },
-  { label: 'Business Development', value: 'Business Development' },
-  { label: 'Data & Analytics', value: 'Data & Analytics' },
-  { label: 'IT & Infrastructure', value: 'IT & Infrastructure' },
-  { label: 'Research & Development', value: 'Research & Development' },
-  { label: 'Other', value: 'Other' },
-];
 
 export default function TeamPage() {
   const { user: currentUser, isAdmin } = useAuth();
@@ -62,14 +42,40 @@ export default function TeamPage() {
   const [memberToDelete, setMemberToDelete] = useState<any | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  // Edit Employee modal state
+  const [memberToEdit, setMemberToEdit] = useState<any | null>(null);
+  const [editRole, setEditRole] = useState<'ADMIN' | 'USER'>('USER');
+  const [editDepartment, setEditDepartment] = useState('');
+  const [editJobTitle, setEditJobTitle] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+
   // Direct Invite Employee modal state
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [isTeamCodeModalOpen, setIsTeamCodeModalOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteUserCode, setInviteUserCode] = useState('');
-  const [inviteDepartment, setInviteDepartment] = useState('');
+  const [selectedInviteDepartment, setSelectedInviteDepartment] = useState('');
+  const [departmentOptions, setDepartmentOptions] = useState<string[]>([]);
+  const [loadingDepartments, setLoadingDepartments] = useState(false);
   const [inviteJobTitle, setInviteJobTitle] = useState('');
   const [sendingInvite, setSendingInvite] = useState(false);
+
+  const fetchDepartments = async () => {
+    try {
+      setLoadingDepartments(true);
+      const res = await api.departments.list();
+      const list = (res.departments || [])
+        .filter((d: any) => d.status !== 'INACTIVE')
+        .map((d: any) => d.name.trim())
+        .filter(Boolean);
+      const unique = Array.from(new Set(list));
+      setDepartmentOptions(unique);
+    } catch {
+      setDepartmentOptions([]);
+    } finally {
+      setLoadingDepartments(false);
+    }
+  };
 
   const handleOpenInviteModal = async () => {
     // If company admin hasn't configured team user code prefix yet, ask them first!
@@ -84,6 +90,8 @@ export default function TeamPage() {
       return;
     }
 
+    setSelectedInviteDepartment('');
+    fetchDepartments();
     setIsInviteModalOpen(true);
     try {
       const res = await api.invitations.getNextCode();
@@ -113,6 +121,7 @@ export default function TeamPage() {
 
   useEffect(() => {
     fetchMembers();
+    fetchDepartments();
   }, [statusFilter]);
 
   // Real-time live updates for team members
@@ -168,13 +177,45 @@ export default function TeamPage() {
     }
   };
 
+  const handleOpenEditModal = (member: any) => {
+    setMemberToEdit(member);
+    setEditRole(member.role === 'ADMIN' ? 'ADMIN' : 'USER');
+    setEditDepartment(member.department || '');
+    setEditJobTitle(member.jobTitle || '');
+    fetchDepartments();
+  };
+
+  const handleSaveMemberEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!memberToEdit) return;
+
+    try {
+      setSavingEdit(true);
+      await api.users.update(memberToEdit.id, {
+        role: editRole,
+        department: editDepartment || null,
+        jobTitle: editJobTitle || null,
+      });
+
+      success(`Updated ${memberToEdit.fullName}'s role & department successfully.`);
+      setMemberToEdit(null);
+      fetchMembers(true);
+    } catch (err: any) {
+      toastError(err.message || 'Failed to update member');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
   const handleSendInvitation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inviteEmail.trim()) return;
-    if (!inviteDepartment.trim()) {
-      toastError('Please enter a department before sending the invitation.');
+
+    if (!selectedInviteDepartment.trim()) {
+      toastError('Please select a department from the dropdown before sending the invitation.');
       return;
     }
+
     if (!inviteJobTitle.trim()) {
       toastError('Please enter a job title before sending the invitation.');
       return;
@@ -185,7 +226,7 @@ export default function TeamPage() {
       const res = await api.invitations.create({
         email: inviteEmail.trim(),
         userCode: inviteUserCode.trim() || undefined,
-        department: inviteDepartment.trim() || undefined,
+        department: selectedInviteDepartment.trim(),
         jobTitle: inviteJobTitle.trim() || undefined,
       });
 
@@ -198,7 +239,7 @@ export default function TeamPage() {
       setIsInviteModalOpen(false);
       setInviteEmail('');
       setInviteUserCode('');
-      setInviteDepartment('');
+      setSelectedInviteDepartment('');
       setInviteJobTitle('');
     } catch (err: any) {
       toastError(err.message || 'Failed to send invitation');
@@ -352,6 +393,14 @@ export default function TeamPage() {
                           </span>
                         ) : (
                           <div className="inline-flex items-center gap-1.5 justify-end">
+                            <button
+                              onClick={() => handleOpenEditModal(m)}
+                              className="px-2.5 py-1 rounded-lg bg-brand-500/15 hover:bg-brand-500/25 border border-brand-500/30 hover:border-brand-500/50 text-brand-600 dark:text-brand-300 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
+                              title="Edit Member Role, Department & Job Title"
+                            >
+                              <Edit className="w-3.5 h-3.5" />
+                              Edit
+                            </button>
                             {m.status !== 'ACTIVE' ? (
                               <button
                                 onClick={() => handleToggleStatus(m.id, 'ACTIVE')}
@@ -467,6 +516,7 @@ export default function TeamPage() {
         onClose={() => !sendingInvite && setIsInviteModalOpen(false)}
         title="Invite New Employee"
         description="Send an invitation email with a secure registration link"
+        overflowVisible
       >
         <form onSubmit={handleSendInvitation} className="space-y-6 pt-2 flex flex-col justify-between flex-1">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6">
@@ -491,14 +541,24 @@ export default function TeamPage() {
               icon={<Mail className="w-4 h-4" />}
             />
 
-            <Input
-              label="Department *"
+            <Select
+              label="Department"
               required
-              value={inviteDepartment}
-              onChange={(e) => setInviteDepartment(e.target.value)}
-              placeholder="e.g. Engineering"
+              placeholder="Select Department"
+              value={selectedInviteDepartment}
+              onChange={(e) => setSelectedInviteDepartment(e.target.value)}
+              options={[
+                ...departmentOptions.map((name) => ({ label: name, value: name })),
+                { label: 'Other', value: 'Other' },
+              ]}
               icon={<Building className="w-4 h-4" />}
-              helperText="Department the employee will join"
+              helperText={
+                loadingDepartments
+                  ? 'Loading departments...'
+                  : departmentOptions.length === 0
+                  ? 'No created departments found'
+                  : 'Select from created departments or Other'
+              }
             />
 
             <Input
@@ -535,6 +595,115 @@ export default function TeamPage() {
             </Button>
           </div>
         </form>
+      </Modal>
+
+      {/* Edit Member Modal */}
+      <Modal
+        isOpen={!!memberToEdit}
+        onClose={() => !savingEdit && setMemberToEdit(null)}
+        title="Edit Team Member"
+        description="Update role, department assignment, and job title"
+        overflowVisible
+      >
+        {memberToEdit && (
+          <form onSubmit={handleSaveMemberEdit} className="space-y-5 pt-2">
+            <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 flex items-center gap-3">
+              {memberToEdit.avatarUrl ? (
+                <img
+                  src={memberToEdit.avatarUrl}
+                  alt={memberToEdit.fullName}
+                  className="w-10 h-10 rounded-xl object-cover shrink-0"
+                />
+              ) : (
+                <div className="w-10 h-10 rounded-xl bg-brand-600 text-brand-text flex items-center justify-center font-bold text-sm shrink-0">
+                  {getInitials(memberToEdit.fullName)}
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <p className="font-bold text-white text-sm truncate">{memberToEdit.fullName}</p>
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                      memberToEdit.role === 'ADMIN'
+                        ? 'bg-brand-950 text-brand-300 border border-brand-800'
+                        : 'bg-slate-800 text-slate-300'
+                    }`}
+                  >
+                    {memberToEdit.role}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400 truncate">{memberToEdit.email}</p>
+                {memberToEdit.userCode && (
+                  <p className="text-[11px] font-mono text-brand-400 mt-0.5">{memberToEdit.userCode}</p>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <Select
+                label="System Role *"
+                value={editRole}
+                onChange={(e) => setEditRole(e.target.value as 'ADMIN' | 'USER')}
+                options={[
+                  { label: 'Employee (USER)', value: 'USER' },
+                  { label: 'Administrator (ADMIN)', value: 'ADMIN' },
+                ]}
+                icon={<ShieldCheck className="w-4 h-4" />}
+                helperText="Admins have full workspace management access; Users have employee-level access"
+              />
+
+              <Select
+                label="Department"
+                placeholder="Select Department"
+                value={editDepartment}
+                onChange={(e) => setEditDepartment(e.target.value)}
+                options={[
+                  { label: 'None / Unassigned', value: '' },
+                  ...Array.from(new Set([
+                    ...departmentOptions,
+                    ...(memberToEdit.department ? [memberToEdit.department] : [])
+                  ])).map((name) => ({ label: name, value: name })),
+                  { label: 'Other', value: 'Other' },
+                ]}
+                icon={<Building className="w-4 h-4" />}
+                helperText={
+                  loadingDepartments
+                    ? 'Loading departments...'
+                    : 'Assign this user to a workspace department'
+                }
+              />
+
+              <Input
+                label="Job Title / Designation"
+                value={editJobTitle}
+                onChange={(e) => setEditJobTitle(e.target.value)}
+                placeholder="e.g. Senior Software Engineer"
+                icon={<Briefcase className="w-4 h-4" />}
+                helperText="Employee's functional title or designation"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setMemberToEdit(null)}
+                disabled={savingEdit}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+                isLoading={savingEdit}
+              >
+                Save Changes
+              </Button>
+            </div>
+          </form>
+        )}
       </Modal>
 
       {/* Team User Code Setup Modal (Prompted when inviting first user) */}

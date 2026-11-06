@@ -75,6 +75,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     const generatedId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
     const containerRef = useRef<HTMLDivElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
+    const optionsListRef = useRef<HTMLDivElement>(null);
 
     const [isOpen, setIsOpen] = useState(false);
     const [openUpward, setOpenUpward] = useState(false);
@@ -95,6 +96,38 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         setSelectedValue(String(value));
       }
     }, [value]);
+
+    // Prevent wheel events inside dropdown from scrolling the parent container / modal card
+    useEffect(() => {
+      const el = optionsListRef.current;
+      if (!el || !isOpen) return;
+
+      const onWheel = (e: WheelEvent) => {
+        e.stopPropagation();
+
+        const { scrollTop, scrollHeight, clientHeight } = el;
+        const isScrollable = scrollHeight > clientHeight;
+
+        // If not scrollable at all, prevent parent scroll
+        if (!isScrollable) {
+          e.preventDefault();
+          return;
+        }
+
+        const isAtTop = scrollTop <= 0;
+        const isAtBottom = scrollTop + clientHeight >= scrollHeight - 1;
+
+        // If at top and scrolling up, or at bottom and scrolling down, prevent parent scroll
+        if ((e.deltaY < 0 && isAtTop) || (e.deltaY > 0 && isAtBottom)) {
+          e.preventDefault();
+        }
+      };
+
+      el.addEventListener('wheel', onWheel, { passive: false });
+      return () => {
+        el.removeEventListener('wheel', onWheel);
+      };
+    }, [isOpen]);
 
     // Check viewport space to flip upward if near screen bottom
     useEffect(() => {
@@ -223,7 +256,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             htmlFor={generatedId}
             className="block text-xs font-semibold uppercase tracking-wider text-slate-300 dark:text-slate-300"
           >
-            {label} {required && <span className="text-rose-400">*</span>}
+            {label.replace(/\s*\*+\s*$/, '')} {required && <span className="text-rose-400">*</span>}
           </label>
         )}
 
@@ -266,7 +299,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
                     : 'text-[#021024] dark:text-slate-100 font-semibold'
                 )}
               >
-                {selectedOption ? selectedOption.label : placeholder}
+                {selectedOption && selectedOption.value !== '' ? selectedOption.label : placeholder}
               </span>
             </div>
 
@@ -291,6 +324,11 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             aria-hidden="true"
             {...props}
           >
+            {placeholder && (
+              <option value="" disabled hidden>
+                {placeholder}
+              </option>
+            )}
             {options.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
@@ -303,8 +341,9 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             <div
               role="listbox"
               onClick={(e) => e.stopPropagation()}
+              onWheel={(e) => e.stopPropagation()}
               className={cn(
-                'absolute left-0 right-0 z-50 p-2 rounded-2xl',
+                'absolute left-0 right-0 z-50 p-2 rounded-2xl overscroll-contain',
                 openUpward ? 'bottom-full mb-2 origin-bottom' : 'top-full mt-2 origin-top',
                 'bg-white/98 dark:bg-slate-900/98 backdrop-blur-2xl',
                 'border border-slate-200/90 dark:border-slate-700/80',
@@ -347,7 +386,11 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
               )}
 
               {/* Options Scrollable List */}
-              <div className="max-h-64 overflow-y-auto space-y-1 px-1 py-1 custom-scrollbar">
+              <div
+                ref={optionsListRef}
+                onWheel={(e) => e.stopPropagation()}
+                className="max-h-60 overflow-y-auto overscroll-contain space-y-1 px-1 py-1 custom-scrollbar"
+              >
                 {filteredOptions.length === 0 ? (
                   <div className="py-7 px-4 text-center">
                     <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800/80 flex items-center justify-center mx-auto mb-2 text-slate-400">

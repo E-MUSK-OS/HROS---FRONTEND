@@ -148,9 +148,30 @@ export const api = {
     get: (id: string) => fetcher<{ user: any }>(`/users/${id}`),
     selectList: () => fetcher<{ users: any[] }>('/users/select'),
     updateProfile: (data: any) => fetcher<{ user: any }>('/users/profile', { method: 'PUT', body: JSON.stringify(data) }),
+    update: (id: string, data: { role?: 'ADMIN' | 'USER'; department?: string | null; jobTitle?: string | null }) =>
+      fetcher<{ user: any; message: string }>(`/users/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
     updateStatus: (id: string, status: string) =>
       fetcher<{ user: any }>(`/users/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
     delete: (id: string) => fetcher<{ message: string }>(`/users/${id}`, { method: 'DELETE' }),
+  },
+
+  // Departments (Sub Admin Management)
+  departments: {
+    list: () => fetcher<{ departments: any[]; total: number }>('/departments'),
+    create: (data: { name: string; status?: 'ACTIVE' | 'INACTIVE' }) =>
+      fetcher<{ department: any; message: string }>('/departments', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    updateStatus: (id: string, status?: 'ACTIVE' | 'INACTIVE') =>
+      fetcher<{ department: any; message: string }>(`/departments/${id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      }),
+    delete: (id: string) =>
+      fetcher<{ message: string }>(`/departments/${id}`, {
+        method: 'DELETE',
+      }),
   },
 
   // Projects

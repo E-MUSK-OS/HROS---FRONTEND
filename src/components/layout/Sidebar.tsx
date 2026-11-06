@@ -190,6 +190,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
 
   const adminNavigation = [
     { name: 'Team Members', href: '/team', icon: Users },
+    { name: 'Departments', href: '/departments', icon: Building },
     { name: 'Invitations', href: '/invitations', icon: UserPlus },
     { name: 'Analytics', href: '/analytics', icon: BarChart3 },
   ];

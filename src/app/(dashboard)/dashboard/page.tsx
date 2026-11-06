@@ -240,12 +240,12 @@ export default function DashboardPage() {
         </div>
       </Card>
 
-      {/* Birthday Celebrations Section */}
-      <BirthdaySection birthdays={data?.birthdays} />
-
-      {/* Admin Dashboard */}
+      {/* Admin Dashboard (Sub Admin Panel) */}
       {isAdmin && (
         <>
+          {/* Birthday Celebrations Section - Visible Only in Sub Admin Panel */}
+          <BirthdaySection birthdays={data?.birthdays} />
+
           {/* Key Metric Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard

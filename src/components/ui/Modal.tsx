@@ -12,6 +12,7 @@ export interface ModalProps {
   children: React.ReactNode;
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl' | 'full';
   className?: string;
+  overflowVisible?: boolean;
 }
 
 export function Modal({
@@ -22,6 +23,7 @@ export function Modal({
   children,
   maxWidth = 'md',
   className,
+  overflowVisible = false,
 }: ModalProps) {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -81,7 +83,14 @@ export function Modal({
           </button>
         </div>
 
-        <div className="mt-4 sm:mt-5 overflow-y-auto flex-1 custom-scrollbar pr-0.5 flex flex-col">{children}</div>
+        <div
+          className={cn(
+            'mt-4 sm:mt-5 flex-1 pr-0.5 flex flex-col',
+            overflowVisible ? 'overflow-visible' : 'overflow-y-auto custom-scrollbar'
+          )}
+        >
+          {children}
+        </div>
       </div>
     </div>
   );

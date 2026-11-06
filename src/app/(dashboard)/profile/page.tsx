@@ -30,7 +30,7 @@ import { NotificationSettingsModal } from '@/components/notifications/Notificati
 import { ProfileForgotPasswordModal } from '@/components/auth/ProfileForgotPasswordModal';
 
 export default function ProfilePage() {
-  const { user, refreshUser } = useAuth();
+  const { user, isAdmin, refreshUser } = useAuth();
   const { success, error: toastError } = useToast();
 
   const [fullName, setFullName] = useState('');
@@ -78,8 +78,7 @@ export default function ProfilePage() {
       await api.users.updateProfile({
         fullName,
         phone: cleanPhone || null,
-        department,
-        jobTitle,
+        ...(isAdmin && { department, jobTitle }),
         avatarUrl,
       });
       await refreshUser();
@@ -290,19 +289,32 @@ export default function ProfilePage() {
                 />
 
                 <Input
-                  label="Department"
+                  label={isAdmin ? 'Department' : 'Department (Read Only)'}
                   value={department}
                   onChange={(e) => setDepartment(e.target.value)}
+                  disabled={!isAdmin}
                   icon={<Building className="w-4 h-4" />}
+                  helperText={!isAdmin ? 'Assigned and managed by workspace administrator' : 'Your workspace department'}
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Input
-                  label="Role / Title"
+                  label={isAdmin ? 'Role / Title' : 'Role / Title (Read Only)'}
                   value={jobTitle}
                   onChange={(e) => setJobTitle(e.target.value)}
+                  disabled={!isAdmin}
                   icon={<Briefcase className="w-4 h-4" />}
+                  helperText={!isAdmin ? 'Designation assigned by workspace administrator' : 'Your job designation'}
+                />
+
+                <Input
+                  label="System Role (Read Only)"
+                  value={user?.role === 'ADMIN' ? 'Administrator (Sub Admin)' : 'Employee (USER)'}
+                  disabled
+                  readOnly
+                  icon={<Lock className="w-4 h-4" />}
+                  helperText="Permission tier managed by workspace administrator"
                 />
               </div>
 
