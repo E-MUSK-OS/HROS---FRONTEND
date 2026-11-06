@@ -362,67 +362,56 @@ export default function InvitationsPage() {
         title="Invite New Employee"
         description="A real invitation email with an onboarding token link will be dispatched"
       >
-        <form onSubmit={handleSendInvitation} className="space-y-8 pt-4 flex flex-col justify-between flex-1 min-h-[420px] sm:min-h-[480px]">
-          <div className="space-y-7">
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-5">
-              <div className="sm:col-span-5">
-                <Input
-                  label="User Code"
-                  value={userCode}
-                  readOnly
-                  placeholder="Auto-assigned"
-                  helperText="Auto-assigned unique ID (non-editable)"
-                  icon={<Hash className="w-4 h-4 text-slate-500" />}
-                  className="bg-slate-950/80 border-slate-800 text-slate-300 font-mono cursor-not-allowed select-all py-3"
-                />
-              </div>
+        <form onSubmit={handleSendInvitation} className="space-y-6 pt-2 flex flex-col justify-between flex-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6">
+            <Input
+              label="User Code"
+              value={userCode}
+              readOnly
+              placeholder="Auto-assigned"
+              helperText="Auto-assigned unique ID (non-editable)"
+              icon={<Hash className="w-4 h-4 text-slate-500" />}
+              className="bg-slate-950/80 border-slate-800 text-slate-300 font-mono cursor-not-allowed select-all"
+            />
 
-              <div className="sm:col-span-7">
-                <Input
-                  label="Employee Work Email *"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="colleague@company.com"
-                  helperText="Invitation link will be dispatched here"
-                  icon={<Mail className="w-4 h-4" />}
-                  className="py-3"
-                />
-              </div>
-            </div>
+            <Input
+              label="Employee Work Email *"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="colleague@company.com"
+              helperText="Invitation link will be dispatched here"
+              icon={<Mail className="w-4 h-4" />}
+            />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <Select
-                label="Department"
-                required
-                value={department}
-                onChange={(e) => setDepartment(e.target.value)}
-                options={DEPARTMENT_OPTIONS}
-                icon={<Building className="w-4 h-4" />}
-                helperText="Department the employee will join"
-                className="py-3"
-              />
+            <Select
+              label="Department"
+              required
+              value={department}
+              onChange={(e) => setDepartment(e.target.value)}
+              options={DEPARTMENT_OPTIONS}
+              icon={<Building className="w-4 h-4" />}
+              helperText="Department the employee will join"
+            />
 
-              <Input
-                label="Job Title *"
-                required
-                value={jobTitle}
-                onChange={(e) => setJobTitle(e.target.value)}
-                placeholder="e.g. Full-Stack Developer"
-                icon={<Briefcase className="w-4 h-4" />}
-                helperText="Employee's role or designation"
-                className="py-3"
-              />
-            </div>
+            <Input
+              label="Job Title *"
+              required
+              value={jobTitle}
+              onChange={(e) => setJobTitle(e.target.value)}
+              placeholder="e.g. Full-Stack Developer"
+              icon={<Briefcase className="w-4 h-4" />}
+              helperText="Employee's role or designation"
+            />
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-6 border-t border-slate-800 mt-auto">
+          <div className="flex items-center justify-end gap-3 pt-5 border-t border-slate-800 mt-6">
             <Button
               type="button"
               variant="outline"
               size="lg"
-              className="px-7 py-3 text-sm font-semibold border-slate-700 hover:bg-slate-800/80"
+              className="px-6 py-2.5 text-sm font-semibold border-slate-700 hover:bg-slate-800/80"
               onClick={() => setIsModalOpen(false)}
             >
               Cancel
@@ -431,7 +420,7 @@ export default function InvitationsPage() {
               type="submit"
               variant="primary"
               size="lg"
-              className="px-8 py-3 text-sm font-bold shadow-xl shadow-brand-500/20"
+              className="px-7 py-2.5 text-sm font-bold shadow-xl shadow-brand-500/20"
               isLoading={sending}
               icon={<Send className="w-4 h-4" />}
             >

@@ -11,7 +11,6 @@ export interface ModalProps {
   description?: string;
   children: React.ReactNode;
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl' | 'full';
-  minHeight?: string;
   className?: string;
 }
 
@@ -22,7 +21,6 @@ export function Modal({
   description,
   children,
   maxWidth = 'md',
-  minHeight,
   className,
 }: ModalProps) {
   useEffect(() => {
@@ -53,18 +51,6 @@ export function Modal({
     full: 'max-w-[96vw]',
   };
 
-  const minHeights: Record<string, string> = {
-    sm: 'min-h-[260px] sm:min-h-[300px]',
-    md: 'min-h-[500px] sm:min-h-[580px] lg:min-h-[620px]',
-    lg: 'min-h-[540px] sm:min-h-[620px] lg:min-h-[660px]',
-    xl: 'min-h-[580px] sm:min-h-[660px] lg:min-h-[720px]',
-    '2xl': 'min-h-[620px] sm:min-h-[720px]',
-    '3xl': 'min-h-[650px] sm:min-h-[750px]',
-    '4xl': 'min-h-[680px] sm:min-h-[780px]',
-    '5xl': 'min-h-[700px] sm:min-h-[800px]',
-    full: 'min-h-[85vh]',
-  };
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
       {/* Backdrop */}
@@ -77,9 +63,8 @@ export function Modal({
       {/* Modal Dialog Card */}
       <div
         className={cn(
-          'relative w-full max-h-[92vh] flex flex-col bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl z-10 transition-all transform animate-in fade-in zoom-in-95 my-auto',
+          'relative w-full min-h-[380px] sm:min-h-[440px] max-h-[92vh] flex flex-col bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-2xl z-10 transition-all transform animate-in fade-in zoom-in-95 my-auto',
           maxWidths[maxWidth] || 'max-w-xl sm:max-w-2xl lg:max-w-3xl',
-          minHeight || minHeights[maxWidth] || 'min-h-[500px] sm:min-h-[580px] lg:min-h-[620px]',
           className
         )}
       >
