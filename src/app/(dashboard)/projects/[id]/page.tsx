@@ -130,7 +130,7 @@ export default function ProjectDetailsPage() {
   return (
     <div className="space-y-6">
       {/* Top back navigation */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <Link
           href="/projects"
           className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800/80 transition-all group"
@@ -139,7 +139,7 @@ export default function ProjectDetailsPage() {
           <span>Back to Projects</span>
         </Link>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Link href="/chat">
             <Button variant="outline" size="sm" icon={<MessageSquare className="w-4 h-4" />}>
               Open Project Chat

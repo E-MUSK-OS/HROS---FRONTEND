@@ -109,7 +109,7 @@ body {
 }
 
 /* Primary text headings & text-white */
-html:not(.dark) .text-white:not(button.text-white):not(button.text-white *):not(.btn-primary):not(.btn-primary *):not([class*="bg-brand-600"]):not([class*="bg-brand-600"] *):not([class*="bg-brand-700"]):not([class*="bg-brand-700"] *):not([class*="bg-rose-600"]):not([class*="bg-rose-600"] *):not([class*="bg-red-500"]):not([class*="bg-red-500"] *):not([class*="bg-emerald-600"]):not([class*="bg-emerald-600"] *):not([class*="from-brand-950"]):not([class*="from-brand-950"] *):not(.notif-tab-active):not(.notif-tab-active *):not(.calendar-day-selected):not(.calendar-day-selected *):not(.chat-reply-quote-me *):not(.chat-reply-text) {
+html:not(.dark) .text-white:not(button.text-white):not(button.text-white *):not(.btn-primary):not(.btn-primary *):not([class*="bg-brand-600"]):not([class*="bg-brand-600"] *):not([class*="bg-brand-700"]):not([class*="bg-brand-700"] *):not([class*="bg-rose-600"]):not([class*="bg-rose-600"] *):not([class*="bg-red-500"]):not([class*="bg-red-500"] *):not([class*="bg-emerald-600"]):not([class*="bg-emerald-600"] *):not([class*="from-brand-950"]):not([class*="from-brand-950"] *):not(.notif-tab-active):not(.notif-tab-active *):not(.calendar-day-selected):not(.calendar-day-selected *):not(.chat-reply-quote-me *):not(.chat-reply-text):not(.avatar-badge):not(.avatar-badge *):not(.top-nav-avatar-box):not(.top-nav-avatar-box *):not(.top-nav-avatar-initials):not(.top-nav-avatar-initials *):not(.sidebar-avatar-box):not(.sidebar-avatar-box *):not(.sidebar-avatar-initials):not(.sidebar-avatar-initials *) {
   color: #021024 !important;
 }
 
@@ -461,7 +461,57 @@ html.dark h4 {
 
 /* High-contrast initials and avatar badges - always crisp white */
 .avatar-badge,
-.avatar-badge * {
+.avatar-badge *,
+.top-nav-avatar-box,
+.top-nav-avatar-box *,
+.top-nav-avatar-initials,
+.top-nav-avatar-initials *,
+.sidebar-avatar-box,
+.sidebar-avatar-box *,
+.sidebar-avatar-initials,
+.sidebar-avatar-initials *,
+aside .sidebar-avatar-box,
+aside .sidebar-avatar-box *,
+aside .sidebar-avatar-initials,
+aside .sidebar-avatar-initials *,
+aside [class*="sidebar-avatar-box"],
+aside [class*="sidebar-avatar-box"] *,
+header .top-nav-avatar-box,
+header .top-nav-avatar-box *,
+header .top-nav-avatar-initials,
+header .top-nav-avatar-initials *,
+header button .top-nav-avatar-box,
+header button .top-nav-avatar-box *,
+header button .top-nav-avatar-initials,
+header button .top-nav-avatar-initials *,
+html:not(.dark) header button .top-nav-avatar-box,
+html:not(.dark) header button .top-nav-avatar-box *,
+html:not(.dark) header button .top-nav-avatar-initials,
+html:not(.dark) header button .top-nav-avatar-initials *,
+html:not(.dark) header button span.top-nav-avatar-initials,
+html:not(.dark) header button div.top-nav-avatar-box,
+html:not(.dark) aside .sidebar-avatar-box,
+html:not(.dark) aside .sidebar-avatar-box *,
+html:not(.dark) aside .sidebar-avatar-initials,
+html:not(.dark) aside .sidebar-avatar-initials *,
+html:not(.dark) aside div.sidebar-avatar-box,
+html:not(.dark) aside span.sidebar-avatar-initials,
+html:not(.dark) aside > div:last-child .sidebar-avatar-box,
+html:not(.dark) aside > div:last-child .sidebar-avatar-box *,
+html:not(.dark) aside > div:last-child .sidebar-avatar-initials,
+html:not(.dark) aside > div:last-child .sidebar-avatar-initials *,
+html:not(.dark) aside > div:last-child a .sidebar-avatar-box,
+html:not(.dark) aside > div:last-child a .sidebar-avatar-box *,
+html:not(.dark) aside > div:last-child a .sidebar-avatar-initials,
+html:not(.dark) aside > div:last-child a .sidebar-avatar-initials *,
+html.dark header button .top-nav-avatar-box,
+html.dark header button .top-nav-avatar-box *,
+html.dark header button .top-nav-avatar-initials,
+html.dark header button .top-nav-avatar-initials *,
+html.dark aside .sidebar-avatar-box,
+html.dark aside .sidebar-avatar-box *,
+html.dark aside .sidebar-avatar-initials,
+html.dark aside .sidebar-avatar-initials * {
   color: #FFFFFF !important;
 }
 
@@ -797,8 +847,35 @@ html:not(.dark) aside > div:last-child p {
   color: #021024 !important;
 }
 
-html:not(.dark) aside > div:last-child span {
-  color: #5483B3 !important;
+html:not(.dark) aside > div:last-child a p {
+  color: #021024 !important;
+}
+
+html:not(.dark) aside > div:last-child a:hover p {
+  color: #052659 !important;
+}
+
+html:not(.dark) aside > div:last-child span:not(.sidebar-avatar-initials):not(.top-nav-avatar-initials) {
+  color: #1E4D7B !important;
+}
+
+/* Explicit high-contrast classes for Sidebar Profile */
+html:not(.dark) .sidebar-profile-name,
+html:not(.dark) aside .sidebar-profile-name,
+html:not(.dark) aside > div:last-child .sidebar-profile-name {
+  color: #021024 !important;
+}
+
+html:not(.dark) .sidebar-profile-name:hover,
+html:not(.dark) aside .sidebar-profile-name:hover,
+html:not(.dark) aside > div:last-child .sidebar-profile-name:hover {
+  color: #052659 !important;
+}
+
+html:not(.dark) .sidebar-profile-role,
+html:not(.dark) aside .sidebar-profile-role,
+html:not(.dark) aside > div:last-child .sidebar-profile-role {
+  color: #1E4D7B !important;
 }
 
 /* Top Navigation in Light Mode */
@@ -837,7 +914,7 @@ html:not(.dark) header button:hover {
   color: #021024 !important;
 }
 
-html:not(.dark) header button span:not(.notif-badge) {
+html:not(.dark) header button span:not(.notif-badge):not(.top-nav-avatar-initials):not(.avatar-badge) {
   color: #021024 !important;
 }
 
@@ -946,13 +1023,26 @@ html:not(.dark) main [class*="bg-slate-900"] h2,
 html:not(.dark) main [class*="bg-slate-900"] h3,
 html:not(.dark) main [class*="bg-slate-900"] h4,
 html:not(.dark) main [class*="bg-slate-900"] th,
-html:not(.dark) main [class*="bg-slate-900"] .text-white:not(.notif-tab-active):not(.notif-tab-active *):not(.dept-user-badge):not(.dept-user-badge *):not(.calendar-day-selected):not(.calendar-day-selected *):not(.chat-conv-active):not(.chat-conv-active *):not(.chat-conv-avatar-box):not(.chat-conv-avatar-box *):not(button.bg-brand-600 *):not(.chat-msg-avatar):not(.chat-msg-avatar *):not(.chat-msg-avatar-text):not(.chat-reply-quote-me *):not(.chat-reply-text):not(.chat-reply-quote *):not([class*="chat-reply-"] *),
-html:not(.dark) main [class*="bg-slate-900"] span:not([class*="badge"]):not([class*="bg-"]):not(button *):not(.notif-tab-active):not(.notif-tab-active *):not(.dept-user-badge):not(.dept-user-badge *):not(.calendar-day-selected):not(.calendar-day-selected *):not(.chat-conv-avatar-box *):not(.chat-msg-avatar *):not(.chat-msg-avatar-text):not(.chat-reply-quote-me *):not(.chat-reply-quote-them *):not(.chat-reply-sender):not(.chat-reply-bar-title):not(.chat-edit-bar-title),
+html:not(.dark) main [class*="bg-slate-900"] .text-white:not(.notif-tab-active):not(.notif-tab-active *):not(.dept-user-badge):not(.dept-user-badge *):not(.calendar-day-selected):not(.calendar-day-selected *):not(.chat-conv-active):not(.chat-conv-active *):not(.chat-conv-avatar-box):not(.chat-conv-avatar-box *):not(button.bg-brand-600 *):not(.chat-msg-avatar):not(.chat-msg-avatar *):not(.chat-msg-avatar-text):not(.chat-reply-quote-me *):not(.chat-reply-text):not(.chat-reply-quote *):not([class*="chat-reply-"] *):not(.avatar-badge):not(.avatar-badge *):not([class*="avatar"]):not([class*="avatar"] *):not([class*="bg-brand-"]):not([class*="bg-brand-"] *):not([class*="bg-emerald-"]):not([class*="bg-emerald-"] *):not(.top-nav-avatar-box):not(.top-nav-avatar-box *):not(.top-nav-avatar-initials):not(.top-nav-avatar-initials *),
+html:not(.dark) main [class*="bg-slate-900"] span:not([class*="badge"]):not([class*="bg-"]):not(button *):not(.notif-tab-active):not(.notif-tab-active *):not(.dept-user-badge):not(.dept-user-badge *):not(.calendar-day-selected):not(.calendar-day-selected *):not(.chat-conv-avatar-box *):not(.chat-msg-avatar *):not(.chat-msg-avatar-text):not(.chat-reply-quote-me *):not(.chat-reply-quote-them *):not(.chat-reply-sender):not(.chat-reply-bar-title):not(.chat-edit-bar-title):not(.avatar-badge):not(.avatar-badge *):not([class*="avatar"]):not([class*="avatar"] *):not([class*="bg-brand-"]):not([class*="bg-brand-"] *):not([class*="bg-emerald-"]):not([class*="bg-emerald-"] *):not(.top-nav-avatar-box):not(.top-nav-avatar-box *):not(.top-nav-avatar-initials):not(.top-nav-avatar-initials *),
 html:not(.dark) .fixed [class*="bg-slate-900"] h1,
 html:not(.dark) .fixed [class*="bg-slate-900"] h2,
 html:not(.dark) .fixed [class*="bg-slate-900"] h3,
-html:not(.dark) .fixed [class*="bg-slate-900"] span:not([class*="badge"]):not([class*="bg-"]):not(button):not(button *):not(.chat-conv-avatar-box *):not(.chat-msg-avatar *):not(.chat-msg-avatar-text) {
+html:not(.dark) .fixed [class*="bg-slate-900"] span:not([class*="badge"]):not([class*="bg-"]):not(button):not(button *):not(.chat-conv-avatar-box *):not(.chat-msg-avatar *):not(.chat-msg-avatar-text):not(.avatar-badge):not(.avatar-badge *):not([class*="avatar"]):not([class*="avatar"] *):not([class*="bg-brand-"]):not([class*="bg-brand-"] *):not([class*="bg-emerald-"]):not([class*="bg-emerald-"] *):not(.top-nav-avatar-box):not(.top-nav-avatar-box *):not(.top-nav-avatar-initials):not(.top-nav-avatar-initials *) {
   color: #021024 !important;
+}
+
+/* All avatars and badges inside Cards on main ALWAYS get crisp white text */
+html:not(.dark) main [class*="bg-slate-900"] .avatar-badge,
+html:not(.dark) main [class*="bg-slate-900"] .avatar-badge *,
+html:not(.dark) main [class*="bg-slate-900"] [class*="bg-brand-600"],
+html:not(.dark) main [class*="bg-slate-900"] [class*="bg-brand-600"] *,
+html:not(.dark) main [class*="bg-slate-900"] [class*="bg-emerald-600"],
+html:not(.dark) main [class*="bg-slate-900"] [class*="bg-emerald-600"] *,
+html:not(.dark) .fixed [class*="bg-slate-900"] .avatar-badge,
+html:not(.dark) .fixed [class*="bg-slate-900"] .avatar-badge * {
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
 }
 
 html:not(.dark) main [class*="bg-slate-900"] td,
@@ -1289,7 +1379,29 @@ html.dark aside > div:last-child p {
   color: #FFFFFF !important;
 }
 
-html.dark aside > div:last-child span {
+html.dark aside > div:last-child a,
+html.dark aside > div:last-child a p {
+  color: #FFFFFF !important;
+}
+
+html.dark aside > div:last-child a:hover,
+html.dark aside > div:last-child a:hover p {
+  color: #93C5FD !important;
+}
+
+html.dark aside > div:last-child span:not(.sidebar-avatar-initials) {
+  color: #94A3B8 !important;
+}
+
+html.dark .sidebar-profile-name,
+html.dark aside .sidebar-profile-name,
+html.dark aside > div:last-child .sidebar-profile-name {
+  color: #FFFFFF !important;
+}
+
+html.dark .sidebar-profile-role,
+html.dark aside .sidebar-profile-role,
+html.dark aside > div:last-child .sidebar-profile-role {
   color: #94A3B8 !important;
 }
 
@@ -1614,6 +1726,22 @@ main {
   textarea {
     font-size: 16px !important;
   }
+
+  /* Optimize font sizes on small mobile screens */
+  h1 {
+    font-size: clamp(1.25rem, 5vw, 1.75rem);
+    line-height: 1.25;
+  }
+  h2 {
+    font-size: clamp(1.125rem, 4.5vw, 1.5rem);
+    line-height: 1.3;
+  }
+}
+
+/* Ensure text wrapping everywhere so long words/codes never overflow cards */
+h1, h2, h3, h4, h5, h6, p, td, th {
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 /* Explicit Decision Badges - High Visibility & Contrast in Light & Dark modes */
@@ -2497,4 +2625,149 @@ html.dark .chat-info-drawer-header {
 
 .EmojiPickerReact .epr-body {
   padding: 0 4px !important;
+}
+
+/* ==========================================================================
+   GUARANTEED CRISP WHITE AVATAR INITIALS (HIGHEST CASCADE SPECIFICITY)
+   ========================================================================== */
+.sidebar-avatar-box text,
+.sidebar-avatar-box svg text,
+.top-nav-avatar-box text,
+.top-nav-avatar-box svg text,
+aside .sidebar-avatar-box text,
+aside .sidebar-avatar-box svg text,
+header .top-nav-avatar-box text,
+header .top-nav-avatar-box svg text,
+html:not(.dark) aside .sidebar-avatar-box text,
+html:not(.dark) aside .sidebar-avatar-box svg text,
+html:not(.dark) aside > div:last-child .sidebar-avatar-box text,
+html:not(.dark) aside > div:last-child .sidebar-avatar-box svg text,
+html:not(.dark) aside > div:last-child a .sidebar-avatar-box text,
+html:not(.dark) aside > div:last-child a .sidebar-avatar-box svg text,
+html.dark aside .sidebar-avatar-box text,
+html.dark aside .sidebar-avatar-box svg text {
+  fill: #FFFFFF !important;
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+  font-weight: 900 !important;
+}
+
+.avatar-badge,
+.avatar-badge *,
+[class*="avatar-badge"],
+[class*="avatar-badge"] *,
+.sidebar-avatar-initials,
+.top-nav-avatar-initials,
+.sidebar-avatar-box,
+.top-nav-avatar-box,
+.sidebar-avatar-box *,
+.top-nav-avatar-box *,
+aside .sidebar-avatar-box *,
+aside .sidebar-avatar-initials,
+header .top-nav-avatar-box *,
+header .top-nav-avatar-initials,
+main [class*="bg-slate-900"] .avatar-badge,
+main [class*="bg-slate-900"] .avatar-badge *,
+main [class*="bg-slate-900"] [class*="avatar"],
+main [class*="bg-slate-900"] [class*="avatar"] *,
+html:not(.dark) main [class*="bg-slate-900"] .avatar-badge,
+html:not(.dark) main [class*="bg-slate-900"] .avatar-badge *,
+html:not(.dark) main [class*="bg-slate-900"] [class*="avatar"],
+html:not(.dark) main [class*="bg-slate-900"] [class*="avatar"] *,
+html:not(.dark) main [class*="bg-slate-900"] [class*="bg-brand-600"],
+html:not(.dark) main [class*="bg-slate-900"] [class*="bg-brand-600"] *,
+html:not(.dark) main [class*="bg-slate-900"] [class*="bg-emerald-600"],
+html:not(.dark) main [class*="bg-slate-900"] [class*="bg-emerald-600"] *,
+html:not(.dark) aside .sidebar-avatar-box *,
+html:not(.dark) aside .sidebar-avatar-initials,
+html:not(.dark) aside > div:last-child .sidebar-avatar-box *,
+html:not(.dark) aside > div:last-child .sidebar-avatar-initials,
+html:not(.dark) aside > div:last-child a .sidebar-avatar-box *,
+html:not(.dark) aside > div:last-child a .sidebar-avatar-initials,
+html:not(.dark) aside > div:last-child a span.sidebar-avatar-initials,
+html:not(.dark) header .top-nav-avatar-box *,
+html:not(.dark) header .top-nav-avatar-initials,
+html.dark aside .sidebar-avatar-box *,
+html.dark aside .sidebar-avatar-initials,
+html.dark header .top-nav-avatar-box *,
+html.dark header .top-nav-avatar-initials {
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+  font-weight: 900 !important;
+  opacity: 1 !important;
+}
+
+/* ==========================================================================
+   WhatsApp Authentic Chat Theme (User Chats Audit View)
+   ========================================================================== */
+.whatsapp-chat-viewport {
+  background-color: #efeae2 !important;
+  background-image: radial-gradient(#d1d7db 0.85px, transparent 0.85px), url("data:image/svg+xml,%3Csvg width='360' height='360' viewBox='0 0 360 360' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M25 45c0-8.284 6.716-15 15-15h20c8.284 0 15 6.716 15 15v10c0 8.284-6.716 15-15 15h-8l-8 7v-7h-4c-8.284 0-15-6.716-15-15V45z' stroke='%23000000' stroke-width='1.2' stroke-opacity='0.05'/%3E%3Ccircle cx='180' cy='60' r='12' stroke='%23000000' stroke-width='1.2' stroke-opacity='0.05'/%3E%3Cpath d='M177 56l6 4-6 4v-8z' fill='%23000000' fill-opacity='0.05'/%3E%3Cpath d='M290 40c4-4 10-4 14 0 4 4 4 10 0 14l-14 14-14-14c-4-4-4-10 0-14 4-4 10-4 14 0z' stroke='%23000000' stroke-width='1.2' stroke-opacity='0.05'/%3E%3Cpath d='M40 180l20-8-8 20-3-8-9-4z' stroke='%23000000' stroke-width='1.2' stroke-opacity='0.05'/%3E%3Crect x='160' y='160' width='24' height='18' rx='4' stroke='%23000000' stroke-width='1.2' stroke-opacity='0.05'/%3E%3Ccircle cx='172' cy='169' r='4' stroke='%23000000' stroke-width='1.2' stroke-opacity='0.05'/%3E%3Cpath d='M280 180c0-6 5-11 11-11s11 5 11 11v8c0 3-2 5-5 5h-12c-3 0-5-2-5-5v-8z' stroke='%23000000' stroke-width='1.2' stroke-opacity='0.05'/%3E%3Cpath d='M60 280c-5 0-9 4-9 9s4 9 9 9h14c5 0 9-4 9-9s-4-9-9-9H60z' stroke='%23000000' stroke-width='1.2' stroke-opacity='0.05'/%3E%3Cpath d='M175 285a8 8 0 1016 0 8 8 0 00-16 0zm8-5v5h4' stroke='%23000000' stroke-width='1.2' stroke-opacity='0.05'/%3E%3Cpath d='M295 270l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1 3-6z' stroke='%23000000' stroke-width='1.2' stroke-opacity='0.05'/%3E%3C/svg%3E") !important;
+  background-repeat: repeat !important;
+  background-size: 24px 24px, 360px 360px !important;
+}
+
+html.dark .whatsapp-chat-viewport {
+  background-color: #0b141a !important;
+  background-image: radial-gradient(#1f2c34 0.85px, transparent 0.85px), url("data:image/svg+xml,%3Csvg width='360' height='360' viewBox='0 0 360 360' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M25 45c0-8.284 6.716-15 15-15h20c8.284 0 15 6.716 15 15v10c0 8.284-6.716 15-15 15h-8l-8 7v-7h-4c-8.284 0-15-6.716-15-15V45z' stroke='%23ffffff' stroke-width='1.2' stroke-opacity='0.035'/%3E%3Ccircle cx='180' cy='60' r='12' stroke='%23ffffff' stroke-width='1.2' stroke-opacity='0.035'/%3E%3Cpath d='M177 56l6 4-6 4v-8z' fill='%23ffffff' fill-opacity='0.035'/%3E%3Cpath d='M290 40c4-4 10-4 14 0 4 4 4 10 0 14l-14 14-14-14c-4-4-4-10 0-14 4-4 10-4 14 0z' stroke='%23ffffff' stroke-width='1.2' stroke-opacity='0.035'/%3E%3Cpath d='M40 180l20-8-8 20-3-8-9-4z' stroke='%23ffffff' stroke-width='1.2' stroke-opacity='0.035'/%3E%3Crect x='160' y='160' width='24' height='18' rx='4' stroke='%23ffffff' stroke-width='1.2' stroke-opacity='0.035'/%3E%3Ccircle cx='172' cy='169' r='4' stroke='%23ffffff' stroke-width='1.2' stroke-opacity='0.035'/%3E%3Cpath d='M280 180c0-6 5-11 11-11s11 5 11 11v8c0 3-2 5-5 5h-12c-3 0-5-2-5-5v-8z' stroke='%23ffffff' stroke-width='1.2' stroke-opacity='0.035'/%3E%3Cpath d='M60 280c-5 0-9 4-9 9s4 9 9 9h14c5 0 9-4 9-9s-4-9-9-9H60z' stroke='%23ffffff' stroke-width='1.2' stroke-opacity='0.035'/%3E%3Cpath d='M175 285a8 8 0 1016 0 8 8 0 00-16 0zm8-5v5h4' stroke='%23ffffff' stroke-width='1.2' stroke-opacity='0.035'/%3E%3Cpath d='M295 270l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1 3-6z' stroke='%23ffffff' stroke-width='1.2' stroke-opacity='0.035'/%3E%3C/svg%3E") !important;
+  background-repeat: repeat !important;
+  background-size: 24px 24px, 360px 360px !important;
+}
+
+/* Ensure text inside WhatsApp bubbles stays dark in light mode */
+html:not(.dark) .whatsapp-bubble-in,
+html:not(.dark) .whatsapp-bubble-out,
+html:not(.dark) .whatsapp-bubble-in p,
+html:not(.dark) .whatsapp-bubble-out p,
+html:not(.dark) .whatsapp-bubble-in span:not([class*="bg-"]):not(.text-white),
+html:not(.dark) .whatsapp-bubble-out span:not([class*="bg-"]):not(.text-white) {
+  color: #111b21 !important;
+}
+
+html.dark .whatsapp-bubble-in,
+html.dark .whatsapp-bubble-out,
+html.dark .whatsapp-bubble-in p,
+html.dark .whatsapp-bubble-out p,
+html.dark .whatsapp-bubble-in span:not([class*="bg-"]):not([class*="text-"]):not(.text-white),
+html.dark .whatsapp-bubble-out span:not([class*="bg-"]):not([class*="text-"]):not(.text-white) {
+  color: #e9edef !important;
+}
+
+/* Stealth Inspection Mode Badge High-Contrast Typography */
+.stealth-mode-badge-title,
+html:not(.dark) .stealth-mode-badge-title,
+html:not(.dark) main [class*="bg-slate-900"] .stealth-mode-badge-title,
+html:not(.dark) main [class*="from-brand-950"] .stealth-mode-badge-title {
+  color: #021024 !important;
+  -webkit-text-fill-color: #021024 !important;
+  font-weight: 900 !important;
+  opacity: 1 !important;
+}
+
+html.dark .stealth-mode-badge-title,
+html.dark main [class*="bg-slate-900"] .stealth-mode-badge-title,
+html.dark main [class*="from-brand-950"] .stealth-mode-badge-title {
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+  font-weight: 900 !important;
+  opacity: 1 !important;
+}
+
+.stealth-mode-badge-sub,
+html:not(.dark) .stealth-mode-badge-sub,
+html:not(.dark) main [class*="bg-slate-900"] .stealth-mode-badge-sub,
+html:not(.dark) main [class*="from-brand-950"] .stealth-mode-badge-sub {
+  color: #334155 !important;
+  -webkit-text-fill-color: #334155 !important;
+  font-weight: 600 !important;
+  opacity: 1 !important;
+}
+
+html.dark .stealth-mode-badge-sub,
+html.dark main [class*="bg-slate-900"] .stealth-mode-badge-sub,
+html.dark main [class*="from-brand-950"] .stealth-mode-badge-sub {
+  color: #CBD5E1 !important;
+  -webkit-text-fill-color: #CBD5E1 !important;
+  font-weight: 600 !important;
+  opacity: 1 !important;
 }

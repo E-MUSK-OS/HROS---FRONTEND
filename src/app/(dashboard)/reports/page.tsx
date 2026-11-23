@@ -134,14 +134,14 @@ export default function ReportsPage() {
       ) : (
         <div className="space-y-4">
           {reports.map((report) => (
-            <Card key={report.id} hoverEffect className="space-y-4 p-5">
+            <Card key={report.id} hoverEffect className="space-y-4 p-4 sm:p-5">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2.5">
-                    <h3 className="text-base font-bold text-white">{report.title}</h3>
+                <div className="space-y-1 min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                    <h3 className="text-base font-bold text-white break-words">{report.title}</h3>
                     <StatusBadge status={report.status} />
                   </div>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-slate-400 break-words">
                     Task: <strong className="text-slate-200">{report.task?.title}</strong>
                     {report.task?.project && ` (Project: ${report.task.project.name})`}
                   </p>
@@ -150,7 +150,7 @@ export default function ReportsPage() {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <Link href={`/tasks/${report.task?.id}`}>
                     <Button variant="outline" size="sm">
                       View Task
@@ -220,7 +220,7 @@ export default function ReportsPage() {
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
               Decision
             </label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-2.5">
               <button
                 type="button"
                 onClick={() => setReviewStatus('APPROVED')}

@@ -330,15 +330,15 @@ export default function DepartmentsPage() {
       {/* Main Departments Table */}
       <Card className="overflow-hidden p-0 border border-slate-200 dark:border-slate-800">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="w-full text-left text-sm min-w-[800px]">
             <thead className="bg-slate-50 dark:bg-slate-950/60 text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider border-b border-slate-200 dark:border-slate-800">
               <tr>
-                <th className="py-3.5 px-4 font-bold text-center w-16">Sr No.</th>
-                <th className="py-3.5 px-4 font-bold">Department</th>
-                <th className="py-3.5 px-4 font-bold">Users</th>
-                <th className="py-3.5 px-4 font-bold text-center">Status</th>
-                <th className="py-3.5 px-4 font-bold text-center">Status On / Off</th>
-                <th className="py-3.5 px-4 font-bold text-right">Delete Option</th>
+                <th className="py-3.5 px-4 font-bold text-center w-16 whitespace-nowrap">Sr No.</th>
+                <th className="py-3.5 px-4 font-bold whitespace-nowrap">Department</th>
+                <th className="py-3.5 px-4 font-bold whitespace-nowrap">Users</th>
+                <th className="py-3.5 px-4 font-bold text-center whitespace-nowrap">Status</th>
+                <th className="py-3.5 px-4 font-bold text-center whitespace-nowrap">Status On / Off</th>
+                <th className="py-3.5 px-4 font-bold text-right whitespace-nowrap">Delete Option</th>
               </tr>
             </thead>
 
@@ -417,7 +417,7 @@ export default function DepartmentsPage() {
                               toggleExpand(dept.id);
                             }}
                             className={cn(
-                              'dept-user-badge inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all duration-150 select-none border cursor-pointer',
+                              'dept-user-badge inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all duration-150 select-none border cursor-pointer whitespace-nowrap',
                               isExpanded
                                 ? 'notif-tab-active shadow-xs text-white'
                                 : 'notif-tab-inactive'
@@ -437,7 +437,7 @@ export default function DepartmentsPage() {
                         </td>
 
                         {/* 4. Status Badge */}
-                        <td className="py-4 px-4 text-center">
+                        <td className="py-4 px-4 text-center whitespace-nowrap">
                           {isActive ? (
                             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -476,7 +476,7 @@ export default function DepartmentsPage() {
 
                         {/* 6. Delete Option */}
                         <td
-                          className="py-4 px-4 text-right"
+                          className="py-4 px-4 text-right whitespace-nowrap"
                           onClick={(e) => e.stopPropagation()}
                         >
                           <button
@@ -523,15 +523,15 @@ export default function DepartmentsPage() {
                                 </div>
                               ) : (
                                 <div className="overflow-x-auto">
-                                  <table className="w-full text-left text-xs min-w-[680px]">
+                                  <table className="w-full text-left text-xs min-w-[780px]">
                                     <thead className="bg-slate-850 dark:bg-slate-950/80 text-slate-500 dark:text-slate-400 uppercase tracking-wider border-b border-slate-800 font-bold">
                                       <tr>
-                                        <th className="py-3 px-4 text-center w-14">Sr No.</th>
-                                        <th className="py-3 px-4 w-32">User Code</th>
-                                        <th className="py-3 px-4">Employee / Invitee</th>
-                                        <th className="py-3 px-4">Work Email</th>
-                                        <th className="py-3 px-4">Job Title</th>
-                                        <th className="py-3 px-4 text-center w-40">Status</th>
+                                        <th className="py-3 px-4 text-center w-14 whitespace-nowrap">Sr No.</th>
+                                        <th className="py-3 px-4 w-32 whitespace-nowrap">User Code</th>
+                                        <th className="py-3 px-4 whitespace-nowrap">Employee / Invitee</th>
+                                        <th className="py-3 px-4 whitespace-nowrap">Work Email</th>
+                                        <th className="py-3 px-4 whitespace-nowrap">Job Title</th>
+                                        <th className="py-3 px-4 text-center w-40 whitespace-nowrap">Status</th>
                                       </tr>
                                     </thead>
                                     <tbody className="divide-y divide-slate-800/30">
@@ -662,7 +662,7 @@ export default function DepartmentsPage() {
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
               Initial Operational Status
             </label>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={() => setNewDeptStatus('ACTIVE')}

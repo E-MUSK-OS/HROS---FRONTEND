@@ -98,6 +98,8 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
         return 'Calendar & Personal Schedule';
       case 'analytics':
         return 'Executive Analytics';
+      case 'user-chats':
+        return 'User Chat Audit';
       case 'profile':
         return 'Account Settings';
       default:
@@ -107,26 +109,27 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
 
   return (
     <>
-      <header className="h-16 bg-slate-900 border-b border-slate-800 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20">
-        <div className="flex items-center gap-3 min-w-0">
+      <header className="h-16 bg-slate-900 border-b border-slate-800 px-3 sm:px-6 flex items-center justify-between sticky top-0 z-20">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           {onMobileMenuToggle && (
             <button
               onClick={onMobileMenuToggle}
-              className="lg:hidden p-2 text-slate-400 hover:text-slate-100 rounded-lg hover:bg-slate-800 shrink-0"
+              className="lg:hidden p-1.5 sm:p-2 text-slate-400 hover:text-slate-100 rounded-lg hover:bg-slate-800 shrink-0"
+              aria-label="Open mobile navigation menu"
             >
               <Menu className="w-5 h-5" />
             </button>
           )}
 
-          <div className="min-w-0">
-            <h1 className="text-base sm:text-lg font-bold text-slate-100 tracking-tight truncate">{getPageTitle()}</h1>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-sm sm:text-base md:text-lg font-bold text-slate-100 tracking-tight truncate">{getPageTitle()}</h1>
             <p className="text-[11px] text-slate-400 font-medium hidden sm:block truncate max-w-xs md:max-w-md">
               {workspace?.workspaceName || APP_NAME} &bull; {APP_TAGLINE}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           {/* Main Admin Badge */}
           {isSuperAdmin && (
             <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/40 text-xs text-amber-300 font-bold">
@@ -199,10 +202,12 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
                   />
                 ) : (
                   <div
-                    className="w-8 h-8 rounded-xl bg-[#052659] dark:bg-blue-600 flex items-center justify-center text-xs font-black shadow-xs tracking-wider"
+                    className="top-nav-avatar-box avatar-badge w-8 h-8 rounded-xl bg-[#052659] dark:bg-blue-600 flex items-center justify-center text-xs font-black shadow-xs tracking-wider !text-white text-white"
                     style={{ color: '#FFFFFF' }}
                   >
-                    {getInitials(user?.fullName || 'HR')}
+                    <span className="top-nav-avatar-initials !text-white text-white font-black" style={{ color: '#FFFFFF' }}>
+                      {getInitials(user?.fullName || 'HR')}
+                    </span>
                   </div>
                 )}
                 <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900" />

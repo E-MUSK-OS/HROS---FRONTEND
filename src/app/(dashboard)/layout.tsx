@@ -108,10 +108,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <TopNav onMobileMenuToggle={() => setMobileMenuOpen(true)} />
         <main
-          className={`flex-1 overflow-y-auto bg-slate-950 ${
+          className={`flex-1 overflow-y-auto min-w-0 max-w-full bg-slate-950 ${
             isChatRoute
-              ? 'p-2 sm:px-6 sm:py-6 flex flex-col'
-              : 'px-3 sm:px-6 py-4 sm:py-6'
+              ? 'p-1.5 sm:px-6 sm:py-6 flex flex-col'
+              : 'px-2.5 sm:px-6 py-3.5 sm:py-6'
           }`}
         >
           <div className={`w-full ${isChatRoute ? 'flex-1 flex flex-col min-h-0' : 'space-y-6'}`}>

@@ -319,49 +319,49 @@ export default function LeavesPage() {
       </div>
 
       {/* Metrics Row */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <Card className="p-4 sm:p-5 flex items-center justify-between border-slate-200 dark:border-slate-800">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <Card className="p-3.5 sm:p-5 flex items-center justify-between border-slate-200 dark:border-slate-800">
           <div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+            <p className="text-[10px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               Total Requests
             </p>
-            <p className="text-2xl font-black text-slate-50 dark:text-white mt-1">
+            <p className="text-xl sm:text-2xl font-black text-slate-50 dark:text-white mt-1">
               {metrics.total}
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-slate-850 dark:bg-slate-800 flex items-center justify-center text-brand-600 dark:text-slate-300">
-            <FileText className="w-5 h-5" />
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-850 dark:bg-slate-800 flex items-center justify-center text-brand-600 dark:text-slate-300 shrink-0">
+            <FileText className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
         </Card>
 
-        <Card className="p-4 sm:p-5 flex items-center justify-between border-amber-200/60 dark:border-amber-900/40 bg-amber-500/5">
+        <Card className="p-3.5 sm:p-5 flex items-center justify-between border-amber-200/60 dark:border-amber-900/40 bg-amber-500/5">
           <div>
-            <p className="text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wider">
+            <p className="text-[10px] sm:text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wider">
               Pending Review
             </p>
-            <p className="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-2">
+            <p className="text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-1.5 sm:gap-2">
               {metrics.pending}
               {metrics.pending > 0 && (
                 <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
               )}
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950 flex items-center justify-center text-amber-600 dark:text-amber-400">
-            <Clock className="w-5 h-5" />
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-100 dark:bg-amber-950 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+            <Clock className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
         </Card>
 
-        <Card className="p-4 sm:p-5 flex items-center justify-between border-emerald-200/60 dark:border-emerald-900/40 bg-emerald-500/5">
+        <Card className="p-3.5 sm:p-5 flex items-center justify-between border-emerald-200/60 dark:border-emerald-900/40 bg-emerald-500/5">
           <div>
-            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
+            <p className="text-[10px] sm:text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
               Approved
             </p>
-            <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+            <p className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
               {metrics.approved}
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-            <CheckCircle2 className="w-5 h-5" />
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
+            <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
         </Card>
 
@@ -437,7 +437,7 @@ export default function LeavesPage() {
             )}
 
             {/* Search Box */}
-            <div className="relative min-w-[220px]">
+            <div className="relative w-full sm:w-auto sm:min-w-[200px]">
               <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
@@ -618,19 +618,19 @@ export default function LeavesPage() {
                     {/* Status Pill */}
                     <div>
                       {isPending && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border border-amber-300 dark:border-amber-800 whitespace-nowrap">
                           <Clock className="w-3.5 h-3.5 text-amber-600 animate-spin" />
                           Pending Review
                         </span>
                       )}
                       {isApproved && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 whitespace-nowrap">
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                           Approved
                         </span>
                       )}
                       {isRejected && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-300 dark:border-rose-800 whitespace-nowrap">
                           <XCircle className="w-3.5 h-3.5 text-rose-600" />
                           Rejected
                         </span>
@@ -646,7 +646,7 @@ export default function LeavesPage() {
                           onClick={() => handleApprove(leave)}
                           isLoading={approvingId === leave.id}
                           icon={<Check className="w-3.5 h-3.5" />}
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs"
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs whitespace-nowrap shrink-0"
                         >
                           Approve
                         </Button>
@@ -655,7 +655,7 @@ export default function LeavesPage() {
                           size="sm"
                           onClick={() => handleOpenRejectModal(leave)}
                           icon={<X className="w-3.5 h-3.5" />}
-                          className="border-rose-300 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 font-bold text-xs"
+                          className="border-rose-300 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 font-bold text-xs whitespace-nowrap shrink-0"
                         >
                           Reject
                         </Button>

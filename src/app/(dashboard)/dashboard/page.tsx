@@ -130,9 +130,9 @@ export default function DashboardPage() {
   const metrics = data?.metrics || {};
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Greeting Banner */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-950 via-slate-900 to-slate-900 border border-slate-800 p-6 sm:p-8">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-950 via-slate-900 to-slate-900 border border-slate-800 p-4 sm:p-6 md:p-8">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-300 text-xs font-semibold uppercase tracking-wider mb-2">
@@ -140,10 +140,10 @@ export default function DashboardPage() {
               <span className="w-1 h-1 rounded-full bg-brand-400"></span>
               <span>{isAdmin ? 'Administrator Mode' : 'Employee Workspace'}</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+            <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-white tracking-tight break-words">
               Welcome to HROS, {user?.fullName}!
             </h2>
-            <p className="text-sm text-[#EAF4FC] dark:text-[#BFDBFE] mt-1 max-w-2xl font-medium leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#EAF4FC] dark:text-[#BFDBFE] mt-1 max-w-2xl font-medium leading-relaxed">
               {isAdmin
                 ? 'Oversee active initiatives, track employee tasks, review milestone reports, and manage workspace members.'
                 : 'Manage your assigned tasks, record progress reports with evidence, and collaborate in real-time with your team.'}
@@ -151,7 +151,7 @@ export default function DashboardPage() {
           </div>
 
           {isAdmin ? (
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
               <Link href="/profile">
                 <Button
                   variant="outline"
@@ -179,7 +179,7 @@ export default function DashboardPage() {
               </Link>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
               <Link href="/profile">
                 <Button
                   variant="outline"
@@ -201,22 +201,22 @@ export default function DashboardPage() {
       </div>
 
       {/* User Profile Overview Card */}
-      <Card className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
-        <div className="flex items-center gap-3.5">
+      <Card className="p-3.5 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 shadow-sm">
+        <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
           {user?.avatarUrl ? (
             <img
               src={user.avatarUrl}
               alt={user.fullName}
-              className="w-12 h-12 rounded-xl object-cover border border-slate-700 shadow-md"
+              className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl object-cover border border-slate-700 shadow-md shrink-0"
             />
           ) : (
-            <div className="w-12 h-12 rounded-xl bg-brand-600 text-brand-text flex items-center justify-center text-sm font-black shadow-md">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-brand-600 text-brand-text flex items-center justify-center text-xs sm:text-sm font-black shadow-md shrink-0">
               {getInitials(user?.fullName || 'HR')}
             </div>
           )}
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-base font-bold text-white">{user?.fullName}</h3>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm sm:text-base font-bold text-white truncate">{user?.fullName}</h3>
               {isAdmin && (
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-brand-600/15 text-brand-300 border border-brand-500/30">
                   Administrator
@@ -224,14 +224,14 @@ export default function DashboardPage() {
               )}
             </div>
             {user?.department && (
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-400 mt-0.5 truncate">
                 {user.department}
               </p>
             )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <Link href="/profile">
             <Button variant="outline" size="sm" icon={<User className="w-4 h-4" />}>
               Account Settings

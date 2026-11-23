@@ -514,7 +514,7 @@ export default function TaskDetailsPage() {
               )}
             </div>
 
-            <h2 className="text-2xl font-black text-white tracking-tight">{task.title}</h2>
+            <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight break-words">{task.title}</h2>
           </div>
 
           <div className="text-xs text-slate-400 sm:text-right space-y-1">

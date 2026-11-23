@@ -351,13 +351,13 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
         </div>
 
         {/* Desktop & Tablet Sliding Double Panel Card */}
-        <div className="relative w-full rounded-3xl overflow-hidden shadow-2xl border border-slate-800 bg-slate-900/95 backdrop-blur-xl transition-all duration-500 min-h-[660px] flex flex-col md:flex-row">
+        <div className="relative w-full rounded-3xl overflow-hidden shadow-2xl border border-slate-800 bg-slate-900/95 backdrop-blur-xl transition-all duration-500 min-h-0 md:min-h-[660px] flex flex-col md:flex-row">
           
           {/* ============================================================== */}
           {/* LEFT PANEL: SIGN IN FORM                                       */}
           {/* ============================================================== */}
           <div
-            className={`w-full md:w-1/2 p-6 sm:p-10 flex flex-col justify-center transition-all duration-500 ${
+            className={`w-full md:w-1/2 p-5 sm:p-8 md:p-10 flex flex-col justify-center transition-all duration-500 ${
               isSignUp
                 ? 'md:opacity-20 md:pointer-events-none hidden md:flex'
                 : 'opacity-100 pointer-events-auto flex'
@@ -741,7 +741,7 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
           {/* RIGHT PANEL: SIGN UP FORM                                      */}
           {/* ============================================================== */}
           <div
-            className={`w-full md:w-1/2 p-6 sm:p-10 flex flex-col justify-center transition-all duration-500 ${
+            className={`w-full md:w-1/2 p-5 sm:p-8 md:p-10 flex flex-col justify-center transition-all duration-500 ${
               !isSignUp
                 ? 'md:opacity-20 md:pointer-events-none hidden md:flex'
                 : 'opacity-100 pointer-events-auto flex'

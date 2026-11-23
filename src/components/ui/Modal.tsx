@@ -65,7 +65,7 @@ export function Modal({
       {/* Modal Dialog Card */}
       <div
         className={cn(
-          'relative w-full min-h-[380px] sm:min-h-[440px] max-h-[92vh] flex flex-col bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-2xl z-10 transition-all transform animate-in fade-in zoom-in-95 my-auto',
+          'relative w-full min-h-0 sm:min-h-[380px] max-h-[92vh] max-h-[92dvh] flex flex-col bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 md:p-7 shadow-2xl z-10 transition-all transform animate-in fade-in zoom-in-95 my-auto',
           maxWidths[maxWidth] || 'max-w-xl sm:max-w-2xl lg:max-w-3xl',
           className
         )}

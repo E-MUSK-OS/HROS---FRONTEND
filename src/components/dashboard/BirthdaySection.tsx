@@ -140,14 +140,14 @@ export function BirthdaySection({ birthdays, className = '' }: BirthdaySectionPr
               ))}
             </div>
           ) : (
-            <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950/40 border border-dashed border-slate-200 dark:border-slate-800 text-center flex flex-col items-center justify-center">
-              <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 dark:text-slate-500 mb-2">
+            <div className="p-5 rounded-2xl bg-[#F0F8FF] dark:bg-slate-950/50 border border-dashed border-[#C1E8FF] dark:border-slate-800 text-center flex flex-col items-center justify-center">
+              <div className="w-10 h-10 rounded-full bg-white dark:bg-slate-800 flex items-center justify-center text-pink-500 dark:text-pink-400 mb-2 border border-[#C1E8FF] dark:border-slate-700 shadow-2xs">
                 <Cake className="w-5 h-5" />
               </div>
-              <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <p className="text-xs font-bold text-[#021024] dark:text-slate-200">
                 No birthdays today
               </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-500 mt-0.5">
+              <p className="text-[11px] text-[#1E4D7B] dark:text-slate-400 font-medium mt-0.5">
                 Check upcoming celebrations below to plan team wishes in advance!
               </p>
             </div>
@@ -173,7 +173,7 @@ export function BirthdaySection({ birthdays, className = '' }: BirthdaySectionPr
               {upcomingList.map((emp) => (
                 <div
                   key={emp.id}
-                  className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-3 hover:border-slate-300 dark:hover:border-slate-700 transition"
+                  className="p-3 rounded-xl bg-[#F0F8FF] dark:bg-slate-950/50 border border-[#C1E8FF] dark:border-slate-800/80 flex items-center justify-between gap-3 hover:border-brand-400 dark:hover:border-slate-700 transition"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     {emp.avatarUrl ? (

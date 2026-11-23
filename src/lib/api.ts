@@ -331,6 +331,16 @@ export const api = {
           body: JSON.stringify(data),
         }
       ),
+    getUserAuditChat: (user1Id: string, user2Id: string) =>
+      fetcher<{
+        conversation: any;
+        user1: any;
+        user2: any;
+        messages: any[];
+        totalMessages: number;
+      }>(
+        `/conversations/admin/audit-chat?user1Id=${encodeURIComponent(user1Id)}&user2Id=${encodeURIComponent(user2Id)}`
+      ),
   },
 
   // Notifications

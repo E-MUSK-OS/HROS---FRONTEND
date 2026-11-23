@@ -237,16 +237,16 @@ export default function InvitationsPage() {
       {/* Invitations Table */}
       <Card className="overflow-hidden p-0">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs min-w-[720px]">
+          <table className="w-full text-left text-xs min-w-[850px]">
             <thead className="bg-slate-950/60 border-b border-slate-800 text-slate-400">
               <tr>
-                <th className="py-3 px-4 font-semibold">User Code</th>
-                <th className="py-3 px-4 font-semibold">Recipient Email</th>
-                <th className="py-3 px-4 font-semibold">Department & Title</th>
-                <th className="py-3 px-4 font-semibold">Status</th>
-                <th className="py-3 px-4 font-semibold">Invited By</th>
-                <th className="py-3 px-4 font-semibold">Expires At</th>
-                <th className="py-3 px-4 font-semibold text-right">Actions</th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap">User Code</th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap">Recipient Email</th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap">Department & Title</th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap">Status</th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap">Invited By</th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap">Expires At</th>
+                <th className="py-3 px-4 font-semibold text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
@@ -272,38 +272,38 @@ export default function InvitationsPage() {
                       </div>
                     </td>
 
-                    <td className="py-3.5 px-4 font-bold text-white flex items-center gap-2">
+                    <td className="py-3.5 px-4 font-bold text-white flex items-center gap-2 whitespace-nowrap">
                       <Mail className="w-3.5 h-3.5 text-slate-400" />
                       {inv.email}
                     </td>
 
-                    <td className="py-3.5 px-4 text-slate-300">
+                    <td className="py-3.5 px-4 text-slate-300 whitespace-nowrap">
                       {inv.department || '—'}
                       {inv.jobTitle && <span className="block text-[10px] text-slate-500">{inv.jobTitle}</span>}
                     </td>
 
-                    <td className="py-3.5 px-4">
+                    <td className="py-3.5 px-4 whitespace-nowrap">
                       <StatusBadge status={inv.status} />
                     </td>
 
-                    <td className="py-3.5 px-4 text-slate-400">{inv.invitedBy?.fullName}</td>
+                    <td className="py-3.5 px-4 text-slate-400 whitespace-nowrap">{inv.invitedBy?.fullName}</td>
 
-                    <td className="py-3.5 px-4 text-slate-400">{formatDateTime(inv.expiresAt)}</td>
+                    <td className="py-3.5 px-4 text-slate-400 whitespace-nowrap">{formatDateTime(inv.expiresAt)}</td>
 
-                    <td className="py-3.5 px-4 text-right">
+                    <td className="py-3.5 px-4 text-right whitespace-nowrap">
                       {inv.status === 'PENDING' && (
-                        <div className="inline-flex items-center gap-1.5">
+                        <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
                           <button
                             onClick={() => handleResend(inv.id, inv.email)}
                             title="Resend invitation email"
-                            className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-semibold inline-flex items-center gap-1 transition"
+                            className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-semibold inline-flex items-center gap-1 transition whitespace-nowrap shrink-0"
                           >
                             <RefreshCw className="w-3 h-3" /> Resend
                           </button>
                           <button
                             onClick={() => handleCancel(inv.id)}
                             title="Cancel pending invitation"
-                            className="px-2 py-1 rounded bg-amber-950/60 hover:bg-amber-900 border border-amber-800/60 text-amber-300 text-[10px] font-semibold transition"
+                            className="px-2 py-1 rounded bg-amber-950/60 hover:bg-amber-900 border border-amber-800/60 text-amber-300 text-[10px] font-semibold transition whitespace-nowrap shrink-0"
                           >
                             Cancel
                           </button>
@@ -311,7 +311,7 @@ export default function InvitationsPage() {
                             onClick={() => handleDelete(inv.id, inv.email)}
                             title="Delete invitation permanently"
                             disabled={deletingId === inv.id}
-                            className="px-2 py-1 rounded bg-rose-950/60 hover:bg-rose-900 border border-rose-800/60 text-rose-300 text-[10px] font-semibold inline-flex items-center gap-1 transition disabled:opacity-50"
+                            className="px-2 py-1 rounded bg-rose-950/60 hover:bg-rose-900 border border-rose-800/60 text-rose-300 text-[10px] font-semibold inline-flex items-center gap-1 transition disabled:opacity-50 whitespace-nowrap shrink-0"
                           >
                             <Trash2 className="w-3 h-3" /> Delete
                           </button>
@@ -331,7 +331,7 @@ export default function InvitationsPage() {
                         </div>
                       )}
                       {['EXPIRED', 'CANCELLED'].includes(inv.status) && (
-                        <div className="inline-flex items-center gap-1.5">
+                        <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
                           <button
                             onClick={() => handleResend(inv.id, inv.email)}
                             title="Renew invitation email"
@@ -343,7 +343,7 @@ export default function InvitationsPage() {
                             onClick={() => handleDelete(inv.id, inv.email)}
                             title="Delete invitation permanently"
                             disabled={deletingId === inv.id}
-                            className="px-2 py-1 rounded bg-rose-950/60 hover:bg-rose-900 border border-rose-800/60 text-rose-300 text-[10px] font-semibold inline-flex items-center gap-1 transition disabled:opacity-50"
+                            className="px-2 py-1 rounded bg-rose-950/60 hover:bg-rose-900 border border-rose-800/60 text-rose-300 text-[10px] font-semibold inline-flex items-center gap-1 transition disabled:opacity-50 whitespace-nowrap shrink-0"
                           >
                             <Trash2 className="w-3 h-3" /> Delete
                           </button>

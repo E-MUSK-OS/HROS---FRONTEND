@@ -407,7 +407,7 @@ export default function TasksPage() {
             return (
               <div
                 key={col.key}
-                className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-4 flex flex-col min-h-[500px]"
+                className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-3 sm:p-4 flex flex-col min-h-[160px] sm:min-h-[350px] lg:min-h-[500px]"
               >
                 <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
@@ -596,16 +596,16 @@ export default function TasksPage() {
         /* Table View */
         <Card className="overflow-hidden p-0">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs min-w-[650px]">
+            <table className="w-full text-left text-xs min-w-[850px]">
               <thead className="bg-slate-950/60 border-b border-slate-800 text-slate-400">
                 <tr>
-                  <th className="py-3 px-4 font-semibold">Title</th>
-                  <th className="py-3 px-4 font-semibold">Project</th>
-                  <th className="py-3 px-4 font-semibold">Assignee</th>
-                  <th className="py-3 px-4 font-semibold">Priority</th>
-                  <th className="py-3 px-4 font-semibold">Status</th>
-                  <th className="py-3 px-4 font-semibold">Due Date</th>
-                  <th className="py-3 px-4 font-semibold text-right">Action</th>
+                  <th className="py-3 px-4 font-semibold whitespace-nowrap">Title</th>
+                  <th className="py-3 px-4 font-semibold whitespace-nowrap">Project</th>
+                  <th className="py-3 px-4 font-semibold whitespace-nowrap">Assignee</th>
+                  <th className="py-3 px-4 font-semibold whitespace-nowrap">Priority</th>
+                  <th className="py-3 px-4 font-semibold whitespace-nowrap">Status</th>
+                  <th className="py-3 px-4 font-semibold whitespace-nowrap">Due Date</th>
+                  <th className="py-3 px-4 font-semibold text-right whitespace-nowrap">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
@@ -659,10 +659,10 @@ export default function TasksPage() {
                             </div>
                           )}
                         </td>
-                        <td className="py-3.5 px-4">
+                        <td className="py-3.5 px-4 whitespace-nowrap">
                           <PriorityBadge priority={task.priority} />
                         </td>
-                        <td className="py-3.5 px-4">
+                        <td className="py-3.5 px-4 whitespace-nowrap">
                           <StatusBadge status={task.status} />
                           {task.startedAt ? (
                             <div className="text-[10px] text-emerald-400 font-medium flex items-center gap-1 mt-1">
@@ -675,9 +675,9 @@ export default function TasksPage() {
                             </div>
                           ) : null}
                         </td>
-                        <td className="py-3.5 px-4 text-slate-400">{formatDate(task.dueDate)}</td>
-                        <td className="py-3.5 px-4 text-right">
-                          <div className="flex items-center justify-end gap-2">
+                        <td className="py-3.5 px-4 text-slate-400 whitespace-nowrap">{formatDate(task.dueDate)}</td>
+                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                          <div className="flex items-center justify-end gap-2 whitespace-nowrap">
                             {canStart && (
                               <button
                                 type="button"
@@ -685,7 +685,7 @@ export default function TasksPage() {
                                   e.stopPropagation();
                                   handleStartTask(task.id);
                                 }}
-                                className="px-2 py-1 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 text-[11px] font-bold hover:bg-emerald-900 transition flex items-center gap-1"
+                                className="px-2 py-1 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 text-[11px] font-bold hover:bg-emerald-900 transition flex items-center gap-1 whitespace-nowrap shrink-0"
                                 title="Start Task"
                               >
                                 <Play className="w-3 h-3 fill-emerald-300" /> Start
@@ -698,7 +698,7 @@ export default function TasksPage() {
                                   e.stopPropagation();
                                   handleUndoStart(task.id);
                                 }}
-                                className="px-2 py-1 rounded bg-amber-950/60 text-amber-300 hover:bg-amber-900/60 border border-amber-800/60 text-[11px] font-semibold transition flex items-center gap-1"
+                                className="px-2 py-1 rounded bg-amber-950/60 text-amber-300 hover:bg-amber-900/60 border border-amber-800/60 text-[11px] font-semibold transition flex items-center gap-1 whitespace-nowrap shrink-0"
                                 title="Undo Start - Reset to To Do"
                               >
                                 <RotateCcw className="w-3 h-3" /> Undo Start
@@ -711,7 +711,7 @@ export default function TasksPage() {
                                   e.stopPropagation();
                                   handleOpenForwardModal(task);
                                 }}
-                                className="px-2 py-1 rounded bg-slate-800 text-slate-300 hover:text-white border border-slate-700 text-[11px] font-medium transition flex items-center gap-1"
+                                className="px-2 py-1 rounded bg-slate-800 text-slate-300 hover:text-white border border-slate-700 text-[11px] font-medium transition flex items-center gap-1 whitespace-nowrap shrink-0"
                                 title="Forward to colleague"
                               >
                                 <Forward className="w-3 h-3" /> Forward
@@ -725,7 +725,7 @@ export default function TasksPage() {
                                   setTaskToDelete(task);
                                   setIsDeleteModalOpen(true);
                                 }}
-                                className="px-2 py-1 rounded bg-rose-950/60 text-rose-300 hover:bg-rose-900/60 border border-rose-800/60 text-[11px] font-semibold transition flex items-center gap-1"
+                                className="px-2 py-1 rounded bg-rose-950/60 text-rose-300 hover:bg-rose-900/60 border border-rose-800/60 text-[11px] font-semibold transition flex items-center gap-1 whitespace-nowrap shrink-0"
                                 title="Delete Task (Creator only)"
                               >
                                 <Trash2 className="w-3 h-3 text-rose-400" /> Delete
@@ -734,7 +734,7 @@ export default function TasksPage() {
                             <Link
                               href={`/tasks/${task.id}`}
                               onClick={(e) => e.stopPropagation()}
-                              className="text-brand-400 hover:text-brand-300 font-semibold inline-flex items-center gap-1"
+                              className="text-brand-400 hover:text-brand-300 font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                             >
                               Details <ArrowRight className="w-3.5 h-3.5" />
                             </Link>

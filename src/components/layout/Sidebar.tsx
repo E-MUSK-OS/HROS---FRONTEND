@@ -32,6 +32,7 @@ import {
   Briefcase,
   Lock,
   X,
+  MessagesSquare,
 } from 'lucide-react';
 import { getInitials } from '@/lib/utils';
 import { api } from '@/lib/api';
@@ -193,6 +194,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
     { name: 'Departments', href: '/departments', icon: Building },
     { name: 'Invitations', href: '/invitations', icon: UserPlus },
     { name: 'Analytics', href: '/analytics', icon: BarChart3 },
+    { name: 'User Chats', href: '/user-chats', icon: MessagesSquare },
   ];
 
   const isActive = (href: string) => {
@@ -402,18 +404,33 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
               />
             ) : (
               <div
-                className="w-9 h-9 rounded-xl bg-brand-600 avatar-badge border border-brand-500/40 flex items-center justify-center text-xs font-bold shadow"
+                className="sidebar-avatar-box top-nav-avatar-box avatar-badge w-9 h-9 rounded-xl bg-[#052659] dark:bg-blue-600 border border-blue-400/30 flex items-center justify-center text-xs font-black shadow-xs tracking-wider shrink-0 !text-white text-white p-0.5"
                 style={{ color: '#FFFFFF' }}
               >
-                {getInitials(user?.fullName || 'HR')}
+                <svg className="w-full h-full select-none pointer-events-none" viewBox="0 0 36 36">
+                  <text
+                    x="50%"
+                    y="53%"
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fill="#FFFFFF"
+                    fontWeight="900"
+                    fontSize="13px"
+                    fontFamily="inherit"
+                  >
+                    {getInitials(user?.fullName || 'HR')}
+                  </text>
+                </svg>
               </div>
             )}
           </Link>
 
           {!collapsed && (
             <div className="flex-1 min-w-0">
-              <Link href="/profile" onClick={() => onClose?.()} className="block">
-                <p className="text-xs font-bold text-slate-100 truncate hover:underline">{user?.fullName}</p>
+              <Link href="/profile" onClick={() => onClose?.()} className="block group">
+                <p className="sidebar-profile-name text-xs font-bold truncate group-hover:underline">
+                  {user?.fullName}
+                </p>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <span
                     className={`text-[10px] font-semibold px-1.5 py-0.2 rounded ${
@@ -426,7 +443,9 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
                   >
                     {isSuperAdmin ? 'Main Admin' : user?.role}
                   </span>
-                  <span className="text-[10px] text-slate-300 truncate">{user?.department || user?.jobTitle}</span>
+                  <span className="sidebar-profile-role text-[10px] truncate">
+                    {user?.department || user?.jobTitle}
+                  </span>
                 </div>
               </Link>
             </div>

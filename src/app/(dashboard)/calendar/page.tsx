@@ -97,6 +97,30 @@ const REMINDER_OPTIONS = [
   { label: '1 hour before', value: 60 },
 ];
 
+// Helper to cleanly upsert an event without duplicates
+const upsertEvent = (list: CalendarEvent[], item: CalendarEvent): CalendarEvent[] => {
+  const index = list.findIndex((e) => e.id === item.id);
+  if (index >= 0) {
+    const next = [...list];
+    next[index] = item;
+    return next;
+  }
+  return [...list, item];
+};
+
+// Helper to deduplicate any array of events by id
+const deduplicateEvents = (list: CalendarEvent[]): CalendarEvent[] => {
+  const seen = new Set<string>();
+  const unique: CalendarEvent[] = [];
+  for (const item of list) {
+    if (!seen.has(item.id)) {
+      seen.add(item.id);
+      unique.push(item);
+    }
+  }
+  return unique;
+};
+
 export default function CalendarPage() {
   const { user } = useAuth();
   const { socket } = useSocket();
@@ -123,6 +147,7 @@ export default function CalendarPage() {
   const [category, setCategory] = useState<'CALL' | 'MEETING' | 'TASK' | 'PERSONAL' | 'GENERAL'>('GENERAL');
   const [reminderMinutes, setReminderMinutes] = useState<number>(10);
   const [saving, setSaving] = useState(false);
+  const isSubmittingRef = React.useRef(false);
 
   // Month & Year calculations
   const currentYear = currentDate.getFullYear();
@@ -136,7 +161,7 @@ export default function CalendarPage() {
         month: currentMonth + 1,
         year: currentYear,
       });
-      setEvents(res.events || []);
+      setEvents(deduplicateEvents(res.events || []));
     } catch (err: any) {
       toastError(err.message || 'Failed to load calendar events');
     } finally {
@@ -153,14 +178,11 @@ export default function CalendarPage() {
     if (!socket) return;
 
     const handleEventCreated = (newEvent: CalendarEvent) => {
-      setEvents((prev) => {
-        if (prev.some((e) => e.id === newEvent.id)) return prev;
-        return [...prev, newEvent];
-      });
+      setEvents((prev) => deduplicateEvents(upsertEvent(prev, newEvent)));
     };
 
     const handleEventUpdated = (updatedEvent: CalendarEvent) => {
-      setEvents((prev) => prev.map((e) => (e.id === updatedEvent.id ? updatedEvent : e)));
+      setEvents((prev) => deduplicateEvents(upsertEvent(prev, updatedEvent)));
     };
 
     const handleEventDeleted = ({ id }: { id: string }) => {
@@ -265,7 +287,10 @@ export default function CalendarPage() {
   // Group events by local dateKey (YYYY-MM-DD)
   const eventsByDate = useMemo(() => {
     const map: { [key: string]: CalendarEvent[] } = {};
+    const seen = new Set<string>();
     events.forEach((ev) => {
+      if (seen.has(ev.id)) return;
+      seen.add(ev.id);
       const key = getLocalDateKey(new Date(ev.date));
       if (!map[key]) map[key] = [];
       map[key].push(ev);
@@ -284,8 +309,13 @@ export default function CalendarPage() {
   // Upcoming reminders across the entire month
   const upcomingReminders = useMemo(() => {
     const now = new Date();
+    const seen = new Set<string>();
     return events
-      .filter((ev) => new Date(ev.date) >= now && !ev.isCompleted)
+      .filter((ev) => {
+        if (seen.has(ev.id)) return false;
+        seen.add(ev.id);
+        return new Date(ev.date) >= now && !ev.isCompleted;
+      })
       .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
       .slice(0, 5);
   }, [events]);
@@ -308,17 +338,21 @@ export default function CalendarPage() {
   // Open modal to create new reminder (fallback to today if preset or selected date is in the past)
   const handleOpenCreateModal = (presetDate?: Date) => {
     let target = presetDate || selectedDate;
-    if (getLocalDateKey(target) < todayKey) {
+    const targetKey = getLocalDateKey(target);
+    if (targetKey < todayKey) {
       target = new Date();
     }
     setEditingEvent(null);
     setTitle('');
     setDescription('');
     setEventDate(getLocalDateKey(target));
-    // Next hour default
-    const nextHour = new Date();
-    nextHour.setHours(nextHour.getHours() + 1, 0, 0, 0);
-    setEventTime(nextHour.toTimeString().slice(0, 5));
+    if (getLocalDateKey(target) === todayKey) {
+      const nextHour = new Date();
+      nextHour.setHours(nextHour.getHours() + 1, 0, 0, 0);
+      setEventTime(nextHour.toTimeString().slice(0, 5));
+    } else {
+      setEventTime('09:00');
+    }
     setCategory('GENERAL');
     setReminderMinutes(10);
     setIsModalOpen(true);
@@ -344,18 +378,21 @@ export default function CalendarPage() {
   // Save (Create or Update)
   const handleSaveEvent = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving || isSubmittingRef.current) return;
     if (!title.trim()) {
       toastError('Please enter a reminder title.');
       return;
     }
 
     try {
+      isSubmittingRef.current = true;
       setSaving(true);
       const combinedDateTime = new Date(`${eventDate}T${eventTime}:00`);
 
       if (combinedDateTime.getTime() < Date.now() - 60000) {
         toastError('Cannot schedule a reminder in the past. Please choose a future time.');
         setSaving(false);
+        isSubmittingRef.current = false;
         return;
       }
 
@@ -368,7 +405,7 @@ export default function CalendarPage() {
           reminderMinutes,
           color: CATEGORY_CONFIG[category]?.color,
         });
-        setEvents((prev) => prev.map((e) => (e.id === editingEvent.id ? res.event : e)));
+        setEvents((prev) => deduplicateEvents(upsertEvent(prev, res.event)));
         success('Reminder updated successfully.');
       } else {
         const res = await api.calendar.create({
@@ -379,7 +416,7 @@ export default function CalendarPage() {
           reminderMinutes,
           color: CATEGORY_CONFIG[category]?.color,
         });
-        setEvents((prev) => [...prev, res.event]);
+        setEvents((prev) => deduplicateEvents(upsertEvent(prev, res.event)));
         success('Personal reminder scheduled.');
       }
 
@@ -387,6 +424,7 @@ export default function CalendarPage() {
     } catch (err: any) {
       toastError(err.message || 'Failed to save reminder');
     } finally {
+      isSubmittingRef.current = false;
       setSaving(false);
     }
   };
@@ -532,8 +570,27 @@ export default function CalendarPage() {
                   <div
                     key={idx}
                     onClick={() => setSelectedDate(item.date)}
-                    title={isPast ? 'Past date (view only)' : isToday ? 'Today' : undefined}
-                    className={`h-11 sm:h-auto sm:min-h-[82px] p-0.5 sm:p-2 rounded-xl sm:rounded-2xl border transition-all flex flex-col items-center justify-center sm:items-stretch sm:justify-between relative group cursor-pointer ${
+                    onDoubleClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setSelectedDate(item.date);
+                      if (item.date.getMonth() !== currentMonth) {
+                        setCurrentDate(new Date(item.date.getFullYear(), item.date.getMonth(), 1));
+                      }
+                      if (isPast) {
+                        info('Previous date tasks are view-only.');
+                        return;
+                      }
+                      handleOpenCreateModal(item.date);
+                    }}
+                    title={
+                      isPast
+                        ? 'Past date (view only)'
+                        : isToday
+                        ? 'Today • Double-click to schedule reminder'
+                        : 'Double-click to schedule reminder'
+                    }
+                    className={`h-11 sm:h-auto sm:min-h-[82px] p-0.5 sm:p-2 rounded-xl sm:rounded-2xl border transition-all flex flex-col items-center justify-center sm:items-stretch sm:justify-between relative group cursor-pointer select-none ${
                       isSelected
                         ? 'border-2 border-brand-600 dark:border-brand-400 bg-brand-500/10 dark:bg-brand-500/20 shadow-md ring-2 ring-brand-500/40'
                         : isToday
@@ -585,7 +642,16 @@ export default function CalendarPage() {
                         return (
                           <div
                             key={ev.id}
-                            className={`calendar-event-pill ${pillClass} ${
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenEditModal(ev);
+                            }}
+                            onDoubleClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenEditModal(ev);
+                            }}
+                            title={`Click to view/edit: ${ev.title}`}
+                            className={`calendar-event-pill ${pillClass} cursor-pointer hover:opacity-80 transition ${
                               ev.isCompleted ? 'opacity-50 line-through' : ''
                             }`}
                           >
@@ -906,7 +972,7 @@ export default function CalendarPage() {
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
               Category
             </label>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
               {(['CALL', 'MEETING', 'TASK', 'PERSONAL', 'GENERAL'] as const).map((cat) => {
                 const Icon = CATEGORY_CONFIG[cat].icon;
                 const active = category === cat;

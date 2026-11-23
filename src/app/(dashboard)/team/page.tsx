@@ -342,8 +342,13 @@ export default function TeamPage() {
                         {m.avatarUrl ? (
                           <img src={m.avatarUrl} alt={m.fullName} className="w-8 h-8 rounded-xl object-cover" />
                         ) : (
-                          <div className="w-8 h-8 rounded-xl bg-brand-600 text-brand-text flex items-center justify-center font-bold text-xs shadow-sm">
-                            {getInitials(m.fullName)}
+                          <div
+                            className="w-8 h-8 rounded-xl bg-brand-600 avatar-badge text-white font-bold text-xs shadow-sm flex items-center justify-center"
+                            style={{ color: '#FFFFFF' }}
+                          >
+                            <span className="text-white avatar-badge font-bold" style={{ color: '#FFFFFF' }}>
+                              {getInitials(m.fullName)}
+                            </span>
                           </div>
                         )}
                         <div>

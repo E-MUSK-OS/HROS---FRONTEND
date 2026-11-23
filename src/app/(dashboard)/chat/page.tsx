@@ -51,6 +51,9 @@ import {
   Building,
   Link as LinkIcon,
   FolderOpen,
+  PanelLeft,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import { WhatsAppEmojiPicker } from '@/components/chat/WhatsAppEmojiPicker';
 import { WhatsAppReactionsModal } from '@/components/chat/WhatsAppReactionsModal';
@@ -171,10 +174,15 @@ export default function ChatPage() {
     activeConversationRef.current = activeConversation;
   }, [activeConversation]);
 
+  // Collapsible Conversations Side Panel State (closes when chat is opened to maximize chat space)
+  const [isSidePanelOpen, setIsSidePanelOpen] = useState(false);
+  const showSidePanel = isSidePanelOpen || !activeConversation;
+
   // Helper to select a conversation, keep window tracking updated, and sync URL
   const selectConversation = (conv: any) => {
     setActiveConversation(conv);
     if (conv?.id) {
+      setIsSidePanelOpen(false); // Close side panel when opening chat to increase space
       if (typeof window !== 'undefined') {
         (window as any).__ACTIVE_CHAT_ID = conv.id;
         const newUrl = `${window.location.pathname}?c=${conv.id}`;
@@ -185,6 +193,7 @@ export default function ChatPage() {
         prev.map((c) => (c.id === conv.id ? { ...c, unreadCount: 0 } : c))
       );
     } else {
+      setIsSidePanelOpen(true);
       if (typeof window !== 'undefined') {
         (window as any).__ACTIVE_CHAT_ID = null;
         window.history.replaceState(null, '', window.location.pathname);
@@ -256,7 +265,7 @@ export default function ChatPage() {
     if (!activeConversation) return;
     const targetMsg = messages.find((m) => m.id === messageId);
     if (targetMsg?.isPinned) {
-      const canUnpin = !targetMsg.pinnedById || targetMsg.pinnedById === user?.id || isAdmin || isSuperAdmin;
+      const canUnpin = targetMsg.pinnedById ? targetMsg.pinnedById === user?.id : (isAdmin || isSuperAdmin);
       if (!canUnpin) {
         toastError('Only the person who pinned this message can unpin it');
         return;
@@ -1358,32 +1367,50 @@ export default function ChatPage() {
 
       {/* Main Chat Interface */}
       <div className="flex-1 flex bg-slate-900 border border-slate-800 rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl min-h-0 md:min-h-[500px]">
-        {/* Conversations Sidebar (Full width on mobile when no chat active, hidden on mobile when active) */}
-        <div className={`w-full md:w-80 border-r border-slate-800 flex flex-col bg-slate-950/70 shrink-0 ${activeConversation ? 'hidden md:flex' : 'flex'}`}>
-          {/* Tabs Filter */}
+        {/* Conversations Sidebar (Collapsible: closes when chat is opened to maximize space) */}
+        <div
+          className={`w-full md:w-80 border-r border-slate-800 flex flex-col bg-slate-950/70 shrink-0 transition-all duration-200 ${
+            showSidePanel ? 'flex' : 'hidden'
+          }`}
+        >
+          {/* Tabs Filter & Side Panel Collapse Toggle */}
           <div className="p-3 border-b border-slate-800 space-y-2.5">
-            <div className="grid grid-cols-2 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 text-[11px] font-bold">
-              <button
-                onClick={() => setActiveTab('ALL')}
-                className={`py-1.5 rounded-lg transition text-center ${
-                  activeTab === 'ALL'
-                    ? 'bg-brand-600 text-brand-text shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                All
-              </button>
-              <button
-                onClick={() => setActiveTab('GROUP')}
-                className={`py-1.5 rounded-lg transition text-center flex items-center justify-center gap-1 ${
-                  activeTab === 'GROUP'
-                    ? 'bg-brand-600 text-brand-text shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <Users className="w-3 h-3" />
-                Groups ({groupConversations.length})
-              </button>
+            <div className="flex items-center gap-1.5 justify-between">
+              <div className="grid grid-cols-2 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 text-[11px] font-bold flex-1">
+                <button
+                  onClick={() => setActiveTab('ALL')}
+                  className={`py-1.5 rounded-lg transition text-center ${
+                    activeTab === 'ALL'
+                      ? 'bg-brand-600 text-brand-text shadow-sm'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  All
+                </button>
+                <button
+                  onClick={() => setActiveTab('GROUP')}
+                  className={`py-1.5 rounded-lg transition text-center flex items-center justify-center gap-1 ${
+                    activeTab === 'GROUP'
+                      ? 'bg-brand-600 text-brand-text shadow-sm'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <Users className="w-3 h-3" />
+                  Groups ({groupConversations.length})
+                </button>
+              </div>
+
+              {activeConversation && (
+                <button
+                  type="button"
+                  onClick={() => setIsSidePanelOpen(false)}
+                  className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 border border-slate-800 transition shrink-0"
+                  title="Close side panel and expand chat"
+                  aria-label="Close side panel"
+                >
+                  <PanelLeftClose className="w-4 h-4" />
+                </button>
+              )}
             </div>
 
             {/* Search Box */}
@@ -1680,24 +1707,34 @@ export default function ChatPage() {
             <>
               {/* Active Chat Header */}
               <div className="h-16 border-b border-slate-800 px-3 sm:px-6 flex items-center justify-between bg-slate-950/60 shrink-0">
-                <div
-                  onClick={() => setIsInfoDrawerOpen(true)}
-                  className="flex items-center gap-2 sm:gap-3 min-w-0 cursor-pointer group hover:opacity-90 transition rounded-xl p-1 -m-1"
-                  title="Click to view contact info, shared photos, documents & links"
-                >
+                <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+                  {/* Toggle Chat List Side Panel Button */}
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      selectConversation(null);
+                      setIsSidePanelOpen((prev) => !prev);
                     }}
-                    className="md:hidden p-1.5 -ml-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition shrink-0"
-                    title="Back to conversations"
-                    aria-label="Back to conversations"
+                    className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800/80 transition shrink-0 flex items-center gap-1.5 border border-slate-800/80 hover:border-slate-700 bg-slate-950/60 shadow-2xs"
+                    title={showSidePanel ? 'Collapse chat list' : 'Expand chat list'}
+                    aria-label="Toggle chat list"
                   >
-                    <ArrowLeft className="w-5 h-5" />
+                    {showSidePanel ? (
+                      <PanelLeftClose className="w-4 h-4 text-brand-400" />
+                    ) : (
+                      <>
+                        <PanelLeftOpen className="w-4 h-4 text-brand-400" />
+                        <span className="text-xs font-semibold text-slate-300 hidden sm:inline">Chats</span>
+                      </>
+                    )}
                   </button>
-                  <div className="shrink-0 group-hover:scale-105 transition">
+
+                  <div
+                    onClick={() => setIsInfoDrawerOpen(true)}
+                    className="flex items-center gap-2 sm:gap-3 min-w-0 cursor-pointer group hover:opacity-90 transition rounded-xl p-1 -m-1"
+                    title="Click to view contact info, shared photos, documents & links"
+                  >
+                    <div className="shrink-0 group-hover:scale-105 transition">
                     {activeConversation.type === 'DIRECT' ? (
                       (() => {
                         const otherMember = getOtherDirectMember(activeConversation);
@@ -1771,6 +1808,7 @@ export default function ChatPage() {
                     )}
                   </div>
                 </div>
+              </div>
 
                 {/* Header Controls */}
                 <div className="flex items-center gap-2 sm:gap-3">
@@ -1858,7 +1896,7 @@ export default function ChatPage() {
                       </div>
                     </div>
                     {(() => {
-                      const canUnpin = !currentPinned.pinnedById || currentPinned.pinnedById === user?.id || isAdmin || isSuperAdmin;
+                      const canUnpin = currentPinned.pinnedById ? currentPinned.pinnedById === user?.id : (isAdmin || isSuperAdmin);
                       return (
                         <div className="flex items-center gap-1 shrink-0">
                           {canUnpin ? (
@@ -2207,7 +2245,7 @@ export default function ChatPage() {
                                 </button>
 
                                 {(() => {
-                                  const canUnpin = !m.pinnedById || m.pinnedById === user?.id || isAdmin || isSuperAdmin;
+                                  const canUnpin = m.pinnedById ? m.pinnedById === user?.id : (isAdmin || isSuperAdmin);
                                   return (
                                     <button
                                       type="button"
@@ -2343,7 +2381,7 @@ export default function ChatPage() {
                                     <Forward className="w-3.5 h-3.5 text-sky-400" /> Forward
                                   </button>
                                   {(() => {
-                                    const canUnpin = !m.pinnedById || m.pinnedById === user?.id || isAdmin || isSuperAdmin;
+                                    const canUnpin = m.pinnedById ? m.pinnedById === user?.id : (isAdmin || isSuperAdmin);
                                     if (m.isPinned && !canUnpin) {
                                       return (
                                         <div
@@ -3151,7 +3189,7 @@ export default function ChatPage() {
                                 </div>
                               </div>
                               {(() => {
-                                const canUnpin = !m.pinnedById || m.pinnedById === user?.id || isAdmin || isSuperAdmin;
+                                const canUnpin = m.pinnedById ? m.pinnedById === user?.id : (isAdmin || isSuperAdmin);
                                 if (!canUnpin) {
                                   return (
                                     <span

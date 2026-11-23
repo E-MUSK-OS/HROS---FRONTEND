@@ -394,7 +394,7 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
                       {/* Details */}
                       <div className="flex-1 min-w-0 pr-6">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate max-w-[210px]">
+                          <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate max-w-[150px] sm:max-w-[210px]">
                             {n.title}
                           </h4>
                           {n.priority === 'URGENT' && (
