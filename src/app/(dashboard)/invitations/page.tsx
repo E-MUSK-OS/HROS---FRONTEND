@@ -234,8 +234,134 @@ export default function InvitationsPage() {
         </div>
       </div>
 
-      {/* Invitations Table */}
-      <Card className="overflow-hidden p-0">
+      {/* Mobile Invitations Cards (Visible on screens < md) */}
+      <div className="block md:hidden space-y-3.5">
+        {loading ? (
+          <div className="space-y-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-40 bg-slate-900/60 rounded-2xl animate-pulse border border-slate-800" />
+            ))}
+          </div>
+        ) : invitations.length === 0 ? (
+          <Card className="text-center py-10 text-slate-500">
+            No invitations found
+          </Card>
+        ) : (
+          invitations.map((inv) => (
+            <Card key={inv.id} className="p-4 space-y-3.5 border border-slate-800/80 bg-slate-900/90 shadow-md">
+              {/* Top Row: User Code + Status Badge */}
+              <div className="flex items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-500/10 dark:bg-brand-500/15 border border-brand-500/25 text-brand-600 dark:text-brand-300 font-mono font-bold text-xs tracking-wider shadow-sm select-all whitespace-nowrap">
+                  <span className="w-1.5 h-1.5 rounded-full bg-brand-500 shrink-0"></span>
+                  <span>{inv.userCode || '—'}</span>
+                </div>
+                <div className="shrink-0">
+                  <StatusBadge status={inv.status} />
+                </div>
+              </div>
+
+              {/* Recipient Email & Department */}
+              <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/70 space-y-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-white break-all">
+                  <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <span>{inv.email}</span>
+                </div>
+
+                <div className="flex items-center gap-2 text-xs text-slate-300 pt-0.5">
+                  <Building className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  <span className="font-medium text-slate-200">{inv.department || 'General Operations'}</span>
+                  {inv.jobTitle && (
+                    <>
+                      <span className="text-slate-600">•</span>
+                      <span className="text-slate-400 truncate">{inv.jobTitle}</span>
+                    </>
+                  )}
+                </div>
+
+                {/* Metadata: Invited By & Expires At */}
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/60 text-[11px] text-slate-400">
+                  <div>
+                    <span className="text-slate-500 block text-[10px] uppercase font-semibold">Invited By</span>
+                    <span className="font-medium text-slate-300 truncate block">{inv.invitedBy?.fullName || '—'}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 block text-[10px] uppercase font-semibold">Expires At</span>
+                    <span className="font-medium text-slate-300">{formatDateTime(inv.expiresAt)}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Actions Footer */}
+              <div className="pt-1 flex items-center justify-end gap-2 flex-wrap">
+                {inv.status === 'PENDING' && (
+                  <>
+                    <button
+                      onClick={() => handleResend(inv.id, inv.email)}
+                      title="Resend invitation email"
+                      className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>Resend</span>
+                    </button>
+                    <button
+                      onClick={() => handleCancel(inv.id)}
+                      title="Cancel pending invitation"
+                      className="px-3 py-1.5 rounded-xl bg-amber-950/60 hover:bg-amber-900 border border-amber-800/60 text-amber-300 text-xs font-semibold transition whitespace-nowrap cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={() => handleDelete(inv.id, inv.email)}
+                      title="Delete invitation permanently"
+                      disabled={deletingId === inv.id}
+                      className="px-3 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900 border border-rose-800/60 text-rose-300 text-xs font-semibold inline-flex items-center gap-1.5 transition disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
+                    </button>
+                  </>
+                )}
+                {inv.status === 'ACCEPTED' && (
+                  <div className="inline-flex items-center gap-2">
+                    <span className="text-xs font-semibold text-emerald-400">Onboarded</span>
+                    <button
+                      onClick={() => handleDelete(inv.id, inv.email)}
+                      title="Delete invitation record"
+                      disabled={deletingId === inv.id}
+                      className="p-1.5 rounded-xl bg-slate-800 hover:bg-rose-900 border border-slate-700 hover:border-rose-800 text-slate-400 hover:text-rose-300 text-xs transition disabled:opacity-50 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+                {['EXPIRED', 'CANCELLED'].includes(inv.status) && (
+                  <>
+                    <button
+                      onClick={() => handleResend(inv.id, inv.email)}
+                      title="Renew invitation email"
+                      className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold cursor-pointer"
+                    >
+                      Renew
+                    </button>
+                    <button
+                      onClick={() => handleDelete(inv.id, inv.email)}
+                      title="Delete invitation permanently"
+                      disabled={deletingId === inv.id}
+                      className="px-3 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900 border border-rose-800/60 text-rose-300 text-xs font-semibold inline-flex items-center gap-1.5 transition disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            </Card>
+          ))
+        )}
+      </div>
+
+      {/* Desktop & Tablet Invitations Table (Visible on md and larger) */}
+      <Card className="hidden md:block overflow-hidden p-0">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs min-w-[850px]">
             <thead className="bg-slate-950/60 border-b border-slate-800 text-slate-400">
@@ -265,21 +391,21 @@ export default function InvitationsPage() {
               ) : (
                 invitations.map((inv) => (
                   <tr key={inv.id} className="hover:bg-slate-800/30">
-                    <td className="py-3.5 px-4">
-                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-500/10 dark:bg-brand-500/15 border border-brand-500/25 text-brand-600 dark:text-brand-300 font-mono font-bold text-xs tracking-wider shadow-sm select-all">
-                        <span className="w-1.5 h-1.5 rounded-full bg-brand-500"></span>
-                        {inv.userCode || '—'}
+                    <td className="py-3.5 px-4 whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-500/10 dark:bg-brand-500/15 border border-brand-500/25 text-brand-600 dark:text-brand-300 font-mono font-bold text-xs tracking-wider shadow-sm select-all whitespace-nowrap">
+                        <span className="w-1.5 h-1.5 rounded-full bg-brand-500 shrink-0"></span>
+                        <span>{inv.userCode || '—'}</span>
                       </div>
                     </td>
 
                     <td className="py-3.5 px-4 font-bold text-white flex items-center gap-2 whitespace-nowrap">
-                      <Mail className="w-3.5 h-3.5 text-slate-400" />
-                      {inv.email}
+                      <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span>{inv.email}</span>
                     </td>
 
                     <td className="py-3.5 px-4 text-slate-300 whitespace-nowrap">
-                      {inv.department || '—'}
-                      {inv.jobTitle && <span className="block text-[10px] text-slate-500">{inv.jobTitle}</span>}
+                      <span>{inv.department || '—'}</span>
+                      {inv.jobTitle && <span className="block text-[10px] text-slate-500 whitespace-nowrap">{inv.jobTitle}</span>}
                     </td>
 
                     <td className="py-3.5 px-4 whitespace-nowrap">
@@ -296,14 +422,14 @@ export default function InvitationsPage() {
                           <button
                             onClick={() => handleResend(inv.id, inv.email)}
                             title="Resend invitation email"
-                            className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-semibold inline-flex items-center gap-1 transition whitespace-nowrap shrink-0"
+                            className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-semibold inline-flex items-center gap-1 transition whitespace-nowrap shrink-0 cursor-pointer"
                           >
                             <RefreshCw className="w-3 h-3" /> Resend
                           </button>
                           <button
                             onClick={() => handleCancel(inv.id)}
                             title="Cancel pending invitation"
-                            className="px-2 py-1 rounded bg-amber-950/60 hover:bg-amber-900 border border-amber-800/60 text-amber-300 text-[10px] font-semibold transition whitespace-nowrap shrink-0"
+                            className="px-2 py-1 rounded bg-amber-950/60 hover:bg-amber-900 border border-amber-800/60 text-amber-300 text-[10px] font-semibold transition whitespace-nowrap shrink-0 cursor-pointer"
                           >
                             Cancel
                           </button>
@@ -311,7 +437,7 @@ export default function InvitationsPage() {
                             onClick={() => handleDelete(inv.id, inv.email)}
                             title="Delete invitation permanently"
                             disabled={deletingId === inv.id}
-                            className="px-2 py-1 rounded bg-rose-950/60 hover:bg-rose-900 border border-rose-800/60 text-rose-300 text-[10px] font-semibold inline-flex items-center gap-1 transition disabled:opacity-50 whitespace-nowrap shrink-0"
+                            className="px-2 py-1 rounded bg-rose-950/60 hover:bg-rose-900 border border-rose-800/60 text-rose-300 text-[10px] font-semibold inline-flex items-center gap-1 transition disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                           >
                             <Trash2 className="w-3 h-3" /> Delete
                           </button>
@@ -324,7 +450,7 @@ export default function InvitationsPage() {
                             onClick={() => handleDelete(inv.id, inv.email)}
                             title="Delete invitation record"
                             disabled={deletingId === inv.id}
-                            className="p-1 rounded bg-slate-800 hover:bg-rose-900 border border-slate-700 hover:border-rose-800 text-slate-400 hover:text-rose-300 text-[10px] transition disabled:opacity-50"
+                            className="p-1 rounded bg-slate-800 hover:bg-rose-900 border border-slate-700 hover:border-rose-800 text-slate-400 hover:text-rose-300 text-[10px] transition disabled:opacity-50 cursor-pointer"
                           >
                             <Trash2 className="w-3 h-3" />
                           </button>
@@ -335,7 +461,7 @@ export default function InvitationsPage() {
                           <button
                             onClick={() => handleResend(inv.id, inv.email)}
                             title="Renew invitation email"
-                            className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-semibold"
+                            className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-semibold cursor-pointer"
                           >
                             Renew
                           </button>
@@ -343,7 +469,7 @@ export default function InvitationsPage() {
                             onClick={() => handleDelete(inv.id, inv.email)}
                             title="Delete invitation permanently"
                             disabled={deletingId === inv.id}
-                            className="px-2 py-1 rounded bg-rose-950/60 hover:bg-rose-900 border border-rose-800/60 text-rose-300 text-[10px] font-semibold inline-flex items-center gap-1 transition disabled:opacity-50 whitespace-nowrap shrink-0"
+                            className="px-2 py-1 rounded bg-rose-950/60 hover:bg-rose-900 border border-rose-800/60 text-rose-300 text-[10px] font-semibold inline-flex items-center gap-1 transition disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                           >
                             <Trash2 className="w-3 h-3" /> Delete
                           </button>

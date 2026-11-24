@@ -102,48 +102,49 @@ export function WhatsAppEmojiPicker({
   const customThemeStyles: React.CSSProperties = isDarkMode
     ? ({
         '--epr-bg-color': '#0f172a',
-        '--epr-category-label-bg-color': '#0f172a',
+        '--epr-category-label-bg-color': 'rgba(15, 23, 42, 0.92)',
+        '--epr-category-label-text-color': '#94a3b8',
         '--epr-category-icon-active-color': '#38bdf8',
+        '--epr-category-icon-inactive-color': '#64748b',
         '--epr-text-color': '#f1f5f9',
-        '--epr-search-input-bg-color': '#1e293b',
+        '--epr-search-input-bg-color': 'rgba(30, 41, 59, 0.8)',
         '--epr-search-input-text-color': '#f8fafc',
         '--epr-search-input-placeholder-color': '#94a3b8',
-        '--epr-search-border-color': '#334155',
-        '--epr-hover-bg-color': '#1e293b',
-        '--epr-focus-bg-color': '#334155',
-        '--epr-border-color': '#1e293b',
-        '--epr-skin-tone-picker-menu-bg-color': '#1e293b',
+        '--epr-search-border-color': 'rgba(71, 85, 105, 0.6)',
+        '--epr-hover-bg-color': 'rgba(51, 65, 85, 0.55)',
+        '--epr-focus-bg-color': 'rgba(51, 65, 85, 0.75)',
+        '--epr-border-color': 'transparent',
         '--epr-preview-text-color': '#94a3b8',
       } as any)
     : ({
         '--epr-bg-color': '#ffffff',
-        '--epr-category-label-bg-color': '#f8fafc',
+        '--epr-category-label-bg-color': 'rgba(248, 250, 252, 0.95)',
         '--epr-category-icon-active-color': '#0284c7',
+        '--epr-category-icon-inactive-color': '#94a3b8',
         '--epr-text-color': '#0f172a',
         '--epr-search-input-bg-color': '#f1f5f9',
         '--epr-search-input-text-color': '#0f172a',
         '--epr-search-input-placeholder-color': '#64748b',
-        '--epr-search-border-color': '#e2e8f0',
-        '--epr-hover-bg-color': '#f1f5f9',
-        '--epr-focus-bg-color': '#e2e8f0',
-        '--epr-border-color': '#e2e8f0',
-        '--epr-skin-tone-picker-menu-bg-color': '#ffffff',
+        '--epr-search-border-color': '#cbd5e1',
+        '--epr-hover-bg-color': '#e2e8f0',
+        '--epr-focus-bg-color': '#cbd5e1',
+        '--epr-border-color': 'transparent',
         '--epr-preview-text-color': '#64748b',
       } as any);
 
   // 1. Centered Modal Mode (used for picking reactions)
   if (position === 'modal') {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/65 backdrop-blur-xs animate-in fade-in duration-150">
         <div
           ref={containerRef}
-          className="w-full max-w-sm sm:max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col animate-in zoom-in-95 duration-150"
+          className="w-full max-w-sm sm:max-w-md bg-slate-900/98 backdrop-blur-xl rounded-2xl shadow-[0_25px_60px_rgba(0,0,0,0.8)] border border-slate-700/80 overflow-hidden flex flex-col ring-1 ring-white/10 animate-in zoom-in-95 duration-150"
         >
           {/* Header */}
-          <div className="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <div className="px-4 py-2.5 border-b border-slate-800 bg-slate-950/50 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Smile className="w-4 h-4 text-brand-500" />
-              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+              <Smile className="w-4 h-4 text-brand-400" />
+              <span className="text-xs font-bold text-slate-200">
                 {title || 'Choose Reaction'}
               </span>
             </div>
@@ -151,7 +152,7 @@ export function WhatsAppEmojiPicker({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -163,12 +164,13 @@ export function WhatsAppEmojiPicker({
             <DynamicEmojiPicker
               onEmojiClick={handleEmojiClick}
               theme={isDarkMode ? Theme.DARK : Theme.LIGHT}
-              emojiStyle={EmojiStyle.NATIVE}
+              emojiStyle={EmojiStyle.APPLE}
               width="100%"
               height={360}
               searchPlaceHolder="Search emoji..."
               lazyLoadEmojis={true}
-              skinTonePickerLocation={SkinTonePickerLocation.SEARCH}
+              skinTonePickerLocation={SkinTonePickerLocation.NONE}
+              skinTonesDisabled={true}
               suggestedEmojisMode={SuggestionMode.RECENT}
               previewConfig={{ showPreview: false }}
             />
@@ -183,18 +185,19 @@ export function WhatsAppEmojiPicker({
     return (
       <div
         ref={containerRef}
-        className={`w-full overflow-hidden ${className}`}
+        className={`w-full overflow-hidden bg-slate-950/98 border-t border-slate-800 ${className}`}
         style={customThemeStyles}
       >
         <DynamicEmojiPicker
           onEmojiClick={handleEmojiClick}
           theme={isDarkMode ? Theme.DARK : Theme.LIGHT}
-          emojiStyle={EmojiStyle.NATIVE}
+          emojiStyle={EmojiStyle.APPLE}
           width="100%"
           height={height || 280}
           searchPlaceHolder="Search emoji..."
           lazyLoadEmojis={true}
-          skinTonePickerLocation={SkinTonePickerLocation.SEARCH}
+          skinTonePickerLocation={SkinTonePickerLocation.NONE}
+          skinTonesDisabled={true}
           suggestedEmojisMode={SuggestionMode.RECENT}
           previewConfig={{ showPreview: false }}
         />
@@ -206,17 +209,20 @@ export function WhatsAppEmojiPicker({
   return (
     <div
       ref={containerRef}
-      className={`rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 overflow-hidden animate-in fade-in zoom-in-95 duration-150 ${className}`}
+      className={`rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.65)] border border-slate-700/80 bg-slate-900/98 backdrop-blur-xl overflow-hidden ring-1 ring-white/10 animate-in fade-in zoom-in-95 duration-150 ${className}`}
       style={customThemeStyles}
     >
       {title && (
-        <div className="px-3 py-1.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
-          <span>{title}</span>
+        <div className="px-3.5 py-2 border-b border-slate-800 bg-slate-950/40 flex items-center justify-between text-xs font-semibold text-slate-300">
+          <div className="flex items-center gap-1.5">
+            <Smile className="w-3.5 h-3.5 text-brand-400" />
+            <span>{title}</span>
+          </div>
           {onClose && (
             <button
               type="button"
               onClick={onClose}
-              className="p-1 rounded-md text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition"
+              className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -226,12 +232,13 @@ export function WhatsAppEmojiPicker({
       <DynamicEmojiPicker
         onEmojiClick={handleEmojiClick}
         theme={isDarkMode ? Theme.DARK : Theme.LIGHT}
-        emojiStyle={EmojiStyle.NATIVE}
+        emojiStyle={EmojiStyle.APPLE}
         width={width}
         height={height}
         searchPlaceHolder="Search emoji..."
         lazyLoadEmojis={true}
-        skinTonePickerLocation={SkinTonePickerLocation.SEARCH}
+        skinTonePickerLocation={SkinTonePickerLocation.NONE}
+        skinTonesDisabled={true}
         suggestedEmojisMode={SuggestionMode.RECENT}
         previewConfig={{ showPreview: false }}
       />

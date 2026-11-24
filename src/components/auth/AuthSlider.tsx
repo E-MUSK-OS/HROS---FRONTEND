@@ -27,7 +27,6 @@ import {
   Phone,
   KeyRound,
   RotateCcw,
-  Crown,
 } from 'lucide-react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
@@ -37,10 +36,24 @@ interface AuthSliderProps {
   initialMode?: 'login' | 'signup';
 }
 
+function cleanAuthMessage(msg: string): string {
+  if (!msg) return '';
+  return msg
+    .replace(/Master Administrator/gi, 'administrator')
+    .replace(/Master Admin/gi, 'administrator')
+    .replace(/Main Admin/gi, 'administrator')
+    .replace(/\s*\(netutechno@gmail\.com\)/gi, '')
+    .replace(/netutechno@gmail\.com/gi, '')
+    .replace(/\s*\(0107hros@gmail\.com\)/gi, '')
+    .replace(/0107hros@gmail\.com/gi, '')
+    .trim();
+}
+
 export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryMode = searchParams.get('mode');
+  const redirectUrl = searchParams.get('redirect');
   const { login, register, user, loading: authLoading } = useAuth();
   const { error: toastError, success: toastSuccess } = useToast();
 
@@ -75,8 +88,7 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showSignupPassword, setShowSignupPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [role, setRole] = useState<'ADMIN' | 'USER' | 'MASTER_ADMIN'>('USER');
-  const [masterAdminExists, setMasterAdminExists] = useState(true);
+  const [role, setRole] = useState<'ADMIN' | 'USER'>('USER');
   const [department, setDepartment] = useState('');
   const [jobTitle, setJobTitle] = useState('');
   const [signupLoading, setSignupLoading] = useState(false);
@@ -87,9 +99,10 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
   // Redirect if already authenticated
   useEffect(() => {
     if (!authLoading && user) {
-      router.replace('/dashboard');
+      const destination = redirectUrl && redirectUrl.startsWith('/') ? redirectUrl : '/dashboard';
+      router.replace(destination);
     }
-  }, [user, authLoading, router]);
+  }, [user, authLoading, router, redirectUrl]);
 
   // OTP resend timer countdown
   useEffect(() => {
@@ -116,22 +129,22 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
     }
   }, [queryMode]);
 
-  // Check if Master Admin already exists in the system
+  // Clear any browser-cached or auto-filled credentials on mount
   useEffect(() => {
-    const checkMasterAdmin = async () => {
-      try {
-        const res = await api.masterAdmin.getStatus();
-        setMasterAdminExists(res.exists);
-        if (!res.exists && queryMode === 'master-setup') {
-          setRole('MASTER_ADMIN');
-          setIsSignUp(true);
-        }
-      } catch {
-        // ignore
-      }
-    };
-    checkMasterAdmin();
-  }, [queryMode, isSignUp]);
+    setLoginEmail('');
+    setLoginPassword('');
+    setSignupEmail('');
+    setSignupPassword('');
+    setConfirmPassword('');
+    const timer = setTimeout(() => {
+      setLoginEmail('');
+      setLoginPassword('');
+      setSignupEmail('');
+      setSignupPassword('');
+      setConfirmPassword('');
+    }, 150);
+    return () => clearTimeout(timer);
+  }, []);
 
   const toggleMode = (targetIsSignUp: boolean) => {
     setIsSignUp(targetIsSignUp);
@@ -140,6 +153,11 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
     setSignupError('');
     setForgotError('');
     setAdminRequestSuccess(false);
+    setLoginEmail('');
+    setLoginPassword('');
+    setSignupEmail('');
+    setSignupPassword('');
+    setConfirmPassword('');
 
     // Update URL query string smoothly without reload
     const newUrl = targetIsSignUp ? '/signup' : '/login';
@@ -223,10 +241,11 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
       await login({ email: loginEmail, password: loginPassword });
       toastSuccess('Welcome to HROS! Signed in successfully.');
     } catch (err: any) {
-      const msg = err.message || 'Login failed. Please check your credentials.';
+      const rawMsg = err.message || 'Login failed. Please check your credentials.';
+      const msg = cleanAuthMessage(rawMsg);
       setLoginError(msg);
 
-      if (msg.includes('netutechno@gmail.com') || msg.includes('0107hros@gmail.com') || msg.toLowerCase().includes('pending approval')) {
+      if (rawMsg.includes('netutechno@gmail.com') || rawMsg.includes('0107hros@gmail.com') || rawMsg.toLowerCase().includes('pending approval')) {
         setLoginPendingApproval(true);
       } else {
         toastError(msg);
@@ -269,24 +288,20 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
         password: signupPassword,
         role,
         phone: cleanPhone || undefined,
-        department: department.trim() || (role === 'MASTER_ADMIN' ? 'Executive Leadership' : role === 'ADMIN' ? 'Executive Administration' : undefined),
-        jobTitle: jobTitle.trim() || (role === 'MASTER_ADMIN' ? 'Master Workspace Administrator' : role === 'ADMIN' ? 'Workspace Administrator' : undefined),
+        department: department.trim() || (role === 'ADMIN' ? 'Executive Administration' : undefined),
+        jobTitle: jobTitle.trim() || (role === 'ADMIN' ? 'Workspace Administrator' : undefined),
       });
 
       if (res.requiresApproval) {
         setAdminRequestSuccess(true);
         setRegisteredEmail(signupEmail);
-        toastSuccess('Admin authorization request dispatched to Master Administrator!');
+        toastSuccess('Admin authorization request dispatched for review!');
       } else {
-        if (role === 'MASTER_ADMIN') {
-          toastSuccess('👑 Master Administrator account created successfully! Welcome to Sovereign Command.');
-          setMasterAdminExists(true);
-        } else {
-          toastSuccess('Account created successfully! Welcome to HROS.');
-        }
+        toastSuccess('Account created successfully! Welcome to HROS.');
       }
     } catch (err: any) {
-      const msg = err.message || 'Registration failed. Please check your details.';
+      const rawMsg = err.message || 'Registration failed. Please check your details.';
+      const msg = cleanAuthMessage(rawMsg);
       setSignupError(msg);
       toastError(msg);
     } finally {
@@ -296,8 +311,20 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
 
   return (
     <div className="min-h-screen bg-slate-950 flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8 relative overflow-hidden transition-colors">
+      {/* Back to Home Button Top-Left */}
+      <div className="absolute top-5 left-4 sm:top-6 sm:left-6 z-30">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-300 hover:text-white bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/80 hover:border-slate-600 rounded-xl shadow-md transition-all duration-200 group active:scale-95"
+          title="Return to Home Page"
+        >
+          <ArrowLeft className="w-4 h-4 text-slate-400 group-hover:-translate-x-1 transition-transform" />
+          <span>Back to Home</span>
+        </Link>
+      </div>
+
       {/* Theme Toggle Top-Right */}
-      <div className="absolute top-6 right-6 z-30">
+      <div className="absolute top-5 right-4 sm:top-6 sm:right-6 z-30">
         <ThemeToggle showLabel />
       </div>
 
@@ -308,7 +335,7 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
       {/* Header with Logo */}
       <div className="sm:mx-auto sm:w-full sm:max-w-4xl text-center mb-6 relative z-10">
         <div className="inline-block mb-2">
-          <Logo size="lg" />
+          <Logo size="lg" href="/" />
         </div>
         <h1 className="text-2xl sm:text-3xl font-black text-slate-100 tracking-tight">
           HROS Workspace & Task Operations
@@ -633,7 +660,7 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                         )}
                         <div>
                           <p className="font-bold">
-                            {loginPendingApproval ? 'Master Admin Approval Required' : 'Sign In Failed'}
+                            {loginPendingApproval ? 'Account Approval Required' : 'Sign In Failed'}
                           </p>
                           <p className="mt-0.5">{loginError}</p>
                         </div>
@@ -641,11 +668,30 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                     </div>
                   )}
 
-                  <form onSubmit={handleLoginSubmit} className="space-y-4">
+                  <form onSubmit={handleLoginSubmit} className="space-y-4" autoComplete="off">
+                    {/* Hidden trap inputs to prevent browser from auto-filling credentials on load */}
+                    <input
+                      type="text"
+                      name="fake_user_trap"
+                      style={{ position: 'absolute', opacity: 0, height: 0, width: 0, zIndex: -1, pointerEvents: 'none' }}
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      autoComplete="off"
+                    />
+                    <input
+                      type="password"
+                      name="fake_pass_trap"
+                      style={{ position: 'absolute', opacity: 0, height: 0, width: 0, zIndex: -1, pointerEvents: 'none' }}
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      autoComplete="new-password"
+                    />
+
                     <Input
                       label="Work Email"
+                      name="hros_login_email"
                       type="email"
-                      autoComplete="email"
+                      autoComplete="off"
                       required
                       value={loginEmail}
                       onChange={(e) => setLoginEmail(e.target.value)}
@@ -672,8 +718,9 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                         </button>
                       </div>
                       <Input
+                        name="hros_login_password"
                         type={showLoginPassword ? 'text' : 'password'}
-                        autoComplete="current-password"
+                        autoComplete="new-password"
                         required
                         value={loginPassword}
                         onChange={(e) => setLoginPassword(e.target.value)}
@@ -707,16 +754,6 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                   <div className="mt-6 pt-5 border-t border-slate-800 text-center text-xs text-slate-500 flex items-center justify-center gap-1.5">
                     <ShieldCheck className="w-4 h-4 text-emerald-400" />
                     <span>Protected by HROS Role-Based Access Control</span>
-                  </div>
-
-                  <div className="mt-3 text-center">
-                    <Link
-                      href="/master-portal/login"
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-400 hover:text-amber-300 hover:underline"
-                    >
-                      <Crown className="w-3.5 h-3.5" />
-                      <span>Master Administrator? Access Sovereign Portal &rarr;</span>
-                    </Link>
                   </div>
 
                   {/* Mobile link to switch to signup */}
@@ -761,7 +798,7 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                     </span>
                     <h3 className="text-xl font-black text-slate-100">Registration Under Review</h3>
                     <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                      Your registration request for <strong>{registeredEmail}</strong> has been submitted to the Master Administrator for review.
+                      Your registration request for <strong>{registeredEmail}</strong> has been submitted for review.
                     </p>
                   </div>
 
@@ -771,7 +808,7 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                       <span>Approval Pending</span>
                     </div>
                     <p className="text-[11px] text-slate-400">
-                      You cannot sign in until the Master Administrator reviews and approves your account. Once approved, you will be able to log in to your dashboard.
+                      You cannot sign in until an administrator reviews and approves your account. Once approved, you will be able to log in to your dashboard.
                     </p>
                   </div>
 
@@ -805,33 +842,37 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                     </div>
                   )}
 
-                  <form onSubmit={handleSignupSubmit} className="space-y-3.5">
+                  <form onSubmit={handleSignupSubmit} className="space-y-3.5" autoComplete="off">
+                    {/* Hidden trap inputs to prevent browser from auto-filling credentials on load */}
+                    <input
+                      type="text"
+                      name="fake_signup_username_trap"
+                      style={{ position: 'absolute', opacity: 0, height: 0, width: 0, zIndex: -1, pointerEvents: 'none' }}
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      autoComplete="off"
+                    />
+                    <input
+                      type="password"
+                      name="fake_signup_password_trap"
+                      style={{ position: 'absolute', opacity: 0, height: 0, width: 0, zIndex: -1, pointerEvents: 'none' }}
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      autoComplete="new-password"
+                    />
+
                     <div className="p-3 rounded-xl bg-slate-850/60 border border-slate-800 text-xs text-slate-300 flex items-start gap-2.5">
                       <ShieldCheck className="w-4 h-4 text-brand-400 shrink-0 mt-0.5" />
                       <p className="text-[11px] leading-relaxed text-slate-400">
-                        All new registrations are reviewed and authorized by the Master Administrator before workspace access is granted.
+                        All new registrations are reviewed and authorized before workspace access is granted.
                       </p>
                     </div>
 
-                    {!masterAdminExists && (
-                      <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-[11px] flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <Crown className="w-4 h-4 text-amber-400 shrink-0" />
-                          <span className="font-bold text-amber-200">First-time Master Admin Setup Available</span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setRole(role === 'MASTER_ADMIN' ? 'USER' : 'MASTER_ADMIN')}
-                          className="px-2 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold text-[10px]"
-                        >
-                          {role === 'MASTER_ADMIN' ? 'Cancel Master' : 'Set as Master'}
-                        </button>
-                      </div>
-                    )}
-
                     <Input
                       label="Full Name"
+                      name="hros_signup_fullname"
                       type="text"
+                      autoComplete="off"
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
@@ -842,7 +883,9 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <Input
                         label="Work Email"
+                        name="hros_signup_email"
                         type="email"
+                        autoComplete="off"
                         required
                         value={signupEmail}
                         onChange={(e) => setSignupEmail(e.target.value)}
@@ -852,7 +895,9 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
 
                       <Input
                         label="Phone Number"
+                        name="hros_signup_phone"
                         type="tel"
+                        autoComplete="off"
                         inputMode="numeric"
                         maxLength={10}
                         value={phone}
@@ -873,7 +918,9 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <Input
                         label="Password"
+                        name="hros_signup_password"
                         type={showSignupPassword ? 'text' : 'password'}
+                        autoComplete="new-password"
                         required
                         value={signupPassword}
                         onChange={(e) => setSignupPassword(e.target.value)}
@@ -892,7 +939,9 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
 
                       <Input
                         label="Confirm Password"
+                        name="hros_signup_confirm_password"
                         type={showConfirmPassword ? 'text' : 'password'}
+                        autoComplete="new-password"
                         required
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
@@ -1041,18 +1090,22 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
             </div>
 
             {/* Bottom Footer Note */}
-            <div className="text-[11px] text-[#82a88e] flex items-center gap-2 border-t border-white/10 pt-4">
-              <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-400" />
-              <span>Admin requests securely authorized via Main Admin (netutechno@gmail.com)</span>
+            <div className="text-[11px] text-[#C1E8FF]/70 flex items-center gap-2 border-t border-white/10 pt-4">
+              <ShieldCheck className="w-4 h-4 shrink-0 text-[#C1E8FF]" />
+              <span>Enterprise-grade security and role-based access control</span>
             </div>
           </div>
         </div>
 
-        {/* Footer info */}
-        <p className="text-center text-xs text-slate-500 mt-6">
-          Need assistance or private invitation? Contact workspace governance at{' '}
-          <span className="font-semibold text-slate-400">netutechno@gmail.com</span>.
-        </p>
+        {/* Footer info & Home link */}
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 text-xs text-slate-500 mt-6">
+          <span>HROS Workspace &bull; Enterprise-grade role-based access control</span>
+          <span className="hidden sm:inline">•</span>
+          <Link href="/" className="text-slate-400 hover:text-white flex items-center gap-1 transition-colors">
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to Home</span>
+          </Link>
+        </div>
       </div>
     </div>
   );

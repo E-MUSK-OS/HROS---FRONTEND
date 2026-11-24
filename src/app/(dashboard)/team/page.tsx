@@ -298,20 +298,163 @@ export default function TeamPage() {
         </div>
       </div>
 
-      {/* Team Table */}
-      <Card className="overflow-hidden p-0">
+      {/* Mobile Team Member Cards (Visible on screens < md) */}
+      <div className="block md:hidden space-y-3.5">
+        {loading ? (
+          <div className="space-y-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-44 bg-slate-900/60 rounded-2xl animate-pulse border border-slate-800" />
+            ))}
+          </div>
+        ) : members.length === 0 ? (
+          <Card className="text-center py-10 text-slate-500">
+            No team members found
+          </Card>
+        ) : (
+          members.map((m) => (
+            <Card key={m.id} className="p-4 space-y-3.5 border border-slate-800/80 bg-slate-900/90 shadow-md">
+              {/* Top Row: User Avatar, Name, Email, and Status */}
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3 min-w-0 flex-1">
+                  {m.avatarUrl ? (
+                    <img src={m.avatarUrl} alt={m.fullName} className="w-10 h-10 rounded-xl object-cover shrink-0 border border-slate-700" />
+                  ) : (
+                    <div
+                      className="w-10 h-10 rounded-xl bg-brand-600 avatar-badge text-white font-bold text-xs shadow-sm flex items-center justify-center shrink-0 border border-white/20"
+                      style={{ color: '#FFFFFF' }}
+                    >
+                      <span className="text-white avatar-badge font-bold" style={{ color: '#FFFFFF' }}>
+                        {getInitials(m.fullName)}
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <p className="font-bold text-sm text-white break-words">{m.fullName}</p>
+                      {m.id === currentUser?.id && (
+                        <span className="text-[10px] text-brand-400 font-semibold shrink-0">(You)</span>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-400 truncate mt-0.5">{m.email}</p>
+                  </div>
+                </div>
+
+                {/* Status Badge */}
+                <div className="shrink-0">
+                  <StatusBadge status={m.status} />
+                </div>
+              </div>
+
+              {/* Middle Section: User Code + Role Badge + Department & Job Title */}
+              <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/70 space-y-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  {/* User Code */}
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-500/10 dark:bg-brand-500/15 border border-brand-500/25 text-brand-600 dark:text-brand-300 font-mono font-bold text-xs tracking-wider shadow-sm select-all whitespace-nowrap">
+                    <span className="w-1.5 h-1.5 rounded-full bg-brand-500 shrink-0"></span>
+                    <span>{m.userCode || '—'}</span>
+                  </div>
+
+                  {/* Role Badge */}
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase whitespace-nowrap shrink-0 ${
+                      m.role === 'ADMIN'
+                        ? 'bg-brand-950 text-brand-300 border border-brand-800'
+                        : 'bg-slate-800 text-slate-300 border border-slate-700'
+                    }`}
+                  >
+                    {m.role}
+                  </span>
+                </div>
+
+                {/* Department & Job Title */}
+                <div className="flex items-center gap-2 text-xs text-slate-300 pt-0.5">
+                  <Building className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  <span className="font-medium text-slate-200">{m.department || 'General Operations'}</span>
+                  {m.jobTitle && (
+                    <>
+                      <span className="text-slate-600">•</span>
+                      <span className="text-slate-400 truncate">{m.jobTitle}</span>
+                    </>
+                  )}
+                </div>
+
+                {/* Stats: Tasks & Joined Date */}
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/60 text-[11px] text-slate-400">
+                  <div>
+                    <span className="text-slate-500 block text-[10px] uppercase font-semibold">Assigned Tasks</span>
+                    <span className="font-bold text-slate-200">{m._count?.assignedTasks || 0}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 block text-[10px] uppercase font-semibold">Joined Date</span>
+                    <span className="font-medium text-slate-300">{formatDate(m.createdAt)}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Actions Footer */}
+              {isAdmin && (
+                <div className="pt-1 flex items-center justify-end gap-2 flex-wrap">
+                  {m.id === currentUser?.id ? (
+                    <span className="px-3 py-1 rounded-xl text-xs font-semibold bg-brand-950/60 text-brand-300 border border-brand-800/60">
+                      Current User
+                    </span>
+                  ) : (
+                    <>
+                      <button
+                        onClick={() => handleOpenEditModal(m)}
+                        className="px-3 py-1.5 rounded-xl bg-brand-500/15 hover:bg-brand-500/25 border border-brand-500/30 text-brand-300 text-xs font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer"
+                        title="Edit Member Role, Department & Job Title"
+                      >
+                        <Edit className="w-3.5 h-3.5" />
+                        <span>Edit</span>
+                      </button>
+                      {m.status !== 'ACTIVE' ? (
+                        <button
+                          onClick={() => handleToggleStatus(m.id, 'ACTIVE')}
+                          className="px-3 py-1.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-800 text-emerald-300 text-xs font-semibold transition whitespace-nowrap cursor-pointer"
+                        >
+                          Activate
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => handleToggleStatus(m.id, 'INACTIVE')}
+                          className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-semibold transition whitespace-nowrap cursor-pointer"
+                        >
+                          Deactivate
+                        </button>
+                      )}
+                      <button
+                        onClick={() => setMemberToDelete(m)}
+                        className="px-3 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/80 border border-rose-800/80 text-rose-300 hover:text-rose-100 text-xs font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer"
+                        title="Delete Team Member"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Delete</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </Card>
+          ))
+        )}
+      </div>
+
+      {/* Desktop & Tablet Team Table (Visible on md and larger) */}
+      <Card className="hidden md:block overflow-hidden p-0">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs min-w-[750px]">
+          <table className="w-full text-left text-xs min-w-[950px]">
             <thead className="bg-slate-950/60 border-b border-slate-800 text-slate-400">
               <tr>
-                <th className="py-3 px-4 font-semibold">User Code</th>
-                <th className="py-3 px-4 font-semibold">Member</th>
-                <th className="py-3 px-4 font-semibold">Role</th>
-                <th className="py-3 px-4 font-semibold">Department</th>
-                <th className="py-3 px-4 font-semibold">Status</th>
-                <th className="py-3 px-4 font-semibold">Assigned Tasks</th>
-                <th className="py-3 px-4 font-semibold">Joined Date</th>
-                {isAdmin && <th className="py-3 px-4 font-semibold text-right">Actions</th>}
+                <th className="py-3 px-4 font-semibold whitespace-nowrap">User Code</th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap">Member</th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap">Role</th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap">Department</th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap">Status</th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap">Assigned Tasks</th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap">Joined Date</th>
+                {isAdmin && <th className="py-3 px-4 font-semibold text-right whitespace-nowrap">Actions</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
@@ -330,20 +473,20 @@ export default function TeamPage() {
               ) : (
                 members.map((m) => (
                   <tr key={m.id} className="hover:bg-slate-800/30">
-                    <td className="py-3.5 px-4">
-                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-500/10 dark:bg-brand-500/15 border border-brand-500/25 text-brand-600 dark:text-brand-300 font-mono font-bold text-xs tracking-wider shadow-sm select-all">
-                        <span className="w-1.5 h-1.5 rounded-full bg-brand-500"></span>
-                        {m.userCode || '—'}
+                    <td className="py-3.5 px-4 whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-500/10 dark:bg-brand-500/15 border border-brand-500/25 text-brand-600 dark:text-brand-300 font-mono font-bold text-xs tracking-wider shadow-sm select-all whitespace-nowrap">
+                        <span className="w-1.5 h-1.5 rounded-full bg-brand-500 shrink-0"></span>
+                        <span>{m.userCode || '—'}</span>
                       </div>
                     </td>
 
-                    <td className="py-3.5 px-4">
+                    <td className="py-3.5 px-4 whitespace-nowrap">
                       <div className="flex items-center gap-3">
                         {m.avatarUrl ? (
-                          <img src={m.avatarUrl} alt={m.fullName} className="w-8 h-8 rounded-xl object-cover" />
+                          <img src={m.avatarUrl} alt={m.fullName} className="w-8 h-8 rounded-xl object-cover shrink-0" />
                         ) : (
                           <div
-                            className="w-8 h-8 rounded-xl bg-brand-600 avatar-badge text-white font-bold text-xs shadow-sm flex items-center justify-center"
+                            className="w-8 h-8 rounded-xl bg-brand-600 avatar-badge text-white font-bold text-xs shadow-sm flex items-center justify-center shrink-0"
                             style={{ color: '#FFFFFF' }}
                           >
                             <span className="text-white avatar-badge font-bold" style={{ color: '#FFFFFF' }}>
@@ -351,21 +494,21 @@ export default function TeamPage() {
                             </span>
                           </div>
                         )}
-                        <div>
+                        <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <p className="font-bold text-white">{m.fullName}</p>
+                            <p className="font-bold text-white whitespace-nowrap">{m.fullName}</p>
                             {m.id === currentUser?.id && (
-                              <span className="text-[10px] text-brand-400 font-semibold">(You)</span>
+                              <span className="text-[10px] text-brand-400 font-semibold shrink-0">(You)</span>
                             )}
                           </div>
-                          <p className="text-[11px] text-slate-400">{m.email}</p>
+                          <p className="text-[11px] text-slate-400 whitespace-nowrap">{m.email}</p>
                         </div>
                       </div>
                     </td>
 
-                    <td className="py-3.5 px-4 font-medium">
+                    <td className="py-3.5 px-4 font-medium whitespace-nowrap">
                       <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold whitespace-nowrap inline-block ${
                           m.role === 'ADMIN'
                             ? 'bg-brand-950 text-brand-300 border border-brand-800'
                             : 'bg-slate-800 text-slate-300'
@@ -375,32 +518,32 @@ export default function TeamPage() {
                       </span>
                     </td>
 
-                    <td className="py-3.5 px-4 text-slate-300">
-                      {m.department || '—'}
-                      {m.jobTitle && <span className="block text-[10px] text-slate-500">{m.jobTitle}</span>}
+                    <td className="py-3.5 px-4 text-slate-300 whitespace-nowrap">
+                      <span>{m.department || '—'}</span>
+                      {m.jobTitle && <span className="block text-[10px] text-slate-500 whitespace-nowrap">{m.jobTitle}</span>}
                     </td>
 
-                    <td className="py-3.5 px-4">
+                    <td className="py-3.5 px-4 whitespace-nowrap">
                       <StatusBadge status={m.status} />
                     </td>
 
-                    <td className="py-3.5 px-4 font-semibold text-slate-200">
+                    <td className="py-3.5 px-4 font-semibold text-slate-200 whitespace-nowrap">
                       {m._count?.assignedTasks || 0}
                     </td>
 
-                    <td className="py-3.5 px-4 text-slate-400">{formatDate(m.createdAt)}</td>
+                    <td className="py-3.5 px-4 text-slate-400 whitespace-nowrap">{formatDate(m.createdAt)}</td>
 
                     {isAdmin && (
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
                         {m.id === currentUser?.id ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-brand-950/60 text-brand-300 border border-brand-800/60">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-brand-950/60 text-brand-300 border border-brand-800/60 whitespace-nowrap">
                             Current User
                           </span>
                         ) : (
-                          <div className="inline-flex items-center gap-1.5 justify-end">
+                          <div className="inline-flex items-center gap-1.5 justify-end whitespace-nowrap">
                             <button
                               onClick={() => handleOpenEditModal(m)}
-                              className="px-2.5 py-1 rounded-lg bg-brand-500/15 hover:bg-brand-500/25 border border-brand-500/30 hover:border-brand-500/50 text-brand-600 dark:text-brand-300 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
+                              className="px-2.5 py-1 rounded-lg bg-brand-500/15 hover:bg-brand-500/25 border border-brand-500/30 hover:border-brand-500/50 text-brand-600 dark:text-brand-300 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer"
                               title="Edit Member Role, Department & Job Title"
                             >
                               <Edit className="w-3.5 h-3.5" />
@@ -409,21 +552,21 @@ export default function TeamPage() {
                             {m.status !== 'ACTIVE' ? (
                               <button
                                 onClick={() => handleToggleStatus(m.id, 'ACTIVE')}
-                                className="px-2.5 py-1 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-800 text-emerald-300 text-[11px] font-semibold transition-colors"
+                                className="px-2.5 py-1 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-800 text-emerald-300 text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer"
                               >
                                 Activate
                               </button>
                             ) : (
                               <button
                                 onClick={() => handleToggleStatus(m.id, 'INACTIVE')}
-                                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] font-semibold transition-colors"
+                                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer"
                               >
                                 Deactivate
                               </button>
                             )}
                             <button
                               onClick={() => setMemberToDelete(m)}
-                              className="px-2.5 py-1 rounded-lg bg-rose-950/60 hover:bg-rose-900/80 border border-rose-800/80 text-rose-300 hover:text-rose-100 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
+                              className="px-2.5 py-1 rounded-lg bg-rose-950/60 hover:bg-rose-900/80 border border-rose-800/80 text-rose-300 hover:text-rose-100 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer"
                               title="Delete Team Member"
                             >
                               <Trash2 className="w-3.5 h-3.5" />

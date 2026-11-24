@@ -23,3 +23,9 @@ yarn-debug.log*
 yarn-error.log*
 
 *.tsbuildinfo
+
+# nested clones
+HROS---FRONTEND/
+.env.local
+.env
+

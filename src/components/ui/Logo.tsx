@@ -6,6 +6,7 @@ interface LogoProps {
   size?: 'sm' | 'md' | 'lg';
   showSubtitle?: boolean;
   subtitleText?: string;
+  subtitleClassName?: string;
   showText?: boolean;
   iconOnly?: boolean;
   href?: string;
@@ -16,6 +17,7 @@ export function Logo({
   size = 'md',
   showSubtitle = false,
   subtitleText,
+  subtitleClassName,
   showText = true,
   iconOnly = false,
   href,
@@ -50,7 +52,7 @@ export function Logo({
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block shrink-0"></span>
           </div>
           {showSubtitle && (
-            <p className="text-[10px] font-semibold tracking-wider uppercase text-slate-400 dark:text-slate-400 truncate max-w-full">
+            <p className={`text-[10px] font-semibold tracking-wider uppercase text-slate-400 dark:text-slate-400 truncate max-w-full ${subtitleClassName || ''}`}>
               {subtitleText || APP_TAGLINE}
             </p>
           )}

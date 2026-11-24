@@ -28,6 +28,8 @@ import {
   Sparkles,
   Paperclip,
   Image as ImageIcon,
+  Trash2,
+  EyeOff,
 } from 'lucide-react';
 
 interface WorkspaceUser {
@@ -300,9 +302,14 @@ export default function UserChatsAuditPage() {
     return messages.filter((m) =>
       m.content?.toLowerCase().includes(term) ||
       m.sender?.fullName?.toLowerCase().includes(term) ||
-      m.attachmentUrl?.toLowerCase().includes(term)
+      m.attachmentUrl?.toLowerCase().includes(term) ||
+      (m.isDeleted && 'deleted message'.includes(term))
     );
   }, [messages, chatFilterQuery]);
+
+  const deletedCount = useMemo(() => {
+    return messages.filter((m) => m.isDeleted || (m.deletedForUsers && m.deletedForUsers.length > 0)).length;
+  }, [messages]);
 
   if (authLoading || (!isAdmin || isSuperAdmin)) {
     return (
@@ -729,8 +736,13 @@ export default function UserChatsAuditPage() {
                     <span className="text-[#8696a0] font-normal">&amp;</span>
                     <span>{searchedUser2?.fullName}</span>
                   </h3>
-                  <p className="text-[11px] text-[#667781] dark:text-[#8696a0]">
-                    Direct WhatsApp Chat &bull; {messages.length} message{messages.length === 1 ? '' : 's'}
+                  <p className="text-[11px] text-[#667781] dark:text-[#8696a0] flex items-center gap-1.5 flex-wrap">
+                    <span>Direct WhatsApp Chat &bull; {messages.length} message{messages.length === 1 ? '' : 's'}</span>
+                    {deletedCount > 0 && (
+                      <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400 font-semibold bg-rose-500/10 border border-rose-500/20 px-1.5 py-0.5 rounded text-[10px]">
+                        <Trash2 className="w-2.5 h-2.5" /> {deletedCount} deleted message{deletedCount === 1 ? '' : 's'} preserved
+                      </span>
+                    )}
                   </p>
                 </div>
               </div>
@@ -778,7 +790,10 @@ export default function UserChatsAuditPage() {
                   const isUser1 = m.senderId === searchedUser1?.id;
                   const senderUser = isUser1 ? searchedUser1 : searchedUser2;
                   const attachment = parseAttachment(m.attachmentUrl);
-                  const hasText = m.content && m.content.trim() && m.content !== 'Sent an attachment';
+                  const isDeletedForEveryone = Boolean(m.isDeleted);
+                  const isDeletedForMe = Boolean(m.deletedForUsers && m.deletedForUsers.length > 0);
+                  const isLegacyDeleted = isDeletedForEveryone && (!m.content || m.content === 'This message was deleted') && !attachment;
+                  const hasText = m.content && m.content.trim() && m.content !== 'Sent an attachment' && m.content !== 'This message was deleted';
 
                   // Date badge separator
                   const currentDateBadge = formatChatDateBadge(m.createdAt);
@@ -807,6 +822,12 @@ export default function UserChatsAuditPage() {
                             isUser1
                               ? 'whatsapp-bubble-in bg-white dark:bg-[#202c33] rounded-tl-none border border-black/[0.04] dark:border-white/[0.04]'
                               : 'whatsapp-bubble-out bg-[#d9fdd3] dark:bg-[#005c4b] rounded-tr-none border border-emerald-600/[0.08] dark:border-emerald-400/[0.08]'
+                          } ${
+                            isDeletedForEveryone
+                              ? 'border-rose-400/50 dark:border-rose-500/50 ring-1 ring-rose-500/30'
+                              : isDeletedForMe
+                              ? 'border-amber-400/50 dark:border-amber-500/50 ring-1 ring-amber-500/30'
+                              : ''
                           } ${
                             attachment && attachment.type === 'image' && !hasText
                               ? 'p-1'
@@ -886,11 +907,31 @@ export default function UserChatsAuditPage() {
                             </div>
                           )}
 
-                          {/* Deleted Message */}
-                          {m.isDeleted ? (
-                            <div className="flex items-center gap-1.5 py-0.5 text-xs italic text-[#8696a0] select-none">
-                              <AlertCircle className="w-3.5 h-3.5" />
-                              <span>This message was deleted</span>
+                          {/* Audit Badge for Deleted for Everyone */}
+                          {isDeletedForEveryone && (
+                            <div className="flex items-center gap-1.5 px-2 py-1 mb-1.5 rounded-md bg-rose-500/10 dark:bg-rose-500/20 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-[11px] font-semibold select-none">
+                              <Trash2 className="w-3.5 h-3.5 shrink-0 text-rose-500" />
+                              <span>
+                                Deleted for everyone {m.deletedAt ? `• ${formatWhatsAppTime(m.deletedAt)}` : ''}
+                              </span>
+                            </div>
+                          )}
+
+                          {/* Audit Badge for Deleted for Self */}
+                          {isDeletedForMe && (
+                            <div className="flex items-center gap-1.5 px-2 py-1 mb-1.5 rounded-md bg-amber-500/10 dark:bg-amber-500/20 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-[11px] font-semibold select-none">
+                              <EyeOff className="w-3.5 h-3.5 shrink-0 text-amber-500" />
+                              <span>
+                                Deleted by {m.deletedForUsers.map((d: any) => d.user?.fullName || 'User').join(', ')} (deleted for self)
+                              </span>
+                            </div>
+                          )}
+
+                          {/* Message Body (Content & Attachments) */}
+                          {isLegacyDeleted ? (
+                            <div className="flex items-center gap-1.5 py-1 text-xs italic text-[#8696a0] select-none">
+                              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                              <span>This message was deleted by user (original content not available)</span>
                             </div>
                           ) : (
                             <>

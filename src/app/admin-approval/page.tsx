@@ -36,7 +36,7 @@ function AdminApprovalContent() {
           HROS Security & Access Control
         </h2>
         <p className="text-xs text-slate-400 mt-1 uppercase tracking-wider font-semibold">
-          Master Administrator Governance (netutechno@gmail.com)
+          Workspace Security & Access Governance
         </p>
       </div>
 

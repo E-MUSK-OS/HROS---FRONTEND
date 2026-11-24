@@ -51,9 +51,6 @@ import {
   Building,
   Link as LinkIcon,
   FolderOpen,
-  PanelLeft,
-  PanelLeftClose,
-  PanelLeftOpen,
 } from 'lucide-react';
 import { WhatsAppEmojiPicker } from '@/components/chat/WhatsAppEmojiPicker';
 import { WhatsAppReactionsModal } from '@/components/chat/WhatsAppReactionsModal';
@@ -174,15 +171,10 @@ export default function ChatPage() {
     activeConversationRef.current = activeConversation;
   }, [activeConversation]);
 
-  // Collapsible Conversations Side Panel State (closes when chat is opened to maximize chat space)
-  const [isSidePanelOpen, setIsSidePanelOpen] = useState(false);
-  const showSidePanel = isSidePanelOpen || !activeConversation;
-
   // Helper to select a conversation, keep window tracking updated, and sync URL
   const selectConversation = (conv: any) => {
     setActiveConversation(conv);
     if (conv?.id) {
-      setIsSidePanelOpen(false); // Close side panel when opening chat to increase space
       if (typeof window !== 'undefined') {
         (window as any).__ACTIVE_CHAT_ID = conv.id;
         const newUrl = `${window.location.pathname}?c=${conv.id}`;
@@ -193,7 +185,6 @@ export default function ChatPage() {
         prev.map((c) => (c.id === conv.id ? { ...c, unreadCount: 0 } : c))
       );
     } else {
-      setIsSidePanelOpen(true);
       if (typeof window !== 'undefined') {
         (window as any).__ACTIVE_CHAT_ID = null;
         window.history.replaceState(null, '', window.location.pathname);
@@ -1367,50 +1358,36 @@ export default function ChatPage() {
 
       {/* Main Chat Interface */}
       <div className="flex-1 flex bg-slate-900 border border-slate-800 rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl min-h-0 md:min-h-[500px]">
-        {/* Conversations Sidebar (Collapsible: closes when chat is opened to maximize space) */}
+        {/* Conversations Sidebar */}
         <div
-          className={`w-full md:w-80 border-r border-slate-800 flex flex-col bg-slate-950/70 shrink-0 transition-all duration-200 ${
-            showSidePanel ? 'flex' : 'hidden'
+          className={`w-full md:w-80 border-r border-slate-800 flex-col bg-slate-950/70 shrink-0 ${
+            activeConversation ? 'hidden md:flex' : 'flex'
           }`}
         >
-          {/* Tabs Filter & Side Panel Collapse Toggle */}
+          {/* Tabs Filter */}
           <div className="p-3 border-b border-slate-800 space-y-2.5">
-            <div className="flex items-center gap-1.5 justify-between">
-              <div className="grid grid-cols-2 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 text-[11px] font-bold flex-1">
-                <button
-                  onClick={() => setActiveTab('ALL')}
-                  className={`py-1.5 rounded-lg transition text-center ${
-                    activeTab === 'ALL'
-                      ? 'bg-brand-600 text-brand-text shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  All
-                </button>
-                <button
-                  onClick={() => setActiveTab('GROUP')}
-                  className={`py-1.5 rounded-lg transition text-center flex items-center justify-center gap-1 ${
-                    activeTab === 'GROUP'
-                      ? 'bg-brand-600 text-brand-text shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <Users className="w-3 h-3" />
-                  Groups ({groupConversations.length})
-                </button>
-              </div>
-
-              {activeConversation && (
-                <button
-                  type="button"
-                  onClick={() => setIsSidePanelOpen(false)}
-                  className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 border border-slate-800 transition shrink-0"
-                  title="Close side panel and expand chat"
-                  aria-label="Close side panel"
-                >
-                  <PanelLeftClose className="w-4 h-4" />
-                </button>
-              )}
+            <div className="grid grid-cols-2 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 text-[11px] font-bold w-full">
+              <button
+                onClick={() => setActiveTab('ALL')}
+                className={`py-1.5 rounded-lg transition text-center ${
+                  activeTab === 'ALL'
+                    ? 'bg-brand-600 text-brand-text shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                All
+              </button>
+              <button
+                onClick={() => setActiveTab('GROUP')}
+                className={`py-1.5 rounded-lg transition text-center flex items-center justify-center gap-1 ${
+                  activeTab === 'GROUP'
+                    ? 'bg-brand-600 text-brand-text shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Users className="w-3 h-3" />
+                Groups ({groupConversations.length})
+              </button>
             </div>
 
             {/* Search Box */}
@@ -1708,25 +1685,15 @@ export default function ChatPage() {
               {/* Active Chat Header */}
               <div className="h-16 border-b border-slate-800 px-3 sm:px-6 flex items-center justify-between bg-slate-950/60 shrink-0">
                 <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-                  {/* Toggle Chat List Side Panel Button */}
+                  {/* Mobile Back Button to Return to Chat List */}
                   <button
                     type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setIsSidePanelOpen((prev) => !prev);
-                    }}
-                    className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800/80 transition shrink-0 flex items-center gap-1.5 border border-slate-800/80 hover:border-slate-700 bg-slate-950/60 shadow-2xs"
-                    title={showSidePanel ? 'Collapse chat list' : 'Expand chat list'}
-                    aria-label="Toggle chat list"
+                    onClick={() => selectConversation(null)}
+                    className="md:hidden p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800/80 transition shrink-0 flex items-center border border-slate-800/80 bg-slate-950/60"
+                    title="Back to conversations"
+                    aria-label="Back to conversations"
                   >
-                    {showSidePanel ? (
-                      <PanelLeftClose className="w-4 h-4 text-brand-400" />
-                    ) : (
-                      <>
-                        <PanelLeftOpen className="w-4 h-4 text-brand-400" />
-                        <span className="text-xs font-semibold text-slate-300 hidden sm:inline">Chats</span>
-                      </>
-                    )}
+                    <ArrowLeft className="w-4 h-4" />
                   </button>
 
                   <div
@@ -1943,6 +1910,7 @@ export default function ChatPage() {
                 ) : (
                   messages.map((m) => {
                     const isMe = m.senderId === user?.id;
+                    const isDeletedMsg = Boolean(m.isDeleted) || m.content === 'This message was deleted';
                     const attachment = parseAttachment(m.attachmentUrl);
                     const hasText = m.content && m.content.trim() && m.content !== 'Sent an attachment';
                     const groupedReactions = getGroupedReactions(m.reactions);
@@ -1996,9 +1964,9 @@ export default function ChatPage() {
                             {/* Message Bubble */}
                             <div
                               className={`p-3 rounded-2xl text-xs leading-relaxed transition-all ${
-                                m.isPinned && !m.isDeleted ? 'ring-2 ring-amber-400/80 shadow-md shadow-amber-500/10 ' : ''
+                                m.isPinned && !isDeletedMsg ? 'ring-2 ring-amber-400/80 shadow-md shadow-amber-500/10 ' : ''
                               }${
-                                m.isDeleted
+                                isDeletedMsg
                                   ? isMe
                                     ? 'bg-brand-950/30 text-brand-300/70 border border-brand-500/20 rounded-tr-none'
                                     : 'bg-slate-900/60 text-slate-400 border border-slate-800 rounded-tl-none'
@@ -2016,7 +1984,7 @@ export default function ChatPage() {
                               )}
 
                               {/* WhatsApp Pinned Indicator inside Bubble */}
-                              {m.isPinned && !m.isDeleted && (
+                              {m.isPinned && !isDeletedMsg && (
                                 <div className="flex items-center gap-1 mb-1 text-[10px] text-amber-300 font-semibold select-none">
                                   <Pin className="w-3 h-3 text-amber-400 fill-amber-400/50 shrink-0" />
                                   <span>Pinned message</span>
@@ -2055,7 +2023,7 @@ export default function ChatPage() {
                                     className="chat-reply-text truncate text-[11px] leading-snug font-normal"
                                     style={isMe ? { color: '#FFFFFF' } : undefined}
                                   >
-                                    {m.replyTo.isDeleted ? (
+                                    {m.replyTo.isDeleted || m.replyTo.content === 'This message was deleted' ? (
                                       <span className="chat-reply-deleted italic opacity-75">This message was deleted</span>
                                     ) : (
                                       getMessageSnippet(m.replyTo)
@@ -2065,7 +2033,7 @@ export default function ChatPage() {
                               )}
 
                               {/* Deleted Message Placeholder */}
-                              {m.isDeleted ? (
+                              {isDeletedMsg ? (
                                 <div className="flex items-center gap-2 py-1 italic opacity-75">
                                   <Ban className="w-3.5 h-3.5 shrink-0 opacity-70" />
                                   <span>This message was deleted</span>
@@ -2191,8 +2159,25 @@ export default function ChatPage() {
                               )}
                             </div>
 
-                            {/* Floating Action Toolbar (React, Reply, 3-dots) */}
-                            {!m.isDeleted && (
+                            {/* Floating Action Toolbar (React, Reply, 3-dots, or Delete for deleted message) */}
+                            {isDeletedMsg ? (
+                              <div
+                                className="flex items-center gap-1 transition-opacity duration-150 shrink-0 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto"
+                              >
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setDeleteModal({ isOpen: true, message: m });
+                                    setActiveActionMenu(null);
+                                  }}
+                                  className="chat-action-trigger p-1 sm:p-1.5 rounded-full bg-slate-900/90 hover:bg-rose-950 text-slate-400 hover:text-rose-400 border border-slate-700/70 shadow-md transition cursor-pointer"
+                                  title="Delete message"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            ) : (
                               <div
                                 className={`flex items-center gap-1 transition-opacity duration-150 shrink-0 ${
                                   activeActionMenu === m.id || activeReactionPicker === m.id
@@ -2336,7 +2321,7 @@ export default function ChatPage() {
                             )}
 
                             {/* More Options Dropdown Menu */}
-                            {activeActionMenu === m.id && !m.isDeleted && (
+                            {activeActionMenu === m.id && !isDeletedMsg && (
                               <div
                                 className={`chat-action-menu absolute top-full mt-1.5 ${
                                   isMe ? 'right-0' : 'left-0'
@@ -2427,7 +2412,7 @@ export default function ChatPage() {
                                   >
                                     <Copy className="w-3.5 h-3.5 text-slate-400" /> Copy
                                   </button>
-                                  {isMe && !m.isDeleted && (
+                                  {isMe && !isDeletedMsg && (
                                     <button
                                       type="button"
                                       onClick={(e) => {
@@ -2461,7 +2446,7 @@ export default function ChatPage() {
                           </div>
 
                           {/* Reaction Pills Under Bubble */}
-                          {!m.isDeleted && groupedReactions.length > 0 && (
+                          {!isDeletedMsg && groupedReactions.length > 0 && (
                             <div className={`flex flex-wrap gap-1 mt-1 ${isMe ? 'justify-end' : 'justify-start'}`}>
                               {groupedReactions.map((gr) => (
                                 <button
@@ -2487,18 +2472,18 @@ export default function ChatPage() {
 
                           {/* Message Timestamp & Status */}
                           <div className={`flex items-center gap-1 mt-1 mx-1 ${isMe ? 'justify-end' : 'justify-start'}`}>
-                            {m.isPinned && !m.isDeleted && (
+                            {m.isPinned && !isDeletedMsg && (
                               <span title="Pinned message" className="inline-flex items-center text-amber-500 dark:text-amber-400">
                                 <Pin className="w-2.5 h-2.5 fill-amber-400 shrink-0" />
                               </span>
                             )}
-                            {m.isEdited && !m.isDeleted && (
+                            {m.isEdited && !isDeletedMsg && (
                               <span className="text-[9px] text-slate-400 italic">edited</span>
                             )}
                             <span className="text-[9px] text-slate-500 dark:text-slate-400 font-medium">
                               {formatDateTime(m.createdAt)}
                             </span>
-                            {isMe && !m.isDeleted && (
+                            {isMe && !isDeletedMsg && (
                               <span
                                 title={m.isSeen ? 'Seen' : 'Delivered (Unseen)'}
                                 className="inline-flex items-center ml-0.5"
@@ -2671,7 +2656,7 @@ export default function ChatPage() {
                       onEmojiSelect={handleInputEmojiSelect}
                       position="popover"
                       width={360}
-                      height={380}
+                      height={400}
                     />
                   </div>
                 )}
@@ -3626,44 +3611,52 @@ export default function ChatPage() {
         description="Are you sure you want to delete this message?"
         maxWidth="sm"
       >
-        {deleteModal.message && (
-          <div className="space-y-4 pt-2">
-            <p className="text-xs text-slate-300 leading-relaxed">
-              {deleteModal.message.senderId === user?.id || isAdmin || isSuperAdmin
-                ? 'You can delete this message for everyone in this conversation, or hide it just for yourself.'
-                : 'This message will be removed from your chat view.'}
-            </p>
+        {deleteModal.message && (() => {
+          const isSender = deleteModal.message.senderId === user?.id;
+          const isAlreadyDeleted = Boolean(deleteModal.message.isDeleted) || deleteModal.message.content === 'This message was deleted';
+          const canDeleteForEveryone = isSender && !isAlreadyDeleted;
 
-            <div className="flex flex-col gap-2 pt-2">
-              {(deleteModal.message.senderId === user?.id || isAdmin || isSuperAdmin) && (
+          return (
+            <div className="space-y-4 pt-2">
+              <p className="text-xs text-slate-300 leading-relaxed">
+                {canDeleteForEveryone
+                  ? 'You can delete this message for everyone in this conversation, or delete it just for yourself.'
+                  : isAlreadyDeleted
+                  ? 'Remove this deleted message notice from your chat view?'
+                  : 'Delete this received message from your chat view? (This will remove it for you only).'}
+              </p>
+
+              <div className="flex flex-col gap-2 pt-2">
+                {canDeleteForEveryone && (
+                  <Button
+                    variant="danger"
+                    size="md"
+                    isLoading={deletingMessage}
+                    onClick={() => handleDeleteMessage('for_everyone')}
+                  >
+                    Delete for Everyone
+                  </Button>
+                )}
                 <Button
-                  variant="danger"
+                  variant={canDeleteForEveryone ? 'outline' : 'danger'}
                   size="md"
                   isLoading={deletingMessage}
-                  onClick={() => handleDeleteMessage('for_everyone')}
+                  onClick={() => handleDeleteMessage('for_me')}
                 >
-                  Delete for Everyone
+                  Delete for Me
                 </Button>
-              )}
-              <Button
-                variant="outline"
-                size="md"
-                isLoading={deletingMessage}
-                onClick={() => handleDeleteMessage('for_me')}
-              >
-                Delete for Me
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={deletingMessage}
-                onClick={() => setDeleteModal({ isOpen: false, message: null })}
-              >
-                Cancel
-              </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={deletingMessage}
+                  onClick={() => setDeleteModal({ isOpen: false, message: null })}
+                >
+                  Cancel
+                </Button>
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </Modal>
 
       {/* Forward Message Modal */}

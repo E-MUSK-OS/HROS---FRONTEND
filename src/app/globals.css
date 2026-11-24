@@ -2603,28 +2603,165 @@ html.dark .chat-info-drawer-header {
   border: none !important;
   font-family: inherit !important;
   max-width: 100% !important;
+  background-color: transparent !important;
 }
 
+/* Header & Search Bar */
 .EmojiPickerReact .epr-header {
-  padding: 8px 12px 6px 12px !important;
+  padding: 12px 14px 6px 14px !important;
+  background: transparent !important;
 }
 
 .EmojiPickerReact .epr-search-container {
-  padding: 0 4px !important;
+  padding: 0 !important;
+  margin-bottom: 8px !important;
+  position: relative !important;
 }
 
 .EmojiPickerReact .epr-search-container input.epr-search {
-  border-radius: 10px !important;
+  border-radius: 12px !important;
   font-size: 13px !important;
-  height: 36px !important;
+  font-weight: 450 !important;
+  height: 38px !important;
+  padding: 0 12px 0 34px !important;
+  background: rgba(30, 41, 59, 0.75) !important;
+  border: 1px solid rgba(71, 85, 105, 0.6) !important;
+  color: #f8fafc !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2) inset !important;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 
+.EmojiPickerReact .epr-search-container input.epr-search:focus {
+  background: rgba(30, 41, 59, 0.95) !important;
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2), 0 1px 2px rgba(0, 0, 0, 0.2) inset !important;
+  outline: none !important;
+}
+
+.EmojiPickerReact .epr-search-container input.epr-search::placeholder {
+  color: #94a3b8 !important;
+  font-size: 12.5px !important;
+}
+
+.EmojiPickerReact .epr-icn-search {
+  left: 10px !important;
+  opacity: 0.7 !important;
+}
+
+.EmojiPickerReact .epr-btn-clear-search {
+  right: 8px !important;
+  opacity: 0.7 !important;
+  transition: opacity 0.15s ease !important;
+}
+
+.EmojiPickerReact .epr-btn-clear-search:hover {
+  opacity: 1 !important;
+}
+
+/* Category Navigation Bar */
 .EmojiPickerReact .epr-category-nav {
-  padding: 4px 6px !important;
+  padding: 6px 4px 8px 4px !important;
+  border-bottom: 1px solid rgba(51, 65, 85, 0.45) !important;
+  gap: 2px !important;
 }
 
+.EmojiPickerReact .epr-cat-btn {
+  border-radius: 8px !important;
+  transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  position: relative !important;
+  opacity: 0.7 !important;
+}
+
+.EmojiPickerReact .epr-cat-btn:hover {
+  opacity: 1 !important;
+  background: rgba(51, 65, 85, 0.4) !important;
+  transform: translateY(-1px) scale(1.08) !important;
+}
+
+.EmojiPickerReact .epr-cat-btn.epr-active {
+  opacity: 1 !important;
+  color: #38bdf8 !important;
+}
+
+.EmojiPickerReact .epr-cat-btn.epr-active::after {
+  content: '' !important;
+  position: absolute !important;
+  bottom: -6px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: 14px !important;
+  height: 2px !important;
+  border-radius: 9999px !important;
+  background: #38bdf8 !important;
+  box-shadow: 0 0 6px rgba(56, 189, 248, 0.7) !important;
+}
+
+/* Category Label (Sticky Section Header) */
+.EmojiPickerReact .epr-emoji-category-label {
+  background: rgba(15, 23, 42, 0.92) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.07em !important;
+  color: #94a3b8 !important;
+  padding: 0 14px !important;
+  height: 32px !important;
+  line-height: 32px !important;
+  border-bottom: 1px solid rgba(51, 65, 85, 0.35) !important;
+  margin-bottom: 6px !important;
+}
+
+/* Emoji Grid & Items */
 .EmojiPickerReact .epr-body {
-  padding: 0 4px !important;
+  padding: 4px 8px 10px 8px !important;
+}
+
+.EmojiPickerReact .epr-emoji {
+  border-radius: 9px !important;
+  transition: transform 0.12s ease-out, background-color 0.12s ease-out !important;
+}
+
+.EmojiPickerReact .epr-emoji:hover {
+  background-color: rgba(51, 65, 85, 0.55) !important;
+  transform: scale(1.22) !important;
+  z-index: 5 !important;
+}
+
+.EmojiPickerReact .epr-emoji:active {
+  transform: scale(0.92) !important;
+}
+
+/* Custom Minimalist Scrollbar */
+.EmojiPickerReact .epr-body::-webkit-scrollbar {
+  width: 5px !important;
+}
+
+.EmojiPickerReact .epr-body::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
+.EmojiPickerReact .epr-body::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.35) !important;
+  border-radius: 9999px !important;
+}
+
+.EmojiPickerReact .epr-body::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.7) !important;
+}
+
+/* Completely Hide Skin Tone Box Elements */
+.EmojiPickerReact .epr-skin-tone-select,
+.EmojiPickerReact .epr-skin-tones,
+.EmojiPickerReact .epr-skin-tone-variation,
+.EmojiPickerReact .epr-skin-tones-container {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  opacity: 0 !important;
 }
 
 /* ==========================================================================
@@ -2770,4 +2907,56 @@ html.dark main [class*="from-brand-950"] .stealth-mode-badge-sub {
   -webkit-text-fill-color: #CBD5E1 !important;
   font-weight: 600 !important;
   opacity: 1 !important;
+}
+
+/* ==========================================================================
+   NETU TECHNO LUXURY ARCHITECTURE STYLES (card-luxury, card-hairline-gold, text-gold-gradient)
+   ========================================================================== */
+.card-luxury {
+  -webkit-backdrop-filter: blur(8px);
+  background-color: #fffffff2;
+  border: 1px solid #dfd9cd;
+  transition: all .3s cubic-bezier(.16,1,.3,1);
+  box-shadow: 0 4px 20px -4px #181f280d, 0 1px 3px #181f2808;
+}
+.card-luxury:hover {
+  border-color: #c59b27b3;
+  transform: translateY(-3px);
+  box-shadow: 0 20px 40px -15px #c59b272e, 0 0 0 1px #c59b2733;
+}
+.card-luxury-dark {
+  background-color: #181f28;
+  border: 1px solid #2a3442;
+  transition: all .3s cubic-bezier(.16,1,.3,1);
+  box-shadow: 0 8px 30px -8px #0006;
+}
+.card-luxury-dark:hover {
+  border-color: #c59b2799;
+  transform: translateY(-3px);
+  box-shadow: 0 20px 45px -15px #c59b2740, 0 0 0 1px #c59b2733;
+}
+.card-hairline-gold {
+  position: relative;
+}
+.card-hairline-gold:before {
+  content: "";
+  opacity: .8;
+  background: linear-gradient(90deg, transparent, #c59b27, #e5c365, transparent);
+  border-radius: 9999px;
+  height: 2px;
+  transition: opacity .3s;
+  position: absolute;
+  top: 0;
+  left: 2rem;
+  right: 2rem;
+}
+.text-gold-gradient {
+  -webkit-text-fill-color: transparent;
+  background: linear-gradient(135deg, #a8811a 0%, #c59b27 50%, #8c6d15 100%);
+  -webkit-background-clip: text;
+}
+.text-gold-bright {
+  -webkit-text-fill-color: transparent;
+  background: linear-gradient(135deg, #c59b27 0%, #f3d274 50%, #e5c365 100%);
+  -webkit-background-clip: text;
 }

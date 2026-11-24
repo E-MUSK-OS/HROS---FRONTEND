@@ -138,7 +138,7 @@ export default function SetupPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input
-                label="Master Password"
+                label="Admin Password"
                 type={showPassword ? 'text' : 'password'}
                 required
                 value={password}
