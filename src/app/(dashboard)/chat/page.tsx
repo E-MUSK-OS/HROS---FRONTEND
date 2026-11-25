@@ -51,11 +51,59 @@ import {
   Building,
   Link as LinkIcon,
   FolderOpen,
+  ShieldAlert,
+  Lock,
 } from 'lucide-react';
 import { WhatsAppEmojiPicker } from '@/components/chat/WhatsAppEmojiPicker';
 import { WhatsAppReactionsModal } from '@/components/chat/WhatsAppReactionsModal';
 
 const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+
+function formatWhatsAppTime(dateString: string | Date | null | undefined): string {
+  if (!dateString) return '';
+  const d = new Date(dateString);
+  if (isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  });
+}
+
+function formatConversationTime(dateString: string | Date | null | undefined): string {
+  if (!dateString) return '';
+  const d = new Date(dateString);
+  if (isNaN(d.getTime())) return '';
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const msgDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const diffDays = Math.round((today.getTime() - msgDay.getTime()) / (1000 * 60 * 60 * 24));
+
+  if (diffDays === 0) {
+    return formatWhatsAppTime(d);
+  }
+  if (diffDays === 1) {
+    return 'Yesterday';
+  }
+  if (diffDays < 7) {
+    return d.toLocaleDateString('en-US', { weekday: 'short' });
+  }
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' });
+}
+
+function formatChatDateBadge(dateString: string | Date | null | undefined): string {
+  if (!dateString) return '';
+  const d = new Date(dateString);
+  if (isNaN(d.getTime())) return '';
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const msgDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const diffDays = Math.round((today.getTime() - msgDay.getTime()) / (1000 * 60 * 60 * 24));
+
+  if (diffDays === 0) return 'Today';
+  if (diffDays === 1) return 'Yesterday';
+  return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+}
 
 interface ParsedAttachment {
   url: string;
@@ -205,10 +253,14 @@ export default function ChatPage() {
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sending, setSending] = useState(false);
 
-  // Tab filter: 'ALL' | 'GROUP'
-  const [activeTab, setActiveTab] = useState<'ALL' | 'GROUP'>('ALL');
+  // WhatsApp Tab filter: 'ALL' | 'UNREAD' | 'GROUP'
+  const [activeTab, setActiveTab] = useState<'ALL' | 'UNREAD' | 'GROUP'>('ALL');
   const [searchFilter, setSearchFilter] = useState('');
   const [avatarErrors, setAvatarErrors] = useState<Record<string, boolean>>({});
+
+  // WhatsApp in-conversation search state
+  const [inChatSearchOpen, setInChatSearchOpen] = useState(false);
+  const [inChatSearchQuery, setInChatSearchQuery] = useState('');
 
   // All team members (all colleagues in workspace)
   const [teamMembers, setTeamMembers] = useState<any[]>([]);
@@ -1203,8 +1255,15 @@ export default function ChatPage() {
     return a.member.fullName.localeCompare(b.member.fullName);
   });
 
-  // Search filter for direct users
-  const filteredDirectUsers = sortedDirectUsers.filter(({ member, lastMsg }) => {
+  // Total unread count across all conversations
+  const totalUnreadCount = useMemo(() => {
+    return conversations.reduce((acc, c) => acc + (c?.unreadCount || 0), 0);
+  }, [conversations]);
+
+  // Search and tab filter for direct users
+  const filteredDirectUsers = sortedDirectUsers.filter(({ member, lastMsg, existingConv }) => {
+    if (activeTab === 'GROUP') return false;
+    if (activeTab === 'UNREAD' && (!existingConv || (existingConv.unreadCount || 0) <= 0)) return false;
     if (!searchFilter.trim()) return true;
     const q = searchFilter.toLowerCase();
     return (
@@ -1219,6 +1278,7 @@ export default function ChatPage() {
   // Group conversations list
   const groupConversations = conversations.filter((c) => c && c.type !== 'DIRECT');
   const filteredGroups = groupConversations.filter((c) => {
+    if (activeTab === 'UNREAD' && (!c.unreadCount || c.unreadCount <= 0)) return false;
     if (!searchFilter.trim()) return true;
     const q = searchFilter.toLowerCase();
     const title = getConversationTitle(c).toLowerCase();
@@ -1226,115 +1286,50 @@ export default function ChatPage() {
     return title.includes(q) || lastMsg.includes(q);
   });
 
+  // Filter messages for active in-conversation search
+  const displayedMessages = useMemo(() => {
+    if (!inChatSearchQuery.trim()) return messages;
+    const q = inChatSearchQuery.toLowerCase();
+    return messages.filter((m) => m.content?.toLowerCase().includes(q));
+  }, [messages, inChatSearchQuery]);
+
   // Filter team members not already in the active group for the "Add Members" modal
   const existingMemberIds = new Set(activeConversation?.memberships?.map((m: any) => m.userId) || []);
   const availableToAdd = teamMembers.filter((m) => !existingMemberIds.has(m.id));
 
   return (
-    <div className="h-[calc(100dvh-5.5rem)] md:h-[calc(100vh-140px)] flex-1 flex flex-col space-y-2 sm:space-y-4 min-h-0">
-      {/* WhatsApp Chat Quoted Reply & Input Contrast Scoped Styles */}
+    <div className="h-[calc(100dvh-5.5rem)] md:h-[calc(100vh-140px)] flex-1 flex flex-col space-y-2 sm:space-y-3 min-h-0">
+      {/* WhatsApp Chat Scoped High-Contrast Styles (App Brand Theme) */}
       <style>{`
         .chat-reply-quote-me {
-          background-color: rgba(0, 0, 0, 0.35) !important;
-          border-left: 4px solid #7DD3FC !important;
+          background-color: rgba(0, 0, 0, 0.06) !important;
+          border-left: 4px solid #0284C7 !important;
         }
-        .chat-reply-quote-me * {
-          color: #FFFFFF !important;
-        }
-        .chat-reply-quote-me .chat-reply-sender,
-        .chat-reply-quote-me .chat-reply-sender * {
-          color: #7DD3FC !important;
-          font-weight: 700 !important;
-        }
-        .chat-reply-quote-me .chat-reply-text,
-        .chat-reply-quote-me .chat-reply-text * {
-          color: #FFFFFF !important;
-          opacity: 1 !important;
-          font-weight: 500 !important;
-        }
-        .chat-reply-quote-me .chat-reply-deleted,
-        .chat-reply-quote-me .chat-reply-deleted * {
-          color: #CBD5E1 !important;
-          font-style: italic !important;
-        }
-        html:not(.dark) .chat-reply-quote-them {
-          background-color: rgba(5, 38, 89, 0.08) !important;
-          border-left: 4px solid #052659 !important;
-        }
-        html:not(.dark) .chat-reply-quote-them,
-        html:not(.dark) .chat-reply-quote-them * {
-          color: #1E4D7B !important;
-        }
-        html:not(.dark) .chat-reply-quote-them .chat-reply-sender,
-        html:not(.dark) .chat-reply-quote-them .chat-reply-sender * {
-          color: #052659 !important;
-          font-weight: 700 !important;
-        }
-        html.dark .chat-reply-quote-them {
+        html.dark .chat-reply-quote-me {
           background-color: rgba(0, 0, 0, 0.35) !important;
           border-left: 4px solid #38BDF8 !important;
         }
-        html.dark .chat-reply-quote-them,
-        html.dark .chat-reply-quote-them * {
-          color: #F1F5F9 !important;
+        .chat-reply-quote-them {
+          background-color: rgba(0, 0, 0, 0.05) !important;
+          border-left: 4px solid #0284C7 !important;
         }
-        html.dark .chat-reply-quote-them .chat-reply-sender,
-        html.dark .chat-reply-quote-them .chat-reply-sender * {
-          color: #38BDF8 !important;
-          font-weight: 700 !important;
-        }
-        html:not(.dark) .chat-reply-input-bar {
-          background-color: #F0F8FF !important;
-          border-color: #C1E8FF !important;
-        }
-        html:not(.dark) .chat-reply-input-inner {
-          border-color: #052659 !important;
-        }
-        html:not(.dark) .chat-reply-bar-title {
-          color: #052659 !important;
-          font-weight: 700 !important;
-        }
-        html:not(.dark) .chat-reply-bar-text {
-          color: #1E4D7B !important;
-        }
-        html.dark .chat-reply-input-bar {
-          background-color: #0B1120 !important;
-          border-color: #1E293B !important;
-        }
-        html.dark .chat-reply-input-inner {
-          border-color: #38BDF8 !important;
-        }
-        html.dark .chat-reply-bar-title {
-          color: #38BDF8 !important;
-          font-weight: 700 !important;
-        }
-        html.dark .chat-reply-bar-text {
-          color: #94A3B8 !important;
-        }
-        html:not(.dark) .chat-pinned-banner {
-          background-color: #FEF3C7 !important;
-          border-bottom-color: #FCD34D !important;
-        }
-        html:not(.dark) .chat-pinned-banner * {
-          color: #78350F !important;
-        }
-        html:not(.dark) .chat-pinned-banner .text-amber-400,
-        html:not(.dark) .chat-pinned-banner svg {
-          color: #B45309 !important;
+        html.dark .chat-reply-quote-them {
+          background-color: rgba(255, 255, 255, 0.07) !important;
+          border-left: 4px solid #38BDF8 !important;
         }
       `}</style>
 
       {/* Header (On mobile, hide when an active conversation is open to maximize chat screen) */}
       <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${activeConversation ? 'hidden md:flex' : 'flex'}`}>
         <div>
-          <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center gap-2">
-            <MessageSquare className="w-6 h-6 text-brand-400" />
-            Chat & Collaboration
+          <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+            <MessageSquare className="w-6 h-6 text-brand-500" />
+            Chat &amp; Collaboration
           </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             {isAdmin || isSuperAdmin
-              ? 'Click any colleague below for instant 1-on-1 direct messaging, or create a group channel'
-              : 'Click any colleague below for instant 1-on-1 direct messaging'}
+              ? 'Real-time team messaging, group discussions, and file sharing'
+              : 'Direct 1-on-1 messaging and team channels'}
           </p>
         </div>
 
@@ -1356,82 +1351,171 @@ export default function ChatPage() {
         )}
       </div>
 
-      {/* Main Chat Interface */}
-      <div className="flex-1 flex bg-slate-900 border border-slate-800 rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl min-h-0 md:min-h-[500px]">
-        {/* Conversations Sidebar */}
+      {/* Main WhatsApp Window Container */}
+      <div className="flex-1 flex bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl min-h-0 md:min-h-[500px]">
+        {/* Conversations Sidebar (Left Panel) */}
         <div
-          className={`w-full md:w-80 border-r border-slate-800 flex-col bg-slate-950/70 shrink-0 ${
+          className={`w-full md:w-[320px] lg:w-[380px] border-r border-slate-200 dark:border-slate-800 flex flex-col bg-white dark:bg-slate-950 shrink-0 ${
             activeConversation ? 'hidden md:flex' : 'flex'
           }`}
         >
-          {/* Tabs Filter */}
-          <div className="p-3 border-b border-slate-800 space-y-2.5">
-            <div className="grid grid-cols-2 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 text-[11px] font-bold w-full">
+          {/* WhatsApp Sidebar Top Bar */}
+          <div className="h-15 sm:h-16 px-4 bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+            {/* User Profile Info */}
+            <div className="flex items-center gap-2.5">
+              <div className="relative shrink-0">
+                {user?.avatarUrl && !avatarErrors[`curr_user`] ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.fullName || 'User'}
+                    onError={() => setAvatarErrors((prev) => ({ ...prev, curr_user: true }))}
+                    className="w-10 h-10 rounded-full object-cover border border-slate-300 dark:border-slate-700 shadow-xs"
+                  />
+                ) : (
+                  <div className="w-10 h-10 rounded-full bg-brand-600 text-white font-bold text-xs flex items-center justify-center border border-brand-400/30 shadow-xs avatar-badge chat-avatar-badge">
+                    <span className="text-white avatar-badge chat-avatar-initials font-bold" data-avatar-initials="true" style={{ color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' }}>{getInitials(user?.fullName || 'ME')}</span>
+                  </div>
+                )}
+                <span
+                  className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900"
+                  title="Online"
+                />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">
+                  {user?.fullName || 'My Account'}
+                </p>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex items-center gap-1">
+              {(isAdmin || isSuperAdmin) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGroupTitle('');
+                    setGroupSearch('');
+                    setSelectedGroupMemberIds([]);
+                    setIsGroupModalOpen(true);
+                  }}
+                  className="p-2 rounded-full text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/80 dark:hover:bg-slate-800 transition cursor-pointer"
+                  title="New group chat"
+                >
+                  <Users className="w-4 h-4" />
+                </button>
+              )}
+              <div
+                className="p-2 flex items-center justify-center cursor-default"
+                title={isConnected ? 'Connected in real-time' : 'Connecting...'}
+              >
+                <span
+                  className={`w-2.5 h-2.5 rounded-full ${
+                    isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-400'
+                  }`}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* WhatsApp Search & Filter Bar */}
+          <div className="p-2.5 bg-white dark:bg-slate-950 border-b border-slate-200/70 dark:border-slate-800/70 space-y-2">
+            {/* Search Input Box */}
+            <div className="relative flex items-center bg-slate-100 dark:bg-slate-900 rounded-lg px-3 py-1.5 border border-transparent focus-within:border-brand-500 transition">
+              <Search className="w-4 h-4 text-slate-400 shrink-0 mr-2" />
+              <input
+                type="text"
+                placeholder="Search or start new chat"
+                value={searchFilter}
+                onChange={(e) => setSearchFilter(e.target.value)}
+                className="w-full bg-transparent text-xs text-black dark:text-white placeholder-slate-400 focus:outline-none"
+              />
+              {searchFilter && (
+                <button
+                  type="button"
+                  onClick={() => setSearchFilter('')}
+                  className="p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* WhatsApp Filter Pills: All | Unread | Groups */}
+            <div className="flex items-center gap-1.5 text-xs font-semibold overflow-x-auto scrollbar-none no-scrollbar pt-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <button
+                type="button"
                 onClick={() => setActiveTab('ALL')}
-                className={`py-1.5 rounded-lg transition text-center ${
+                className={`px-3 py-1 rounded-full transition text-[11px] cursor-pointer ${
                   activeTab === 'ALL'
-                    ? 'bg-brand-600 text-brand-text shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-brand-600 text-white shadow-xs'
+                    : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'
                 }`}
               >
                 All
               </button>
               <button
+                type="button"
+                onClick={() => setActiveTab('UNREAD')}
+                className={`px-3 py-1 rounded-full transition text-[11px] flex items-center gap-1 cursor-pointer ${
+                  activeTab === 'UNREAD'
+                    ? 'bg-brand-600 text-white shadow-xs'
+                    : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'
+                }`}
+              >
+                <span>Unread</span>
+                {totalUnreadCount > 0 && (
+                  <span
+                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                      activeTab === 'UNREAD' ? 'bg-white text-brand-600' : 'bg-brand-500 text-white'
+                    }`}
+                  >
+                    {totalUnreadCount}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
                 onClick={() => setActiveTab('GROUP')}
-                className={`py-1.5 rounded-lg transition text-center flex items-center justify-center gap-1 ${
+                className={`px-3 py-1 rounded-full transition text-[11px] flex items-center gap-1 cursor-pointer ${
                   activeTab === 'GROUP'
-                    ? 'bg-brand-600 text-brand-text shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-brand-600 text-white shadow-xs'
+                    : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'
                 }`}
               >
                 <Users className="w-3 h-3" />
-                Groups ({groupConversations.length})
+                <span>Groups</span>
+                {groupConversations.length > 0 && (
+                  <span className="text-[10px] opacity-75">({groupConversations.length})</span>
+                )}
               </button>
-            </div>
-
-            {/* Search Box */}
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                placeholder={
-                  activeTab === 'GROUP'
-                    ? 'Search group channels...'
-                    : 'Search conversations or colleagues...'
-                }
-                value={searchFilter}
-                onChange={(e) => setSearchFilter(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 transition"
-              />
             </div>
           </div>
 
           {/* Conversations List Area */}
-          <div className="flex-1 overflow-y-auto p-2 space-y-1">
+          <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60">
             {loadingTeam && loadingConversations ? (
-              <div className="space-y-2 p-2">
-                {[1, 2, 3, 4, 5].map((i) => (
-                  <div key={i} className="h-14 bg-slate-800/40 rounded-xl animate-pulse" />
+              <div className="space-y-3 p-3">
+                {[1, 2, 3, 4, 5, 6].map((i) => (
+                  <div key={i} className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-full bg-slate-200 dark:bg-slate-800 animate-pulse shrink-0" />
+                    <div className="flex-1 space-y-2">
+                      <div className="h-3.5 bg-slate-200 dark:bg-slate-800 rounded w-1/3 animate-pulse" />
+                      <div className="h-3 bg-slate-200 dark:bg-slate-850 rounded w-3/4 animate-pulse" />
+                    </div>
+                  </div>
                 ))}
               </div>
             ) : (
               <>
-                {/* DIRECT USERS LIST (All Colleagues directly shown) */}
+                {/* DIRECT USERS LIST */}
                 {activeTab === 'ALL' && (
                   <div>
-                    {filteredGroups.length > 0 && (
-                      <p className="px-2 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
-                        <span>Direct Messages</span>
-                        <span>{filteredDirectUsers.length}</span>
-                      </p>
-                    )}
-
                     {filteredDirectUsers.length === 0 ? (
                       <div className="text-center py-10 px-4">
-                        <User className="w-8 h-8 text-slate-700 mx-auto mb-2" />
-                        <p className="text-xs text-slate-400 font-medium">No colleagues found</p>
-                        <p className="text-[11px] text-slate-500 mt-1">
+                        <User className="w-8 h-8 text-slate-400 dark:text-slate-600 mx-auto mb-2" />
+                        <p className="text-xs text-slate-500 font-medium">No colleagues found</p>
+                        <p className="text-[11px] text-slate-400 mt-1">
                           {searchFilter ? 'Try another search term' : 'No other team members available'}
                         </p>
                       </div>
@@ -1440,110 +1524,77 @@ export default function ChatPage() {
                         <button
                           key={member.id}
                           onClick={() => openDirectWithUser(member)}
-                          className={`chat-conv-item w-full text-left p-2.5 rounded-xl transition flex items-center gap-3 mb-1 ${
+                          className={`w-full text-left px-3 py-2.5 transition flex items-center gap-3 cursor-pointer relative group ${
                             isSelected
-                              ? 'chat-conv-active bg-brand-600 shadow-md ring-1 ring-white/20'
-                              : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                              ? 'bg-slate-100 dark:bg-slate-800/90 border-l-4 border-brand-500'
+                              : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
                           }`}
                         >
-                          {/* Avatar with Status Indicator */}
+                          {/* WhatsApp Circular Avatar with Status */}
                           <div className="relative shrink-0">
                             {member.avatarUrl && !avatarErrors[member.id] ? (
                               <img
                                 src={member.avatarUrl}
                                 alt={member.fullName}
                                 onError={() => setAvatarErrors((prev) => ({ ...prev, [member.id]: true }))}
-                                className={`w-10 h-10 rounded-xl object-cover shrink-0 ${
-                                  isSelected
-                                    ? 'chat-conv-avatar-img border-2 border-white/80 shadow-md ring-2 ring-white/30'
-                                    : 'border border-slate-300 dark:border-slate-700 shadow-xs'
-                                }`}
+                                className="w-12 h-12 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700/80 shadow-xs"
                               />
                             ) : (
-                              <div
-                                className={`chat-conv-avatar-box w-10 h-10 rounded-xl flex items-center justify-center font-black text-xs shrink-0 ${
-                                  isSelected
-                                    ? 'border border-white/40 shadow-xs'
-                                    : 'border border-slate-200 dark:border-slate-700'
-                                }`}
-                              >
-                                <span className="chat-avatar-text font-black text-xs">
-                                  {getInitials(member.fullName)}
-                                </span>
+                              <div className="w-12 h-12 rounded-full bg-brand-600 dark:bg-brand-600 flex items-center justify-center font-bold text-xs text-white avatar-badge chat-avatar-badge shrink-0 border border-brand-400/30 shadow-xs">
+                                <span className="text-white avatar-badge chat-avatar-initials font-bold" data-avatar-initials="true" style={{ color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' }}>{getInitials(member.fullName)}</span>
                               </div>
                             )}
                             <span
-                              className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 ${
-                                isSelected ? 'border-brand-600' : 'border-white dark:border-slate-900'
-                              } ${
+                              className={`absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-white dark:border-slate-900 ${
                                 isUserOnline(member.id)
-                                  ? 'bg-emerald-400 animate-pulse ring-2 ring-emerald-500/30'
+                                  ? 'bg-emerald-500 ring-2 ring-emerald-500/20'
                                   : 'bg-slate-400 dark:bg-slate-500'
                               }`}
-                              title={isUserOnline(member.id) ? 'Online now (Socket.IO)' : 'Offline'}
+                              title={isUserOnline(member.id) ? 'Online now' : 'Offline'}
                             />
                           </div>
 
-                          {/* Member info & last message preview */}
-                          <div className="flex-1 min-w-0">
+                          {/* Member Info & Last Message Snippet */}
+                          <div className="flex-1 min-w-0 py-0.5">
                             <div className="flex items-center justify-between gap-1">
-                              <p
-                                className={`text-xs font-bold truncate ${
-                                  isSelected
-                                    ? 'chat-conv-name-active text-white'
-                                    : 'chat-conv-name-inactive text-slate-900 dark:text-white'
-                                }`}
-                              >
+                              <p className="text-[14px] sm:text-[15px] font-medium text-slate-900 dark:text-slate-100 truncate">
                                 {member.fullName}
                               </p>
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                {existingConv?.unreadCount > 0 && !isSelected && (
-                                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-brand-500 text-white shadow-xs animate-pulse">
-                                    {existingConv.unreadCount}
+                              <span className="text-[11px] sm:text-xs text-slate-400 dark:text-slate-500 font-normal shrink-0 ml-1">
+                                {formatConversationTime(lastMsg?.createdAt || existingConv?.updatedAt)}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-1 mt-0.5">
+                              <div className="text-[12px] sm:text-[13px] text-slate-500 dark:text-slate-400 truncate flex items-center min-w-0 flex-1">
+                                {lastMsg ? (
+                                  <>
+                                    {lastMsg.senderId === user?.id && (
+                                      <CheckCheck
+                                        className={`w-3.5 h-3.5 sm:w-4 sm:h-4 inline shrink-0 mr-1 ${
+                                          lastMsg.isSeen
+                                            ? 'text-[#0284C7] dark:text-[#38BDF8] stroke-[2.5]'
+                                            : 'text-slate-400 dark:text-slate-500 stroke-[1.8]'
+                                        }`}
+                                      />
+                                    )}
+                                    <span className="truncate">{getMessageSnippet(lastMsg)}</span>
+                                  </>
+                                ) : (
+                                  <span className="italic truncate text-slate-400 dark:text-slate-500">
+                                    {member.jobTitle || member.department || 'Click to message'}
                                   </span>
                                 )}
-                                {member.role === 'ADMIN' && (
-                                  <span
-                                    className={`text-[9px] px-1.5 py-0.2 rounded font-semibold uppercase ${
-                                      isSelected
-                                        ? 'bg-white/20 text-white border border-white/30'
-                                        : 'bg-brand-950 text-brand-300 border border-brand-800/60'
-                                    }`}
-                                  >
-                                    Admin
+                              </div>
+
+                              <div className="flex items-center gap-1.5 shrink-0 ml-1.5">
+                                {existingConv?.unreadCount > 0 && (
+                                  <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand-500 text-white font-bold text-[11px] flex items-center justify-center shadow-xs">
+                                    {existingConv.unreadCount}
                                   </span>
                                 )}
                               </div>
                             </div>
-
-                            <p
-                              className={`text-[11px] truncate mt-0.5 flex items-center ${
-                                isSelected
-                                  ? 'chat-conv-snippet-active text-blue-100 dark:text-blue-100'
-                                  : 'text-slate-500 dark:text-slate-400'
-                              }`}
-                            >
-                              {lastMsg ? (
-                                <>
-                                  {lastMsg.senderId === user?.id && (
-                                    <CheckCheck
-                                      className={`w-3.5 h-3.5 inline shrink-0 mr-1 ${
-                                        lastMsg.isSeen
-                                          ? 'text-[#0284C7] dark:text-[#38BDF8] stroke-[2.5]'
-                                          : isSelected
-                                          ? 'text-blue-200 stroke-[2]'
-                                          : 'text-slate-400 dark:text-slate-500 stroke-[1.8]'
-                                      }`}
-                                    />
-                                  )}
-                                  <span className="truncate">{getMessageSnippet(lastMsg)}</span>
-                                </>
-                              ) : (
-                                <span className={`italic truncate ${isSelected ? 'text-blue-200/90' : 'text-slate-500 dark:text-slate-400'}`}>
-                                  {member.jobTitle || member.department || 'Click to message'}
-                                </span>
-                              )}
-                            </p>
                           </div>
                         </button>
                       ))
@@ -1553,22 +1604,22 @@ export default function ChatPage() {
 
                 {/* GROUP CHATS LIST */}
                 {(activeTab === 'GROUP' || activeTab === 'ALL') && (
-                  <div className={activeTab === 'ALL' ? 'mt-3 pt-3 border-t border-slate-800/60' : ''}>
-                    {activeTab === 'ALL' && (
-                      <p className="px-2 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+                  <div>
+                    {activeTab === 'ALL' && filteredGroups.length > 0 && (
+                      <div className="px-4 py-2 bg-slate-50 dark:bg-slate-900/60 border-y border-slate-200/60 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
                         <span>Group Channels</span>
                         <span>{filteredGroups.length}</span>
-                      </p>
+                      </div>
                     )}
 
                     {filteredGroups.length === 0 ? (
                       activeTab === 'GROUP' && (
                         <div className="text-center py-10 px-4">
-                          <Users className="w-8 h-8 text-slate-700 mx-auto mb-2" />
-                          <p className="text-xs text-slate-400 font-medium">No group channels</p>
-                          <p className="text-[11px] text-slate-500 mt-1">
+                          <Users className="w-8 h-8 text-slate-400 dark:text-slate-600 mx-auto mb-2" />
+                          <p className="text-xs text-slate-500 font-medium">No group channels</p>
+                          <p className="text-[11px] text-slate-400 mt-1">
                             {isAdmin || isSuperAdmin
-                              ? 'Click "Create Group Chat" above to start a team channel'
+                              ? 'Click "New Group" above to start a team channel'
                               : 'No group channels are available yet'}
                           </p>
                         </div>
@@ -1584,92 +1635,221 @@ export default function ChatPage() {
                           <button
                             key={conv.id}
                             onClick={() => selectConversation(conv)}
-                            className={`chat-conv-item w-full text-left p-2.5 rounded-xl transition flex items-center gap-3 mb-1 ${
+                            className={`w-full text-left px-3 py-2.5 transition flex items-center gap-3 cursor-pointer relative group ${
                               isSelected
-                                ? 'chat-conv-active bg-brand-600 shadow-md ring-1 ring-white/20'
-                                : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                                ? 'bg-slate-100 dark:bg-slate-800/90 border-l-4 border-brand-500'
+                                : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
                             }`}
                           >
-                            <div
-                              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                                isSelected
-                                  ? 'chat-conv-avatar-box border border-white/40 shadow-xs'
-                                  : isProject
-                                  ? 'bg-indigo-950/80 text-indigo-300 border border-indigo-800'
-                                  : 'bg-emerald-950/80 text-emerald-300 border border-emerald-800'
-                              }`}
-                            >
-                              {isProject ? <Hash className="w-5 h-5" /> : <Users className="w-5 h-5" />}
+                            <div className="relative shrink-0">
+                              <div
+                                className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 border shadow-xs ${
+                                  isProject
+                                    ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/80 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800'
+                                    : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                                }`}
+                              >
+                                {isProject ? <Hash className="w-5 h-5" /> : <Users className="w-5 h-5" />}
+                              </div>
                             </div>
 
-                            <div className="flex-1 min-w-0">
+                            <div className="flex-1 min-w-0 py-0.5">
                               <div className="flex items-center justify-between gap-1">
-                                <p
-                                  className={`text-xs font-bold truncate ${
-                                    isSelected
-                                      ? 'chat-conv-name-active text-white'
-                                      : 'chat-conv-name-inactive text-slate-900 dark:text-white'
-                                  }`}
-                                >
+                                <p className="text-[14px] sm:text-[15px] font-medium text-slate-900 dark:text-slate-100 truncate">
                                   {title}
                                 </p>
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  {conv.unreadCount > 0 && !isSelected && (
-                                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-brand-500 text-white shadow-xs animate-pulse">
+                                <span className="text-[11px] sm:text-xs text-slate-400 dark:text-slate-500 font-normal shrink-0 ml-1">
+                                  {formatConversationTime(lastMsg?.createdAt || conv.updatedAt)}
+                                </span>
+                              </div>
+
+                              <div className="flex items-center justify-between gap-1 mt-0.5">
+                                <div className="text-[12px] sm:text-[13px] text-slate-500 dark:text-slate-400 truncate flex items-center min-w-0 flex-1">
+                                  {lastMsg ? (
+                                    <>
+                                      {lastMsg.senderId === user?.id && (
+                                        <CheckCheck
+                                          className={`w-3.5 h-3.5 sm:w-4 sm:h-4 inline shrink-0 mr-1 ${
+                                            lastMsg.isSeen
+                                              ? 'text-[#0284C7] dark:text-[#38BDF8] stroke-[2.5]'
+                                              : 'text-slate-400 dark:text-slate-500 stroke-[1.8]'
+                                          }`}
+                                        />
+                                      )}
+                                      {lastMsg.senderId !== user?.id && lastMsg.sender?.fullName && (
+                                        <span className="font-semibold text-slate-700 dark:text-slate-300 mr-1">
+                                          {lastMsg.sender.fullName}:
+                                        </span>
+                                      )}
+                                      <span className="truncate">{getMessageSnippet(lastMsg)}</span>
+                                    </>
+                                  ) : (
+                                    <span className="truncate text-slate-400 dark:text-slate-500">
+                                      {`${conv.memberships?.length || 0} participants`}
+                                    </span>
+                                  )}
+                                </div>
+
+                                <div className="flex items-center gap-1.5 shrink-0 ml-1.5">
+                                  {conv.unreadCount > 0 && (
+                                    <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand-500 text-white font-bold text-[11px] flex items-center justify-center shadow-xs">
                                       {conv.unreadCount}
                                     </span>
                                   )}
                                   <span
                                     className={`text-[9px] px-1.5 py-0.2 rounded font-semibold uppercase ${
-                                      isSelected
-                                        ? 'bg-white/20 text-white border border-white/30'
-                                        : isProject
-                                        ? 'bg-indigo-950 text-indigo-400 border border-indigo-800/60'
-                                        : 'bg-emerald-950 text-emerald-400 border border-emerald-800/60'
+                                      isProject
+                                        ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-400'
+                                        : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400'
                                     }`}
                                   >
                                     {isProject ? 'Project' : 'Group'}
                                   </span>
                                 </div>
                               </div>
-
-                              <p
-                                className={`text-[11px] truncate mt-0.5 flex items-center ${
-                                  isSelected
-                                    ? 'chat-conv-snippet-active text-blue-100 dark:text-blue-100'
-                                    : 'text-slate-500 dark:text-slate-400'
-                                }`}
-                              >
-                                {lastMsg ? (
-                                  <>
-                                    {lastMsg.senderId === user?.id && (
-                                      <CheckCheck
-                                        className={`w-3.5 h-3.5 inline shrink-0 mr-1 ${
-                                          lastMsg.isSeen
-                                            ? 'text-[#0284C7] dark:text-[#38BDF8] stroke-[2.5]'
-                                            : isSelected
-                                            ? 'text-blue-200 stroke-[2]'
-                                            : 'text-slate-400 dark:text-slate-500 stroke-[1.8]'
-                                        }`}
-                                      />
-                                    )}
-                                    {lastMsg.senderId !== user?.id && lastMsg.sender?.fullName && (
-                                      <span className={`font-semibold mr-1 ${isSelected ? 'text-white' : ''}`}>
-                                        {lastMsg.sender.fullName}:
-                                      </span>
-                                    )}
-                                    <span className="truncate">{getMessageSnippet(lastMsg)}</span>
-                                  </>
-                                ) : (
-                                  <span className={`truncate ${isSelected ? 'text-blue-200/90' : 'text-slate-500 dark:text-slate-400'}`}>
-                                    {`${conv.memberships?.length || 0} participants`}
-                                  </span>
-                                )}
-                              </p>
                             </div>
                           </button>
                         );
                       })
+                    )}
+                  </div>
+                )}
+
+                {/* UNREAD TAB ONLY */}
+                {activeTab === 'UNREAD' && (
+                  <div>
+                    {filteredDirectUsers.length === 0 && filteredGroups.length === 0 ? (
+                      <div className="text-center py-16 px-4">
+                        <div className="w-12 h-12 rounded-full bg-brand-500/10 dark:bg-brand-500/20 flex items-center justify-center mx-auto mb-3 text-brand-500">
+                          <CheckCheck className="w-6 h-6 stroke-[2.5]" />
+                        </div>
+                        <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">No unread chats</p>
+                        <p className="text-xs text-slate-400 dark:text-slate-500 mt-1 max-w-xs mx-auto">
+                          You have caught up with all your team messages and group discussions.
+                        </p>
+                      </div>
+                    ) : (
+                      <>
+                        {filteredDirectUsers.map(({ member, lastMsg, isSelected, existingConv }) => (
+                          <button
+                            key={member.id}
+                            onClick={() => openDirectWithUser(member)}
+                            className={`w-full text-left px-3 py-2.5 transition flex items-center gap-3 cursor-pointer relative group ${
+                              isSelected
+                                ? 'bg-slate-100 dark:bg-slate-800/90 border-l-4 border-brand-500'
+                                : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                            }`}
+                          >
+                            <div className="relative shrink-0">
+                              {member.avatarUrl && !avatarErrors[member.id] ? (
+                                <img
+                                  src={member.avatarUrl}
+                                  alt={member.fullName}
+                                  onError={() => setAvatarErrors((prev) => ({ ...prev, [member.id]: true }))}
+                                  className="w-12 h-12 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700/80 shadow-xs"
+                                />
+                              ) : (
+                                <div className="w-12 h-12 rounded-full bg-brand-600 dark:bg-brand-600 flex items-center justify-center font-bold text-xs text-white avatar-badge chat-avatar-badge shrink-0 border border-brand-400/30 shadow-xs">
+                                  <span className="text-white avatar-badge chat-avatar-initials font-bold" data-avatar-initials="true" style={{ color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' }}>{getInitials(member.fullName)}</span>
+                                </div>
+                              )}
+                              <span
+                                className={`absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-white dark:border-slate-900 ${
+                                  isUserOnline(member.id)
+                                    ? 'bg-emerald-500'
+                                    : 'bg-slate-400 dark:bg-slate-500'
+                                }`}
+                              />
+                            </div>
+
+                            <div className="flex-1 min-w-0 py-0.5">
+                              <div className="flex items-center justify-between gap-1">
+                                <p className="text-[14px] sm:text-[15px] font-medium text-slate-900 dark:text-slate-100 truncate">
+                                  {member.fullName}
+                                </p>
+                                <span className="text-[11px] sm:text-xs text-slate-400 dark:text-slate-500 font-normal shrink-0 ml-1">
+                                  {formatConversationTime(lastMsg?.createdAt || existingConv?.updatedAt)}
+                                </span>
+                              </div>
+
+                              <div className="flex items-center justify-between gap-1 mt-0.5">
+                                <div className="text-[12px] sm:text-[13px] text-slate-500 dark:text-slate-400 truncate flex items-center min-w-0 flex-1">
+                                  <span className="truncate">{getMessageSnippet(lastMsg)}</span>
+                                </div>
+
+                                <div className="flex items-center gap-1.5 shrink-0 ml-1.5">
+                                  {existingConv?.unreadCount > 0 && (
+                                    <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand-500 text-white font-bold text-[11px] flex items-center justify-center shadow-xs">
+                                      {existingConv.unreadCount}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          </button>
+                        ))}
+
+                        {filteredGroups.map((conv) => {
+                          const isSelected = activeConversation?.id === conv.id;
+                          const title = getConversationTitle(conv);
+                          const isProject = conv.type === 'PROJECT';
+                          const lastMsg = conv.messages?.[0];
+
+                          return (
+                            <button
+                              key={conv.id}
+                              onClick={() => selectConversation(conv)}
+                              className={`w-full text-left px-3 py-2.5 transition flex items-center gap-3 cursor-pointer relative group ${
+                                isSelected
+                                  ? 'bg-slate-100 dark:bg-slate-800/90 border-l-4 border-brand-500'
+                                  : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                              }`}
+                            >
+                              <div className="relative shrink-0">
+                                <div
+                                  className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 border shadow-xs ${
+                                    isProject
+                                      ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/80 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800'
+                                      : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                                  }`}
+                                >
+                                  {isProject ? <Hash className="w-5 h-5" /> : <Users className="w-5 h-5" />}
+                                </div>
+                              </div>
+
+                              <div className="flex-1 min-w-0 py-0.5">
+                                <div className="flex items-center justify-between gap-1">
+                                  <p className="text-[14px] sm:text-[15px] font-medium text-slate-900 dark:text-slate-100 truncate">
+                                    {title}
+                                  </p>
+                                  <span className="text-[11px] sm:text-xs text-slate-400 dark:text-slate-500 font-normal shrink-0 ml-1">
+                                    {formatConversationTime(lastMsg?.createdAt || conv.updatedAt)}
+                                  </span>
+                                </div>
+
+                                <div className="flex items-center justify-between gap-1 mt-0.5">
+                                  <div className="text-[12px] sm:text-[13px] text-slate-500 dark:text-slate-400 truncate flex items-center min-w-0 flex-1">
+                                    {lastMsg?.senderId !== user?.id && lastMsg?.sender?.fullName && (
+                                      <span className="font-semibold text-slate-700 dark:text-slate-300 mr-1">
+                                        {lastMsg.sender.fullName}:
+                                      </span>
+                                    )}
+                                    <span className="truncate">{getMessageSnippet(lastMsg)}</span>
+                                  </div>
+
+                                  <div className="flex items-center gap-1.5 shrink-0 ml-1.5">
+                                    {conv.unreadCount > 0 && (
+                                      <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand-500 text-white font-bold text-[11px] flex items-center justify-center shadow-xs">
+                                        {conv.unreadCount}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </>
                     )}
                   </div>
                 )}
@@ -1679,150 +1859,180 @@ export default function ChatPage() {
         </div>
 
         {/* Message Area (Full width on mobile when chat active, hidden on mobile when viewing list) */}
-        <div className={`flex-1 flex flex-col bg-slate-900/90 min-w-0 ${!activeConversation ? 'hidden md:flex' : 'flex'}`}>
+        <div className={`flex-1 flex flex-col bg-slate-50 dark:bg-slate-900/90 min-w-0 ${!activeConversation ? 'hidden md:flex' : 'flex'}`}>
           {activeConversation ? (
             <>
               {/* Active Chat Header */}
-              <div className="h-16 border-b border-slate-800 px-3 sm:px-6 flex items-center justify-between bg-slate-950/60 shrink-0">
+              <div className="h-15 sm:h-16 px-3 sm:px-4 bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0 select-none">
                 <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
                   {/* Mobile Back Button to Return to Chat List */}
                   <button
                     type="button"
                     onClick={() => selectConversation(null)}
-                    className="md:hidden p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800/80 transition shrink-0 flex items-center border border-slate-800/80 bg-slate-950/60"
+                    className="md:hidden p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 transition shrink-0 flex items-center"
                     title="Back to conversations"
                     aria-label="Back to conversations"
                   >
-                    <ArrowLeft className="w-4 h-4" />
+                    <ArrowLeft className="w-5 h-5" />
                   </button>
 
                   <div
-                    onClick={() => setIsInfoDrawerOpen(true)}
-                    className="flex items-center gap-2 sm:gap-3 min-w-0 cursor-pointer group hover:opacity-90 transition rounded-xl p-1 -m-1"
+                    onClick={() => setIsInfoDrawerOpen((prev) => !prev)}
+                    className="flex items-center gap-3 min-w-0 cursor-pointer group rounded-xl py-1 pr-2 transition"
                     title="Click to view contact info, shared photos, documents & links"
                   >
-                    <div className="shrink-0 group-hover:scale-105 transition">
-                    {activeConversation.type === 'DIRECT' ? (
-                      (() => {
-                        const otherMember = getOtherDirectMember(activeConversation);
-                        return otherMember?.avatarUrl && !avatarErrors[otherMember.id] ? (
-                          <img
-                            src={otherMember.avatarUrl}
-                            alt={otherMember.fullName}
-                            onError={() => setAvatarErrors((prev) => ({ ...prev, [otherMember.id]: true }))}
-                            className="chat-msg-avatar-img w-10 h-10 rounded-xl object-cover border-2 border-brand-500/40 shadow-sm shrink-0"
-                          />
-                        ) : (
-                          <div className="chat-msg-avatar w-10 h-10 rounded-xl flex items-center justify-center font-black text-xs shadow-sm border border-white/20 shrink-0">
-                            <span className="chat-msg-avatar-text text-white font-black">{getInitials(getConversationTitle(activeConversation))}</span>
-                          </div>
-                        );
-                      })()
-                    ) : activeConversation.type === 'PROJECT' ? (
-                      <div className="w-10 h-10 rounded-xl bg-indigo-950 text-indigo-300 border border-indigo-800 flex items-center justify-center shrink-0">
-                        <Hash className="w-5 h-5" />
-                      </div>
-                    ) : (
-                      <div className="w-10 h-10 rounded-xl bg-emerald-950 text-emerald-300 border border-emerald-800 flex items-center justify-center shrink-0">
-                        <Users className="w-5 h-5" />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-bold text-sm text-white truncate group-hover:text-brand-300 transition">
-                        {getConversationTitle(activeConversation)}
-                      </h3>
-                      {activeConversation.type !== 'DIRECT' && (
-                        <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                            activeConversation.type === 'PROJECT'
-                              ? 'bg-indigo-950 text-indigo-300 border border-indigo-800'
-                              : 'bg-emerald-950 text-emerald-300 border border-emerald-800'
-                          }`}
-                        >
-                          {activeConversation.type === 'PROJECT'
-                            ? 'Project Channel'
-                            : 'Group Chat'}
-                        </span>
+                    {/* WhatsApp Circular Avatar in Header */}
+                    <div className="shrink-0 relative">
+                      {activeConversation.type === 'DIRECT' ? (
+                        (() => {
+                          const otherMember = getOtherDirectMember(activeConversation);
+                          return otherMember?.avatarUrl && !avatarErrors[otherMember.id] ? (
+                            <img
+                              src={otherMember.avatarUrl}
+                              alt={otherMember.fullName}
+                              onError={() => setAvatarErrors((prev) => ({ ...prev, [otherMember.id]: true }))}
+                              className="w-10 h-10 rounded-full object-cover border border-slate-200 dark:border-slate-700 shadow-xs shrink-0"
+                            />
+                          ) : (
+                            <div className="w-10 h-10 rounded-full bg-brand-600 dark:bg-brand-600 flex items-center justify-center font-bold text-xs text-white avatar-badge chat-avatar-badge shadow-xs border border-brand-400/30 shrink-0">
+                              <span className="text-white avatar-badge chat-avatar-initials font-bold" data-avatar-initials="true" style={{ color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' }}>{getInitials(getConversationTitle(activeConversation))}</span>
+                            </div>
+                          );
+                        })()
+                      ) : activeConversation.type === 'PROJECT' ? (
+                        <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center shrink-0">
+                          <Hash className="w-5 h-5" />
+                        </div>
+                      ) : (
+                        <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center shrink-0">
+                          <Users className="w-5 h-5" />
+                        </div>
                       )}
                     </div>
 
-                    {activeConversation.type === 'DIRECT' ? (
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className={`w-2 h-2 rounded-full ${
-                            isUserOnline(getOtherDirectMember(activeConversation)?.id)
-                              ? 'bg-emerald-400 animate-pulse'
-                              : 'bg-slate-500'
-                          }`}
-                        />
-                        <p className="text-[11px] text-slate-400 truncate">
-                          {isUserOnline(getOtherDirectMember(activeConversation)?.id) ? (
-                            <span className="text-emerald-400 font-medium">Online now</span>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-medium text-[15px] sm:text-base text-slate-900 dark:text-slate-100 truncate">
+                          {getConversationTitle(activeConversation)}
+                        </h3>
+                        {activeConversation.type !== 'DIRECT' && (
+                          <span
+                            className={`text-[10px] font-semibold px-1.5 py-0.2 rounded ${
+                              activeConversation.type === 'PROJECT'
+                                ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800'
+                                : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                            }`}
+                          >
+                            {activeConversation.type === 'PROJECT' ? 'Project' : 'Group'}
+                          </span>
+                        )}
+                      </div>
+
+                      {activeConversation.type === 'DIRECT' ? (
+                        <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">
+                          {typingUser ? (
+                            <span className="text-brand-500 dark:text-brand-400 font-medium animate-pulse">typing...</span>
+                          ) : isUserOnline(getOtherDirectMember(activeConversation)?.id) ? (
+                            <span className="text-slate-600 dark:text-slate-300 font-normal">online</span>
                           ) : (
                             getOtherDirectMember(activeConversation)?.jobTitle ||
                             getOtherDirectMember(activeConversation)?.department ||
-                            'Offline'
+                            'offline'
                           )}
                         </p>
-                      </div>
-                    ) : (
-                      <p className="text-[11px] text-slate-400">
-                        {activeConversation.memberships?.length || 0} participants in conversation
-                      </p>
-                    )}
+                      ) : (
+                        <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">
+                          {activeConversation.memberships?.length || 0} participants
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
 
                 {/* Header Controls */}
-                <div className="flex items-center gap-2 sm:gap-3">
+                <div className="flex items-center gap-1 sm:gap-2">
+                  {/* WhatsApp Search in Chat Button */}
+                  <button
+                    type="button"
+                    onClick={() => setInChatSearchOpen((prev) => !prev)}
+                    className={`p-2 rounded-full transition cursor-pointer text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white ${
+                      inChatSearchOpen ? 'bg-slate-200 dark:bg-slate-800 text-brand-600 dark:text-brand-400' : 'hover:bg-slate-200 dark:hover:bg-slate-800'
+                    }`}
+                    title="Search messages in this chat"
+                  >
+                    <Search className="w-4 h-4" />
+                  </button>
+
                   {/* WhatsApp Media & Info Button */}
                   <button
                     type="button"
                     onClick={() => setIsInfoDrawerOpen((prev) => !prev)}
-                    className={`p-2 rounded-xl transition cursor-pointer flex items-center gap-1.5 ${
+                    className={`p-2 rounded-full transition cursor-pointer text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white ${
                       isInfoDrawerOpen
-                        ? 'bg-brand-500/20 text-brand-300 border border-brand-500/40 shadow-xs'
-                        : 'bg-slate-900/80 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800'
+                        ? 'bg-slate-200 dark:bg-slate-800 text-brand-600 dark:text-brand-400'
+                        : 'hover:bg-slate-200 dark:hover:bg-slate-800'
                     }`}
                     title={isInfoDrawerOpen ? 'Close info panel' : 'View shared photos, docs & links'}
                   >
-                    <FolderOpen className="w-4 h-4 text-brand-400" />
-                    <span className="text-xs hidden xl:inline font-medium">Media & Docs</span>
+                    <FolderOpen className="w-4 h-4" />
                   </button>
 
                   {/* View Members Button (for Groups & Projects) */}
                   {activeConversation.type !== 'DIRECT' && (
-                    <Button
-                      variant="outline"
-                      size="sm"
+                    <button
+                      type="button"
                       onClick={() => {
                         setIsAddMemberMode(false);
                         setAddMemberIds([]);
                         setIsMembersModalOpen(true);
                       }}
-                      icon={<Users className="w-3.5 h-3.5" />}
+                      className="p-2 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white transition cursor-pointer"
+                      title="Group Members"
                     >
-                      <span className="hidden sm:inline">{activeConversation.memberships?.length || 0}</span> Members
-                    </Button>
+                      <Users className="w-4 h-4" />
+                    </button>
                   )}
-
-                  {/* Real-time Indicator */}
-                  <div className="flex items-center gap-1.5 text-xs text-slate-400 px-2 py-1 rounded-lg bg-slate-900 border border-slate-800">
-                    <span
-                      className={`w-2 h-2 rounded-full ${
-                        isConnected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
-                      }`}
-                    />
-                    <span className="text-[11px] hidden sm:inline">
-                      {isConnected ? 'Real-Time' : 'Connecting...'}
-                    </span>
-                  </div>
                 </div>
               </div>
+
+              {/* In-Chat Search Bar Bar (Slides down under header) */}
+              {inChatSearchOpen && (
+                <div className="px-4 py-2 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2 animate-in slide-in-from-top-1 duration-150">
+                  <Search className="w-4 h-4 text-slate-400 shrink-0" />
+                  <input
+                    type="text"
+                    value={inChatSearchQuery}
+                    onChange={(e) => setInChatSearchQuery(e.target.value)}
+                    placeholder="Search in this chat..."
+                    className="flex-1 bg-transparent text-xs text-black dark:text-white placeholder-slate-400 focus:outline-none"
+                    autoFocus
+                  />
+                  {inChatSearchQuery && (
+                    <span className="text-[11px] text-slate-400 shrink-0">
+                      {displayedMessages.length} found
+                    </span>
+                  )}
+                  {inChatSearchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setInChatSearchQuery('')}
+                      className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInChatSearchOpen(false);
+                      setInChatSearchQuery('');
+                    }}
+                    className="text-xs text-brand-600 dark:text-brand-400 font-medium px-2 py-1 rounded hover:bg-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </div>
+              )}
 
               {/* Main Chat Body (Feed + WhatsApp Info Drawer) */}
               <div className="flex-1 flex overflow-hidden relative">
@@ -1892,443 +2102,360 @@ export default function ChatPage() {
               })()}
 
               {/* Message Feed */}
-              <div className="flex-1 overflow-y-auto p-2.5 sm:p-5 space-y-2.5 sm:space-y-4">
+              <div className="whatsapp-neutral-wallpaper flex-1 overflow-y-auto px-2 py-2.5 sm:p-5 space-y-2 sm:space-y-3">
                 {loadingMessages ? (
                   <div className="space-y-3">
                     {[1, 2, 3].map((i) => (
-                      <div key={i} className="h-12 bg-slate-800/40 rounded-xl animate-pulse" />
+                      <div key={i} className="h-12 bg-slate-200/50 dark:bg-slate-800/40 rounded-xl animate-pulse" />
                     ))}
                   </div>
-                ) : messages.length === 0 ? (
+                ) : displayedMessages.length === 0 ? (
                   <div className="text-center py-16">
-                    <MessageSquare className="w-10 h-10 text-slate-700 mx-auto mb-2" />
-                    <p className="text-xs text-slate-400 font-medium">No messages in this chat yet.</p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
-                      Type below and press Send to start the conversation!
+                    <MessageSquare className="w-10 h-10 text-slate-400 dark:text-slate-600 mx-auto mb-2" />
+                    <p className="text-xs text-slate-500 font-medium">
+                      {inChatSearchQuery
+                        ? `No messages matching "${inChatSearchQuery}"`
+                        : 'No messages in this chat yet.'}
+                    </p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      {inChatSearchQuery
+                        ? 'Try searching with different keywords'
+                        : 'Type below and press Send to start the conversation!'}
                     </p>
                   </div>
                 ) : (
-                  messages.map((m) => {
+                  displayedMessages.map((m, index) => {
                     const isMe = m.senderId === user?.id;
                     const isDeletedMsg = Boolean(m.isDeleted) || m.content === 'This message was deleted';
                     const attachment = parseAttachment(m.attachmentUrl);
-                    const hasText = m.content && m.content.trim() && m.content !== 'Sent an attachment';
+                    const hasText = Boolean(m.content && m.content.trim() && m.content !== 'Sent an attachment' && m.content !== 'This message was deleted');
+                    const isImageOnly = attachment?.type === 'image' && !hasText;
                     const groupedReactions = getGroupedReactions(m.reactions);
                     const isHighlighted = highlightedMessageId === m.id;
+                    const showDateBadge =
+                      index === 0 ||
+                      formatChatDateBadge(m.createdAt) !== formatChatDateBadge(displayedMessages[index - 1]?.createdAt);
 
                     return (
-                      <div
-                        key={m.id}
-                        id={`msg-${m.id}`}
-                        className={`flex gap-3 group relative transition-all duration-300 rounded-2xl ${
-                          isMe ? 'justify-end' : 'justify-start'
-                        } ${
-                          isHighlighted
-                            ? 'ring-2 ring-brand-400 ring-offset-4 ring-offset-slate-950 bg-brand-500/10 p-1.5'
-                            : ''
-                        }`}
-                      >
-                        {!isMe && (
-                          m.sender?.avatarUrl && !avatarErrors[`msg_${m.id}`] ? (
-                            <img
-                              src={m.sender.avatarUrl}
-                              alt={m.sender?.fullName || 'User'}
-                              onError={() => setAvatarErrors((prev) => ({ ...prev, [`msg_${m.id}`]: true }))}
-                              className="chat-msg-avatar-img w-8 h-8 rounded-xl object-cover shrink-0 mt-1 shadow-xs"
-                            />
-                          ) : (
-                            <div className="chat-msg-avatar w-8 h-8 rounded-xl flex items-center justify-center text-[10px] font-black shrink-0 mt-1 border border-white/20 shadow-xs">
-                              <span className="chat-msg-avatar-text font-black text-[10px] tracking-wider text-white">
-                                {getInitials(m.sender?.fullName || 'HR')}
-                              </span>
-                            </div>
-                          )
+                      <React.Fragment key={m.id}>
+                        {/* WhatsApp Centered Date Pill (Natural in-flow, no sticky collision) */}
+                        {showDateBadge && (
+                          <div className="flex justify-center my-3 select-none">
+                            <span className="whatsapp-date-pill px-3 py-1 rounded-lg text-[12px] font-medium shadow-xs">
+                              {formatChatDateBadge(m.createdAt)}
+                            </span>
+                          </div>
                         )}
 
-                        <div className={`max-w-[85%] sm:max-w-md ${isMe ? 'items-end' : 'items-start'} flex flex-col relative`}>
-                          {!isMe && (
-                            <div className="flex items-center gap-1.5 mb-1 ml-1">
-                              <span className="text-[11px] text-slate-300 font-bold">
-                                {m.sender?.fullName}
-                              </span>
-                              {m.sender?.role && (
-                                <span className="text-[9px] px-1 py-0.2 rounded bg-slate-800 text-slate-400 font-semibold">
-                                  {m.sender.role}
-                                </span>
+                        <div
+                          id={`msg-${m.id}`}
+                          className={`flex gap-2 group relative transition-all duration-200 ${
+                            isMe ? 'justify-end' : 'justify-start'
+                          } ${
+                            isHighlighted
+                              ? 'ring-2 ring-brand-400 ring-offset-2 ring-offset-slate-950 bg-brand-500/10 p-1 rounded-2xl'
+                              : ''
+                          }`}
+                        >
+                          {/* Sender Avatar ONLY for Group and Project chats (1-on-1 chats use full edge-to-edge space) */}
+                          {!isMe && activeConversation.type !== 'DIRECT' && (
+                            <div className="shrink-0 mt-0.5">
+                              {m.sender?.avatarUrl && !avatarErrors[`msg_${m.id}`] ? (
+                                <img
+                                  src={m.sender.avatarUrl}
+                                  alt={m.sender?.fullName || 'User'}
+                                  onError={() => setAvatarErrors((prev) => ({ ...prev, [`msg_${m.id}`]: true }))}
+                                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700/80 shadow-xs"
+                                />
+                              ) : (
+                                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-brand-600 dark:bg-brand-600 flex items-center justify-center text-[10px] font-bold shrink-0 border border-brand-400/30 text-white avatar-badge chat-avatar-badge shadow-xs">
+                                  <span className="font-bold text-[10px] tracking-wider text-white avatar-badge chat-avatar-initials" data-avatar-initials="true" style={{ color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' }}>
+                                    {getInitials(m.sender?.fullName || 'HR')}
+                                  </span>
+                                </div>
                               )}
                             </div>
                           )}
 
-                          {/* Message Bubble + Action Toolbar Row */}
-                          <div className={`relative flex items-center gap-2 ${isMe ? 'flex-row-reverse' : 'flex-row'}`}>
-                            {/* Message Bubble */}
-                            <div
-                              className={`p-3 rounded-2xl text-xs leading-relaxed transition-all ${
-                                m.isPinned && !isDeletedMsg ? 'ring-2 ring-amber-400/80 shadow-md shadow-amber-500/10 ' : ''
-                              }${
-                                isDeletedMsg
-                                  ? isMe
-                                    ? 'bg-brand-950/30 text-brand-300/70 border border-brand-500/20 rounded-tr-none'
-                                    : 'bg-slate-900/60 text-slate-400 border border-slate-800 rounded-tl-none'
-                                  : isMe
-                                  ? 'bg-brand-600 text-brand-text rounded-tr-none shadow-md shadow-brand-600/20'
-                                  : 'bg-slate-800 text-slate-200 rounded-tl-none border border-slate-700/60'
-                              }`}
-                            >
-                              {/* WhatsApp Forwarded Indicator */}
-                              {m.isForwarded && (
-                                <div className="flex items-center gap-1.5 mb-1 text-[10px] text-slate-400/90 italic font-medium select-none">
-                                  <Forward className="w-3 h-3 text-slate-400 shrink-0" />
-                                  <span>Forwarded</span>
-                                </div>
-                              )}
-
-                              {/* WhatsApp Pinned Indicator inside Bubble */}
-                              {m.isPinned && !isDeletedMsg && (
-                                <div className="flex items-center gap-1 mb-1 text-[10px] text-amber-300 font-semibold select-none">
-                                  <Pin className="w-3 h-3 text-amber-400 fill-amber-400/50 shrink-0" />
-                                  <span>Pinned message</span>
-                                </div>
-                              )}
-
-                              {/* WhatsApp Quoted Reply Header */}
-                              {m.replyTo && (
-                                <div
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    scrollToMessage(m.replyTo.id);
-                                  }}
-                                  className={`chat-reply-quote mb-2 p-2 rounded-lg text-[11px] border-l-4 cursor-pointer transition select-none ${
-                                    isMe
-                                      ? 'chat-reply-quote-me bg-black/30 hover:bg-black/40 border-sky-300'
-                                      : 'chat-reply-quote-them bg-brand-500/10 hover:bg-brand-500/20 border-brand-500 dark:bg-black/35 dark:border-sky-400'
-                                  }`}
-                                  style={{
-                                    backgroundColor: isMe ? 'rgba(0, 0, 0, 0.32)' : undefined,
-                                    borderLeftColor: isMe ? '#7DD3FC' : undefined,
-                                  }}
-                                  title="Click to view original message"
-                                >
-                                  <div className="flex items-center justify-between gap-2 mb-0.5">
-                                    <span
-                                      className={`chat-reply-sender font-bold text-[11px] leading-tight ${
-                                        isMe ? 'text-sky-200' : 'text-brand-600 dark:text-sky-300'
-                                      }`}
-                                      style={isMe ? { color: '#7DD3FC' } : undefined}
-                                    >
-                                      {m.replyTo.senderId === user?.id ? 'You' : m.replyTo.sender?.fullName || 'User'}
-                                    </span>
+                          <div className={`max-w-[88%] xs:max-w-[85%] sm:max-w-[75%] md:max-w-md lg:max-w-lg ${isMe ? 'items-end' : 'items-start'} flex flex-col relative`}>
+                            {/* Message Bubble + Action Toolbar Row */}
+                            <div className={`relative flex items-center gap-1.5 ${isMe ? 'flex-row-reverse' : 'flex-row'}`}>
+                              {/* Message Bubble */}
+                              <div
+                                className={`${isImageOnly ? 'p-1' : 'px-3 py-2 sm:px-3.5 sm:py-2'} text-[15px] sm:text-[14.5px] leading-[22px] sm:leading-relaxed transition-all relative ${
+                                  m.isPinned && !isDeletedMsg ? 'ring-2 ring-amber-400/80 shadow-xs ' : ''
+                                }${
+                                  isDeletedMsg
+                                    ? isMe
+                                      ? 'whatsapp-bubble-theme-out rounded-2xl italic opacity-75'
+                                      : 'whatsapp-bubble-theme-in rounded-2xl italic opacity-75'
+                                    : isMe
+                                    ? 'whatsapp-bubble-theme-out rounded-2xl shadow-xs'
+                                    : 'whatsapp-bubble-theme-in rounded-2xl shadow-xs'
+                                }`}
+                              >
+                                {/* Group Sender Name */}
+                                {!isMe && activeConversation.type !== 'DIRECT' && (
+                                  <div className={`text-[12px] sm:text-[12.5px] font-semibold text-brand-600 dark:text-brand-400 mb-0.5 select-none ${isImageOnly ? 'px-2 pt-1' : 'pr-2'}`}>
+                                    {m.sender?.fullName}
                                   </div>
+                                )}
+
+                                {/* WhatsApp Forwarded Indicator */}
+                                {m.isForwarded && (
+                                  <div className={`flex items-center gap-1.5 mb-1 text-[10px] text-slate-400/90 italic font-medium select-none ${isImageOnly ? 'px-2 pt-1' : ''}`}>
+                                    <Forward className="w-3 h-3 text-slate-400 shrink-0" />
+                                    <span>Forwarded</span>
+                                  </div>
+                                )}
+
+                                {/* WhatsApp Pinned Indicator inside Bubble */}
+                                {m.isPinned && !isDeletedMsg && (
+                                  <div className={`flex items-center gap-1 mb-1 text-[10px] text-amber-500 dark:text-amber-400 font-semibold select-none ${isImageOnly ? 'px-2 pt-1' : ''}`}>
+                                    <Pin className="w-3 h-3 fill-amber-400/50 shrink-0" />
+                                    <span>Pinned message</span>
+                                  </div>
+                                )}
+
+                                {/* WhatsApp Quoted Reply Header */}
+                                {m.replyTo && (
                                   <div
-                                    className="chat-reply-text truncate text-[11px] leading-snug font-normal"
-                                    style={isMe ? { color: '#FFFFFF' } : undefined}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      scrollToMessage(m.replyTo.id);
+                                    }}
+                                    className={`chat-reply-quote mb-1.5 p-2 rounded-lg text-xs border-l-4 cursor-pointer transition select-none ${
+                                      isMe
+                                        ? 'bg-sky-200/40 dark:bg-sky-950/60 border-sky-500 dark:border-sky-400'
+                                        : 'bg-slate-100 dark:bg-slate-800/80 border-brand-500 dark:border-brand-400'
+                                    } ${isImageOnly ? 'mx-1 mt-1' : ''}`}
+                                    title="Click to view original message"
                                   >
-                                    {m.replyTo.isDeleted || m.replyTo.content === 'This message was deleted' ? (
-                                      <span className="chat-reply-deleted italic opacity-75">This message was deleted</span>
-                                    ) : (
-                                      getMessageSnippet(m.replyTo)
-                                    )}
-                                  </div>
-                                </div>
-                              )}
-
-                              {/* Deleted Message Placeholder */}
-                              {isDeletedMsg ? (
-                                <div className="flex items-center gap-2 py-1 italic opacity-75">
-                                  <Ban className="w-3.5 h-3.5 shrink-0 opacity-70" />
-                                  <span>This message was deleted</span>
-                                </div>
-                              ) : (
-                                <>
-                                  {/* Rich Attachment Rendering */}
-                                  {attachment && (
-                                    <div className={hasText ? 'mb-2' : ''}>
-                                      {attachment.type === 'image' && (
-                                        <div className="relative group overflow-hidden rounded-xl border border-white/10 max-w-sm">
-                                          <img
-                                            src={attachment.url}
-                                            alt={attachment.name || 'Chat photo'}
-                                            className="w-full max-h-72 object-cover rounded-xl cursor-pointer hover:scale-[1.02] transition duration-200"
-                                            onClick={() =>
-                                              setActiveImagePreview({
-                                                url: attachment.url,
-                                                name: attachment.name,
-                                              })
-                                            }
-                                            loading="lazy"
-                                          />
-                                          <div
-                                            onClick={() =>
-                                              setActiveImagePreview({
-                                                url: attachment.url,
-                                                name: attachment.name,
-                                              })
-                                            }
-                                            className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-2 cursor-pointer"
-                                          >
-                                            <span className="px-2.5 py-1 rounded-md bg-black/75 text-white text-[11px] font-medium backdrop-blur-sm flex items-center gap-1.5 shadow-lg">
-                                              <ExternalLink className="w-3 h-3" /> View Full Image
-                                            </span>
-                                          </div>
-                                        </div>
+                                    <div className="flex items-center justify-between gap-2 mb-0.5">
+                                      <span className="font-bold text-[12px] sm:text-[12.5px] leading-tight text-brand-600 dark:text-sky-300">
+                                        {m.replyTo.senderId === user?.id ? 'You' : m.replyTo.sender?.fullName || 'User'}
+                                      </span>
+                                    </div>
+                                    <div className="truncate text-[12px] sm:text-xs leading-snug font-normal text-slate-600 dark:text-slate-300">
+                                      {m.replyTo.isDeleted || m.replyTo.content === 'This message was deleted' ? (
+                                        <span className="chat-reply-deleted italic opacity-75">This message was deleted</span>
+                                      ) : (
+                                        getMessageSnippet(m.replyTo)
                                       )}
+                                    </div>
+                                  </div>
+                                )}
 
-                                      {attachment.type === 'video' && (
-                                        <div className="max-w-sm rounded-xl overflow-hidden border border-white/10 bg-black/40">
-                                          <video
-                                            src={attachment.url}
-                                            controls
-                                            preload="metadata"
-                                            className="w-full max-h-72 rounded-t-xl bg-black"
-                                          />
-                                          <div className="p-2 flex items-center justify-between gap-2 text-[11px] bg-slate-950/60">
-                                            <span className="truncate text-slate-200 font-medium" title={attachment.name}>
-                                              {attachment.name}
-                                            </span>
+                                {/* Deleted Message Placeholder */}
+                                {isDeletedMsg ? (
+                                  <div className="flex items-center gap-2 py-0.5 text-xs italic opacity-75 px-1">
+                                    <Ban className="w-3.5 h-3.5 shrink-0 opacity-70" />
+                                    <span>{isMe ? 'You deleted this message' : `Message deleted by ${m.sender?.fullName || 'user'}`}</span>
+                                  </div>
+                                ) : (
+                                  <>
+                                    {/* Rich Attachment Rendering */}
+                                    {attachment && (
+                                      <div className={hasText ? 'mb-1.5' : ''}>
+                                        {/* WhatsApp Image Display: Prominent, perfectly proportioned on mobile and desktop */}
+                                        {attachment.type === 'image' && (
+                                          <div className="relative overflow-hidden rounded-xl group w-[260px] xs:w-[290px] sm:w-[330px] md:w-[360px] max-w-full">
+                                            <img
+                                              src={attachment.url}
+                                              alt={attachment.name || 'Chat photo'}
+                                              className="w-full h-auto min-h-[180px] xs:min-h-[200px] sm:min-h-[220px] max-h-[380px] sm:max-h-[440px] object-cover rounded-xl select-none cursor-pointer transition hover:opacity-95"
+                                              onClick={() =>
+                                                setActiveImagePreview({
+                                                  url: attachment.url,
+                                                  name: attachment.name,
+                                                })
+                                              }
+                                              loading="lazy"
+                                            />
+                                            {/* WhatsApp-Style Semi-Transparent Overlay Timestamp on Image */}
+                                            {!hasText && (
+                                              <div className="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-full bg-black/60 text-white text-[11px] font-medium flex items-center gap-1 backdrop-blur-xs select-none pointer-events-none shadow-sm">
+                                                {m.isEdited && <span className="text-[9px] italic opacity-80">edited</span>}
+                                                <span>{formatWhatsAppTime(m.createdAt)}</span>
+                                                {isMe && !isDeletedMsg && (
+                                                  <CheckCheck
+                                                    className={`w-3.5 h-3.5 inline ${
+                                                      m.isSeen ? 'text-[#38BDF8] stroke-[2.5]' : 'text-white/80 stroke-[1.8]'
+                                                    }`}
+                                                  />
+                                                )}
+                                              </div>
+                                            )}
+                                          </div>
+                                        )}
+
+                                        {attachment.type === 'video' && (
+                                          <div className="w-[260px] xs:w-[290px] sm:w-[330px] md:w-[360px] max-w-full rounded-xl overflow-hidden bg-black">
+                                            <video
+                                              src={attachment.url}
+                                              controls
+                                              preload="metadata"
+                                              className="w-full h-auto min-h-[180px] sm:min-h-[220px] max-h-[380px] rounded-t-xl bg-black"
+                                            />
+                                            <div className="p-2 flex items-center justify-between gap-2 text-[11px] bg-slate-950/60">
+                                              <span className="truncate text-slate-200 font-medium" title={attachment.name}>
+                                                {attachment.name}
+                                              </span>
+                                              <a
+                                                href={attachment.url}
+                                                download={attachment.name}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="p-1 rounded hover:bg-white/10 text-slate-300 hover:text-white transition shrink-0"
+                                                title="Download video"
+                                              >
+                                                <Download className="w-3.5 h-3.5" />
+                                              </a>
+                                            </div>
+                                          </div>
+                                        )}
+
+                                        {attachment.type === 'audio' && (
+                                          <div className="w-60 sm:w-68 max-w-full space-y-1.5">
+                                            <audio src={attachment.url} controls className="w-full h-8" />
+                                            <div className="flex items-center justify-between text-[10px] text-slate-400 px-1">
+                                              <span className="truncate max-w-[170px]">{attachment.name}</span>
+                                              {attachment.size && <span>{formatFileSize(attachment.size)}</span>}
+                                            </div>
+                                          </div>
+                                        )}
+
+                                        {(attachment.type === 'pdf' || attachment.type === 'file') && (
+                                          <div
+                                            className={`flex items-center gap-3 p-2.5 rounded-xl border ${
+                                              isMe
+                                                ? 'bg-sky-200/50 dark:bg-sky-950/50 border-sky-300/60 dark:border-sky-800'
+                                                : 'bg-slate-100 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80'
+                                            }`}
+                                          >
+                                            <div
+                                              className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
+                                                attachment.type === 'pdf'
+                                                  ? 'bg-rose-500/20 text-rose-500 dark:text-rose-300 border border-rose-500/30'
+                                                  : 'bg-indigo-500/20 text-indigo-500 dark:text-indigo-300 border border-indigo-500/30'
+                                              }`}
+                                            >
+                                              {attachment.type === 'pdf' ? (
+                                                <FileText className="w-5 h-5" />
+                                              ) : (
+                                                <FileIcon className="w-5 h-5" />
+                                              )}
+                                            </div>
+                                            <div className="min-w-0 flex-1">
+                                              <p className="font-semibold text-xs sm:text-sm truncate" title={attachment.name}>
+                                                {attachment.name}
+                                              </p>
+                                              <p className="text-[10px] opacity-75 mt-0.5">
+                                                {attachment.size ? formatFileSize(attachment.size) : 'File attachment'}
+                                              </p>
+                                            </div>
                                             <a
                                               href={attachment.url}
                                               download={attachment.name}
                                               target="_blank"
                                               rel="noopener noreferrer"
-                                              className="p-1 rounded hover:bg-white/10 text-slate-300 hover:text-white transition shrink-0"
-                                              title="Download video"
+                                              className="p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition shrink-0"
+                                              title="Download attachment"
                                             >
-                                              <Download className="w-3.5 h-3.5" />
+                                              <Download className="w-4 h-4" />
                                             </a>
                                           </div>
-                                        </div>
-                                      )}
+                                        )}
+                                      </div>
+                                    )}
 
-                                      {attachment.type === 'audio' && (
-                                        <div className="w-64 max-w-full space-y-1.5">
-                                          <audio src={attachment.url} controls className="w-full h-8" />
-                                          <div className="flex items-center justify-between text-[10px] text-slate-300/80 px-1">
-                                            <span className="truncate max-w-[170px]">{attachment.name}</span>
-                                            {attachment.size && <span>{formatFileSize(attachment.size)}</span>}
-                                          </div>
-                                        </div>
-                                      )}
+                                    {/* Text Content + Floated WhatsApp Timestamp & Seen Ticks (Only render when not image-only) */}
+                                    {(!attachment || attachment.type !== 'image' || hasText) && (
+                                      <div className={`break-words ${attachment && attachment.type === 'image' && hasText ? 'px-1 pt-1.5' : ''}`}>
+                                        {hasText && <span className="text-[15px] sm:text-[14.5px] leading-[22px] sm:leading-relaxed">{m.content}</span>}
+                                        {!attachment && !hasText && <span className="text-[15px] sm:text-[14.5px] leading-[22px] sm:leading-relaxed">{m.content}</span>}
 
-                                      {(attachment.type === 'pdf' || attachment.type === 'file') && (
-                                        <div
-                                          className={`flex items-center gap-3 p-2.5 rounded-xl border ${
-                                            isMe
-                                              ? 'bg-brand-700/60 border-brand-500/40 text-brand-text'
-                                              : 'bg-slate-900/80 border-slate-700/80 text-white'
-                                          }`}
-                                        >
-                                          <div
-                                            className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
-                                              attachment.type === 'pdf'
-                                                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                                                : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'
-                                            }`}
-                                          >
-                                            {attachment.type === 'pdf' ? (
-                                              <FileText className="w-5 h-5" />
-                                            ) : (
-                                              <FileIcon className="w-5 h-5" />
-                                            )}
-                                          </div>
-                                          <div className="min-w-0 flex-1">
-                                            <p className="font-semibold text-xs truncate" title={attachment.name}>
-                                              {attachment.name}
-                                            </p>
-                                            <p className="text-[10px] opacity-75 mt-0.5">
-                                              {attachment.size ? formatFileSize(attachment.size) : 'File attachment'}
-                                            </p>
-                                          </div>
-                                          <a
-                                            href={attachment.url}
-                                            download={attachment.name}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="p-2 rounded-lg hover:bg-white/10 transition shrink-0"
-                                            title="Download attachment"
-                                          >
-                                            <Download className="w-4 h-4" />
-                                          </a>
-                                        </div>
-                                      )}
-                                    </div>
-                                  )}
+                                        <span className="float-right ml-2.5 mt-1 -mb-0.5 inline-flex items-center justify-end gap-1 text-[11px] sm:text-[11.5px] text-slate-500 dark:text-slate-400 select-none">
+                                          {m.isEdited && <span className="text-[9px] italic opacity-80">edited</span>}
+                                          <span>{formatWhatsAppTime(m.createdAt)}</span>
+                                          {isMe && !isDeletedMsg && (
+                                            <CheckCheck
+                                              className={`w-3.5 h-3.5 sm:w-4 sm:h-4 inline ${
+                                                m.isSeen
+                                                  ? 'text-[#0284C7] dark:text-[#38BDF8] stroke-[2.5]'
+                                                  : 'text-slate-400 dark:text-slate-500 stroke-[1.8]'
+                                              }`}
+                                            />
+                                          )}
+                                        </span>
+                                      </div>
+                                    )}
+                                  </>
+                                )}
 
-                                  {/* Text Content */}
-                                  {hasText ? <div>{m.content}</div> : !attachment && <div>{m.content}</div>}
-                                </>
-                              )}
-                            </div>
-
-                            {/* Floating Action Toolbar (React, Reply, 3-dots, or Delete for deleted message) */}
-                            {isDeletedMsg ? (
-                              <div
-                                className="flex items-center gap-1 transition-opacity duration-150 shrink-0 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto"
-                              >
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setDeleteModal({ isOpen: true, message: m });
-                                    setActiveActionMenu(null);
-                                  }}
-                                  className="chat-action-trigger p-1 sm:p-1.5 rounded-full bg-slate-900/90 hover:bg-rose-950 text-slate-400 hover:text-rose-400 border border-slate-700/70 shadow-md transition cursor-pointer"
-                                  title="Delete message"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
+                                {/* WhatsApp Floating Reactions Pill Overlapping Bubble Edge */}
+                                {!isDeletedMsg && groupedReactions.length > 0 && (
+                                  <div
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setReactionsModalMessage(m);
+                                    }}
+                                    className={`absolute -bottom-2.5 z-20 flex items-center bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-full px-1.5 py-0.5 shadow-xs text-[11px] gap-0.5 cursor-pointer hover:scale-105 transition select-none ${
+                                      isMe ? 'right-2' : 'left-2'
+                                    }`}
+                                    title="View reactions"
+                                  >
+                                    {groupedReactions.map((gr) => (
+                                      <span key={gr.emoji}>{gr.emoji}</span>
+                                    ))}
+                                    {groupedReactions.reduce((acc, r) => acc + r.count, 0) > 1 && (
+                                      <span className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold ml-0.5">
+                                        {groupedReactions.reduce((acc, r) => acc + r.count, 0)}
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
                               </div>
-                            ) : (
-                              <div
-                                className={`flex items-center gap-1 transition-opacity duration-150 shrink-0 ${
-                                  activeActionMenu === m.id || activeReactionPicker === m.id
-                                    ? 'opacity-100 pointer-events-auto'
-                                    : 'opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto'
-                                }`}
-                              >
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setActiveActionMenu(null);
-                                    setActiveReactionPicker(activeReactionPicker === m.id ? null : m.id);
-                                  }}
-                                  className="chat-action-trigger p-1 sm:p-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 text-slate-400 hover:text-amber-400 border border-slate-700/70 shadow-md transition cursor-pointer"
-                                  title="Add reaction"
+
+                              {/* Floating Action Toolbar (React, Reply, 3-dots, or Delete for deleted message) */}
+                              {isDeletedMsg ? (
+                                <div
+                                  className="flex items-center gap-1 transition-opacity duration-150 shrink-0 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto"
                                 >
-                                  <Smile className="w-3.5 h-3.5" />
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setReplyingTo(m);
-                                    setEditingMessage(null);
-                                    setActiveActionMenu(null);
-                                    setActiveReactionPicker(null);
-                                  }}
-                                  className="chat-action-trigger p-1 sm:p-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 text-slate-400 hover:text-brand-400 border border-slate-700/70 shadow-md transition cursor-pointer"
-                                  title="Reply"
-                                >
-                                  <CornerUpLeft className="w-3.5 h-3.5" />
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setForwardModal({ isOpen: true, message: m });
-                                    setForwardTargetIds([]);
-                                    setForwardSearch('');
-                                    setActiveActionMenu(null);
-                                    setActiveReactionPicker(null);
-                                  }}
-                                  className="chat-action-trigger p-1 sm:p-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 text-slate-400 hover:text-sky-400 border border-slate-700/70 shadow-md transition cursor-pointer"
-                                  title="Forward message"
-                                >
-                                  <Forward className="w-3.5 h-3.5" />
-                                </button>
-
-                                {(() => {
-                                  const canUnpin = m.pinnedById ? m.pinnedById === user?.id : (isAdmin || isSuperAdmin);
-                                  return (
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        if (m.isPinned && !canUnpin) {
-                                          toastError('Only the person who pinned this message can unpin it');
-                                          return;
-                                        }
-                                        handleTogglePin(m.id);
-                                      }}
-                                      disabled={togglingPinId === m.id || (m.isPinned && !canUnpin)}
-                                      className={`chat-action-trigger p-1 sm:p-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-slate-700/70 shadow-md transition ${
-                                        m.isPinned && !canUnpin
-                                          ? 'text-amber-500/50 opacity-60 cursor-not-allowed'
-                                          : m.isPinned
-                                          ? 'text-amber-400 cursor-pointer'
-                                          : 'text-slate-400 hover:text-amber-400 cursor-pointer'
-                                      }`}
-                                      title={
-                                        m.isPinned
-                                          ? canUnpin
-                                            ? 'Unpin message'
-                                            : 'Pinned (Only the pinner can unpin)'
-                                          : 'Pin message'
-                                      }
-                                    >
-                                      {m.isPinned ? (
-                                        <Pin className="w-3.5 h-3.5 fill-amber-400/30" />
-                                      ) : (
-                                        <Pin className="w-3.5 h-3.5" />
-                                      )}
-                                    </button>
-                                  );
-                                })()}
-
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setActiveReactionPicker(null);
-                                    setActiveActionMenu(activeActionMenu === m.id ? null : m.id);
-                                  }}
-                                  className="chat-action-trigger p-1 sm:p-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-700/70 shadow-md transition cursor-pointer"
-                                  title="More actions"
-                                >
-                                  <MoreVertical className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            )}
-
-                            {/* Quick Emoji Reaction Bar (When Clicked) */}
-                            {activeReactionPicker === m.id && !m.isDeleted && (
-                              <div
-                                className={`chat-reaction-picker absolute -top-11 sm:-top-12 ${
-                                  isMe ? 'right-0' : 'left-0'
-                                } z-40 max-w-[calc(100vw-36px)] flex items-center gap-1 sm:gap-1.5 bg-slate-900 border border-slate-700/90 rounded-full shadow-2xl px-2.5 sm:px-3 py-1 sm:py-1.5 animate-in zoom-in-95 duration-150 backdrop-blur-md overflow-x-auto`}
-                                onClick={(e) => e.stopPropagation()}
-                              >
-                                {QUICK_REACTIONS.map((emoji) => (
                                   <button
-                                    key={emoji}
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      handleReaction(m.id, emoji);
-                                      setActiveReactionPicker(null);
+                                      setDeleteModal({ isOpen: true, message: m });
+                                      setActiveActionMenu(null);
                                     }}
-                                    className="text-lg hover:scale-130 active:scale-95 transform transition-transform duration-100 p-0.5 select-none cursor-pointer"
-                                    title={`React ${emoji}`}
+                                    className="chat-action-trigger p-1 sm:p-1.5 rounded-full bg-slate-900/90 hover:bg-rose-950 text-slate-400 hover:text-rose-400 border border-slate-700/70 shadow-md transition cursor-pointer"
+                                    title="Delete message"
                                   >
-                                    {emoji}
+                                    <Trash2 className="w-3.5 h-3.5" />
                                   </button>
-                                ))}
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setActiveReactionPicker(null);
-                                    setFullReactionPickerMessageId(m.id);
-                                  }}
-                                  className="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer shrink-0 ml-0.5 border border-slate-700/60"
-                                  title="Pick any emoji reaction"
+                                </div>
+                              ) : (
+                                <div
+                                  className={`flex items-center gap-1 transition-opacity duration-150 shrink-0 ${
+                                    activeActionMenu === m.id || activeReactionPicker === m.id
+                                      ? 'opacity-100 pointer-events-auto'
+                                      : 'opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto'
+                                  }`}
                                 >
-                                  <Plus className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            )}
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setActiveActionMenu(null);
+                                      setActiveReactionPicker(activeReactionPicker === m.id ? null : m.id);
+                                    }}
+                                    className="chat-action-trigger p-1 sm:p-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 text-slate-400 hover:text-amber-400 border border-slate-700/70 shadow-md transition cursor-pointer"
+                                    title="Add reaction"
+                                  >
+                                    <Smile className="w-3.5 h-3.5" />
+                                  </button>
 
-                            {/* More Options Dropdown Menu */}
-                            {activeActionMenu === m.id && !isDeletedMsg && (
-                              <div
-                                className={`chat-action-menu absolute top-full mt-1.5 ${
-                                  isMe ? 'right-0' : 'left-0'
-                                } z-40 w-40 bg-slate-900 border border-slate-700/90 rounded-xl shadow-2xl py-1 text-xs animate-in zoom-in-95 duration-100 divide-y divide-slate-800`}
-                                onClick={(e) => e.stopPropagation()}
-                              >
-                                <div className="py-1">
                                   <button
                                     type="button"
                                     onClick={(e) => {
@@ -2336,22 +2463,14 @@ export default function ChatPage() {
                                       setReplyingTo(m);
                                       setEditingMessage(null);
                                       setActiveActionMenu(null);
+                                      setActiveReactionPicker(null);
                                     }}
-                                    className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-left text-slate-200 transition cursor-pointer"
+                                    className="chat-action-trigger p-1 sm:p-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 text-slate-400 hover:text-brand-400 border border-slate-700/70 shadow-md transition cursor-pointer"
+                                    title="Reply"
                                   >
-                                    <CornerUpLeft className="w-3.5 h-3.5 text-brand-400" /> Reply
+                                    <CornerUpLeft className="w-3.5 h-3.5" />
                                   </button>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setActiveActionMenu(null);
-                                      setActiveReactionPicker(m.id);
-                                    }}
-                                    className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-left text-amber-300 transition cursor-pointer"
-                                  >
-                                    <Smile className="w-3.5 h-3.5 text-amber-400" /> React
-                                  </button>
+
                                   <button
                                     type="button"
                                     onClick={(e) => {
@@ -2360,146 +2479,232 @@ export default function ChatPage() {
                                       setForwardTargetIds([]);
                                       setForwardSearch('');
                                       setActiveActionMenu(null);
+                                      setActiveReactionPicker(null);
                                     }}
-                                    className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-left text-sky-300 hover:text-sky-200 transition cursor-pointer"
+                                    className="chat-action-trigger p-1 sm:p-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 text-slate-400 hover:text-sky-400 border border-slate-700/70 shadow-md transition cursor-pointer"
+                                    title="Forward message"
                                   >
-                                    <Forward className="w-3.5 h-3.5 text-sky-400" /> Forward
+                                    <Forward className="w-3.5 h-3.5" />
                                   </button>
+
                                   {(() => {
                                     const canUnpin = m.pinnedById ? m.pinnedById === user?.id : (isAdmin || isSuperAdmin);
-                                    if (m.isPinned && !canUnpin) {
-                                      return (
-                                        <div
-                                          className="w-full px-3 py-1.5 flex items-center gap-2 text-slate-500 opacity-60 cursor-not-allowed select-none text-left"
-                                          title="Only the person who pinned this message can unpin it"
-                                        >
-                                          <Pin className="w-3.5 h-3.5 text-amber-500/50" /> Pinned (Pinner only)
-                                        </div>
-                                      );
-                                    }
                                     return (
                                       <button
                                         type="button"
                                         onClick={(e) => {
                                           e.stopPropagation();
+                                          if (m.isPinned && !canUnpin) {
+                                            toastError('Only the person who pinned this message can unpin it');
+                                            return;
+                                          }
                                           handleTogglePin(m.id);
                                         }}
-                                        disabled={togglingPinId === m.id}
-                                        className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-left text-amber-300 hover:text-amber-200 transition cursor-pointer"
+                                        disabled={togglingPinId === m.id || (m.isPinned && !canUnpin)}
+                                        className={`chat-action-trigger p-1 sm:p-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-slate-700/70 shadow-md transition ${
+                                          m.isPinned && !canUnpin
+                                            ? 'text-amber-500/50 opacity-60 cursor-not-allowed'
+                                            : m.isPinned
+                                            ? 'text-amber-400 cursor-pointer'
+                                            : 'text-slate-400 hover:text-amber-400 cursor-pointer'
+                                        }`}
+                                        title={
+                                          m.isPinned
+                                            ? canUnpin
+                                              ? 'Unpin message'
+                                              : 'Pinned (Only the pinner can unpin)'
+                                            : 'Pin message'
+                                        }
                                       >
                                         {m.isPinned ? (
-                                          <>
-                                            <PinOff className="w-3.5 h-3.5 text-amber-400" /> Unpin Message
-                                          </>
+                                          <Pin className="w-3.5 h-3.5 fill-amber-400/30" />
                                         ) : (
-                                          <>
-                                            <Pin className="w-3.5 h-3.5 text-amber-400" /> Pin Message
-                                          </>
+                                          <Pin className="w-3.5 h-3.5" />
                                         )}
                                       </button>
                                     );
                                   })()}
+
                                   <button
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      const text = m.content || '';
-                                      navigator.clipboard.writeText(text);
-                                      success('Message copied');
-                                      setActiveActionMenu(null);
+                                      setActiveReactionPicker(null);
+                                      setActiveActionMenu(activeActionMenu === m.id ? null : m.id);
                                     }}
-                                    className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-left text-slate-200 transition cursor-pointer"
+                                    className="chat-action-trigger p-1 sm:p-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-700/70 shadow-md transition cursor-pointer"
+                                    title="More actions"
                                   >
-                                    <Copy className="w-3.5 h-3.5 text-slate-400" /> Copy
+                                    <MoreVertical className="w-3.5 h-3.5" />
                                   </button>
-                                  {isMe && !isDeletedMsg && (
+                                </div>
+                              )}
+
+                              {/* Quick Emoji Reaction Bar (When Clicked) */}
+                              {activeReactionPicker === m.id && !m.isDeleted && (
+                                <div
+                                  className={`chat-reaction-picker absolute -top-11 sm:-top-12 ${
+                                    isMe ? 'right-0' : 'left-0'
+                                  } z-40 max-w-[calc(100vw-36px)] flex items-center gap-1 sm:gap-1.5 bg-slate-900 border border-slate-700/90 rounded-full shadow-2xl px-2.5 sm:px-3 py-1 sm:py-1.5 animate-in zoom-in-95 duration-150 backdrop-blur-md overflow-x-auto scrollbar-none no-scrollbar [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  {QUICK_REACTIONS.map((emoji) => (
+                                    <button
+                                      key={emoji}
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleReaction(m.id, emoji);
+                                        setActiveReactionPicker(null);
+                                      }}
+                                      className="text-lg hover:scale-130 active:scale-95 transform transition-transform duration-100 p-0.5 select-none cursor-pointer"
+                                      title={`React ${emoji}`}
+                                    >
+                                      {emoji}
+                                    </button>
+                                  ))}
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setActiveReactionPicker(null);
+                                      setFullReactionPickerMessageId(m.id);
+                                    }}
+                                    className="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer shrink-0 ml-0.5 border border-slate-700/60"
+                                    title="Pick any emoji reaction"
+                                  >
+                                    <Plus className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              )}
+
+                              {/* More Options Dropdown Menu */}
+                              {activeActionMenu === m.id && !isDeletedMsg && (
+                                <div
+                                  className={`chat-action-menu absolute top-full mt-1.5 ${
+                                    isMe ? 'right-0' : 'left-0'
+                                  } z-40 w-40 bg-slate-900 border border-slate-700/90 rounded-xl shadow-2xl py-1 text-xs animate-in zoom-in-95 duration-100 divide-y divide-slate-800`}
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <div className="py-1">
                                     <button
                                       type="button"
                                       onClick={(e) => {
                                         e.stopPropagation();
-                                        setEditingMessage(m);
-                                        setNewMessage(m.content || '');
-                                        setReplyingTo(null);
+                                        setReplyingTo(m);
+                                        setEditingMessage(null);
                                         setActiveActionMenu(null);
                                       }}
-                                      className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-left text-brand-300 transition cursor-pointer"
+                                      className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-left text-slate-200 transition cursor-pointer"
                                     >
-                                      <Pencil className="w-3.5 h-3.5 text-brand-400" /> Edit
+                                      <CornerUpLeft className="w-3.5 h-3.5 text-brand-400" /> Reply
                                     </button>
-                                  )}
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setActiveActionMenu(null);
+                                        setActiveReactionPicker(m.id);
+                                      }}
+                                      className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-left text-amber-300 transition cursor-pointer"
+                                    >
+                                      <Smile className="w-3.5 h-3.5 text-amber-400" /> React
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setForwardModal({ isOpen: true, message: m });
+                                        setForwardTargetIds([]);
+                                        setForwardSearch('');
+                                        setActiveActionMenu(null);
+                                      }}
+                                      className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-left text-sky-300 hover:text-sky-200 transition cursor-pointer"
+                                    >
+                                      <Forward className="w-3.5 h-3.5 text-sky-400" /> Forward
+                                    </button>
+                                    {(() => {
+                                      const canUnpin = m.pinnedById ? m.pinnedById === user?.id : (isAdmin || isSuperAdmin);
+                                      if (m.isPinned && !canUnpin) {
+                                        return (
+                                          <div
+                                            className="w-full px-3 py-1.5 flex items-center gap-2 text-slate-500 opacity-60 cursor-not-allowed select-none text-left"
+                                            title="Only the person who pinned this message can unpin it"
+                                          >
+                                            <Pin className="w-3.5 h-3.5 text-amber-500/50" /> Pinned (Pinner only)
+                                          </div>
+                                        );
+                                      }
+                                      return (
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleTogglePin(m.id);
+                                          }}
+                                          disabled={togglingPinId === m.id}
+                                          className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-left text-amber-300 hover:text-amber-200 transition cursor-pointer"
+                                        >
+                                          {m.isPinned ? (
+                                            <>
+                                              <PinOff className="w-3.5 h-3.5 text-amber-400" /> Unpin Message
+                                            </>
+                                          ) : (
+                                            <>
+                                              <Pin className="w-3.5 h-3.5 text-amber-400" /> Pin Message
+                                            </>
+                                          )}
+                                        </button>
+                                      );
+                                    })()}
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        const text = m.content || '';
+                                        navigator.clipboard.writeText(text);
+                                        success('Message copied');
+                                        setActiveActionMenu(null);
+                                      }}
+                                      className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-left text-slate-200 transition cursor-pointer"
+                                    >
+                                      <Copy className="w-3.5 h-3.5 text-slate-400" /> Copy
+                                    </button>
+                                    {isMe && !isDeletedMsg && (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setEditingMessage(m);
+                                          setNewMessage(m.content || '');
+                                          setReplyingTo(null);
+                                          setActiveActionMenu(null);
+                                        }}
+                                        className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-left text-brand-300 transition cursor-pointer"
+                                      >
+                                        <Pencil className="w-3.5 h-3.5 text-brand-400" /> Edit
+                                      </button>
+                                    )}
+                                  </div>
+                                  <div className="py-1">
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setDeleteModal({ isOpen: true, message: m });
+                                        setActiveActionMenu(null);
+                                      }}
+                                      className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-rose-950/40 text-left text-rose-400 transition cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5 text-rose-400" /> Delete
+                                    </button>
+                                  </div>
                                 </div>
-                                <div className="py-1">
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setDeleteModal({ isOpen: true, message: m });
-                                      setActiveActionMenu(null);
-                                    }}
-                                    className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-rose-950/40 text-left text-rose-400 transition cursor-pointer"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5 text-rose-400" /> Delete
-                                  </button>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Reaction Pills Under Bubble */}
-                          {!isDeletedMsg && groupedReactions.length > 0 && (
-                            <div className={`flex flex-wrap gap-1 mt-1 ${isMe ? 'justify-end' : 'justify-start'}`}>
-                              {groupedReactions.map((gr) => (
-                                <button
-                                  key={gr.emoji}
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setReactionsModalMessage(m);
-                                  }}
-                                  title={`Reacted by: ${gr.users.join(', ')} (Click to view)`}
-                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border transition cursor-pointer select-none ${
-                                    gr.hasReacted
-                                      ? 'bg-brand-600/30 border-brand-500/70 text-brand-200 shadow-xs ring-1 ring-brand-500/30'
-                                      : 'bg-slate-800/80 border-slate-700/60 text-slate-300 hover:bg-slate-700 hover:border-slate-600'
-                                  }`}
-                                >
-                                  <span>{gr.emoji}</span>
-                                  <span className="text-[10px] opacity-80">{gr.count}</span>
-                                </button>
-                              ))}
+                              )}
                             </div>
-                          )}
-
-                          {/* Message Timestamp & Status */}
-                          <div className={`flex items-center gap-1 mt-1 mx-1 ${isMe ? 'justify-end' : 'justify-start'}`}>
-                            {m.isPinned && !isDeletedMsg && (
-                              <span title="Pinned message" className="inline-flex items-center text-amber-500 dark:text-amber-400">
-                                <Pin className="w-2.5 h-2.5 fill-amber-400 shrink-0" />
-                              </span>
-                            )}
-                            {m.isEdited && !isDeletedMsg && (
-                              <span className="text-[9px] text-slate-400 italic">edited</span>
-                            )}
-                            <span className="text-[9px] text-slate-500 dark:text-slate-400 font-medium">
-                              {formatDateTime(m.createdAt)}
-                            </span>
-                            {isMe && !isDeletedMsg && (
-                              <span
-                                title={m.isSeen ? 'Seen' : 'Delivered (Unseen)'}
-                                className="inline-flex items-center ml-0.5"
-                              >
-                                <CheckCheck
-                                  className={`w-3.5 h-3.5 transition-colors duration-200 ${
-                                    m.isSeen
-                                      ? 'text-[#0284C7] dark:text-[#38BDF8] stroke-[2.5]'
-                                      : 'text-slate-400 dark:text-slate-500 stroke-[1.8]'
-                                  }`}
-                                />
-                              </span>
-                            )}
                           </div>
                         </div>
-                      </div>
+                      </React.Fragment>
                     );
                   })
                 )}
@@ -2641,15 +2846,15 @@ export default function ChatPage() {
                 </div>
               )}
 
-              {/* Message Input Bar */}
+              {/* WhatsApp Message Input Bar */}
               <form
                 onSubmit={handleSendMessage}
                 onPaste={handlePaste}
-                className="w-full p-2 sm:p-4 border-t border-slate-800 bg-slate-950/70 flex items-center gap-1.5 sm:gap-3 min-w-0 relative"
+                className="w-full px-3 py-2 sm:px-4 sm:py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 flex items-center gap-1.5 sm:gap-2.5 min-w-0 relative select-none"
               >
                 {/* Desktop WhatsApp Emoji Popover Card (Anchored Above Input, Never Cut Off) */}
                 {isInputEmojiPickerOpen && (
-                  <div className="hidden sm:block absolute bottom-full mb-3 left-2 sm:left-4 z-50 animate-in fade-in zoom-in-95 duration-100">
+                  <div className="hidden sm:block absolute bottom-full mb-3 left-2 sm:left-4 z-50 animate-in fade-in zoom-in-95 duration-100 shadow-2xl">
                     <WhatsAppEmojiPicker
                       isOpen={isInputEmojiPickerOpen}
                       onClose={() => setIsInputEmojiPickerOpen(false)}
@@ -2670,38 +2875,39 @@ export default function ChatPage() {
                   accept="*/*"
                 />
 
-                {/* Attachment Button */}
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={sending || !!editingMessage}
-                  className={`p-2 sm:p-2.5 rounded-xl border transition flex items-center justify-center shrink-0 ${
-                    stagedFile
-                      ? 'bg-brand-600/20 border-brand-500/50 text-brand-400'
-                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700 hover:bg-slate-800 disabled:opacity-40'
-                  }`}
-                  title="Attach files, images, videos, audio..."
-                >
-                  <Paperclip className="w-4 h-4" />
-                </button>
-
-                {/* WhatsApp Emoji Picker Button */}
+                {/* WhatsApp Smile Emoji Picker Button */}
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     setIsInputEmojiPickerOpen((prev) => !prev);
                   }}
-                  className={`emoji-picker-trigger p-2 sm:p-2.5 rounded-xl border transition flex items-center justify-center shrink-0 cursor-pointer ${
+                  className={`emoji-picker-trigger p-2 sm:p-2.5 rounded-full transition flex items-center justify-center shrink-0 cursor-pointer ${
                     isInputEmojiPickerOpen
-                      ? 'bg-brand-600/25 border-brand-500/70 text-brand-300 ring-1 ring-brand-500/40 shadow-xs'
-                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700 hover:bg-slate-800'
+                      ? 'bg-slate-200 dark:bg-slate-800 text-brand-600 dark:text-brand-400'
+                      : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800'
                   }`}
-                  title={isInputEmojiPickerOpen ? 'Close emojis' : 'Choose emoji'}
+                  title={isInputEmojiPickerOpen ? 'Close emojis' : 'Emoji'}
                 >
-                  <Smile className="w-4 h-4" />
+                  <Smile className="w-5 h-5 sm:w-6 sm:h-6" />
                 </button>
 
+                {/* WhatsApp Attachment Clip Button */}
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={sending || !!editingMessage}
+                  className={`p-2 sm:p-2.5 rounded-full transition flex items-center justify-center shrink-0 cursor-pointer ${
+                    stagedFile
+                      ? 'bg-brand-500/20 text-brand-500 dark:text-brand-400'
+                      : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-40'
+                  }`}
+                  title="Attach"
+                >
+                  <Paperclip className="w-5 h-5 sm:w-6 sm:h-6" />
+                </button>
+
+                {/* WhatsApp Text Input Pill */}
                 <input
                   ref={messageInputRef}
                   type="text"
@@ -2714,27 +2920,31 @@ export default function ChatPage() {
                   }}
                   placeholder={
                     editingMessage
-                      ? 'Edit your message...'
+                      ? 'Edit message...'
                       : replyingTo
                       ? `Replying to ${replyingTo.senderId === user?.id ? 'yourself' : replyingTo.sender?.fullName || 'User'}...`
                       : stagedFile
-                      ? 'Add a caption (optional)...'
-                      : `Message ${getConversationTitle(activeConversation)}...`
+                      ? 'Add a caption...'
+                      : 'Type a message'
                   }
-                  className="flex-1 min-w-0 bg-slate-900 border border-slate-800 rounded-xl px-3 sm:px-4 py-2 sm:py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 transition"
+                  className="flex-1 min-w-0 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-lg px-3.5 sm:px-4 py-2 sm:py-2.5 text-[15px] sm:text-sm text-black dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-brand-500 transition shadow-2xs"
                 />
 
-                <Button
+                {/* WhatsApp Circular Send Button */}
+                <button
                   type="submit"
-                  variant="primary"
-                  size="sm"
-                  isLoading={sending}
                   disabled={!newMessage.trim() && !stagedFile}
-                  icon={editingMessage ? <Check className="w-4 h-4 stroke-[3]" /> : <Send className="w-4 h-4" />}
-                  className="shrink-0 px-3 sm:px-4 py-2 sm:py-2 text-xs sm:text-sm font-semibold"
+                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-brand-600 hover:bg-brand-700 active:scale-95 text-white flex items-center justify-center shadow-xs shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition"
+                  title={editingMessage ? 'Save edit' : 'Send message'}
                 >
-                  <span className="hidden sm:inline">{editingMessage ? 'Save' : 'Send'}</span>
-                </Button>
+                  {sending ? (
+                    <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
+                  ) : editingMessage ? (
+                    <Check className="w-5 h-5 stroke-[2.5]" />
+                  ) : (
+                    <Send className="w-4 h-4 sm:w-5 sm:h-5 ml-0.5" />
+                  )}
+                </button>
               </form>
             </div>
 
@@ -2778,8 +2988,8 @@ export default function ChatPage() {
                               className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-brand-500/50 shadow-xl cursor-pointer hover:scale-105 transition"
                             />
                           ) : (
-                            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-brand-600 flex items-center justify-center font-black text-2xl text-white shadow-xl border-2 border-brand-400/40">
-                              {getInitials(getConversationTitle(activeConversation))}
+                            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-brand-600 flex items-center justify-center font-black text-2xl text-white shadow-xl border-2 border-brand-400/40 avatar-badge chat-avatar-badge">
+                              <span className="text-white avatar-badge chat-avatar-initials font-bold" data-avatar-initials="true" style={{ color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' }}>{getInitials(getConversationTitle(activeConversation))}</span>
                             </div>
                           );
                         })()
@@ -2887,7 +3097,7 @@ export default function ChatPage() {
                     </div>
 
                     {/* WhatsApp Tabs */}
-                    <div className="chat-info-drawer-tab-bar flex items-center gap-1 p-1 bg-slate-900 border border-slate-800 rounded-xl overflow-x-auto">
+                    <div className="chat-info-drawer-tab-bar flex items-center gap-1 p-1 bg-slate-900 border border-slate-800 rounded-xl overflow-x-auto scrollbar-none no-scrollbar [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                       <button
                         type="button"
                         onClick={() => setInfoTab('MEDIA')}
@@ -3256,8 +3466,8 @@ export default function ChatPage() {
                                       className="w-7 h-7 rounded-lg object-cover border border-brand-500/30 shrink-0"
                                     />
                                   ) : (
-                                    <div className="w-7 h-7 rounded-lg bg-brand-700/60 flex items-center justify-center font-bold text-[10px] text-white shrink-0">
-                                      {getInitials(m.user?.fullName || 'User')}
+                                    <div className="w-7 h-7 rounded-lg bg-brand-700/60 flex items-center justify-center font-bold text-[10px] text-white shrink-0 avatar-badge chat-avatar-badge">
+                                      <span className="text-white avatar-badge chat-avatar-initials font-bold" data-avatar-initials="true" style={{ color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' }}>{getInitials(m.user?.fullName || 'User')}</span>
                                     </div>
                                   )}
                                   <div className="min-w-0">
@@ -3284,14 +3494,21 @@ export default function ChatPage() {
           </div>
         </>
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-              <div className="w-16 h-16 rounded-2xl bg-slate-800/60 border border-slate-700/60 flex items-center justify-center mb-4 text-brand-400">
-                <MessageSquare className="w-8 h-8" />
+            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-slate-50/50 dark:bg-slate-900/90 relative select-none border-b-6 border-brand-500">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-slate-200/80 dark:bg-slate-800 flex items-center justify-center mb-5 text-slate-400 dark:text-slate-500 shadow-inner">
+                <MessageSquare className="w-10 h-10 sm:w-12 sm:h-12 stroke-[1.5]" />
               </div>
-              <h3 className="text-base font-bold text-white">Select a Colleague or Group</h3>
-              <p className="text-xs text-slate-400 mt-1 max-w-sm">
-                Click on any team member in the left sidebar to start or continue a 1-on-1 direct conversation.
+              <h2 className="text-xl sm:text-2xl font-light text-slate-800 dark:text-slate-200 tracking-tight">
+                HROS Web Chat
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-sm leading-relaxed">
+                Send and receive real-time messages with your team across your entire HR workspace.
               </p>
+
+              <div className="absolute bottom-6 flex items-center gap-1.5 text-xs text-slate-400 dark:text-slate-500 font-normal">
+                <Lock className="w-3.5 h-3.5" />
+                <span>End-to-end team collaboration</span>
+              </div>
             </div>
           )}
         </div>
@@ -3372,8 +3589,8 @@ export default function ChatPage() {
                               className="chat-msg-avatar-img w-8 h-8 rounded-xl object-cover shrink-0"
                             />
                           ) : (
-                            <div className="chat-msg-avatar w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 border border-white/20 shadow-xs">
-                              <span className="chat-msg-avatar-text font-black text-xs text-white">{getInitials(m.fullName)}</span>
+                            <div className="chat-msg-avatar w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 border border-white/20 shadow-xs avatar-badge chat-avatar-badge">
+                              <span className="chat-msg-avatar-text font-black text-xs text-white avatar-badge chat-avatar-initials" data-avatar-initials="true" style={{ color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' }}>{getInitials(m.fullName)}</span>
                             </div>
                           )}
                           <div className="min-w-0">
@@ -3457,8 +3674,8 @@ export default function ChatPage() {
                             className="chat-msg-avatar-img w-9 h-9 rounded-xl object-cover shrink-0"
                           />
                         ) : (
-                          <div className="chat-msg-avatar w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 border border-white/20 shadow-xs">
-                            <span className="chat-msg-avatar-text font-black text-xs text-white">{getInitials(m.user?.fullName || 'HR')}</span>
+                          <div className="chat-msg-avatar w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 border border-white/20 shadow-xs avatar-badge chat-avatar-badge">
+                            <span className="chat-msg-avatar-text font-black text-xs text-white avatar-badge chat-avatar-initials" data-avatar-initials="true" style={{ color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' }}>{getInitials(m.user?.fullName || 'HR')}</span>
                           </div>
                         )}
                         <div className="min-w-0">
@@ -3548,8 +3765,8 @@ export default function ChatPage() {
                               className="chat-msg-avatar-img w-8 h-8 rounded-xl object-cover shrink-0"
                             />
                           ) : (
-                            <div className="chat-msg-avatar w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 border border-white/20 shadow-xs">
-                              <span className="chat-msg-avatar-text font-black text-xs text-white">{getInitials(m.fullName)}</span>
+                            <div className="chat-msg-avatar w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 border border-white/20 shadow-xs avatar-badge chat-avatar-badge">
+                              <span className="chat-msg-avatar-text font-black text-xs text-white avatar-badge chat-avatar-initials" data-avatar-initials="true" style={{ color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' }}>{getInitials(m.fullName)}</span>
                             </div>
                           )}
                           <div className="min-w-0">
@@ -3733,8 +3950,8 @@ export default function ChatPage() {
                               className="w-8 h-8 rounded-xl object-cover shrink-0"
                             />
                           ) : (
-                            <div className="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 border border-white/20 bg-brand-600 text-white">
-                              {getInitials(title)}
+                            <div className="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 border border-white/20 bg-brand-600 text-white avatar-badge chat-avatar-badge">
+                              <span className="text-white avatar-badge chat-avatar-initials font-bold" data-avatar-initials="true" style={{ color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' }}>{getInitials(title)}</span>
                             </div>
                           )
                         ) : (

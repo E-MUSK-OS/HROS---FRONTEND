@@ -159,6 +159,7 @@ function MasterAdminContent() {
   const [masterSecurityPassword, setMasterSecurityPassword] = useState('');
   const [showMasterSecurityPassword, setShowMasterSecurityPassword] = useState(false);
   const [isCreatingMaster, setIsCreatingMaster] = useState(false);
+  const [isMasterFormReady, setIsMasterFormReady] = useState(false);
 
   // Promote existing admin state
   const [promoteAdminId, setPromoteAdminId] = useState('');
@@ -169,6 +170,23 @@ function MasterAdminContent() {
   // Current Master Admins list
   const [masterAdminsList, setMasterAdminsList] = useState<any[]>([]);
   const [masterMode, setMasterMode] = useState<'create' | 'promote'>('create');
+
+  useEffect(() => {
+    if (activeTab === 'transfer') {
+      setNewMasterEmail('');
+      setNewMasterPassword('');
+      setNewMasterConfirmPassword('');
+      setMasterSecurityPassword('');
+      const timer = setTimeout(() => {
+        setIsMasterFormReady(true);
+        setNewMasterEmail('');
+        setNewMasterPassword('');
+        setNewMasterConfirmPassword('');
+        setMasterSecurityPassword('');
+      }, 300);
+      return () => clearTimeout(timer);
+    }
+  }, [activeTab, masterMode]);
 
   // Action loader id
   const [processingId, setProcessingId] = useState<string | null>(null);
@@ -1075,21 +1093,21 @@ function MasterAdminContent() {
             ) : (
               <Card className="p-0 overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-xs text-left min-w-[650px]">
-                    <thead className="bg-slate-850 text-slate-400 font-semibold border-b border-slate-800 uppercase tracking-wider text-[10px]">
+                  <table className="w-full text-xs text-left min-w-[750px]">
+                    <thead className="bg-slate-850 text-slate-400 font-semibold border-b border-slate-800 uppercase tracking-wider text-[10px] whitespace-nowrap">
                       <tr>
-                        <th className="py-3 px-4">User</th>
-                        <th className="py-3 px-4">Department / Role</th>
-                        <th className="py-3 px-4">Status</th>
-                        <th className="py-3 px-4">Tasks Assigned</th>
-                        <th className="py-3 px-4">Joined Date</th>
-                        <th className="py-3 px-4 text-right">Actions</th>
+                        <th className="py-3 px-4 whitespace-nowrap">User</th>
+                        <th className="py-3 px-4 whitespace-nowrap">Department / Role</th>
+                        <th className="py-3 px-4 whitespace-nowrap">Status</th>
+                        <th className="py-3 px-4 whitespace-nowrap">Tasks Assigned</th>
+                        <th className="py-3 px-4 whitespace-nowrap">Joined Date</th>
+                        <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800">
                       {filteredWorkforce.map((u: any) => (
                         <tr key={u.id} className="hover:bg-slate-800/30 transition">
-                          <td className="py-3 px-4">
+                          <td className="py-3 px-4 whitespace-nowrap">
                             <div className="flex items-center gap-3">
                               <div className="w-8 h-8 rounded-xl bg-slate-800 text-slate-200 border border-slate-700 flex items-center justify-center font-bold text-xs shrink-0">
                                 {getInitials(u.fullName || 'User')}
@@ -1100,23 +1118,23 @@ function MasterAdminContent() {
                               </div>
                             </div>
                           </td>
-                          <td className="py-3 px-4 text-slate-300">
+                          <td className="py-3 px-4 text-slate-300 whitespace-nowrap">
                             <p className="font-medium text-slate-200">{u.department || 'General'}</p>
                             <p className="text-[10px] text-slate-400">{u.jobTitle || 'Team Member'}</p>
                           </td>
-                          <td className="py-3 px-4">
+                          <td className="py-3 px-4 whitespace-nowrap">
                             <StatusBadge status={u.status} />
                           </td>
-                          <td className="py-3 px-4">
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/10 text-purple-300 border border-purple-500/30">
+                          <td className="py-3 px-4 whitespace-nowrap">
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/10 text-purple-300 border border-purple-500/30 whitespace-nowrap">
                               {u._count?.assignedTasks || 0} Tasks
                             </span>
                           </td>
-                          <td className="py-3 px-4 text-slate-400 text-[11px]">
+                          <td className="py-3 px-4 text-slate-400 text-[11px] whitespace-nowrap">
                             {formatDate(u.createdAt)}
                           </td>
-                          <td className="py-3 px-4 text-right">
-                            <div className="flex items-center justify-end gap-1.5">
+                          <td className="py-3 px-4 text-center whitespace-nowrap">
+                            <div className="flex items-center justify-center gap-1.5">
                               <Button
                                 size="sm"
                                 variant="outline"
@@ -1215,16 +1233,16 @@ function MasterAdminContent() {
             ) : (
               <Card className="p-0 overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-xs text-left min-w-[650px]">
-                    <thead className="bg-slate-850 text-slate-400 font-semibold border-b border-slate-800 uppercase tracking-wider text-[10px]">
+                  <table className="w-full text-xs text-left min-w-[1100px]">
+                    <thead className="bg-slate-850 text-slate-400 font-semibold border-b border-slate-800 uppercase tracking-wider text-[10px] whitespace-nowrap">
                       <tr>
-                        <th className="py-3 px-4">Task</th>
-                        <th className="py-3 px-4">Project</th>
-                        <th className="py-3 px-4">Assignee</th>
-                        <th className="py-3 px-4">Priority</th>
-                        <th className="py-3 px-4">Status</th>
-                        <th className="py-3 px-4">Progress</th>
-                        <th className="py-3 px-4">Due Date</th>
+                        <th className="py-3 px-4 whitespace-nowrap">Task</th>
+                        <th className="py-3 px-4 whitespace-nowrap">Project</th>
+                        <th className="py-3 px-4 whitespace-nowrap">Assignee</th>
+                        <th className="py-3 px-4 whitespace-nowrap">Priority</th>
+                        <th className="py-3 px-4 whitespace-nowrap">Status</th>
+                        <th className="py-3 px-4 whitespace-nowrap">Progress</th>
+                        <th className="py-3 px-4 whitespace-nowrap">Due Date</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800">
@@ -1232,39 +1250,39 @@ function MasterAdminContent() {
                         const isOverdue = t.status !== 'COMPLETED' && t.dueDate && new Date(t.dueDate) < new Date();
                         return (
                           <tr key={t.id} className="hover:bg-slate-800/30 transition">
-                            <td className="py-3 px-4">
+                            <td className="py-3 px-4 whitespace-nowrap">
                               <p className="font-bold text-slate-100">{t.title}</p>
                               {t.description && (
                                 <p className="text-[11px] text-slate-400 truncate max-w-xs">{t.description}</p>
                               )}
                             </td>
-                            <td className="py-3 px-4">
-                              <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-blue-500/10 text-blue-300 border border-blue-500/30">
+                            <td className="py-3 px-4 whitespace-nowrap">
+                              <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-blue-500/10 text-blue-300 border border-blue-500/30 whitespace-nowrap shrink-0">
                                 {t.projectName}
                               </span>
                             </td>
-                            <td className="py-3 px-4">
+                            <td className="py-3 px-4 whitespace-nowrap">
                               <div className="flex items-center gap-2">
-                                <div className="w-6 h-6 rounded-lg bg-slate-800 text-slate-300 flex items-center justify-center text-[9px] font-bold shrink-0">
+                                <div className="w-6 h-6 rounded-lg bg-slate-800 text-slate-300 flex items-center justify-center text-[9px] font-bold shrink-0 aspect-square">
                                   {getInitials(t.assigneeName)}
                                 </div>
-                                <div>
-                                  <p className="font-medium text-slate-200">{t.assigneeName}</p>
+                                <div className="min-w-0">
+                                  <p className="font-medium text-slate-200 truncate">{t.assigneeName}</p>
                                   {t.assigneeEmail && (
-                                    <p className="text-[10px] text-slate-500 font-mono">{t.assigneeEmail}</p>
+                                    <p className="text-[10px] text-slate-500 font-mono truncate">{t.assigneeEmail}</p>
                                   )}
                                 </div>
                               </div>
                             </td>
-                            <td className="py-3 px-4">
+                            <td className="py-3 px-4 whitespace-nowrap">
                               <PriorityBadge priority={t.priority} />
                             </td>
-                            <td className="py-3 px-4">
+                            <td className="py-3 px-4 whitespace-nowrap">
                               <StatusBadge status={t.status} />
                             </td>
-                            <td className="py-3 px-4">
+                            <td className="py-3 px-4 whitespace-nowrap">
                               <div className="flex items-center gap-2">
-                                <div className="w-16 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                <div className="w-16 h-1.5 bg-slate-800 rounded-full overflow-hidden shrink-0">
                                   <div
                                     className="h-full bg-brand-500 rounded-full"
                                     style={{ width: `${t.progress || 0}%` }}
@@ -1273,10 +1291,10 @@ function MasterAdminContent() {
                                 <span className="text-[10px] text-slate-400 font-mono">{t.progress || 0}%</span>
                               </div>
                             </td>
-                            <td className="py-3 px-4">
+                            <td className="py-3 px-4 whitespace-nowrap">
                               {t.dueDate ? (
-                                <span className={`text-[11px] font-mono flex items-center gap-1 ${isOverdue ? 'text-rose-400 font-bold' : 'text-slate-400'}`}>
-                                  {isOverdue && <AlertTriangle className="w-3 h-3 text-rose-400" />}
+                                <span className={`text-[11px] font-mono flex items-center gap-1 whitespace-nowrap ${isOverdue ? 'text-rose-400 font-bold' : 'text-slate-400'}`}>
+                                  {isOverdue && <AlertTriangle className="w-3 h-3 text-rose-400 shrink-0" />}
                                   {formatDate(t.dueDate)}
                                 </span>
                               ) : (
@@ -1389,138 +1407,143 @@ function MasterAdminContent() {
 
   return (
     <div className="space-y-6">
-      {/* Greeting Banner */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-950 via-slate-900 to-slate-900 border border-slate-800 p-6 sm:p-8">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-300 text-xs font-semibold uppercase tracking-wider mb-2">
-              <Crown className="w-3.5 h-3.5 text-amber-400" />
-              <span>HROS Platform</span>
-              <span className="w-1 h-1 rounded-full bg-brand-400" />
-              <span className="text-amber-400">Master Administration</span>
+      {/* Starting Overview Header & StatCards: Only shown on the starting panel (Company Admins overview) */}
+      {activeTab === 'admins' && !selectedAdminId && (
+        <>
+          {/* Greeting Banner */}
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-950 via-slate-900 to-slate-900 border border-slate-800 p-6 sm:p-8">
+            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-300 text-xs font-semibold uppercase tracking-wider mb-2">
+                  <Crown className="w-3.5 h-3.5 text-amber-400" />
+                  <span>HROS Platform</span>
+                  <span className="w-1 h-1 rounded-full bg-brand-400" />
+                  <span className="text-amber-400">Master Administration</span>
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                  Master Admin Command Center
+                </h2>
+                <p className="text-sm text-[#EAF4FC] dark:text-[#BFDBFE] mt-1 max-w-2xl font-medium leading-relaxed">
+                  High-level supervisory oversight. Monitor total administrators and workspace hierarchies, authorize new user sign-up requests, and observe all workspace projects and tasks in read-only mode.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => loadMasterData(true)}
+                  disabled={refreshing}
+                  icon={
+                    <RefreshCw
+                      className={`w-4 h-4 shrink-0 text-[#052659] dark:text-white stroke-[#052659] dark:stroke-white ${
+                        refreshing ? 'animate-spin' : ''
+                      }`}
+                    />
+                  }
+                  className="bg-white hover:bg-slate-50 text-[#052659] border-slate-200 dark:bg-white/15 dark:hover:bg-white/25 dark:text-white dark:border-white/35 shadow-sm font-semibold"
+                >
+                  <span className="text-[#052659] dark:text-white font-semibold">
+                    {refreshing ? 'Syncing...' : 'Sync Live'}
+                  </span>
+                </Button>
+              </div>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-              Master Admin Command Center
-            </h2>
-            <p className="text-sm text-[#EAF4FC] dark:text-[#BFDBFE] mt-1 max-w-2xl font-medium leading-relaxed">
-              High-level supervisory oversight. Monitor total administrators and workspace hierarchies, authorize new user sign-up requests, and observe all workspace projects and tasks in read-only mode.
-            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => loadMasterData(true)}
-              disabled={refreshing}
-              icon={
-                <RefreshCw
-                  className={`w-4 h-4 shrink-0 text-[#052659] dark:text-white stroke-[#052659] dark:stroke-white ${
-                    refreshing ? 'animate-spin' : ''
-                  }`}
-                />
-              }
-              className="bg-white hover:bg-slate-50 text-[#052659] border-slate-200 dark:bg-white/15 dark:hover:bg-white/25 dark:text-white dark:border-white/35 shadow-sm font-semibold"
-            >
-              <span className="text-[#052659] dark:text-white font-semibold">
-                {refreshing ? 'Syncing...' : 'Sync Live'}
-              </span>
-            </Button>
+          {/* 4 StatCards Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div onClick={() => { setActiveTab('admins'); router.push('/master-admin?tab=admins'); }} className="cursor-pointer group">
+              <Card hoverEffect className="flex flex-col justify-between h-full border-brand-500/30 group-hover:border-brand-400/50">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                    Total Administrators
+                  </span>
+                  <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60 text-brand-400 group-hover:scale-110 transition-transform">
+                    <ShieldCheck className="w-5 h-5" />
+                  </div>
+                </div>
+                <div className="mt-4 flex items-baseline justify-between">
+                  <span className="text-3xl font-black text-white tracking-tight">
+                    {overview?.totalAdmins || 0}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400 mt-2 font-medium">
+                  Authorized workspace admins &rarr;
+                </p>
+              </Card>
+            </div>
+
+            <div onClick={() => { setActiveTab('users'); router.push('/master-admin?tab=users'); }} className="cursor-pointer group">
+              <Card hoverEffect className="flex flex-col justify-between h-full border-brand-500/30 group-hover:border-emerald-400/50">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                    Total Workspace Users
+                  </span>
+                  <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60 text-emerald-400 group-hover:scale-110 transition-transform">
+                    <Users className="w-5 h-5" />
+                  </div>
+                </div>
+                <div className="mt-4 flex items-baseline justify-between">
+                  <span className="text-3xl font-black text-white tracking-tight">
+                    {overview?.totalUsers || 0}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400 mt-2 font-medium">
+                  Distributed under administrators &rarr;
+                </p>
+              </Card>
+            </div>
+
+            <div onClick={() => { setActiveTab('approvals'); router.push('/master-admin?tab=approvals'); }} className="cursor-pointer group">
+              <Card hoverEffect className="flex flex-col justify-between h-full border-brand-500/30 group-hover:border-amber-400/50">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                    Sign-up Approvals Pending
+                  </span>
+                  <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60 text-amber-400 group-hover:scale-110 transition-transform">
+                    <KeyRound className="w-5 h-5" />
+                  </div>
+                </div>
+                <div className="mt-4 flex items-baseline justify-between">
+                  <span className="text-3xl font-black text-white tracking-tight">
+                    {pendingRequests.length}
+                  </span>
+                  {pendingRequests.length > 0 && (
+                    <span className="text-xs font-bold px-2 py-0.5 rounded-md text-amber-300 bg-amber-500/20 border border-amber-500/40 animate-pulse">
+                      Action Required
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-400 mt-2 font-medium">
+                  {pendingRequests.length > 0 ? 'Review & authorize candidate accounts →' : 'All accounts authorized'}
+                </p>
+              </Card>
+            </div>
+
+            <div onClick={() => { setActiveTab('watch'); router.push('/master-admin?tab=watch'); }} className="cursor-pointer group">
+              <Card hoverEffect className="flex flex-col justify-between h-full border-brand-500/30 group-hover:border-blue-400/50">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                    Supervised Projects & Tasks
+                  </span>
+                  <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60 text-blue-400 group-hover:scale-110 transition-transform">
+                    <Eye className="w-5 h-5" />
+                  </div>
+                </div>
+                <div className="mt-4 flex items-baseline justify-between">
+                  <span className="text-3xl font-black text-white tracking-tight">
+                    {overview?.totalProjects || 0} / {overview?.totalTasks || 0}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400 mt-2 font-medium">
+                  Observed in read-only mode &rarr;
+                </p>
+              </Card>
+            </div>
           </div>
-        </div>
-      </div>
-
-      {/* 4 StatCards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div onClick={() => { setActiveTab('admins'); router.push('/master-admin?tab=admins'); }} className="cursor-pointer group">
-          <Card hoverEffect className="flex flex-col justify-between h-full border-brand-500/30 group-hover:border-brand-400/50">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-                Total Administrators
-              </span>
-              <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60 text-brand-400 group-hover:scale-110 transition-transform">
-                <ShieldCheck className="w-5 h-5" />
-              </div>
-            </div>
-            <div className="mt-4 flex items-baseline justify-between">
-              <span className="text-3xl font-black text-white tracking-tight">
-                {overview?.totalAdmins || 0}
-              </span>
-            </div>
-            <p className="text-xs text-slate-400 mt-2 font-medium">
-              Authorized workspace admins &rarr;
-            </p>
-          </Card>
-        </div>
-
-        <div onClick={() => { setActiveTab('users'); router.push('/master-admin?tab=users'); }} className="cursor-pointer group">
-          <Card hoverEffect className="flex flex-col justify-between h-full border-brand-500/30 group-hover:border-emerald-400/50">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-                Total Workspace Users
-              </span>
-              <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60 text-emerald-400 group-hover:scale-110 transition-transform">
-                <Users className="w-5 h-5" />
-              </div>
-            </div>
-            <div className="mt-4 flex items-baseline justify-between">
-              <span className="text-3xl font-black text-white tracking-tight">
-                {overview?.totalUsers || 0}
-              </span>
-            </div>
-            <p className="text-xs text-slate-400 mt-2 font-medium">
-              Distributed under administrators &rarr;
-            </p>
-          </Card>
-        </div>
-
-        <div onClick={() => { setActiveTab('approvals'); router.push('/master-admin?tab=approvals'); }} className="cursor-pointer group">
-          <Card hoverEffect className="flex flex-col justify-between h-full border-brand-500/30 group-hover:border-amber-400/50">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-                Sign-up Approvals Pending
-              </span>
-              <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60 text-amber-400 group-hover:scale-110 transition-transform">
-                <KeyRound className="w-5 h-5" />
-              </div>
-            </div>
-            <div className="mt-4 flex items-baseline justify-between">
-              <span className="text-3xl font-black text-white tracking-tight">
-                {pendingRequests.length}
-              </span>
-              {pendingRequests.length > 0 && (
-                <span className="text-xs font-bold px-2 py-0.5 rounded-md text-amber-300 bg-amber-500/20 border border-amber-500/40 animate-pulse">
-                  Action Required
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-slate-400 mt-2 font-medium">
-              {pendingRequests.length > 0 ? 'Review & authorize candidate accounts →' : 'All accounts authorized'}
-            </p>
-          </Card>
-        </div>
-
-        <div onClick={() => { setActiveTab('watch'); router.push('/master-admin?tab=watch'); }} className="cursor-pointer group">
-          <Card hoverEffect className="flex flex-col justify-between h-full border-brand-500/30 group-hover:border-blue-400/50">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-                Supervised Projects & Tasks
-              </span>
-              <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60 text-blue-400 group-hover:scale-110 transition-transform">
-                <Eye className="w-5 h-5" />
-              </div>
-            </div>
-            <div className="mt-4 flex items-baseline justify-between">
-              <span className="text-3xl font-black text-white tracking-tight">
-                {overview?.totalProjects || 0} / {overview?.totalTasks || 0}
-              </span>
-            </div>
-            <p className="text-xs text-slate-400 mt-2 font-medium">
-              Observed in read-only mode &rarr;
-            </p>
-          </Card>
-        </div>
-      </div>
+        </>
+      )}
 
       {loading ? (
         <div className="space-y-6">
@@ -1570,11 +1593,11 @@ function MasterAdminContent() {
                     <Card key={admin.id} className="p-0 overflow-hidden">
                       {/* Admin Header Section */}
                       <div className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-850/40">
-                        <div className="flex items-center gap-3.5">
+                        <div className="flex items-center gap-3.5 min-w-0 flex-1">
                           {!admin.isSuperAdmin && (
                             <button
                               onClick={() => toggleAdminAccordion(admin.id)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition cursor-pointer"
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition cursor-pointer shrink-0"
                               title={isExpanded ? 'Collapse workspace' : 'Expand workspace'}
                             >
                               {isExpanded ? (
@@ -1586,25 +1609,27 @@ function MasterAdminContent() {
                           )}
 
                           <div
-                            className="w-10 h-10 rounded-xl bg-brand-600 avatar-badge flex items-center justify-center font-black text-sm shadow-sm"
-                            style={{ color: '#FFFFFF' }}
+                            className="w-11 h-11 rounded-xl bg-brand-600 avatar-badge flex items-center justify-center font-black text-sm shadow-sm shrink-0 aspect-square"
+                            style={{ color: '#FFFFFF', width: '2.75rem', height: '2.75rem', minWidth: '2.75rem', minHeight: '2.75rem', flexShrink: 0 }}
                           >
-                            {getInitials(admin.fullName || 'Admin')}
+                            <span className="text-white avatar-badge font-black text-sm" style={{ color: '#FFFFFF' }}>
+                              {getInitials(admin.fullName || 'Admin')}
+                            </span>
                           </div>
 
-                          <div>
-                            <div className="flex items-center gap-2">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2 flex-wrap">
                               <h3 className="font-bold text-slate-100 text-base">{admin.fullName}</h3>
                               {admin.isSuperAdmin && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 dark:bg-amber-400/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40 shadow-xs">
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 dark:bg-amber-400/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40 shadow-xs shrink-0">
                                   <Crown className="w-3 h-3 text-amber-700 dark:text-amber-400" />
                                   Master Admin
                                 </span>
                               )}
                               <StatusBadge status={admin.status} />
                             </div>
-                            <p className="text-xs text-slate-700 dark:text-slate-300 mt-1 font-medium flex items-center gap-1.5 flex-wrap">
-                              <span className="font-semibold text-slate-900 dark:text-slate-100">{admin.email}</span>
+                            <p className="text-xs text-slate-300 dark:text-slate-400 mt-1 font-medium flex items-center gap-1.5 flex-wrap">
+                              <span className="font-semibold text-slate-100 dark:text-slate-200">{admin.email}</span>
                               <span className="text-slate-400 dark:text-slate-500">&bull;</span>
                               <span>{admin.department || 'Operations'}</span>
                               <span className="text-slate-400 dark:text-slate-500">&bull;</span>
@@ -1614,7 +1639,7 @@ function MasterAdminContent() {
                         </div>
 
                         {/* Admin Action Badges & Buttons */}
-                        <div className="flex items-center gap-2 pl-10 md:pl-0">
+                        <div className="flex items-center gap-2 pl-10 md:pl-0 shrink-0">
                           {!admin.isSuperAdmin ? (
                             <div className="flex items-center gap-2">
                               <Button
@@ -1672,38 +1697,38 @@ function MasterAdminContent() {
                             </div>
                           ) : (
                             <div className="overflow-x-auto">
-                              <table className="w-full text-left text-xs min-w-[700px]">
+                              <table className="w-full text-left text-xs min-w-[800px]">
                                 <thead>
-                                  <tr className="border-b border-slate-800 text-slate-400 font-semibold uppercase tracking-wider">
-                                    <th className="py-2.5 px-3">Team Member</th>
-                                    <th className="py-2.5 px-3">Department</th>
-                                    <th className="py-2.5 px-3">Job Title</th>
-                                    <th className="py-2.5 px-3">Status</th>
-                                    <th className="py-2.5 px-3">Joined</th>
-                                    <th className="py-2.5 px-3 text-right">Reassign Hierarchy</th>
+                                  <tr className="border-b border-slate-800 text-slate-400 font-semibold uppercase tracking-wider whitespace-nowrap">
+                                    <th className="py-2.5 px-3 whitespace-nowrap">Team Member</th>
+                                    <th className="py-2.5 px-3 whitespace-nowrap">Department</th>
+                                    <th className="py-2.5 px-3 whitespace-nowrap">Job Title</th>
+                                    <th className="py-2.5 px-3 whitespace-nowrap">Status</th>
+                                    <th className="py-2.5 px-3 whitespace-nowrap">Joined</th>
+                                    <th className="py-2.5 px-3 text-center whitespace-nowrap">Reassign Hierarchy</th>
                                   </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-800/40">
                                   {admin.managedUsers?.map((u: any) => (
                                     <tr key={u.id} className="hover:bg-slate-800/30 transition">
-                                      <td className="py-2.5 px-3 font-medium text-slate-100 flex items-center gap-2.5">
-                                        <div className="w-7 h-7 rounded-lg bg-slate-800 text-slate-300 flex items-center justify-center text-[10px] font-bold">
+                                      <td className="py-2.5 px-3 font-medium text-slate-100 flex items-center gap-2.5 whitespace-nowrap">
+                                        <div className="w-7 h-7 rounded-lg bg-slate-800 text-slate-300 flex items-center justify-center text-[10px] font-bold shrink-0 aspect-square">
                                           {getInitials(u.fullName || 'User')}
                                         </div>
-                                        <div>
+                                        <div className="min-w-0">
                                           <p className="font-bold text-slate-200">{u.fullName}</p>
                                           <p className="text-[10px] text-slate-400 font-mono">{u.email}</p>
                                         </div>
                                       </td>
-                                      <td className="py-2.5 px-3 text-slate-300">{u.department || 'General'}</td>
-                                      <td className="py-2.5 px-3 text-slate-300">{u.jobTitle || 'Team Member'}</td>
-                                      <td className="py-2.5 px-3">
+                                      <td className="py-2.5 px-3 text-slate-300 whitespace-nowrap">{u.department || 'General'}</td>
+                                      <td className="py-2.5 px-3 text-slate-300 whitespace-nowrap">{u.jobTitle || 'Team Member'}</td>
+                                      <td className="py-2.5 px-3 whitespace-nowrap">
                                         <StatusBadge status={u.status} />
                                       </td>
-                                      <td className="py-2.5 px-3 text-slate-400">
+                                      <td className="py-2.5 px-3 text-slate-400 whitespace-nowrap">
                                         {formatDate(u.createdAt)}
                                       </td>
-                                      <td className="py-2.5 px-3 text-right">
+                                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
                                         <Button
                                           size="sm"
                                           variant="outline"
@@ -1712,6 +1737,7 @@ function MasterAdminContent() {
                                             setSelectedNewAdminId(admin.id);
                                           }}
                                           icon={<ArrowRightLeft className="w-3 h-3 text-brand-400" />}
+                                          className="whitespace-nowrap"
                                         >
                                           Reassign Admin
                                         </Button>
@@ -1745,28 +1771,28 @@ function MasterAdminContent() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs min-w-[700px]">
                       <thead>
-                        <tr className="border-b border-slate-800 text-slate-400 font-semibold uppercase tracking-wider">
-                          <th className="py-2.5 px-3">User</th>
-                          <th className="py-2.5 px-3">Department</th>
-                          <th className="py-2.5 px-3">Job Title</th>
-                          <th className="py-2.5 px-3 text-right">Assign Under Admin</th>
+                        <tr className="border-b border-slate-800 text-slate-400 font-semibold uppercase tracking-wider whitespace-nowrap">
+                          <th className="py-2.5 px-3 whitespace-nowrap">User</th>
+                          <th className="py-2.5 px-3 whitespace-nowrap">Department</th>
+                          <th className="py-2.5 px-3 whitespace-nowrap">Job Title</th>
+                          <th className="py-2.5 px-3 text-center whitespace-nowrap">Assign Under Admin</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-800/40">
                         {unassignedUsers.map((u) => (
                           <tr key={u.id} className="hover:bg-slate-800/30 transition">
-                            <td className="py-2.5 px-3 font-medium text-slate-100 flex items-center gap-2.5">
-                              <div className="w-7 h-7 rounded-lg bg-slate-800 text-slate-300 flex items-center justify-center text-[10px] font-bold">
+                            <td className="py-2.5 px-3 font-medium text-slate-100 flex items-center gap-2.5 whitespace-nowrap">
+                              <div className="w-7 h-7 rounded-lg bg-slate-800 text-slate-300 flex items-center justify-center text-[10px] font-bold shrink-0 aspect-square">
                                 {getInitials(u.fullName || 'User')}
                               </div>
-                              <div>
+                              <div className="min-w-0">
                                 <p className="font-bold text-slate-200">{u.fullName}</p>
                                 <p className="text-[10px] text-slate-400 font-mono">{u.email}</p>
                               </div>
                             </td>
-                            <td className="py-2.5 px-3 text-slate-300">{u.department || 'General'}</td>
-                            <td className="py-2.5 px-3 text-slate-300">{u.jobTitle || 'Team Member'}</td>
-                            <td className="py-2.5 px-3 text-right">
+                            <td className="py-2.5 px-3 text-slate-300 whitespace-nowrap">{u.department || 'General'}</td>
+                            <td className="py-2.5 px-3 text-slate-300 whitespace-nowrap">{u.jobTitle || 'Team Member'}</td>
+                            <td className="py-2.5 px-3 text-center whitespace-nowrap">
                               <Button
                                 size="sm"
                                 variant="primary"
@@ -1775,6 +1801,7 @@ function MasterAdminContent() {
                                   setSelectedNewAdminId(admins[0]?.id || '');
                                 }}
                                 icon={<ArrowRightLeft className="w-3 h-3" />}
+                                className="whitespace-nowrap"
                               >
                                 Assign to Admin
                               </Button>
@@ -1869,17 +1896,17 @@ function MasterAdminContent() {
               ) : (
                 <Card className="p-0 overflow-hidden">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-xs text-left">
-                      <thead className="bg-slate-850 text-slate-400 font-semibold border-b border-slate-800 uppercase tracking-wider text-[10px]">
+                    <table className="w-full text-xs text-left min-w-[1400px]">
+                      <thead className="bg-slate-850 text-slate-400 font-semibold border-b border-slate-800 uppercase tracking-wider text-[10px] whitespace-nowrap">
                         <tr>
-                          <th className="py-3 px-4">User / Admin</th>
-                          <th className="py-3 px-4">Role</th>
-                          <th className="py-3 px-4">Workspace / Organization</th>
-                          <th className="py-3 px-4">Department / Title</th>
-                          <th className="py-3 px-4">Status</th>
-                          <th className="py-3 px-4">Users Under Admin</th>
-                          <th className="py-3 px-4">Joined Date</th>
-                          <th className="py-3 px-4 text-right">Actions</th>
+                          <th className="py-3 px-4 whitespace-nowrap">User / Admin</th>
+                          <th className="py-3 px-4 whitespace-nowrap">Role</th>
+                          <th className="py-3 px-4 whitespace-nowrap">Workspace / Organization</th>
+                          <th className="py-3 px-4 whitespace-nowrap">Department / Title</th>
+                          <th className="py-3 px-4 whitespace-nowrap">Status</th>
+                          <th className="py-3 px-4 whitespace-nowrap">Users Under Admin</th>
+                          <th className="py-3 px-4 whitespace-nowrap">Joined Date</th>
+                          <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-800">
@@ -1891,16 +1918,16 @@ function MasterAdminContent() {
                               if (u.role === 'ADMIN') handleOpenAdminWorkspace(u.id);
                             }}
                           >
-                            <td className="py-3 px-4">
+                            <td className="py-3 px-4 whitespace-nowrap">
                               <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 rounded-xl bg-brand-600/30 border border-brand-500/30 text-brand-300 flex items-center justify-center font-bold text-xs shrink-0">
+                                <div className="w-8 h-8 rounded-xl bg-brand-600/30 border border-brand-500/30 text-brand-300 flex items-center justify-center font-bold text-xs shrink-0 aspect-square">
                                   {getInitials(u.fullName || 'User')}
                                 </div>
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-2">
                                     <p className="font-bold text-slate-100 truncate">{u.fullName}</p>
                                     {u.userCode && !u.isSuperAdmin && (
-                                      <span className="font-mono font-bold text-[10px] px-1.5 py-0.5 rounded bg-brand-500/10 dark:bg-brand-500/20 text-brand-600 dark:text-brand-300 border border-brand-500/30 select-all">
+                                      <span className="font-mono font-bold text-[10px] px-1.5 py-0.5 rounded bg-brand-500/10 dark:bg-brand-500/20 text-brand-600 dark:text-brand-300 border border-brand-500/30 select-all shrink-0">
                                         {u.userCode}
                                       </span>
                                     )}
@@ -1909,24 +1936,24 @@ function MasterAdminContent() {
                                 </div>
                               </div>
                             </td>
-                            <td className="py-3 px-4">
+                            <td className="py-3 px-4 whitespace-nowrap">
                               {u.isSuperAdmin ? (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-500/40">
-                                  <Crown className="w-3 h-3 text-amber-400" />
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-500/40 whitespace-nowrap shrink-0">
+                                  <Crown className="w-3 h-3 text-amber-400 shrink-0" />
                                   Master Admin
                                 </span>
                               ) : u.role === 'ADMIN' ? (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-brand-500/20 text-brand-300 border border-brand-500/30">
-                                  <ShieldCheck className="w-3 h-3 text-brand-400" />
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-brand-500/20 text-brand-300 border border-brand-500/30 whitespace-nowrap shrink-0">
+                                  <ShieldCheck className="w-3 h-3 text-brand-400 shrink-0" />
                                   Company Admin
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-slate-800 text-slate-300 border border-slate-700">
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-slate-800 text-slate-300 border border-slate-700 whitespace-nowrap shrink-0">
                                   Employee
                                 </span>
                               )}
                             </td>
-                            <td className="py-3 px-4 text-slate-300">
+                            <td className="py-3 px-4 text-slate-300 whitespace-nowrap">
                               {u.isSuperAdmin ? (
                                 <span className="text-amber-400 font-medium">Platform Owner</span>
                               ) : u.role === 'ADMIN' ? (
@@ -1937,13 +1964,13 @@ function MasterAdminContent() {
                                 <span className="text-amber-400/80 font-medium">Unassigned</span>
                               )}
                             </td>
-                            <td className="py-3 px-4 text-slate-300">
-                              <p>{u.department || 'General'}</p>
+                            <td className="py-3 px-4 text-slate-300 whitespace-nowrap">
+                              <p className="font-medium text-slate-200">{u.department || 'General'}</p>
                               <p className="text-[10px] text-slate-400">{u.jobTitle || 'Team Member'}</p>
                             </td>
-                            <td className="py-3 px-4">
+                            <td className="py-3 px-4 whitespace-nowrap">
                               <span
-                                className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+                                className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider whitespace-nowrap inline-flex items-center shrink-0 ${
                                   u.status === 'ACTIVE'
                                     ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
                                     : u.status === 'SUSPENDED'
@@ -1954,22 +1981,22 @@ function MasterAdminContent() {
                                 {u.status}
                               </span>
                             </td>
-                            <td className="py-3 px-4">
+                            <td className="py-3 px-4 whitespace-nowrap">
                               {u.role === 'ADMIN' ? (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-500/20 text-brand-300 border border-brand-500/30">
-                                  <Users className="w-3 h-3 text-brand-400" />
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-500/20 text-brand-300 border border-brand-500/30 whitespace-nowrap shrink-0">
+                                  <Users className="w-3 h-3 text-brand-400 shrink-0" />
                                   {u._count?.managedUsers || 0} Users
                                 </span>
                               ) : (
                                 <span className="text-slate-500 text-[11px]">—</span>
                               )}
                             </td>
-                            <td className="py-3 px-4 text-slate-400 text-[11px]">
+                            <td className="py-3 px-4 text-slate-400 text-[11px] whitespace-nowrap">
                               {formatDate(u.createdAt)}
                             </td>
-                            <td className="py-3 px-4 text-right" onClick={(e) => e.stopPropagation()}>
+                            <td className="py-3 px-4 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                               {!u.isSuperAdmin && (
-                                <div className="flex items-center justify-end gap-1.5">
+                                <div className="flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0">
                                   {u.role === 'ADMIN' && (
                                     <Button
                                       size="sm"
@@ -2073,7 +2100,7 @@ function MasterAdminContent() {
                     <Card key={req.id} className="p-5 space-y-4">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold flex items-center justify-center text-sm shadow-sm">
+                          <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold flex items-center justify-center text-sm shadow-sm shrink-0 aspect-square">
                             {getInitials(req.fullName || 'User')}
                           </div>
                           <div>
@@ -2189,7 +2216,7 @@ function MasterAdminContent() {
                     </div>
 
                     {/* Decision Filter Pills */}
-                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+                    <div className="flex flex-wrap items-center gap-1.5 pb-1 md:pb-0">
                       {[
                         { key: 'ALL', label: `All (${historySummary.total})` },
                         { key: 'APPROVED', label: `Approved (${historySummary.approved})` },
@@ -2236,17 +2263,17 @@ function MasterAdminContent() {
                     </div>
                   ) : (
                     <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs min-w-[700px]">
-                        <thead>
-                          <tr className="border-b border-slate-800 text-slate-400 font-semibold uppercase tracking-wider bg-slate-900/50">
-                            <th className="py-3 px-4">User / Administrator</th>
-                            <th className="py-3 px-4">Department & Title</th>
-                            <th className="py-3 px-4">Submitted</th>
-                            <th className="py-3 px-4">Decision</th>
-                            <th className="py-3 px-4">Granted Role</th>
-                            <th className="py-3 px-4">Users Under Admin</th>
-                            <th className="py-3 px-4">Decided Date</th>
-                            <th className="py-3 px-4 text-right">Actions</th>
+                      <table className="w-full text-left text-xs min-w-[1200px]">
+                        <thead className="whitespace-nowrap">
+                          <tr className="border-b border-slate-800 text-slate-400 font-semibold uppercase tracking-wider bg-slate-900/50 whitespace-nowrap">
+                            <th className="py-3 px-4 whitespace-nowrap">User / Administrator</th>
+                            <th className="py-3 px-4 whitespace-nowrap">Department & Title</th>
+                            <th className="py-3 px-4 whitespace-nowrap">Submitted</th>
+                            <th className="py-3 px-4 whitespace-nowrap">Decision</th>
+                            <th className="py-3 px-4 whitespace-nowrap">Granted Role</th>
+                            <th className="py-3 px-4 whitespace-nowrap">Users Under Admin</th>
+                            <th className="py-3 px-4 whitespace-nowrap">Decided Date</th>
+                            <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-800/40">
@@ -2263,7 +2290,7 @@ function MasterAdminContent() {
                                     isCompanyAdmin ? 'cursor-pointer hover:bg-slate-800/40' : 'hover:bg-slate-800/20'
                                   } ${isExpanded ? 'bg-slate-850/60' : ''}`}
                                 >
-                                  <td className="py-3.5 px-4">
+                                  <td className="py-3.5 px-4 whitespace-nowrap">
                                     <div className="flex items-center gap-2.5">
                                       {isCompanyAdmin ? (
                                         <button
@@ -2284,69 +2311,69 @@ function MasterAdminContent() {
                                       ) : (
                                         <div className="w-6" />
                                       )}
-                                      <div className="w-8 h-8 rounded-lg bg-brand-600/30 border border-brand-500/30 text-brand-300 flex items-center justify-center text-[10px] font-bold shrink-0">
+                                      <div className="w-8 h-8 rounded-lg bg-brand-600/30 border border-brand-500/30 text-brand-300 flex items-center justify-center text-[10px] font-bold shrink-0 aspect-square" style={{ minWidth: '2rem', minHeight: '2rem' }}>
                                         {getInitials(item.fullName || 'Admin')}
                                       </div>
-                                      <div>
-                                        <p className="font-bold text-slate-100 flex items-center gap-1.5">
-                                          <span>{item.fullName}</span>
+                                      <div className="min-w-0">
+                                        <p className="font-bold text-slate-100 flex items-center gap-1.5 flex-wrap">
+                                          <span className="whitespace-nowrap">{item.fullName}</span>
                                           {isCompanyAdmin && (
-                                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-brand-500/10 text-brand-400 font-semibold border border-brand-500/20">
+                                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-brand-500/10 text-brand-400 font-semibold border border-brand-500/20 whitespace-nowrap shrink-0">
                                               Admin
                                             </span>
                                           )}
                                         </p>
-                                        <p className="text-[10px] text-slate-400 font-mono">{item.email}</p>
+                                        <p className="text-[10px] text-slate-400 font-mono truncate">{item.email}</p>
                                         {item.phone && (
-                                          <p className="text-[10px] text-slate-400 font-mono">{item.phone}</p>
+                                          <p className="text-[10px] text-slate-400 font-mono truncate">{item.phone}</p>
                                         )}
                                       </div>
                                     </div>
                                   </td>
-                                  <td className="py-3.5 px-4">
+                                  <td className="py-3.5 px-4 whitespace-nowrap">
                                     <p className="font-semibold text-slate-200">{item.department || 'General Operations'}</p>
                                     <p className="text-[11px] text-slate-400">{item.jobTitle || 'Administrator'}</p>
                                   </td>
                                   <td className="py-3.5 px-4 text-slate-300 whitespace-nowrap">
                                     {formatDate(item.createdAt)}
                                   </td>
-                                  <td className="py-3.5 px-4">
+                                  <td className="py-3.5 px-4 whitespace-nowrap">
                                     {item.decision === 'APPROVED' ? (
-                                      <span className="decision-badge decision-approved inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/40">
-                                        <CheckCircle2 className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
+                                      <span className="decision-badge decision-approved inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/40 whitespace-nowrap shrink-0">
+                                        <CheckCircle2 className="w-3 h-3 text-emerald-700 dark:text-emerald-400 shrink-0" />
                                         Approved
                                       </span>
                                     ) : item.decision === 'REJECTED' ? (
-                                      <span className="decision-badge decision-rejected inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-100 text-rose-800 border border-rose-300 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/40">
-                                        <XCircle className="w-3 h-3 text-rose-700 dark:text-rose-400" />
+                                      <span className="decision-badge decision-rejected inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-100 text-rose-800 border border-rose-300 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/40 whitespace-nowrap shrink-0">
+                                        <XCircle className="w-3 h-3 text-rose-700 dark:text-rose-400 shrink-0" />
                                         Rejected
                                       </span>
                                     ) : (
-                                      <span className="decision-badge decision-pending inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/40 animate-pulse">
-                                        <Clock className="w-3 h-3 text-amber-700 dark:text-amber-400" />
+                                      <span className="decision-badge decision-pending inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/40 animate-pulse whitespace-nowrap shrink-0">
+                                        <Clock className="w-3 h-3 text-amber-700 dark:text-amber-400 shrink-0" />
                                         Pending Review
                                       </span>
                                     )}
                                   </td>
-                                  <td className="py-3.5 px-4">
+                                  <td className="py-3.5 px-4 whitespace-nowrap">
                                     {item.decision === 'APPROVED' ? (
                                       item.role === 'ADMIN' ? (
-                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-brand-500/20 text-brand-300 border border-brand-500/30">
-                                          <ShieldCheck className="w-3 h-3 text-brand-400" />
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-brand-500/20 text-brand-300 border border-brand-500/30 whitespace-nowrap shrink-0">
+                                          <ShieldCheck className="w-3 h-3 text-brand-400 shrink-0" />
                                           Company Admin
                                         </span>
                                       ) : (
-                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-slate-800 text-slate-300 border border-slate-700">
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-slate-800 text-slate-300 border border-slate-700 whitespace-nowrap shrink-0">
                                           Employee
                                         </span>
                                       )
                                     ) : (
-                                      <span className="text-slate-400 italic">
+                                      <span className="text-slate-400 italic whitespace-nowrap">
                                         Requested {item.role === 'ADMIN' ? 'Admin' : 'User'}
                                       </span>
                                     )}
                                   </td>
-                                  <td className="py-3.5 px-4">
+                                  <td className="py-3.5 px-4 whitespace-nowrap">
                                     {isCompanyAdmin ? (
                                       <button
                                         type="button"
@@ -2384,7 +2411,7 @@ function MasterAdminContent() {
                                       <span className="text-amber-400 text-[11px] font-medium">Pending Decision</span>
                                     )}
                                   </td>
-                                  <td className="py-3.5 px-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                                  <td className="py-3.5 px-4 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                                     <Button
                                       size="sm"
                                       variant="danger"
@@ -2423,62 +2450,62 @@ function MasterAdminContent() {
                                           </div>
                                         ) : (
                                           <div className="overflow-x-auto rounded-xl border border-slate-800/80 bg-slate-950/50">
-                                            <table className="w-full text-left text-xs min-w-[700px]">
-                                              <thead>
-                                                <tr className="border-b border-slate-800 text-slate-400 font-semibold uppercase tracking-wider text-[10px] bg-slate-900/60">
-                                                  <th className="py-2.5 px-3">Team Member</th>
-                                                  <th className="py-2.5 px-3">Department & Title</th>
-                                                  <th className="py-2.5 px-3">Submitted</th>
-                                                  <th className="py-2.5 px-3">Decision</th>
-                                                  <th className="py-2.5 px-3">Role</th>
-                                                  <th className="py-2.5 px-3">Decided Date</th>
-                                                  <th className="py-2.5 px-3 text-right">Actions</th>
+                                            <table className="w-full text-left text-xs min-w-[900px]">
+                                              <thead className="whitespace-nowrap">
+                                                <tr className="border-b border-slate-800 text-slate-400 font-semibold uppercase tracking-wider text-[10px] bg-slate-900/60 whitespace-nowrap">
+                                                  <th className="py-2.5 px-3 whitespace-nowrap">Team Member</th>
+                                                  <th className="py-2.5 px-3 whitespace-nowrap">Department & Title</th>
+                                                  <th className="py-2.5 px-3 whitespace-nowrap">Submitted</th>
+                                                  <th className="py-2.5 px-3 whitespace-nowrap">Decision</th>
+                                                  <th className="py-2.5 px-3 whitespace-nowrap">Role</th>
+                                                  <th className="py-2.5 px-3 whitespace-nowrap">Decided Date</th>
+                                                  <th className="py-2.5 px-3 text-center whitespace-nowrap">Actions</th>
                                                 </tr>
                                               </thead>
                                               <tbody className="divide-y divide-slate-800/40">
                                                 {item.managedUsers?.map((u: any) => (
                                                   <tr key={u.id} className="hover:bg-slate-800/30 transition">
-                                                    <td className="py-2.5 px-3">
+                                                    <td className="py-2.5 px-3 whitespace-nowrap">
                                                       <div className="flex items-center gap-2.5">
-                                                        <div className="w-7 h-7 rounded-lg bg-slate-800 text-slate-300 flex items-center justify-center text-[10px] font-bold shrink-0">
+                                                        <div className="w-7 h-7 rounded-lg bg-slate-800 text-slate-300 flex items-center justify-center text-[10px] font-bold shrink-0 aspect-square" style={{ minWidth: '1.75rem', minHeight: '1.75rem' }}>
                                                           {getInitials(u.fullName || 'User')}
                                                         </div>
-                                                        <div>
-                                                          <p className="font-bold text-slate-200">{u.fullName}</p>
-                                                          <p className="text-[10px] text-slate-400 font-mono">{u.email}</p>
+                                                        <div className="min-w-0">
+                                                          <p className="font-bold text-slate-200 whitespace-nowrap">{u.fullName}</p>
+                                                          <p className="text-[10px] text-slate-400 font-mono truncate">{u.email}</p>
                                                           {u.phone && (
-                                                            <p className="text-[10px] text-slate-400 font-mono">{u.phone}</p>
+                                                            <p className="text-[10px] text-slate-400 font-mono truncate">{u.phone}</p>
                                                           )}
                                                         </div>
                                                       </div>
                                                     </td>
-                                                    <td className="py-2.5 px-3">
+                                                    <td className="py-2.5 px-3 whitespace-nowrap">
                                                       <p className="font-semibold text-slate-200">{u.department || 'General Operations'}</p>
                                                       <p className="text-[11px] text-slate-400">{u.jobTitle || 'Team Member'}</p>
                                                     </td>
                                                     <td className="py-2.5 px-3 text-slate-300 whitespace-nowrap">
                                                       {formatDate(u.createdAt)}
                                                     </td>
-                                                    <td className="py-2.5 px-3">
+                                                    <td className="py-2.5 px-3 whitespace-nowrap">
                                                       {u.decision === 'APPROVED' ? (
-                                                        <span className="decision-badge decision-approved inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/40">
-                                                          <CheckCircle2 className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
+                                                        <span className="decision-badge decision-approved inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/40 whitespace-nowrap shrink-0">
+                                                          <CheckCircle2 className="w-3 h-3 text-emerald-700 dark:text-emerald-400 shrink-0" />
                                                           Approved
                                                         </span>
                                                       ) : u.decision === 'REJECTED' ? (
-                                                        <span className="decision-badge decision-rejected inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-100 text-rose-800 border border-rose-300 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/40">
-                                                          <XCircle className="w-3 h-3 text-rose-700 dark:text-rose-400" />
+                                                        <span className="decision-badge decision-rejected inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-100 text-rose-800 border border-rose-300 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/40 whitespace-nowrap shrink-0">
+                                                          <XCircle className="w-3 h-3 text-rose-700 dark:text-rose-400 shrink-0" />
                                                           Rejected
                                                         </span>
                                                       ) : (
-                                                        <span className="decision-badge decision-pending inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/40">
-                                                          <Clock className="w-3 h-3 text-amber-700 dark:text-amber-400" />
+                                                        <span className="decision-badge decision-pending inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/40 whitespace-nowrap shrink-0">
+                                                          <Clock className="w-3 h-3 text-amber-700 dark:text-amber-400 shrink-0" />
                                                           Pending
                                                         </span>
                                                       )}
                                                     </td>
-                                                    <td className="py-2.5 px-3">
-                                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-800 text-slate-300 border border-slate-700">
+                                                    <td className="py-2.5 px-3 whitespace-nowrap">
+                                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-800 text-slate-300 border border-slate-700 whitespace-nowrap shrink-0">
                                                         Employee
                                                       </span>
                                                     </td>
@@ -2492,7 +2519,7 @@ function MasterAdminContent() {
                                                         <span className="text-amber-400 text-[10px] font-medium">Pending Decision</span>
                                                       )}
                                                     </td>
-                                                    <td className="py-2.5 px-3 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                                                    <td className="py-2.5 px-3 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                                                       <Button
                                                         size="sm"
                                                         variant="danger"
@@ -2611,16 +2638,16 @@ function MasterAdminContent() {
               {watchSubTab === 'projects' && (
                 <Card className="p-0 overflow-hidden">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs min-w-[700px]">
-                      <thead>
-                        <tr className="border-b border-slate-800 bg-slate-850/50 text-slate-400 uppercase tracking-wider font-semibold">
-                          <th className="py-3 px-4">Project Initiative</th>
-                          <th className="py-3 px-4">Created by Admin</th>
-                          <th className="py-3 px-4">Status</th>
-                          <th className="py-3 px-4">Priority</th>
-                          <th className="py-3 px-4">Tasks</th>
-                          <th className="py-3 px-4">Timeline</th>
-                          <th className="py-3 px-4">Created On</th>
+                    <table className="w-full text-left text-xs min-w-[900px]">
+                      <thead className="whitespace-nowrap">
+                        <tr className="border-b border-slate-800 bg-slate-850/50 text-slate-400 uppercase tracking-wider font-semibold whitespace-nowrap">
+                          <th className="py-3 px-4 whitespace-nowrap">Project Initiative</th>
+                          <th className="py-3 px-4 whitespace-nowrap">Created by Admin</th>
+                          <th className="py-3 px-4 whitespace-nowrap">Status</th>
+                          <th className="py-3 px-4 whitespace-nowrap">Priority</th>
+                          <th className="py-3 px-4 whitespace-nowrap">Tasks</th>
+                          <th className="py-3 px-4 whitespace-nowrap">Timeline</th>
+                          <th className="py-3 px-4 whitespace-nowrap">Created On</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-800/60">
@@ -2633,29 +2660,29 @@ function MasterAdminContent() {
                         ) : (
                           filteredWatchProjects.map((p) => (
                             <tr key={p.id} className="hover:bg-slate-800/30 transition">
-                              <td className="py-3 px-4">
+                              <td className="py-3 px-4 whitespace-nowrap">
                                 <p className="font-bold text-slate-100">{p.name}</p>
                                 {p.description && (
                                   <p className="text-[11px] text-slate-400 truncate max-w-xs">{p.description}</p>
                                 )}
                               </td>
-                              <td className="py-3 px-4">
+                              <td className="py-3 px-4 whitespace-nowrap">
                                 <p className="font-semibold text-slate-200">{p.createdByName}</p>
                                 <p className="text-[10px] text-slate-400 font-mono">{p.createdByEmail}</p>
                               </td>
-                              <td className="py-3 px-4">
+                              <td className="py-3 px-4 whitespace-nowrap">
                                 <StatusBadge status={p.status} />
                               </td>
-                              <td className="py-3 px-4">
+                              <td className="py-3 px-4 whitespace-nowrap">
                                 <PriorityBadge priority={p.priority} />
                               </td>
-                              <td className="py-3 px-4 font-semibold text-slate-200">
+                              <td className="py-3 px-4 font-semibold text-slate-200 whitespace-nowrap">
                                 {p.tasksCount} tasks
                               </td>
-                              <td className="py-3 px-4 text-slate-300">
+                              <td className="py-3 px-4 text-slate-300 whitespace-nowrap">
                                 {p.endDate ? formatDate(p.endDate) : 'No deadline'}
                               </td>
-                              <td className="py-3 px-4 text-slate-400">
+                              <td className="py-3 px-4 text-slate-400 whitespace-nowrap">
                                 {formatDate(p.createdAt)}
                               </td>
                             </tr>
@@ -2671,16 +2698,16 @@ function MasterAdminContent() {
               {watchSubTab === 'tasks' && (
                 <Card className="p-0 overflow-hidden">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs min-w-[700px]">
-                      <thead>
-                        <tr className="border-b border-slate-800 bg-slate-850/50 text-slate-400 uppercase tracking-wider font-semibold">
-                          <th className="py-3 px-4">Task</th>
-                          <th className="py-3 px-4">Project</th>
-                          <th className="py-3 px-4">Assigned Member</th>
-                          <th className="py-3 px-4">Created By Admin</th>
-                          <th className="py-3 px-4">Status</th>
-                          <th className="py-3 px-4">Priority</th>
-                          <th className="py-3 px-4">Due Date</th>
+                    <table className="w-full text-left text-xs min-w-[1000px]">
+                      <thead className="whitespace-nowrap">
+                        <tr className="border-b border-slate-800 bg-slate-850/50 text-slate-400 uppercase tracking-wider font-semibold whitespace-nowrap">
+                          <th className="py-3 px-4 whitespace-nowrap">Task</th>
+                          <th className="py-3 px-4 whitespace-nowrap">Project</th>
+                          <th className="py-3 px-4 whitespace-nowrap">Assigned Member</th>
+                          <th className="py-3 px-4 whitespace-nowrap">Created By Admin</th>
+                          <th className="py-3 px-4 whitespace-nowrap">Status</th>
+                          <th className="py-3 px-4 whitespace-nowrap">Priority</th>
+                          <th className="py-3 px-4 whitespace-nowrap">Due Date</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-800/60">
@@ -2693,28 +2720,28 @@ function MasterAdminContent() {
                         ) : (
                           filteredWatchTasks.map((t) => (
                             <tr key={t.id} className="hover:bg-slate-800/30 transition">
-                              <td className="py-3 px-4 font-semibold text-slate-100">
+                              <td className="py-3 px-4 font-semibold text-slate-100 whitespace-nowrap">
                                 {t.title}
                               </td>
-                              <td className="py-3 px-4 text-slate-300">
+                              <td className="py-3 px-4 text-slate-300 whitespace-nowrap">
                                 {t.projectName}
                               </td>
-                              <td className="py-3 px-4">
+                              <td className="py-3 px-4 whitespace-nowrap">
                                 <p className="font-semibold text-slate-200">{t.assigneeName}</p>
                                 {t.assigneeEmail && (
                                   <p className="text-[10px] text-slate-400 font-mono">{t.assigneeEmail}</p>
                                 )}
                               </td>
-                              <td className="py-3 px-4 text-slate-300">
+                              <td className="py-3 px-4 text-slate-300 whitespace-nowrap">
                                 {t.createdByName}
                               </td>
-                              <td className="py-3 px-4">
+                              <td className="py-3 px-4 whitespace-nowrap">
                                 <StatusBadge status={t.status} />
                               </td>
-                              <td className="py-3 px-4">
+                              <td className="py-3 px-4 whitespace-nowrap">
                                 <PriorityBadge priority={t.priority} />
                               </td>
-                              <td className="py-3 px-4 text-slate-300">
+                              <td className="py-3 px-4 text-slate-300 whitespace-nowrap">
                                 {t.dueDate ? formatDate(t.dueDate) : 'No due date'}
                               </td>
                             </tr>
@@ -3006,7 +3033,7 @@ function MasterAdminContent() {
 
               {/* Mode 1: Create Brand New Master Admin */}
               {masterMode === 'create' ? (
-                <Card className="p-6 sm:p-8 space-y-6">
+                <Card className="p-4 sm:p-6 md:p-8 space-y-6">
                   <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3 text-amber-300 text-xs sm:text-sm">
                     <Crown className="w-5 h-5 shrink-0 text-amber-400 mt-0.5" />
                     <div className="leading-relaxed">
@@ -3017,7 +3044,11 @@ function MasterAdminContent() {
                     </div>
                   </div>
 
-                  <form onSubmit={handleCreateNewMasterAdmin} className="space-y-4">
+                  <form onSubmit={handleCreateNewMasterAdmin} className="space-y-4" autoComplete="off">
+                    {/* Dummy hidden inputs to absorb browser password-manager autofill */}
+                    <input type="text" name="fake_username_prevent_autofill" style={{ display: 'none' }} aria-hidden="true" tabIndex={-1} />
+                    <input type="password" name="fake_password_prevent_autofill" style={{ display: 'none' }} aria-hidden="true" tabIndex={-1} />
+
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
@@ -3025,6 +3056,8 @@ function MasterAdminContent() {
                         </label>
                         <input
                           type="text"
+                          name="new_master_admin_fullname"
+                          autoComplete="off"
                           required
                           value={newMasterFullName}
                           onChange={(e) => setNewMasterFullName(e.target.value)}
@@ -3038,7 +3071,15 @@ function MasterAdminContent() {
                           Work Email Address *
                         </label>
                         <input
-                          type="email"
+                          type="text"
+                          inputMode="email"
+                          name="new_master_admin_work_email"
+                          id="new_master_admin_work_email"
+                          autoComplete="new-password"
+                          data-lpignore="true"
+                          data-form-type="other"
+                          readOnly={!isMasterFormReady}
+                          onFocus={(e) => e.currentTarget.removeAttribute('readonly')}
                           required
                           value={newMasterEmail}
                           onChange={(e) => setNewMasterEmail(e.target.value)}
@@ -3056,6 +3097,13 @@ function MasterAdminContent() {
                         <div className="relative">
                           <input
                             type={showNewMasterPassword ? 'text' : 'password'}
+                            name="new_master_admin_password"
+                            id="new_master_admin_password"
+                            autoComplete="new-password"
+                            data-lpignore="true"
+                            data-form-type="other"
+                            readOnly={!isMasterFormReady}
+                            onFocus={(e) => e.currentTarget.removeAttribute('readonly')}
                             required
                             minLength={8}
                             value={newMasterPassword}
@@ -3082,6 +3130,13 @@ function MasterAdminContent() {
                         <div className="relative">
                           <input
                             type={showNewMasterConfirmPassword ? 'text' : 'password'}
+                            name="new_master_admin_confirm_password"
+                            id="new_master_admin_confirm_password"
+                            autoComplete="new-password"
+                            data-lpignore="true"
+                            data-form-type="other"
+                            readOnly={!isMasterFormReady}
+                            onFocus={(e) => e.currentTarget.removeAttribute('readonly')}
                             required
                             minLength={8}
                             value={newMasterConfirmPassword}
@@ -3165,6 +3220,13 @@ function MasterAdminContent() {
                       <div className="relative">
                         <input
                           type={showMasterSecurityPassword ? 'text' : 'password'}
+                          name="current_master_security_password"
+                          id="current_master_security_password"
+                          autoComplete="new-password"
+                          data-lpignore="true"
+                          data-form-type="other"
+                          readOnly={!isMasterFormReady}
+                          onFocus={(e) => e.currentTarget.removeAttribute('readonly')}
                           required
                           value={masterSecurityPassword}
                           onChange={(e) => setMasterSecurityPassword(e.target.value)}
@@ -3185,19 +3247,19 @@ function MasterAdminContent() {
 
                     <Button
                       type="submit"
-                      variant="primary"
+                      variant="amber"
                       size="lg"
-                      className="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold border-none"
+                      className="w-full whitespace-normal text-center py-3 px-4 text-sm sm:text-base font-bold leading-snug cursor-pointer"
                       disabled={isCreatingMaster}
                       isLoading={isCreatingMaster}
-                      icon={<Crown className="w-4 h-4 text-slate-950" />}
+                      icon={<Crown className="w-4 h-4 text-slate-950 shrink-0" />}
                     >
-                      Create Master Administrator Account
+                      <span>Create Master Administrator Account</span>
                     </Button>
                   </form>
                 </Card>
               ) : (
-                <Card className="p-6 sm:p-8 space-y-6">
+                <Card className="p-4 sm:p-6 md:p-8 space-y-6">
                   <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/30 flex items-start gap-3 text-blue-300 text-xs sm:text-sm">
                     <ShieldCheck className="w-5 h-5 shrink-0 text-blue-400 mt-0.5" />
                     <div className="leading-relaxed">
@@ -3208,7 +3270,9 @@ function MasterAdminContent() {
                     </div>
                   </div>
 
-                  <form onSubmit={handlePromoteToMasterAdmin} className="space-y-4">
+                  <form onSubmit={handlePromoteToMasterAdmin} className="space-y-4" autoComplete="off">
+                    <input type="text" name="fake_username_prevent_autofill_2" style={{ display: 'none' }} aria-hidden="true" tabIndex={-1} />
+                    <input type="password" name="fake_password_prevent_autofill_2" style={{ display: 'none' }} aria-hidden="true" tabIndex={-1} />
                     <div>
                       <Select
                         label="Select Company Administrator to Elevate"
@@ -3243,6 +3307,13 @@ function MasterAdminContent() {
                       <div className="relative">
                         <input
                           type={showPromoteMasterPassword ? 'text' : 'password'}
+                          name="promote_master_security_password"
+                          id="promote_master_security_password"
+                          autoComplete="new-password"
+                          data-lpignore="true"
+                          data-form-type="other"
+                          readOnly={!isMasterFormReady}
+                          onFocus={(e) => e.currentTarget.removeAttribute('readonly')}
                           required
                           value={promoteMasterPassword}
                           onChange={(e) => setPromoteMasterPassword(e.target.value)}
@@ -3265,12 +3336,12 @@ function MasterAdminContent() {
                       type="submit"
                       variant="primary"
                       size="lg"
-                      className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold border-none"
+                      className="w-full whitespace-normal text-center py-3 px-4 text-sm sm:text-base font-bold leading-snug cursor-pointer"
                       disabled={!promoteAdminId || !promoteMasterPassword || isPromotingMaster}
                       isLoading={isPromotingMaster}
-                      icon={<ShieldCheck className="w-4 h-4" />}
+                      icon={<ShieldCheck className="w-4 h-4 shrink-0" />}
                     >
-                      Elevate to Master Administrator
+                      <span>Elevate to Master Administrator</span>
                     </Button>
                   </form>
                 </Card>

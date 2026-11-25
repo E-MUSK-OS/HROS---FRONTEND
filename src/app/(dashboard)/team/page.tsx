@@ -347,8 +347,8 @@ export default function TeamPage() {
               </div>
 
               {/* Middle Section: User Code + Role Badge + Department & Job Title */}
-              <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/70 space-y-2">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/70 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
                   {/* User Code */}
                   <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-500/10 dark:bg-brand-500/15 border border-brand-500/25 text-brand-600 dark:text-brand-300 font-mono font-bold text-xs tracking-wider shadow-sm select-all whitespace-nowrap">
                     <span className="w-1.5 h-1.5 rounded-full bg-brand-500 shrink-0"></span>
@@ -368,42 +368,48 @@ export default function TeamPage() {
                 </div>
 
                 {/* Department & Job Title */}
-                <div className="flex items-center gap-2 text-xs text-slate-300 pt-0.5">
-                  <Building className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                  <span className="font-medium text-slate-200">{m.department || 'General Operations'}</span>
+                <div className="space-y-1.5 pt-0.5">
+                  <div className="flex items-center gap-2 text-xs min-w-0">
+                    <Building className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span className="font-medium text-slate-200 truncate" title={m.department || 'General Operations'}>
+                      {m.department || 'General Operations'}
+                    </span>
+                  </div>
                   {m.jobTitle && (
-                    <>
-                      <span className="text-slate-600">•</span>
-                      <span className="text-slate-400 truncate">{m.jobTitle}</span>
-                    </>
+                    <div className="flex items-center gap-2 text-xs text-slate-400 min-w-0">
+                      <Briefcase className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                      <span className="truncate" title={m.jobTitle}>
+                        {m.jobTitle}
+                      </span>
+                    </div>
                   )}
                 </div>
 
                 {/* Stats: Tasks & Joined Date */}
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/60 text-[11px] text-slate-400">
-                  <div>
-                    <span className="text-slate-500 block text-[10px] uppercase font-semibold">Assigned Tasks</span>
-                    <span className="font-bold text-slate-200">{m._count?.assignedTasks || 0}</span>
+                <div className="grid grid-cols-2 gap-3.5 sm:gap-5 pt-3 mt-1.5 border-t border-slate-800/70 text-[11px] text-slate-400">
+                  <div className="min-w-0">
+                    <span className="text-slate-500 block text-[10px] uppercase font-semibold tracking-wider">Assigned Tasks</span>
+                    <span className="font-bold text-slate-200 block mt-0.5">{m._count?.assignedTasks || 0}</span>
                   </div>
-                  <div>
-                    <span className="text-slate-500 block text-[10px] uppercase font-semibold">Joined Date</span>
-                    <span className="font-medium text-slate-300">{formatDate(m.createdAt)}</span>
+                  <div className="min-w-0">
+                    <span className="text-slate-500 block text-[10px] uppercase font-semibold tracking-wider">Joined Date</span>
+                    <span className="font-medium text-slate-300 block mt-0.5 leading-snug">{formatDate(m.createdAt)}</span>
                   </div>
                 </div>
               </div>
 
               {/* Actions Footer */}
               {isAdmin && (
-                <div className="pt-1 flex items-center justify-end gap-2 flex-wrap">
+                <div className="pt-2 sm:pt-2.5">
                   {m.id === currentUser?.id ? (
-                    <span className="px-3 py-1 rounded-xl text-xs font-semibold bg-brand-950/60 text-brand-300 border border-brand-800/60">
+                    <div className="w-full text-center py-1.5 rounded-xl text-xs font-semibold bg-brand-950/60 text-brand-300 border border-brand-800/60">
                       Current User
-                    </span>
+                    </div>
                   ) : (
-                    <>
+                    <div className="grid grid-cols-3 gap-2 w-full">
                       <button
                         onClick={() => handleOpenEditModal(m)}
-                        className="px-3 py-1.5 rounded-xl bg-brand-500/15 hover:bg-brand-500/25 border border-brand-500/30 text-brand-300 text-xs font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer"
+                        className="w-full px-2 py-1.5 rounded-xl bg-brand-500/15 hover:bg-brand-500/25 border border-brand-500/30 text-brand-300 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer"
                         title="Edit Member Role, Department & Job Title"
                       >
                         <Edit className="w-3.5 h-3.5" />
@@ -412,27 +418,27 @@ export default function TeamPage() {
                       {m.status !== 'ACTIVE' ? (
                         <button
                           onClick={() => handleToggleStatus(m.id, 'ACTIVE')}
-                          className="px-3 py-1.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-800 text-emerald-300 text-xs font-semibold transition whitespace-nowrap cursor-pointer"
+                          className="w-full px-2 py-1.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-800 text-emerald-300 text-xs font-semibold inline-flex items-center justify-center transition whitespace-nowrap cursor-pointer"
                         >
                           Activate
                         </button>
                       ) : (
                         <button
                           onClick={() => handleToggleStatus(m.id, 'INACTIVE')}
-                          className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-semibold transition whitespace-nowrap cursor-pointer"
+                          className="w-full px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-semibold inline-flex items-center justify-center transition whitespace-nowrap cursor-pointer"
                         >
                           Deactivate
                         </button>
                       )}
                       <button
                         onClick={() => setMemberToDelete(m)}
-                        className="px-3 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/80 border border-rose-800/80 text-rose-300 hover:text-rose-100 text-xs font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer"
+                        className="w-full px-2 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/80 border border-rose-800/80 text-rose-300 hover:text-rose-100 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer"
                         title="Delete Team Member"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>Delete</span>
                       </button>
-                    </>
+                    </div>
                   )}
                 </div>
               )}

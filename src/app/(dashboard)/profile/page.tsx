@@ -24,6 +24,7 @@ import {
   Sliders,
   Smartphone,
   KeyRound,
+  ShieldCheck,
 } from 'lucide-react';
 import Link from 'next/link';
 import { NotificationSettingsModal } from '@/components/notifications/NotificationSettingsModal';
@@ -456,97 +457,119 @@ export default function ProfilePage() {
         </div>
 
         {/* Right Column (1 Col): Password & Governance */}
-        <div className="lg:col-span-1 space-y-6">
+        <div className="lg:col-span-1 flex flex-col">
           {/* Change Password Card */}
-          <Card className="space-y-4">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-              <Lock className="w-4 h-4 text-brand-400" />
-              Security & Password
-            </h3>
+          <Card className="flex-1 flex flex-col h-full justify-between space-y-5">
+            <form onSubmit={handleChangePassword} className="flex-1 flex flex-col justify-between space-y-5">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+                    <Lock className="w-4 h-4 text-brand-400" />
+                    Security & Password
+                  </h3>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                    <ShieldCheck className="w-3 h-3" />
+                    Protected
+                  </span>
+                </div>
 
-            <form onSubmit={handleChangePassword} className="space-y-3.5">
-              <Input
-                label="Current Password"
-                labelRight={
+                <Input
+                  label="Current Password"
+                  labelRight={
+                    <button
+                      type="button"
+                      onClick={() => setIsForgotPasswordOpen(true)}
+                      className="text-xs font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300 hover:underline transition"
+                    >
+                      Forgot Password?
+                    </button>
+                  }
+                  type={showCurrentPassword ? 'text' : 'password'}
+                  required
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  rightElement={
+                    <button
+                      type="button"
+                      onClick={() => setShowCurrentPassword((prev) => !prev)}
+                      className="text-slate-400 hover:text-slate-200 transition focus:outline-none p-1 rounded-md"
+                      title={showCurrentPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  }
+                />
+
+                <Input
+                  label="New Password"
+                  type={showNewPassword ? 'text' : 'password'}
+                  required
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  helperText="Min. 8 characters"
+                  rightElement={
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPassword((prev) => !prev)}
+                      className="text-slate-400 hover:text-slate-200 transition focus:outline-none p-1 rounded-md"
+                      title={showNewPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  }
+                />
+
+                <Input
+                  label="Confirm New Password"
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  required
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  rightElement={
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword((prev) => !prev)}
+                      className="text-slate-400 hover:text-slate-200 transition focus:outline-none p-1 rounded-md"
+                      title={showConfirmPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  }
+                />
+
+                {/* Password Security Best Practices */}
+                <div className="p-3.5 rounded-xl bg-slate-100/80 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2 text-xs mt-3">
+                  <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-200">
+                    <ShieldCheck className="w-4 h-4 text-emerald-500" />
+                    <span>Password Security Guidelines</span>
+                  </div>
+                  <ul className="space-y-1 text-slate-600 dark:text-slate-400 pl-4 list-disc text-[11px] leading-relaxed">
+                    <li>Minimum 8 characters with letters, numbers & symbols</li>
+                    <li>Avoid reusing passwords across different applications</li>
+                    <li>Your password protects confidential employee and workspace records</li>
+                  </ul>
+                </div>
+              </div>
+
+              {/* Bottom Actions */}
+              <div className="space-y-3 pt-3 border-t border-slate-200/60 dark:border-slate-800/80 mt-auto">
+                <Button type="submit" variant="secondary" className="w-full py-2.5 font-bold" isLoading={savingPassword}>
+                  Update Password
+                </Button>
+
+                <div className="text-center pt-1">
                   <button
                     type="button"
                     onClick={() => setIsForgotPasswordOpen(true)}
-                    className="text-xs font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300 hover:underline transition"
+                    className="text-xs font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300 hover:underline transition inline-flex items-center gap-1.5"
                   >
-                    Forgot Password?
+                    <KeyRound className="w-3.5 h-3.5" />
+                    Forgot your password?
                   </button>
-                }
-                type={showCurrentPassword ? 'text' : 'password'}
-                required
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder="••••••••••••"
-                rightElement={
-                  <button
-                    type="button"
-                    onClick={() => setShowCurrentPassword((prev) => !prev)}
-                    className="text-slate-400 hover:text-slate-200 transition focus:outline-none p-1 rounded-md"
-                    title={showCurrentPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                }
-              />
-
-              <Input
-                label="New Password"
-                type={showNewPassword ? 'text' : 'password'}
-                required
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="••••••••••••"
-                helperText="Min. 8 characters"
-                rightElement={
-                  <button
-                    type="button"
-                    onClick={() => setShowNewPassword((prev) => !prev)}
-                    className="text-slate-400 hover:text-slate-200 transition focus:outline-none p-1 rounded-md"
-                    title={showNewPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                }
-              />
-
-              <Input
-                label="Confirm New Password"
-                type={showConfirmPassword ? 'text' : 'password'}
-                required
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="••••••••••••"
-                rightElement={
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword((prev) => !prev)}
-                    className="text-slate-400 hover:text-slate-200 transition focus:outline-none p-1 rounded-md"
-                    title={showConfirmPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                }
-              />
-
-              <div className="pt-1">
-                <Button type="submit" variant="secondary" className="w-full" isLoading={savingPassword}>
-                  Update Password
-                </Button>
-              </div>
-
-              <div className="pt-2 text-center border-t border-slate-200/60 dark:border-slate-800/80">
-                <button
-                  type="button"
-                  onClick={() => setIsForgotPasswordOpen(true)}
-                  className="text-xs font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300 hover:underline transition inline-flex items-center gap-1.5"
-                >
-                  <KeyRound className="w-3.5 h-3.5" />
-                  Forgot your password?
-                </button>
+                </div>
               </div>
             </form>
           </Card>

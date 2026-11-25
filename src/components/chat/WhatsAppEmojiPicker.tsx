@@ -102,8 +102,8 @@ export function WhatsAppEmojiPicker({
   const customThemeStyles: React.CSSProperties = isDarkMode
     ? ({
         '--epr-bg-color': '#0f172a',
-        '--epr-category-label-bg-color': 'rgba(15, 23, 42, 0.92)',
-        '--epr-category-label-text-color': '#94a3b8',
+        '--epr-category-label-bg-color': 'rgba(15, 23, 42, 0.95)',
+        '--epr-category-label-text-color': '#ffffff',
         '--epr-category-icon-active-color': '#38bdf8',
         '--epr-category-icon-inactive-color': '#64748b',
         '--epr-text-color': '#f1f5f9',
@@ -118,7 +118,8 @@ export function WhatsAppEmojiPicker({
       } as any)
     : ({
         '--epr-bg-color': '#ffffff',
-        '--epr-category-label-bg-color': 'rgba(248, 250, 252, 0.95)',
+        '--epr-category-label-bg-color': 'rgba(15, 23, 42, 0.95)',
+        '--epr-category-label-text-color': '#ffffff',
         '--epr-category-icon-active-color': '#0284c7',
         '--epr-category-icon-inactive-color': '#94a3b8',
         '--epr-text-color': '#0f172a',

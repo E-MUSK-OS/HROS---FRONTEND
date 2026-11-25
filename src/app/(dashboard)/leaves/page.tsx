@@ -384,14 +384,14 @@ export default function LeavesPage() {
       <Card className="p-4 sm:p-5 border-slate-200 dark:border-slate-800 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           {/* Status Tabs */}
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full lg:w-auto lg:min-w-[480px]">
             {(['ALL', 'PENDING', 'APPROVED', 'REJECTED'] as const).map((st) => {
               const active = statusFilter === st;
               return (
                 <button
                   key={st}
                   onClick={() => setStatusFilter(st)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  className={`w-full px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center justify-center text-center whitespace-nowrap ${
                     active ? 'notif-tab-active shadow-xs' : 'notif-tab-inactive'
                   }`}
                 >
@@ -408,34 +408,6 @@ export default function LeavesPage() {
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
-            {/* Admin Toggle: Team Requests vs My Requests */}
-            {(isAdmin || isSuperAdmin) && (
-              <div className="view-toggle-container flex items-center rounded-xl p-1 gap-1 border">
-                <button
-                  type="button"
-                  onClick={() => setMyOnly(false)}
-                  className={cn(
-                    'view-toggle-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all duration-150 cursor-pointer',
-                    !myOnly ? 'view-toggle-active' : 'view-toggle-inactive'
-                  )}
-                >
-                  <Users className="w-4 h-4 shrink-0" />
-                  <span>All Team</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMyOnly(true)}
-                  className={cn(
-                    'view-toggle-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all duration-150 cursor-pointer',
-                    myOnly ? 'view-toggle-active' : 'view-toggle-inactive'
-                  )}
-                >
-                  <User className="w-4 h-4 shrink-0" />
-                  <span>My Requests</span>
-                </button>
-              </div>
-            )}
-
             {/* Search Box */}
             <div className="relative w-full sm:w-auto sm:min-w-[200px]">
               <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />

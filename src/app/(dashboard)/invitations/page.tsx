@@ -248,7 +248,7 @@ export default function InvitationsPage() {
           </Card>
         ) : (
           invitations.map((inv) => (
-            <Card key={inv.id} className="p-4 space-y-3.5 border border-slate-800/80 bg-slate-900/90 shadow-md">
+            <Card key={inv.id} className="p-4 space-y-4 border border-slate-800/80 bg-slate-900/90 shadow-md">
               {/* Top Row: User Code + Status Badge */}
               <div className="flex items-center justify-between gap-2">
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-500/10 dark:bg-brand-500/15 border border-brand-500/25 text-brand-600 dark:text-brand-300 font-mono font-bold text-xs tracking-wider shadow-sm select-all whitespace-nowrap">
@@ -261,44 +261,55 @@ export default function InvitationsPage() {
               </div>
 
               {/* Recipient Email & Department */}
-              <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/70 space-y-2">
+              <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800/70 space-y-3">
                 <div className="flex items-center gap-2 text-xs font-bold text-white break-all">
                   <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   <span>{inv.email}</span>
                 </div>
 
-                <div className="flex items-center gap-2 text-xs text-slate-300 pt-0.5">
-                  <Building className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                  <span className="font-medium text-slate-200">{inv.department || 'General Operations'}</span>
+                {/* Department & Job Title */}
+                <div className="space-y-1.5 pt-0.5">
+                  <div className="flex items-center gap-2 text-xs min-w-0">
+                    <Building className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span className="font-medium text-slate-200 truncate" title={inv.department || 'General Operations'}>
+                      {inv.department || 'General Operations'}
+                    </span>
+                  </div>
                   {inv.jobTitle && (
-                    <>
-                      <span className="text-slate-600">•</span>
-                      <span className="text-slate-400 truncate">{inv.jobTitle}</span>
-                    </>
+                    <div className="flex items-center gap-2 text-xs text-slate-400 min-w-0">
+                      <Briefcase className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                      <span className="truncate" title={inv.jobTitle}>
+                        {inv.jobTitle}
+                      </span>
+                    </div>
                   )}
                 </div>
 
-                {/* Metadata: Invited By & Expires At */}
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/60 text-[11px] text-slate-400">
-                  <div>
-                    <span className="text-slate-500 block text-[10px] uppercase font-semibold">Invited By</span>
-                    <span className="font-medium text-slate-300 truncate block">{inv.invitedBy?.fullName || '—'}</span>
+                {/* Metadata: Invited By & Invited On */}
+                <div className="grid grid-cols-2 gap-3.5 sm:gap-5 pt-3 mt-1.5 border-t border-slate-800/70 text-[11px] text-slate-400">
+                  <div className="min-w-0">
+                    <span className="text-slate-500 block text-[10px] uppercase font-semibold tracking-wider">Invited By</span>
+                    <span className="font-medium text-slate-300 truncate block mt-0.5" title={inv.invitedBy?.fullName || '—'}>
+                      {inv.invitedBy?.fullName || '—'}
+                    </span>
                   </div>
-                  <div>
-                    <span className="text-slate-500 block text-[10px] uppercase font-semibold">Expires At</span>
-                    <span className="font-medium text-slate-300">{formatDateTime(inv.expiresAt)}</span>
+                  <div className="min-w-0">
+                    <span className="text-slate-500 block text-[10px] uppercase font-semibold tracking-wider">Invited On</span>
+                    <span className="font-medium text-slate-300 block mt-0.5 leading-snug">
+                      {formatDateTime(inv.createdAt || inv.expiresAt)}
+                    </span>
                   </div>
                 </div>
               </div>
 
               {/* Actions Footer */}
-              <div className="pt-1 flex items-center justify-end gap-2 flex-wrap">
+              <div className="pt-2 sm:pt-2.5">
                 {inv.status === 'PENDING' && (
-                  <>
+                  <div className="grid grid-cols-3 gap-2 w-full">
                     <button
                       onClick={() => handleResend(inv.id, inv.email)}
                       title="Resend invitation email"
-                      className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer"
+                      className="w-full px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
                       <span>Resend</span>
@@ -306,7 +317,7 @@ export default function InvitationsPage() {
                     <button
                       onClick={() => handleCancel(inv.id)}
                       title="Cancel pending invitation"
-                      className="px-3 py-1.5 rounded-xl bg-amber-950/60 hover:bg-amber-900 border border-amber-800/60 text-amber-300 text-xs font-semibold transition whitespace-nowrap cursor-pointer"
+                      className="w-full px-2 py-1.5 rounded-xl bg-amber-950/60 hover:bg-amber-900 border border-amber-800/60 text-amber-300 text-xs font-semibold inline-flex items-center justify-center transition whitespace-nowrap cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -314,28 +325,32 @@ export default function InvitationsPage() {
                       onClick={() => handleDelete(inv.id, inv.email)}
                       title="Delete invitation permanently"
                       disabled={deletingId === inv.id}
-                      className="px-3 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900 border border-rose-800/60 text-rose-300 text-xs font-semibold inline-flex items-center gap-1.5 transition disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                      className="w-full px-2 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900 border border-rose-800/60 text-rose-300 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-50 whitespace-nowrap cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Delete</span>
                     </button>
-                  </>
+                  </div>
                 )}
                 {inv.status === 'ACCEPTED' && (
-                  <div className="inline-flex items-center gap-2">
-                    <span className="text-xs font-semibold text-emerald-400">Onboarded</span>
+                  <div className="flex items-center justify-between w-full">
+                    <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-950/60 text-emerald-300 border border-emerald-800/60 inline-flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                      Onboarded
+                    </span>
                     <button
                       onClick={() => handleDelete(inv.id, inv.email)}
                       title="Delete invitation record"
                       disabled={deletingId === inv.id}
-                      className="p-1.5 rounded-xl bg-slate-800 hover:bg-rose-900 border border-slate-700 hover:border-rose-800 text-slate-400 hover:text-rose-300 text-xs transition disabled:opacity-50 cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-900 border border-slate-700 hover:border-rose-800 text-slate-400 hover:text-rose-300 text-xs inline-flex items-center gap-1.5 transition disabled:opacity-50 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
                     </button>
                   </div>
                 )}
                 {['EXPIRED', 'CANCELLED'].includes(inv.status) && (
-                  <>
+                  <div className="flex items-center justify-end gap-2 w-full">
                     <button
                       onClick={() => handleResend(inv.id, inv.email)}
                       title="Renew invitation email"
@@ -352,7 +367,7 @@ export default function InvitationsPage() {
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Delete</span>
                     </button>
-                  </>
+                  </div>
                 )}
               </div>
             </Card>
@@ -371,7 +386,7 @@ export default function InvitationsPage() {
                 <th className="py-3 px-4 font-semibold whitespace-nowrap">Department & Title</th>
                 <th className="py-3 px-4 font-semibold whitespace-nowrap">Status</th>
                 <th className="py-3 px-4 font-semibold whitespace-nowrap">Invited By</th>
-                <th className="py-3 px-4 font-semibold whitespace-nowrap">Expires At</th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap">Invited On</th>
                 <th className="py-3 px-4 font-semibold text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
@@ -414,7 +429,7 @@ export default function InvitationsPage() {
 
                     <td className="py-3.5 px-4 text-slate-400 whitespace-nowrap">{inv.invitedBy?.fullName}</td>
 
-                    <td className="py-3.5 px-4 text-slate-400 whitespace-nowrap">{formatDateTime(inv.expiresAt)}</td>
+                    <td className="py-3.5 px-4 text-slate-400 whitespace-nowrap">{formatDateTime(inv.createdAt || inv.expiresAt)}</td>
 
                     <td className="py-3.5 px-4 text-right whitespace-nowrap">
                       {inv.status === 'PENDING' && (

@@ -765,7 +765,7 @@ export default function TaskDetailsPage() {
           </Card>
 
           {/* Comments Feed */}
-          <Card className="space-y-4">
+          <Card className="space-y-4 overflow-hidden w-full">
             <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
               <MessageSquare className="w-4 h-4 text-brand-400" />
               Task Comments ({task.comments?.length || 0})
@@ -788,15 +788,15 @@ export default function TaskDetailsPage() {
             </div>
 
             {/* Post comment input */}
-            <form onSubmit={handlePostComment} className="flex items-center gap-2 pt-2 border-t border-slate-800">
+            <form onSubmit={handlePostComment} className="flex items-center gap-2 pt-2 border-t border-slate-800 w-full min-w-0">
               <input
                 type="text"
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
                 placeholder="Write a comment or status update..."
-                className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+                className="flex-1 min-w-0 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
               />
-              <Button type="submit" variant="primary" size="sm" isLoading={postingComment} icon={<Send className="w-3.5 h-3.5" />}>
+              <Button type="submit" variant="primary" size="sm" isLoading={postingComment} icon={<Send className="w-3.5 h-3.5" />} className="shrink-0">
                 Post
               </Button>
             </form>

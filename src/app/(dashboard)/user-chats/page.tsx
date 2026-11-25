@@ -30,6 +30,7 @@ import {
   Image as ImageIcon,
   Trash2,
   EyeOff,
+  Ban,
 } from 'lucide-react';
 
 interface WorkspaceUser {
@@ -792,8 +793,12 @@ export default function UserChatsAuditPage() {
                   const attachment = parseAttachment(m.attachmentUrl);
                   const isDeletedForEveryone = Boolean(m.isDeleted);
                   const isDeletedForMe = Boolean(m.deletedForUsers && m.deletedForUsers.length > 0);
-                  const isLegacyDeleted = isDeletedForEveryone && (!m.content || m.content === 'This message was deleted') && !attachment;
-                  const hasText = m.content && m.content.trim() && m.content !== 'Sent an attachment' && m.content !== 'This message was deleted';
+                  const isDeletedMsg = isDeletedForEveryone || isDeletedForMe;
+                  const isContentPlaceholder = m.content === 'This message was deleted';
+                  const hasText = Boolean(m.content && m.content.trim() && m.content !== 'Sent an attachment' && !isContentPlaceholder);
+                  const deletedByUserName = isDeletedForMe
+                    ? m.deletedForUsers?.map((d: any) => d.user?.fullName || 'User').join(', ') || 'User'
+                    : m.sender?.fullName || senderUser?.fullName || 'User';
 
                   // Date badge separator
                   const currentDateBadge = formatChatDateBadge(m.createdAt);
@@ -818,52 +823,27 @@ export default function UserChatsAuditPage() {
                         }`}
                       >
                         <div
-                          className={`relative max-w-[85%] sm:max-w-[70%] md:max-w-[55%] rounded-lg shadow-[0_1px_0.5px_rgba(11,20,26,.13)] transition-all ${
+                          className={`relative max-w-[85%] sm:max-w-[70%] md:max-w-[55%] rounded-2xl shadow-[0_1px_0.5px_rgba(11,20,26,.13)] transition-all ${
                             isUser1
-                              ? 'whatsapp-bubble-in bg-white dark:bg-[#202c33] rounded-tl-none border border-black/[0.04] dark:border-white/[0.04]'
-                              : 'whatsapp-bubble-out bg-[#d9fdd3] dark:bg-[#005c4b] rounded-tr-none border border-emerald-600/[0.08] dark:border-emerald-400/[0.08]'
+                              ? 'whatsapp-bubble-in bg-white dark:bg-[#202c33] border border-black/[0.04] dark:border-white/[0.04]'
+                              : 'whatsapp-bubble-out bg-[#d9fdd3] dark:bg-[#005c4b] border border-emerald-600/[0.08] dark:border-emerald-400/[0.08]'
                           } ${
-                            isDeletedForEveryone
-                              ? 'border-rose-400/50 dark:border-rose-500/50 ring-1 ring-rose-500/30'
-                              : isDeletedForMe
-                              ? 'border-amber-400/50 dark:border-amber-500/50 ring-1 ring-amber-500/30'
+                            isDeletedMsg
+                              ? 'border-rose-400/30 dark:border-rose-500/30'
                               : ''
                           } ${
-                            attachment && attachment.type === 'image' && !hasText
+                            attachment && attachment.type === 'image' && !hasText && !isDeletedMsg
                               ? 'p-1'
                               : 'p-2 px-3 pb-1.5'
                           }`}
                         >
-                          {/* Authentic WhatsApp Bubble Corner Tail SVG */}
-                          {isUser1 ? (
-                            <svg
-                              viewBox="0 0 8 13"
-                              height="13"
-                              width="8"
-                              className="absolute -left-2 top-0 text-white dark:text-[#202c33] fill-current pointer-events-none"
-                            >
-                              <path opacity="0.13" d="M1.533 3.568L8 12.193V0H2.812C1.042 0 .474 1.765 1.533 3.568z" />
-                              <path d="M1.533 2.568L8 11.193V0H2.812C1.042 0 .474 1.765 1.533 2.568z" />
-                            </svg>
-                          ) : (
-                            <svg
-                              viewBox="0 0 8 13"
-                              height="13"
-                              width="8"
-                              className="absolute -right-2 top-0 text-[#d9fdd3] dark:text-[#005c4b] fill-current pointer-events-none"
-                            >
-                              <path opacity="0.13" d="M6.467 3.568L0 12.193V0h5.188c1.77 0 2.338 1.765 1.279 3.568z" />
-                              <path d="M6.467 2.568L0 11.193V0h5.188c1.77 0 2.338 1.765 1.279 2.568z" />
-                            </svg>
-                          )}
-
                           {/* Sender Name header inside bubble */}
                           <div
                             className={`text-[12.5px] font-bold mb-1 flex items-center justify-between gap-3 select-none ${
                               isUser1
                                 ? 'text-[#1f7a8c] dark:text-[#53bdeb]'
                                 : 'text-[#008069] dark:text-[#00a884]'
-                            } ${attachment && attachment.type === 'image' && !hasText ? 'px-2 pt-1' : ''}`}
+                            } ${attachment && attachment.type === 'image' && !hasText && !isDeletedMsg ? 'px-2 pt-1' : ''}`}
                           >
                             <span className="truncate">{senderUser?.fullName || m.sender?.fullName || (isUser1 ? 'User 1' : 'User 2')}</span>
                             <span
@@ -879,7 +859,7 @@ export default function UserChatsAuditPage() {
 
                           {/* Pinned Indicator inside bubble */}
                           {m.isPinned && (
-                            <div className={`flex items-center gap-1 text-[10px] text-amber-600 dark:text-amber-300 font-semibold mb-1 select-none ${attachment && attachment.type === 'image' && !hasText ? 'px-2' : ''}`}>
+                            <div className={`flex items-center gap-1 text-[10px] text-amber-600 dark:text-amber-300 font-semibold mb-1 select-none ${attachment && attachment.type === 'image' && !hasText && !isDeletedMsg ? 'px-2' : ''}`}>
                               <Pin className="w-3 h-3 fill-amber-500/30" />
                               <span>Pinned message</span>
                             </div>
@@ -892,7 +872,7 @@ export default function UserChatsAuditPage() {
                                 isUser1
                                   ? 'bg-black/[0.04] dark:bg-black/25 border-[#1f7a8c] dark:border-[#53bdeb]'
                                   : 'bg-black/[0.04] dark:bg-black/25 border-[#008069] dark:border-[#00a884]'
-                              } ${attachment && attachment.type === 'image' && !hasText ? 'mx-1' : ''}`}
+                              } ${attachment && attachment.type === 'image' && !hasText && !isDeletedMsg ? 'mx-1' : ''}`}
                             >
                               <span
                                 className={`font-bold block text-[11px] ${
@@ -907,134 +887,119 @@ export default function UserChatsAuditPage() {
                             </div>
                           )}
 
-                          {/* Audit Badge for Deleted for Everyone */}
-                          {isDeletedForEveryone && (
-                            <div className="flex items-center gap-1.5 px-2 py-1 mb-1.5 rounded-md bg-rose-500/10 dark:bg-rose-500/20 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-[11px] font-semibold select-none">
-                              <Trash2 className="w-3.5 h-3.5 shrink-0 text-rose-500" />
-                              <span>
-                                Deleted for everyone {m.deletedAt ? `• ${formatWhatsAppTime(m.deletedAt)}` : ''}
-                              </span>
+                          {/* Deleted Notice Badge for Supervisor Audit */}
+                          {isDeletedMsg && (
+                            <div className="flex items-center gap-1.5 py-1 px-2 mb-2 rounded-lg bg-rose-500/10 dark:bg-rose-500/20 border border-rose-500/25 text-[11.5px] text-rose-600 dark:text-rose-400 font-semibold select-none">
+                              <Ban className="w-3.5 h-3.5 shrink-0" />
+                              <span>Message deleted by {deletedByUserName}</span>
                             </div>
                           )}
 
-                          {/* Audit Badge for Deleted for Self */}
-                          {isDeletedForMe && (
-                            <div className="flex items-center gap-1.5 px-2 py-1 mb-1.5 rounded-md bg-amber-500/10 dark:bg-amber-500/20 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-[11px] font-semibold select-none">
-                              <EyeOff className="w-3.5 h-3.5 shrink-0 text-amber-500" />
-                              <span>
-                                Deleted by {m.deletedForUsers.map((d: any) => d.user?.fullName || 'User').join(', ')} (deleted for self)
-                              </span>
-                            </div>
-                          )}
-
-                          {/* Message Body (Content & Attachments) */}
-                          {isLegacyDeleted ? (
-                            <div className="flex items-center gap-1.5 py-1 text-xs italic text-[#8696a0] select-none">
-                              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                              <span>This message was deleted by user (original content not available)</span>
-                            </div>
-                          ) : (
-                            <>
-                              {/* Attachment (Image / Video / Audio / Doc) */}
-                              {attachment && (
-                                <div className="mb-0.5">
-                                  {attachment.type === 'image' && (
-                                    <div className="relative overflow-hidden rounded-md group">
-                                      <img
-                                        src={attachment.url}
-                                        alt={attachment.name || 'Chat image'}
-                                        className="w-full max-h-80 object-cover rounded-md select-none cursor-pointer transition hover:opacity-95"
-                                        onContextMenu={(e) => e.preventDefault()}
-                                        draggable={false}
-                                        onClick={() =>
-                                          setActiveImagePreview({
-                                            url: attachment.url,
-                                            name: attachment.name,
-                                          })
-                                        }
-                                      />
-                                      {/* If image only without caption, float time on image */}
-                                      {!hasText && (
-                                        <div className="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-full bg-black/60 text-white text-[10px] font-medium flex items-center gap-1 backdrop-blur-xs select-none pointer-events-none shadow-sm">
-                                          <span>{formatWhatsAppTime(m.createdAt)}</span>
-                                          {!isUser1 && (
-                                            <CheckCheck className="w-3.5 h-3.5 text-[#53bdeb]" />
-                                          )}
-                                        </div>
+                          {/* Attachment (Image / Video / Audio / Doc) */}
+                          {attachment && (
+                            <div className="mb-0.5">
+                              {attachment.type === 'image' && (
+                                <div className="relative overflow-hidden rounded-md group">
+                                  <img
+                                    src={attachment.url}
+                                    alt={attachment.name || 'Chat image'}
+                                    className="w-full max-h-80 object-cover rounded-md select-none cursor-pointer transition hover:opacity-95"
+                                    onContextMenu={(e) => e.preventDefault()}
+                                    draggable={false}
+                                    onClick={() =>
+                                      setActiveImagePreview({
+                                        url: attachment.url,
+                                        name: attachment.name,
+                                      })
+                                    }
+                                  />
+                                  {/* If image only without caption and not deleted, float time on image */}
+                                  {!hasText && !isDeletedMsg && (
+                                    <div className="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-full bg-black/60 text-white text-[10px] font-medium flex items-center gap-1 backdrop-blur-xs select-none pointer-events-none shadow-sm">
+                                      <span>{formatWhatsAppTime(m.createdAt)}</span>
+                                      {!isUser1 && (
+                                        <CheckCheck className="w-3.5 h-3.5 text-[#53bdeb]" />
                                       )}
                                     </div>
                                   )}
-
-                                  {attachment.type === 'video' && (
-                                    <div className="max-w-xs sm:max-w-sm rounded-md overflow-hidden bg-black">
-                                      <video
-                                        src={attachment.url}
-                                        controls
-                                        controlsList="nodownload"
-                                        onContextMenu={(e) => e.preventDefault()}
-                                        className="w-full max-h-64 bg-black rounded-md"
-                                      />
-                                    </div>
-                                  )}
-
-                                  {attachment.type === 'audio' && (
-                                    <div className="w-64 max-w-full space-y-1 py-1">
-                                      <audio
-                                        src={attachment.url}
-                                        controls
-                                        controlsList="nodownload"
-                                        onContextMenu={(e) => e.preventDefault()}
-                                        className="w-full h-8"
-                                      />
-                                      <div className="flex items-center justify-between text-[10px] text-[#8696a0] px-1">
-                                        <span className="truncate max-w-[170px]">{attachment.name}</span>
-                                        {attachment.size && <span>{formatFileSize(attachment.size)}</span>}
-                                      </div>
-                                    </div>
-                                  )}
-
-                                  {(attachment.type === 'pdf' || attachment.type === 'file') && (
-                                    <div className="flex items-center gap-2.5 p-2 rounded-md bg-black/[0.04] dark:bg-black/20 max-w-xs">
-                                      <div className="w-8 h-8 rounded-md flex items-center justify-center shrink-0 bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-300">
-                                        {attachment.type === 'pdf' ? (
-                                          <FileText className="w-4 h-4 text-rose-500" />
-                                        ) : (
-                                          <Paperclip className="w-4 h-4 text-indigo-500" />
-                                        )}
-                                      </div>
-                                      <div className="min-w-0 flex-1">
-                                        <p className="text-xs font-semibold truncate text-[#111b21] dark:text-[#e9edef]" title={attachment.name}>
-                                          {attachment.name}
-                                        </p>
-                                        <p className="text-[10px] text-[#8696a0] mt-0.5">
-                                          {attachment.size ? formatFileSize(attachment.size) : 'Attachment'} &bull; View only
-                                        </p>
-                                      </div>
-                                    </div>
-                                  )}
                                 </div>
                               )}
 
-                              {/* Text Content */}
-                              {hasText && (
-                                <div className={attachment && attachment.type === 'image' ? 'px-1 pt-1.5' : ''}>
-                                  <span className="text-[14.2px] leading-[19px] whitespace-pre-wrap break-words text-[#111b21] dark:text-[#e9edef]">
-                                    {m.content}
-                                  </span>
+                              {attachment.type === 'video' && (
+                                <div className="max-w-xs sm:max-w-sm rounded-md overflow-hidden bg-black">
+                                  <video
+                                    src={attachment.url}
+                                    controls
+                                    controlsList="nodownload"
+                                    onContextMenu={(e) => e.preventDefault()}
+                                    className="w-full max-h-64 bg-black rounded-md"
+                                  />
                                 </div>
                               )}
 
-                              {/* Timestamp and Double Checkmarks inside bubble (for messages with text or non-image) */}
-                              {(!attachment || attachment.type !== 'image' || hasText) && (
-                                <div className="flex items-center justify-end gap-1 text-[11px] text-[#667781] dark:text-[#8696a0] select-none float-right ml-3 mt-1 -mb-0.5">
-                                  {m.isEdited && <span className="italic mr-0.5 text-[10px]">Edited</span>}
-                                  <span>{formatWhatsAppTime(m.createdAt)}</span>
-                                  {!isUser1 && (
-                                    <CheckCheck className="w-3.5 h-3.5 text-[#53bdeb] shrink-0" />
-                                  )}
+                              {attachment.type === 'audio' && (
+                                <div className="w-64 max-w-full space-y-1 py-1">
+                                  <audio
+                                    src={attachment.url}
+                                    controls
+                                    controlsList="nodownload"
+                                    onContextMenu={(e) => e.preventDefault()}
+                                    className="w-full h-8"
+                                  />
+                                  <div className="flex items-center justify-between text-[10px] text-[#8696a0] px-1">
+                                    <span className="truncate max-w-[170px]">{attachment.name}</span>
+                                    {attachment.size && <span>{formatFileSize(attachment.size)}</span>}
+                                  </div>
                                 </div>
                               )}
-                            </>
+
+                              {(attachment.type === 'pdf' || attachment.type === 'file') && (
+                                <div className="flex items-center gap-2.5 p-2 rounded-md bg-black/[0.04] dark:bg-black/20 max-w-xs">
+                                  <div className="w-8 h-8 rounded-md flex items-center justify-center shrink-0 bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-300">
+                                    {attachment.type === 'pdf' ? (
+                                      <FileText className="w-4 h-4 text-rose-500" />
+                                    ) : (
+                                      <Paperclip className="w-4 h-4 text-indigo-500" />
+                                    )}
+                                  </div>
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-xs font-semibold truncate text-[#111b21] dark:text-[#e9edef]" title={attachment.name}>
+                                      {attachment.name}
+                                    </p>
+                                    <p className="text-[10px] text-[#8696a0] mt-0.5">
+                                      {attachment.size ? formatFileSize(attachment.size) : 'Attachment'} &bull; View only
+                                    </p>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Text Content */}
+                          {hasText && (
+                            <div className={attachment && attachment.type === 'image' ? 'px-1 pt-1.5' : ''}>
+                              <span className="text-[14.2px] leading-[19px] whitespace-pre-wrap break-words text-[#111b21] dark:text-[#e9edef]">
+                                {m.content}
+                              </span>
+                            </div>
+                          )}
+
+                          {/* Fallback if deleted message had no body or attachment stored */}
+                          {isDeletedMsg && !hasText && !attachment && (
+                            <p className="text-xs italic text-[#8696a0] dark:text-[#8696a0] select-none my-0.5">
+                              [No original content stored]
+                            </p>
+                          )}
+
+                          {/* Timestamp and Double Checkmarks inside bubble */}
+                          {(!attachment || attachment.type !== 'image' || hasText || isDeletedMsg) && (
+                            <div className="flex items-center justify-end gap-1 text-[11px] text-[#667781] dark:text-[#8696a0] select-none float-right ml-3 mt-1 -mb-0.5">
+                              {m.isEdited && <span className="italic mr-0.5 text-[10px]">Edited</span>}
+                              <span>{formatWhatsAppTime(m.createdAt)}</span>
+                              {!isUser1 && (
+                                <CheckCheck className="w-3.5 h-3.5 text-[#53bdeb] shrink-0" />
+                              )}
+                            </div>
                           )}
 
                           {/* WhatsApp Floating Reactions */}

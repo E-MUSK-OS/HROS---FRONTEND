@@ -20,6 +20,7 @@ import {
   MessageSquare,
   ArrowRight,
   Filter,
+  Check,
 } from 'lucide-react';
 
 export default function ReportsPage() {
@@ -214,51 +215,154 @@ export default function ReportsPage() {
         onClose={() => setSelectedReport(null)}
         title="Review Progress Report"
         description={`Assess submission for task: "${selectedReport?.task?.title}"`}
+        overflowVisible
       >
         <form onSubmit={handleExecuteReview} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
-              Decision
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-2.5">
+            <div className="flex items-center justify-between mb-3.5">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+                Decision
+              </label>
+              <span className="text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5">
+                {reviewStatus === 'APPROVED' && (
+                  <span className="text-emerald-400 flex items-center gap-1 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+                    <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                    Selected: Approve & Complete
+                  </span>
+                )}
+                {reviewStatus === 'CHANGES_REQUESTED' && (
+                  <span className="text-amber-400 flex items-center gap-1 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                    <HelpCircle className="w-3 h-3 text-amber-400" />
+                    Selected: Request Changes
+                  </span>
+                )}
+                {reviewStatus === 'REJECTED' && (
+                  <span className="text-rose-400 flex items-center gap-1 bg-rose-500/10 px-2 py-0.5 rounded border border-rose-500/20">
+                    <XCircle className="w-3 h-3 text-rose-400" />
+                    Selected: Reject Report
+                  </span>
+                )}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-1">
               <button
                 type="button"
                 onClick={() => setReviewStatus('APPROVED')}
-                className={`p-3 rounded-xl border text-xs font-bold flex flex-col items-center gap-1.5 transition ${
+                className={`relative py-4 px-3.5 rounded-xl border-2 text-xs font-bold flex flex-col items-center gap-2 transition cursor-pointer text-center select-none ${
                   reviewStatus === 'APPROVED'
-                    ? 'bg-emerald-950/80 border-emerald-500 text-emerald-200'
-                    : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-700'
+                    ? 'bg-emerald-500/20 border-emerald-500 text-emerald-100 ring-2 ring-emerald-500/40 shadow-lg shadow-emerald-950/60'
+                    : 'bg-slate-900/60 border-slate-800 text-slate-400 opacity-60 hover:opacity-100 hover:border-slate-700'
                 }`}
               >
-                <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-                Approve & Complete
+                <div className="absolute top-3 right-3">
+                  {reviewStatus === 'APPROVED' ? (
+                    <div className="w-4 h-4 rounded-full bg-emerald-500 border border-emerald-300 flex items-center justify-center text-slate-950 shadow-xs">
+                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                    </div>
+                  ) : (
+                    <div className="w-4 h-4 rounded-full border border-slate-600 bg-slate-800/80" />
+                  )}
+                </div>
+
+                <div className={`p-2 rounded-xl transition ${reviewStatus === 'APPROVED' ? 'bg-emerald-500/30 text-emerald-300 ring-1 ring-emerald-400' : 'bg-slate-800/80 text-slate-400'}`}>
+                  <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                </div>
+                <span className="font-extrabold text-xs">Approve & Complete</span>
+                {reviewStatus === 'APPROVED' && (
+                  <span className="text-[9px] px-2 py-0.5 rounded-md font-bold uppercase tracking-wider bg-emerald-500 text-slate-950 shadow-xs mt-0.5">
+                    Selected
+                  </span>
+                )}
               </button>
 
               <button
                 type="button"
                 onClick={() => setReviewStatus('CHANGES_REQUESTED')}
-                className={`p-3 rounded-xl border text-xs font-bold flex flex-col items-center gap-1.5 transition ${
+                className={`relative py-4 px-3.5 rounded-xl border-2 text-xs font-bold flex flex-col items-center gap-2 transition cursor-pointer text-center select-none ${
                   reviewStatus === 'CHANGES_REQUESTED'
-                    ? 'bg-amber-950/80 border-amber-500 text-amber-200'
-                    : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-700'
+                    ? 'bg-amber-500/20 border-amber-500 text-amber-100 ring-2 ring-amber-500/40 shadow-lg shadow-amber-950/60'
+                    : 'bg-slate-900/60 border-slate-800 text-slate-400 opacity-60 hover:opacity-100 hover:border-slate-700'
                 }`}
               >
-                <HelpCircle className="w-5 h-5 text-amber-400" />
-                Request Changes
+                <div className="absolute top-3 right-3">
+                  {reviewStatus === 'CHANGES_REQUESTED' ? (
+                    <div className="w-4 h-4 rounded-full bg-amber-500 border border-amber-300 flex items-center justify-center text-slate-950 shadow-xs">
+                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                    </div>
+                  ) : (
+                    <div className="w-4 h-4 rounded-full border border-slate-600 bg-slate-800/80" />
+                  )}
+                </div>
+
+                <div className={`p-2 rounded-xl transition ${reviewStatus === 'CHANGES_REQUESTED' ? 'bg-amber-500/30 text-amber-300 ring-1 ring-amber-400' : 'bg-slate-800/80 text-slate-400'}`}>
+                  <HelpCircle className="w-5 h-5 text-amber-400" />
+                </div>
+                <span className="font-extrabold text-xs">Request Changes</span>
+                {reviewStatus === 'CHANGES_REQUESTED' && (
+                  <span className="text-[9px] px-2 py-0.5 rounded-md font-bold uppercase tracking-wider bg-amber-500 text-slate-950 shadow-xs mt-0.5">
+                    Selected
+                  </span>
+                )}
               </button>
 
               <button
                 type="button"
                 onClick={() => setReviewStatus('REJECTED')}
-                className={`p-3 rounded-xl border text-xs font-bold flex flex-col items-center gap-1.5 transition ${
+                className={`relative py-4 px-3.5 rounded-xl border-2 text-xs font-bold flex flex-col items-center gap-2 transition cursor-pointer text-center select-none ${
                   reviewStatus === 'REJECTED'
-                    ? 'bg-rose-950/80 border-rose-500 text-rose-200'
-                    : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-700'
+                    ? 'bg-rose-500/20 border-rose-500 text-rose-100 ring-2 ring-rose-500/40 shadow-lg shadow-rose-950/60'
+                    : 'bg-slate-900/60 border-slate-800 text-slate-400 opacity-60 hover:opacity-100 hover:border-slate-700'
                 }`}
               >
-                <XCircle className="w-5 h-5 text-rose-400" />
-                Reject Report
+                <div className="absolute top-3 right-3">
+                  {reviewStatus === 'REJECTED' ? (
+                    <div className="w-4 h-4 rounded-full bg-rose-500 border border-rose-300 flex items-center justify-center text-white shadow-xs">
+                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                    </div>
+                  ) : (
+                    <div className="w-4 h-4 rounded-full border border-slate-600 bg-slate-800/80" />
+                  )}
+                </div>
+
+                <div className={`p-2 rounded-xl transition ${reviewStatus === 'REJECTED' ? 'bg-rose-500/30 text-rose-300 ring-1 ring-rose-400' : 'bg-slate-800/80 text-slate-400'}`}>
+                  <XCircle className="w-5 h-5 text-rose-400" />
+                </div>
+                <span className="font-extrabold text-xs">Reject Report</span>
+                {reviewStatus === 'REJECTED' && (
+                  <span className="text-[9px] px-2 py-0.5 rounded-md font-bold uppercase tracking-wider bg-rose-500 text-white shadow-xs mt-0.5">
+                    Selected
+                  </span>
+                )}
               </button>
+            </div>
+
+            {/* Informative Selection Status Banner */}
+            <div className="mt-3">
+              {reviewStatus === 'APPROVED' && (
+                <div className="flex items-center gap-2.5 text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 p-2.5 rounded-xl">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>
+                    <strong>Approve & Complete:</strong> The report will be approved and this task will be marked 100% completed.
+                  </span>
+                </div>
+              )}
+              {reviewStatus === 'CHANGES_REQUESTED' && (
+                <div className="flex items-center gap-2.5 text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 p-2.5 rounded-xl">
+                  <HelpCircle className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span>
+                    <strong>Request Changes:</strong> The employee will be notified to revise the progress report according to your feedback.
+                  </span>
+                </div>
+              )}
+              {reviewStatus === 'REJECTED' && (
+                <div className="flex items-center gap-2.5 text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 p-2.5 rounded-xl">
+                  <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                  <span>
+                    <strong>Reject Report:</strong> The submitted report and progress will be rejected with your notes.
+                  </span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -274,9 +378,21 @@ export default function ReportsPage() {
             <Button variant="ghost" onClick={() => setSelectedReport(null)}>
               Cancel
             </Button>
-            <Button type="submit" variant="primary" isLoading={submittingReview}>
-              Confirm Decision
-            </Button>
+            {reviewStatus === 'APPROVED' && (
+              <Button type="submit" variant="success" isLoading={submittingReview} icon={<CheckCircle2 className="w-4 h-4" />}>
+                Approve & Complete Task
+              </Button>
+            )}
+            {reviewStatus === 'CHANGES_REQUESTED' && (
+              <Button type="submit" variant="amber" isLoading={submittingReview} icon={<HelpCircle className="w-4 h-4" />}>
+                Request Revisions
+              </Button>
+            )}
+            {reviewStatus === 'REJECTED' && (
+              <Button type="submit" variant="danger" isLoading={submittingReview} icon={<XCircle className="w-4 h-4" />}>
+                Confirm Rejection
+              </Button>
+            )}
           </div>
         </form>
       </Modal>

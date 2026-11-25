@@ -93,7 +93,7 @@ export function WhatsAppReactionsModal({
         </div>
 
         {/* Emoji Tabs */}
-        <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center gap-1.5 overflow-x-auto scrollbar-none bg-slate-50 dark:bg-slate-950/40">
+        <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center gap-1.5 overflow-x-auto scrollbar-none no-scrollbar [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-slate-50 dark:bg-slate-950/40">
           <button
             type="button"
             onClick={() => setSelectedEmojiTab('ALL')}

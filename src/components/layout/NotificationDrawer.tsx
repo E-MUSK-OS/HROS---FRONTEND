@@ -308,40 +308,7 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
             )}
           </div>
 
-          {/* Category Filter Pills */}
-          <div className="px-3 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-[#F0F8FF] dark:bg-slate-950/40 overflow-x-auto flex items-center gap-1.5 scrollbar-none">
-            {(isSuperAdmin
-              ? [
-                  { id: 'ALL', label: 'All Requests' },
-                  { id: 'UNREAD', label: `Unread (${unreadCount})` },
-                ]
-              : [
-                  { id: 'ALL', label: 'All' },
-                  { id: 'UNREAD', label: `Unread (${unreadCount})` },
-                  { id: 'TASKS', label: 'Tasks' },
-                  { id: 'REPORTS', label: 'Reports' },
-                  {
-                    id: 'ANNOUNCEMENTS',
-                    label:
-                      notifications.filter((n) => n.type === 'ANNOUNCEMENT' && !n.isRead).length > 0
-                        ? `Announcements (${notifications.filter((n) => n.type === 'ANNOUNCEMENT' && !n.isRead).length})`
-                        : 'Announcements',
-                  },
-                ]
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
-                className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap transition-all border ${
-                  activeTab === tab.id
-                    ? 'notif-tab-active border-transparent shadow-sm'
-                    : 'notif-tab-inactive'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+
 
           {/* Notification List */}
           <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2.5">

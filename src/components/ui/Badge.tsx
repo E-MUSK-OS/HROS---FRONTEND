@@ -1,4 +1,4 @@
-import React from 'react';
+  import React from 'react';
 import { cn } from '@/lib/utils';
 
 export interface BadgeProps {
@@ -36,7 +36,7 @@ export function Badge({ children, variant = 'default', size = 'md', className }:
   return (
     <span
       className={cn(
-        'inline-flex items-center justify-center rounded-md border tracking-wide uppercase',
+        'inline-flex items-center justify-center rounded-md border tracking-wide uppercase whitespace-nowrap shrink-0',
         variants[variant],
         sizes[size],
         className
@@ -80,29 +80,29 @@ export function PriorityBadge({ priority }: { priority: string }) {
   switch (priority) {
     case 'URGENT':
       return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-400 bg-rose-950/50 border border-rose-800/60 px-2.5 py-0.5 rounded-md">
-          <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-400 bg-rose-950/50 border border-rose-800/60 px-2.5 py-0.5 rounded-md whitespace-nowrap shrink-0">
+          <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse shrink-0"></span>
           URGENT
         </span>
       );
     case 'HIGH':
       return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-400 bg-amber-950/50 border border-amber-800/60 px-2 py-0.5 rounded-md">
-          <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-400 bg-amber-950/50 border border-amber-800/60 px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
+          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>
           HIGH
         </span>
       );
     case 'MEDIUM':
       return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-400 bg-sky-950/50 border border-sky-800/60 px-2 py-0.5 rounded-md">
-          <span className="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-400 bg-sky-950/50 border border-sky-800/60 px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
+          <span className="w-1.5 h-1.5 rounded-full bg-sky-500 shrink-0"></span>
           MEDIUM
         </span>
       );
     case 'LOW':
       return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 bg-slate-800/60 border border-slate-700/60 px-2 py-0.5 rounded-md">
-          <span className="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 bg-slate-800/60 border border-slate-700/60 px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
+          <span className="w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0"></span>
           LOW
         </span>
       );
