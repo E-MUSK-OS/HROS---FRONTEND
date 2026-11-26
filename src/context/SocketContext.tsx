@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { io, Socket } from 'socket.io-client';
+import type { Socket } from 'socket.io-client';
 import { useAuth } from './AuthContext';
 import { useToast } from '../components/ui/Toast';
 import { playNotificationChime, registerServiceWorker, showDesktopNotification, syncAuthTokenToIndexedDB } from '@/lib/pushManager';
@@ -9,6 +9,7 @@ import { playNotificationChime, registerServiceWorker, showDesktopNotification, 
 interface SocketContextType {
   socket: Socket | null;
   isConnected: boolean;
+  isRealtimeEnabled: boolean;
   onlineUserIds: string[];
   isUserOnline: (userId: string) => boolean;
 }
@@ -16,6 +17,7 @@ interface SocketContextType {
 const SocketContext = createContext<SocketContextType>({
   socket: null,
   isConnected: false,
+  isRealtimeEnabled: true,
   onlineUserIds: [],
   isUserOnline: () => false,
 });
@@ -24,6 +26,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const [socket, setSocket] = useState<Socket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
+  const [isRealtimeEnabled, setIsRealtimeEnabled] = useState(true);
   const [onlineUserIds, setOnlineUserIds] = useState<string[]>([]);
   const { info } = useToast();
 
@@ -69,145 +72,177 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    const newSocket = io(wsUrl, {
-      auth: { token },
-      withCredentials: true,
-      transports: ['polling', 'websocket'],
-      upgrade: true,
-      reconnection: true,
-      reconnectionAttempts: 15,
-      reconnectionDelay: 1500,
-      reconnectionDelayMax: 10000,
-      timeout: 20000,
-    });
+    // Skip connecting Socket.IO on public marketing/auth pages so they load instantly
+    const publicPaths = ['/', '/login', '/signup', '/features', '/workspaces', '/why-hros', '/security', '/faq'];
+    if (typeof window !== 'undefined' && publicPaths.includes(window.location.pathname)) {
+      return;
+    }
 
-    newSocket.on('connect', () => {
-      setIsConnected(true);
-      console.log(`[Socket.IO] Connected to HROS real-time service at ${wsUrl} (Socket ID: ${newSocket.id})`);
-    });
-
-    newSocket.on('connect_error', (err) => {
-      console.warn('[Socket.IO] Connection error:', err.message);
+    // Vercel Serverless does not support persistent Socket.IO WebSockets; skip polling storm when no dedicated WS URL is set
+    const isVercelServerlessBackend = !process.env.NEXT_PUBLIC_WS_URL && wsUrl.includes('.vercel.app');
+    if (isVercelServerlessBackend) {
+      setIsRealtimeEnabled(false);
       setIsConnected(false);
-    });
+      return;
+    }
 
-    newSocket.on('disconnect', (reason) => {
-      console.log('[Socket.IO] Disconnected:', reason);
-      setIsConnected(false);
-    });
+    setIsRealtimeEnabled(true);
+    let cancelled = false;
+    let activeSocket: Socket | null = null;
 
-    // Real-time online presence
-    newSocket.on('online_users', (userIds: string[]) => {
-      setOnlineUserIds(userIds);
-    });
+    // Defer Service Worker registration and Socket.IO connection slightly so initial UI & API data load first
+    const initTimer = setTimeout(() => {
+      if (cancelled) return;
+      registerServiceWorker().catch(() => {});
 
-    newSocket.on('user_online', ({ userId }: { userId: string; fullName: string }) => {
-      setOnlineUserIds((prev) => Array.from(new Set([...prev, userId])));
-    });
+      (async () => {
+      const { io } = await import('socket.io-client');
+      if (cancelled) return;
 
-    newSocket.on('user_offline', ({ userId }: { userId: string }) => {
-      setOnlineUserIds((prev) => prev.filter((id) => id !== userId));
-    });
+      const newSocket = io(wsUrl, {
+        auth: { token },
+        withCredentials: true,
+        transports: ['polling', 'websocket'],
+        upgrade: true,
+        reconnection: true,
+        reconnectionAttempts: 10,
+        reconnectionDelay: 1500,
+        reconnectionDelayMax: 10000,
+        timeout: 20000,
+      });
 
-    // Helper to play chime if sound is enabled
-    const triggerAudio = () => {
-      try {
-        const isMuted = typeof window !== 'undefined' && localStorage.getItem('hros_sound_muted') === 'true';
-        if (!isMuted) {
-          playNotificationChime();
+      activeSocket = newSocket;
+
+      newSocket.on('connect', () => {
+        setIsConnected(true);
+        console.log(`[Socket.IO] Connected to HROS real-time service at ${wsUrl} (Socket ID: ${newSocket.id})`);
+      });
+
+      newSocket.on('connect_error', (err) => {
+        console.warn('[Socket.IO] Connection error:', err.message);
+        setIsConnected(false);
+      });
+
+      newSocket.on('disconnect', (reason) => {
+        console.log('[Socket.IO] Disconnected:', reason);
+        setIsConnected(false);
+      });
+
+      // Real-time online presence
+      newSocket.on('online_users', (userIds: string[]) => {
+        setOnlineUserIds(userIds);
+      });
+
+      newSocket.on('user_online', ({ userId }: { userId: string; fullName: string }) => {
+        setOnlineUserIds((prev) => Array.from(new Set([...prev, userId])));
+      });
+
+      newSocket.on('user_offline', ({ userId }: { userId: string }) => {
+        setOnlineUserIds((prev) => prev.filter((id) => id !== userId));
+      });
+
+      // Helper to play chime if sound is enabled
+      const triggerAudio = () => {
+        try {
+          const isMuted = typeof window !== 'undefined' && localStorage.getItem('hros_sound_muted') === 'true';
+          if (!isMuted) {
+            playNotificationChime();
+          }
+        } catch {
+          // ignore
         }
-      } catch {
-        // ignore
-      }
-    };
+      };
 
-    // Real-time notification toasts, desktop pop-ups, and audio chime
-    newSocket.on('notification', (notif: { id?: string; title: string; message: string; type?: string; link?: string }) => {
-      // Chat messages are handled by dedicated chat_notification handler to avoid double alert
-      if (notif?.type === 'CHAT_MESSAGE') return;
-      info(`${notif.title}: ${notif.message}`);
-      triggerAudio();
+      // Real-time notification toasts, desktop pop-ups, and audio chime
+      newSocket.on('notification', (notif: { id?: string; title: string; message: string; type?: string; link?: string }) => {
+        // Chat messages are handled by dedicated chat_notification handler to avoid double alert
+        if (notif?.type === 'CHAT_MESSAGE') return;
+        info(`${notif.title}: ${notif.message}`);
+        triggerAudio();
 
-      // Native desktop notification (Windows / macOS / Linux Action Center)
-      showDesktopNotification(notif.title, {
-        body: notif.message,
-        url: notif.link || '/notifications',
-        tag: `notif-${notif.id || Date.now()}`,
-      }).catch(() => {});
-    });
+        // Native desktop notification (Windows / macOS / Linux Action Center)
+        showDesktopNotification(notif.title, {
+          body: notif.message,
+          url: notif.link || '/notifications',
+          tag: `notif-${notif.id || Date.now()}`,
+        }).catch(() => {});
+      });
 
-    newSocket.on('chat_notification', (data: {
-      conversationId: string;
-      senderName: string;
-      snippet: string;
-      senderAvatarUrl?: string;
-      title?: string;
-      type?: string;
-      isReply?: boolean;
-      isForwarded?: boolean;
-    }) => {
-      // Check if user is currently actively viewing this chat in the foreground
-      const isVisible = typeof document !== 'undefined' ? document.visibilityState === 'visible' : true;
-      const activeChatId = (typeof window !== 'undefined' && (window as any).__ACTIVE_CHAT_ID) || null;
-      const isViewingActiveChat =
-        typeof window !== 'undefined' &&
-        window.location.pathname === '/chat' &&
-        (activeChatId === data.conversationId || window.location.search.includes(data.conversationId)) &&
-        isVisible;
+      newSocket.on('chat_notification', (data: {
+        conversationId: string;
+        senderName: string;
+        snippet: string;
+        senderAvatarUrl?: string;
+        title?: string;
+        type?: string;
+        isReply?: boolean;
+        isForwarded?: boolean;
+      }) => {
+        // Check if user is currently actively viewing this chat in the foreground
+        const isVisible = typeof document !== 'undefined' ? document.visibilityState === 'visible' : true;
+        const activeChatId = (typeof window !== 'undefined' && (window as any).__ACTIVE_CHAT_ID) || null;
+        const isViewingActiveChat =
+          typeof window !== 'undefined' &&
+          window.location.pathname === '/chat' &&
+          (activeChatId === data.conversationId || window.location.search.includes(data.conversationId)) &&
+          isVisible;
 
-      // Reactions, direct replies, and pinned alerts notify the user even if they are in the active conversation
-      const isPriorityAlert = data.isReply || data.type === 'REACTION' || data.type === 'PIN';
+        // Reactions, direct replies, and pinned alerts notify the user even if they are in the active conversation
+        const isPriorityAlert = data.isReply || data.type === 'REACTION' || data.type === 'PIN';
 
-      // If viewing active chat in foreground and not a high-priority reaction/reply/pin, don't interrupt
-      if (isViewingActiveChat && !isPriorityAlert) {
-        return;
-      }
+        // If viewing active chat in foreground and not a high-priority reaction/reply/pin, don't interrupt
+        if (isViewingActiveChat && !isPriorityAlert) {
+          return;
+        }
 
-      const notifTitle = data.title || `💬 ${data.senderName}`;
-      info(`${notifTitle}: ${data.snippet}`);
-      triggerAudio();
+        const notifTitle = data.title || `💬 ${data.senderName}`;
+        info(`${notifTitle}: ${data.snippet}`);
+        triggerAudio();
 
-      showDesktopNotification(notifTitle, {
-        body: data.snippet,
-        url: `/chat?c=${data.conversationId}`,
-        tag: `chat-${data.conversationId}-${Date.now()}`,
-        conversationId: data.conversationId,
-        senderName: data.senderName,
-        senderAvatarUrl: data.senderAvatarUrl,
-        isChat: true,
-      }).catch(() => {});
-    });
+        showDesktopNotification(notifTitle, {
+          body: data.snippet,
+          url: `/chat?c=${data.conversationId}`,
+          tag: `chat-${data.conversationId}-${Date.now()}`,
+          conversationId: data.conversationId,
+          senderName: data.senderName,
+          senderAvatarUrl: data.senderAvatarUrl,
+          isChat: true,
+        }).catch(() => {});
+      });
 
-    newSocket.on('new_announcement', (ann: { title: string; authorId?: string }) => {
-      // Do not play audio or show toast if published by current user
-      if (ann?.authorId && user?.id && ann.authorId === user.id) return;
-      info(`📢 Announcement: ${ann.title}`);
-      triggerAudio();
+      newSocket.on('new_announcement', (ann: { title: string; authorId?: string }) => {
+        // Do not play audio or show toast if published by current user
+        if (ann?.authorId && user?.id && ann.authorId === user.id) return;
+        info(`📢 Announcement: ${ann.title}`);
+        triggerAudio();
 
-      showDesktopNotification('📢 Company Announcement', {
-        body: ann.title,
-        url: '/announcements',
-        tag: `ann-${Date.now()}`,
-      }).catch(() => {});
-    });
+        showDesktopNotification('📢 Company Announcement', {
+          body: ann.title,
+          url: '/announcements',
+          tag: `ann-${Date.now()}`,
+        }).catch(() => {});
+      });
 
-    newSocket.on('calendar:reminder_due', (rem: { id: string; title: string; minutesText: string }) => {
-      info(`⏰ Reminder: ${rem.title} (${rem.minutesText})`);
-      triggerAudio();
-      showDesktopNotification(`⏰ Reminder: ${rem.title}`, {
-        body: rem.minutesText,
-        url: '/calendar',
-        tag: `reminder-${rem.id}`,
-      }).catch(() => {});
-    });
+      newSocket.on('calendar:reminder_due', (rem: { id: string; title: string; minutesText: string }) => {
+        info(`⏰ Reminder: ${rem.title} (${rem.minutesText})`);
+        triggerAudio();
+        showDesktopNotification(`⏰ Reminder: ${rem.title}`, {
+          body: rem.minutesText,
+          url: '/calendar',
+          tag: `reminder-${rem.id}`,
+        }).catch(() => {});
+      });
 
-    // Register Service Worker in the background
-    registerServiceWorker().catch(() => {});
-
-    setSocket(newSocket);
+      setSocket(newSocket);
+      })();
+    }, 600);
 
     return () => {
-      newSocket.disconnect();
+      cancelled = true;
+      clearTimeout(initTimer);
+      if (activeSocket) {
+        activeSocket.disconnect();
+      }
     };
   }, [user]);
 
@@ -219,7 +254,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <SocketContext.Provider value={{ socket, isConnected, onlineUserIds, isUserOnline }}>
+    <SocketContext.Provider value={{ socket, isConnected, isRealtimeEnabled, onlineUserIds, isUserOnline }}>
       {children}
     </SocketContext.Provider>
   );

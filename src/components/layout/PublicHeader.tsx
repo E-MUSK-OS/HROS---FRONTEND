@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { Logo } from '@/components/ui/Logo';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { UserPlus, ArrowRight, Menu, X, LogIn } from 'lucide-react';
 
 interface PublicHeaderProps {
@@ -29,7 +30,7 @@ export function PublicHeader({ showTopBar = false }: PublicHeaderProps) {
     <div className="w-full sticky top-0 z-50">
       {/* Top Status Bar (Optional, defaults to false for ultra-clean header) */}
       {showTopBar && (
-        <div className="bg-[#05080f] text-slate-400 text-[10px] sm:text-[11px] py-1 px-3 sm:px-6 border-b border-slate-800/80">
+        <div className="bg-slate-950 text-slate-400 text-[10px] sm:text-[11px] py-1 px-3 sm:px-6 border-b border-slate-800/80">
           <div className="max-w-[1800px] mx-auto flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
@@ -58,7 +59,7 @@ export function PublicHeader({ showTopBar = false }: PublicHeaderProps) {
       )}
 
       {/* Main Navigation Bar */}
-      <header className="bg-[#070b12]/95 backdrop-blur-md border-b border-slate-800/80 px-3 sm:px-6 lg:px-8 py-3 transition-all">
+      <header className="bg-slate-900/95 backdrop-blur-md border-b border-slate-800/80 px-3 sm:px-6 lg:px-8 py-3 transition-all">
         <div className="max-w-[1800px] mx-auto flex items-center justify-between gap-2 sm:gap-4">
           {/* Left: Brand Logo */}
           <Link href="/" className="flex items-center group shrink-0 min-w-0">
@@ -89,12 +90,24 @@ export function PublicHeader({ showTopBar = false }: PublicHeaderProps) {
             })}
           </nav>
 
-          {/* Right: Action Buttons & Mobile Hamburger */}
+          {/* Right: Mobile Hamburger, Theme Toggle & Action Buttons */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {/* Mobile & Tablet Drawer Trigger (Shown on all screens < lg) */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="p-2 rounded-xl border border-slate-800 bg-slate-850 text-slate-300 hover:text-white hover:bg-slate-800 lg:hidden transition-colors shrink-0"
+              aria-label="Toggle navigation menu"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+
+            <ThemeToggle />
+
             {user ? (
               <Link
                 href="/dashboard"
-                className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-blue-600 hover:bg-blue-500 shadow-md shadow-blue-600/30 transition-all shrink-0 whitespace-nowrap"
+                className="btn-primary inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-blue-600 hover:bg-blue-500 shadow-md shadow-blue-600/30 transition-all shrink-0 whitespace-nowrap"
               >
                 <span>Open Workspace</span>
                 <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -103,13 +116,13 @@ export function PublicHeader({ showTopBar = false }: PublicHeaderProps) {
               <>
                 <Link
                   href="/login"
-                  className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-800/60 border border-slate-700/60 transition-colors shrink-0 whitespace-nowrap"
+                  className="hidden sm:inline-flex px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-800/60 border border-slate-700/60 transition-colors shrink-0 whitespace-nowrap"
                 >
                   Log In
                 </Link>
                 <Link
                   href="/signup"
-                  className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-blue-600 hover:bg-blue-500 shadow-md shadow-blue-600/30 hover:scale-[1.02] active:scale-98 transition-all shrink-0 whitespace-nowrap"
+                  className="btn-primary inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-blue-600 hover:bg-blue-500 shadow-md shadow-blue-600/30 hover:scale-[1.02] active:scale-98 transition-all shrink-0 whitespace-nowrap"
                 >
                   <UserPlus className="w-3.5 h-3.5 shrink-0" />
                   <span>
@@ -118,16 +131,6 @@ export function PublicHeader({ showTopBar = false }: PublicHeaderProps) {
                 </Link>
               </>
             )}
-
-            {/* Mobile & Tablet Drawer Trigger (Shown on all screens < lg) */}
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-1.5 sm:p-2 rounded-xl border border-slate-800 bg-slate-900/90 text-slate-300 hover:text-white hover:bg-slate-800 lg:hidden transition-colors shrink-0 ml-0.5"
-              aria-label="Toggle navigation menu"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
           </div>
         </div>
 
@@ -170,7 +173,7 @@ export function PublicHeader({ showTopBar = false }: PublicHeaderProps) {
               <Link
                 href="/signup"
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-full text-center py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-blue-600 hover:bg-blue-500 shadow-md shadow-blue-600/20 transition-colors flex items-center justify-center gap-1.5"
+                className="btn-primary w-full text-center py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-blue-600 hover:bg-blue-500 shadow-md shadow-blue-600/20 transition-colors flex items-center justify-center gap-1.5"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>Create Workspace Free</span>

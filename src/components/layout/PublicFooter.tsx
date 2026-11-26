@@ -7,7 +7,7 @@ import { APP_NAME } from '@/config/app';
 
 export function PublicFooter() {
   return (
-    <footer className="relative z-10 border-t border-slate-800/80 bg-[#05080e] pt-14 pb-12 w-full text-xs text-slate-400">
+    <footer className="relative z-10 border-t border-slate-800/80 bg-slate-900 pt-14 pb-12 w-full text-xs text-slate-400">
       <div className="max-w-[1800px] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-8 pb-12 border-b border-slate-800/80">
           {/* Col 1: Brand & Bio */}

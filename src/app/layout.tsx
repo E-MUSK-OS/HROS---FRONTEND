@@ -38,12 +38,6 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark" suppressHydrationWarning>
       <head>
-        <title>{`${APP_NAME} | ${APP_TAGLINE}`}</title>
-        <meta name="description" content={`${APP_NAME} - ${APP_TAGLINE}`} />
-        <link rel="icon" href="/favicon.ico?v=3" sizes="any" />
-        <link rel="icon" href="/icon.svg?v=3" type="image/svg+xml" />
-        <link rel="icon" href="/icon.png?v=3" type="image/png" />
-        <link rel="apple-touch-icon" href="/apple-icon.png?v=3" />
         <script
           dangerouslySetInnerHTML={{
             __html: `

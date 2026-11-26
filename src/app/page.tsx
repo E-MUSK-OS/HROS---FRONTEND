@@ -261,7 +261,7 @@ export default function HomePage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#070b12] text-slate-100 flex flex-col selection:bg-blue-500/30 selection:text-blue-200">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-blue-500/30 selection:text-blue-200 transition-colors duration-200">
       {/* Background Ambient Glows */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
         <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[1000px] h-[550px] bg-blue-600/12 blur-[150px] rounded-full" />
@@ -286,7 +286,7 @@ export default function HomePage() {
         {/* Main Headline */}
         <h1 className="text-3xl sm:text-5xl lg:text-7xl font-black text-white tracking-tight max-w-6xl mx-auto leading-tight">
           The Unified Operating System for{' '}
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-sky-300 to-indigo-400 block sm:inline">
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-sky-500 to-indigo-600 dark:from-blue-400 dark:via-sky-300 dark:to-indigo-400 block sm:inline">
             Modern Teams & Agile HR
           </span>
         </h1>
@@ -302,7 +302,7 @@ export default function HomePage() {
         <div className="mt-8 sm:mt-10 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 max-w-md sm:max-w-none mx-auto">
           <Link
             href="/signup"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl font-bold text-sm sm:text-base text-white bg-blue-600 hover:bg-blue-500 shadow-xl shadow-blue-600/30 hover:scale-[1.02] active:scale-98 transition-all"
+            className="btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl font-bold text-sm sm:text-base text-white bg-blue-600 hover:bg-blue-500 shadow-xl shadow-blue-600/30 hover:scale-[1.02] active:scale-98 transition-all"
           >
             <span>Create Workspace Free</span>
             <ArrowRight className="w-4 h-4" />
@@ -358,24 +358,24 @@ export default function HomePage() {
             {bottlenecks.map((b) => (
               <div
                 key={b.num}
-                className="p-8 rounded-3xl bg-slate-900/50 border border-slate-800 flex flex-col justify-between hover:border-slate-700 transition-all"
+                className="p-8 rounded-3xl bg-slate-900 border border-slate-800 flex flex-col justify-between hover:border-slate-700 transition-all shadow-sm"
               >
                 <div>
                   <div className="flex items-center justify-between mb-5">
-                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2.5 py-1 rounded-full">
+                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2.5 py-1 rounded-full">
                       BOTTLENECK {b.num}
                     </span>
                     <span className="text-xs text-slate-500 font-mono">{b.tag}</span>
                   </div>
                   <h3 className="text-xl font-bold text-white mb-3">{b.title}</h3>
-                  <div className="mb-4 p-4 rounded-2xl bg-slate-950/80 border border-rose-500/20">
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-rose-400 block mb-1">
+                  <div className="mb-4 p-4 rounded-2xl bg-slate-850 border border-rose-500/20">
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 block mb-1">
                       Operational Friction:
                     </span>
                     <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">{b.friction}</p>
                   </div>
-                  <div className="p-4 rounded-2xl bg-slate-950/80 border border-blue-500/20">
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-blue-400 block mb-1">
+                  <div className="p-4 rounded-2xl bg-slate-850 border border-blue-500/20">
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 block mb-1">
                       Engineered Architecture:
                     </span>
                     <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">{b.solution}</p>
@@ -390,11 +390,11 @@ export default function HomePage() {
       {/* =========================================================================
           SECTION 3: CORE CAPABILITIES GRID (HROS Dark Theme)
           ========================================================================= */}
-      <section className="relative z-10 py-20 bg-[#070b12] border-t border-slate-800/80">
+      <section className="relative z-10 py-20 bg-slate-950 border-t border-slate-800/80">
         <div className="max-w-[1800px] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
           <div className="text-center max-w-3xl mx-auto mb-16">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider text-blue-400 bg-blue-500/10 border border-blue-500/20 mb-4">
-              <Sparkles className="w-3.5 h-3.5 text-blue-400" />
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 bg-blue-500/10 border border-blue-500/20 mb-4">
+              <Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
               <span>Core Workplace Capabilities</span>
             </div>
             <h2 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white">
@@ -411,36 +411,36 @@ export default function HomePage() {
               return (
                 <div
                   key={c.num}
-                  className="p-8 rounded-3xl bg-slate-900/50 border border-slate-800 hover:border-blue-500/50 hover:bg-slate-900/80 transition-all duration-300 flex flex-col justify-between group shadow-lg"
+                  className="p-8 rounded-3xl bg-slate-900 border border-slate-800 hover:border-blue-500/50 transition-all duration-300 flex flex-col justify-between group shadow-sm hover:shadow-md"
                 >
                   <div>
                     <div className="flex items-center justify-between mb-6">
-                      <div className="w-13 h-13 rounded-2xl bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-400 shadow-md group-hover:scale-105 transition-transform">
+                      <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-600/15 border border-blue-500/25 flex items-center justify-center text-blue-600 dark:text-blue-400 shadow-xs group-hover:scale-105 transition-transform">
                         <Icon className="w-6 h-6" />
                       </div>
-                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 bg-slate-800 border border-slate-700 px-2.5 py-1 rounded-full">
+                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 bg-slate-850 border border-slate-800 px-2.5 py-1 rounded-full">
                         CAPABILITY {c.num}
                       </span>
                     </div>
 
-                    <h3 className="text-xl font-bold text-white mb-2 group-hover:text-blue-300 transition-colors">
+                    <h3 className="text-xl font-bold text-white mb-2 group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors">
                       {c.title}
                     </h3>
                     <p className="text-sm text-slate-400 leading-relaxed mb-6">{c.desc}</p>
 
-                    <div className="mb-6 p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
-                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-blue-400 block">
+                    <div className="mb-6 p-4 rounded-2xl bg-slate-850 border border-slate-800 space-y-2">
+                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 block">
                         Engineering Standards:
                       </span>
                       {c.standards.map((s, idx) => (
                         <div key={idx} className="flex items-center gap-2 text-xs sm:text-sm text-slate-300">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
                           <span>{s}</span>
                         </div>
                       ))}
                     </div>
 
-                    <div className="mb-6">
+                    <div>
                       <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-500 block mb-2">
                         Core Technologies:
                       </span>
@@ -448,7 +448,7 @@ export default function HomePage() {
                         {c.tech.map((t) => (
                           <span
                             key={t}
-                            className="text-[11px] font-mono text-slate-300 bg-slate-800/80 border border-slate-700 px-2.5 py-0.5 rounded-md"
+                            className="text-[11px] font-mono text-slate-300 bg-slate-850 border border-slate-800 px-2.5 py-0.5 rounded-md"
                           >
                             {t}
                           </span>
@@ -481,7 +481,7 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="rounded-3xl p-6 sm:p-10 lg:p-12 bg-slate-900/60 border border-slate-800 shadow-2xl relative">
+          <div className="rounded-3xl p-6 sm:p-10 lg:p-12 bg-slate-900 border border-slate-800 shadow-lg relative">
             {/* 4 Interactive Selector Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
               {topologies.map((t) => {
@@ -494,7 +494,7 @@ export default function HomePage() {
                     onClick={() => setActiveTopology(t.id)}
                     className={`p-5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
                       isActive
-                        ? 'bg-blue-600/20 border-blue-500 text-white shadow-xl shadow-blue-900/40 -translate-y-1'
+                        ? 'bg-blue-50 dark:bg-blue-600/20 border-blue-500 shadow-xl shadow-blue-500/15 dark:shadow-blue-900/40 -translate-y-1'
                         : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:bg-slate-900 hover:border-slate-700'
                     }`}
                   >
@@ -504,15 +504,15 @@ export default function HomePage() {
                           isActive ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-300 border border-slate-700'
                         }`}
                       >
-                        <Icon className="w-5 h-5" />
+                        <Icon className={`w-5 h-5 ${isActive ? '!text-white' : ''}`} />
                       </div>
-                      {isActive && <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />}
+                      {isActive && <span className="w-2 h-2 rounded-full bg-blue-500 dark:bg-blue-400 animate-pulse" />}
                     </div>
                     <div>
-                      <h4 className={`text-base font-bold tracking-tight ${isActive ? 'text-white' : 'text-slate-200'}`}>
+                      <h4 className={`text-base font-bold tracking-tight ${isActive ? 'text-slate-50' : 'text-slate-200'}`}>
                         {t.title}
                       </h4>
-                      <p className={`text-xs mt-1 leading-snug ${isActive ? 'text-blue-200' : 'text-slate-400'}`}>
+                      <p className={`text-xs mt-1 leading-snug ${isActive ? 'text-blue-700 dark:text-blue-200' : 'text-slate-400'}`}>
                         {t.tagline}
                       </p>
                     </div>
@@ -590,7 +590,7 @@ export default function HomePage() {
                         {activeScope.coreTools.map((tool) => (
                           <span
                             key={tool}
-                            className="px-2.5 py-1 rounded bg-slate-950 border border-slate-700 text-xs font-mono text-blue-300"
+                            className="px-2.5 py-1 rounded bg-slate-950 border border-slate-700 text-xs font-mono text-blue-600 dark:text-blue-300"
                           >
                             {tool}
                           </span>
@@ -601,7 +601,7 @@ export default function HomePage() {
                     <div className="pt-4 border-t border-slate-800">
                       <Link
                         href={user ? `/features/${activeScope.featureSlug}` : `/login?redirect=/features/${activeScope.featureSlug}`}
-                        className="inline-flex items-center justify-center w-full px-5 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold shadow-lg shadow-blue-600/30 hover:scale-[1.01] active:scale-98 transition-all gap-2"
+                        className="btn-primary inline-flex items-center justify-center w-full px-5 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold shadow-lg shadow-blue-600/30 hover:scale-[1.01] active:scale-98 transition-all gap-2"
                       >
                         <span>Open Detailed Specification ↗</span>
                         <ExternalLink className="w-4 h-4" />
@@ -618,7 +618,7 @@ export default function HomePage() {
       {/* =========================================================================
           SECTION 5: 4-STEP PROCESS (Dark Theme)
           ========================================================================= */}
-      <section className="relative z-10 py-20 bg-[#070b12] border-t border-slate-800/80">
+      <section className="relative z-10 py-20 bg-slate-950 border-t border-slate-800/80">
         <div className="max-w-[1800px] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
           <div className="text-center max-w-3xl mx-auto mb-16">
             <span className="text-xs font-bold uppercase tracking-wider text-blue-400">Execution Methodology</span>
@@ -634,16 +634,16 @@ export default function HomePage() {
             {processSteps.map((ps) => (
               <div
                 key={ps.step}
-                className="p-7 rounded-3xl bg-slate-900/50 border border-slate-800 flex flex-col justify-between"
+                className="p-7 rounded-3xl bg-slate-900 border border-slate-800 flex flex-col justify-between shadow-sm"
               >
                 <div>
                   <div className="flex items-center justify-between mb-4">
-                    <span className="w-10 h-10 rounded-xl bg-blue-600/20 text-blue-400 border border-blue-500/30 flex items-center justify-center font-mono font-bold text-sm">
+                    <span className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-600/20 text-blue-600 dark:text-blue-400 border border-blue-500/25 flex items-center justify-center font-mono font-bold text-sm">
                       {ps.step}
                     </span>
                     <span className="text-[10px] font-mono font-semibold text-slate-500 uppercase">{ps.time}</span>
                   </div>
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-blue-400 block mb-1">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 block mb-1">
                     {ps.phase}
                   </span>
                   <h3 className="text-lg font-bold text-white mb-2">{ps.title}</h3>
@@ -676,11 +676,11 @@ export default function HomePage() {
               return (
                 <div
                   key={index}
-                  className="rounded-2xl border border-slate-800 bg-slate-900/60 overflow-hidden transition-all shadow-md"
+                  className="rounded-2xl border border-slate-800 bg-slate-900 overflow-hidden transition-all shadow-sm"
                 >
                   <button
                     onClick={() => toggleFaq(index)}
-                    className="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-4 font-bold text-white hover:text-blue-300 transition-colors"
+                    className="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-4 font-bold text-slate-50 hover:text-blue-500 dark:hover:text-blue-300 transition-colors"
                   >
                     <span className="text-base sm:text-lg">{faq.q}</span>
                     <ChevronDown
@@ -704,11 +704,11 @@ export default function HomePage() {
       {/* =========================================================================
           SECTION 7: CALL TO ACTION BANNER (Dark Theme)
           ========================================================================= */}
-      <section className="relative z-10 py-20 bg-[#070b12]">
+      <section className="relative z-10 py-20 bg-slate-950">
         <div className="max-w-[1800px] mx-auto px-4 sm:px-8 lg:px-12">
-          <div className="rounded-3xl p-8 sm:p-14 lg:p-20 bg-gradient-to-r from-blue-950/60 via-slate-900 to-indigo-950/60 border border-blue-500/30 text-center shadow-2xl">
+          <div className="rounded-3xl p-8 sm:p-14 lg:p-20 bg-slate-900 dark:bg-gradient-to-r dark:from-blue-950/60 dark:via-slate-900 dark:to-indigo-950/60 border border-blue-500/30 text-center shadow-2xl">
             <div className="max-w-3xl mx-auto space-y-6">
-              <span className="text-xs font-mono font-bold uppercase tracking-wider text-blue-400">
+              <span className="text-xs font-mono font-bold uppercase tracking-wider text-blue-500 dark:text-blue-400">
                 Direct Workspace Deployment
               </span>
               <h2 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight">
@@ -720,7 +720,7 @@ export default function HomePage() {
               <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
                 <Link
                   href="/signup"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl text-sm sm:text-base font-bold text-white bg-blue-600 hover:bg-blue-500 shadow-xl shadow-blue-600/30 transition-all"
+                  className="btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl text-sm sm:text-base font-bold text-white bg-blue-600 hover:bg-blue-500 shadow-xl shadow-blue-600/30 transition-all"
                 >
                   <UserPlus className="w-4 h-4" />
                   <span>Create Workspace Account</span>

@@ -218,7 +218,7 @@ export default function DashboardPage() {
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-sm sm:text-base font-bold text-white truncate">{user?.fullName}</h3>
               {isAdmin && (
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-brand-600/15 text-brand-300 border border-brand-500/30">
+                <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-brand-600/15 text-brand-700 dark:text-brand-300 border border-brand-500/30">
                   Administrator
                 </span>
               )}

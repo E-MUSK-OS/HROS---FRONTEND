@@ -109,7 +109,7 @@ body {
 }
 
 /* Primary text headings & text-white */
-html:not(.dark) .text-white:not(button.text-white):not(button.text-white *):not(.btn-primary):not(.btn-primary *):not([class*="bg-brand-600"]):not([class*="bg-brand-600"] *):not([class*="bg-brand-700"]):not([class*="bg-brand-700"] *):not([class*="bg-rose-600"]):not([class*="bg-rose-600"] *):not([class*="bg-red-500"]):not([class*="bg-red-500"] *):not([class*="bg-emerald-600"]):not([class*="bg-emerald-600"] *):not([class*="from-brand-950"]):not([class*="from-brand-950"] *):not(.notif-tab-active):not(.notif-tab-active *):not(.calendar-day-selected):not(.calendar-day-selected *):not(.chat-reply-quote-me *):not(.chat-reply-text):not(.avatar-badge):not(.avatar-badge *):not(.top-nav-avatar-box):not(.top-nav-avatar-box *):not(.top-nav-avatar-initials):not(.top-nav-avatar-initials *):not(.sidebar-avatar-box):not(.sidebar-avatar-box *):not(.sidebar-avatar-initials):not(.sidebar-avatar-initials *):not(.chat-avatar-badge):not(.chat-avatar-badge *):not(.chat-avatar-initials):not(.chat-avatar-initials *):not([data-avatar-initials]):not([data-avatar-initials] *):not(.EmojiPickerReact):not(.EmojiPickerReact *):not([class*="epr-"]):not([class*="epr-"] *) {
+html:not(.dark) .text-white:not(button.text-white):not(button.text-white *):not(.btn-primary):not(.btn-primary *):not(.bg-brand-600):not(.bg-brand-600 *):not(.bg-brand-700):not(.bg-brand-700 *):not(.bg-rose-600):not(.bg-rose-600 *):not(.bg-red-500):not(.bg-red-500 *):not(.bg-emerald-600):not(.bg-emerald-600 *):not([class*="from-brand-950"]):not([class*="from-brand-950"] *):not([class*="bg-[#070b12]"] *):not(.notif-tab-active):not(.notif-tab-active *):not(.calendar-day-selected):not(.calendar-day-selected *):not(.chat-reply-quote-me *):not(.chat-reply-text):not(.avatar-badge):not(.avatar-badge *):not(.top-nav-avatar-box):not(.top-nav-avatar-box *):not(.top-nav-avatar-initials):not(.top-nav-avatar-initials *):not(.sidebar-avatar-box):not(.sidebar-avatar-box *):not(.sidebar-avatar-initials):not(.sidebar-avatar-initials *):not(.chat-avatar-badge):not(.chat-avatar-badge *):not(.chat-avatar-initials):not(.chat-avatar-initials *):not([data-avatar-initials]):not([data-avatar-initials] *):not(.EmojiPickerReact):not(.EmojiPickerReact *):not([class*="epr-"]):not([class*="epr-"] *) {
   color: #021024 !important;
 }
 
@@ -582,6 +582,63 @@ html:not(.dark) [class*="bg-brand-950"] * {
   color: #0369A1 !important;
 }
 
+html:not(.dark) [class*="bg-brand-900"] {
+  background-color: #EEF2FF !important;
+  border-color: #C7D2FE !important;
+  color: #3730A3 !important;
+}
+html:not(.dark) [class*="bg-brand-900"] * {
+  color: #3730A3 !important;
+}
+
+html:not(.dark) main [class*="bg-brand-600/"]:not([class*="from-brand-950"] *),
+html:not(.dark) main [class*="bg-brand-500/"]:not([class*="from-brand-950"] *),
+html:not(.dark) .fixed [class*="bg-brand-600/"],
+html:not(.dark) .fixed [class*="bg-brand-500/"] {
+  background-color: #E0F2FE !important;
+  border-color: #7DD3FC !important;
+  color: #052659 !important;
+}
+html:not(.dark) main [class*="bg-brand-600/"]:not([class*="from-brand-950"] *) *,
+html:not(.dark) main [class*="bg-brand-500/"]:not([class*="from-brand-950"] *) *,
+html:not(.dark) .fixed [class*="bg-brand-600/"] *,
+html:not(.dark) .fixed [class*="bg-brand-500/"] * {
+  color: #052659 !important;
+}
+
+html:not(.dark) [class*="bg-emerald-600/"] {
+  background-color: #DCFCE7 !important;
+  border-color: #86EFAC !important;
+  color: #166534 !important;
+  -webkit-text-fill-color: #166534 !important;
+}
+html:not(.dark) [class*="bg-emerald-600/"] * {
+  color: #166534 !important;
+  -webkit-text-fill-color: #166534 !important;
+}
+
+html:not(.dark) main [class*="text-brand-200"]:not([class*="from-brand-950"] *):not(.bg-brand-600 *),
+html:not(.dark) main [class*="text-brand-300"]:not([class*="from-brand-950"] *):not(.bg-brand-600 *),
+html:not(.dark) .fixed [class*="text-brand-200"]:not(.bg-brand-600 *),
+html:not(.dark) .fixed [class*="text-brand-300"]:not(.bg-brand-600 *) {
+  color: #052659 !important;
+}
+
+html:not(.dark) main [class*="text-blue-200"]:not([class*="from-brand-950"] *):not(.bg-blue-600 *),
+html:not(.dark) main [class*="text-blue-300"]:not([class*="from-brand-950"] *):not(.bg-blue-600 *) {
+  color: #1D4ED8 !important;
+}
+
+html:not(.dark) main [class*="text-sky-300"]:not([class*="from-brand-950"] *),
+html:not(.dark) main [class*="text-cyan-300"]:not([class*="from-brand-950"] *) {
+  color: #0369A1 !important;
+}
+
+html:not(.dark) main [class*="text-indigo-300"]:not([class*="from-brand-950"] *),
+html:not(.dark) main [class*="text-purple-300"]:not([class*="from-brand-950"] *) {
+  color: #4338CA !important;
+}
+
 html:not(.dark) [class*="bg-sky-950"] {
   background-color: #E0F2FE !important;
   border-color: #BAE6FD !important;
@@ -1032,13 +1089,13 @@ html:not(.dark) .fixed [class*="bg-slate-900"] span:not([class*="badge"]):not([c
   color: #021024 !important;
 }
 
-/* All avatars and badges inside Cards on main ALWAYS get crisp white text */
+/* All avatars and solid brand/emerald badges inside Cards on main ALWAYS get crisp white text */
 html:not(.dark) main [class*="bg-slate-900"] .avatar-badge,
 html:not(.dark) main [class*="bg-slate-900"] .avatar-badge *,
-html:not(.dark) main [class*="bg-slate-900"] [class*="bg-brand-600"],
-html:not(.dark) main [class*="bg-slate-900"] [class*="bg-brand-600"] *,
-html:not(.dark) main [class*="bg-slate-900"] [class*="bg-emerald-600"],
-html:not(.dark) main [class*="bg-slate-900"] [class*="bg-emerald-600"] *,
+html:not(.dark) main [class*="bg-slate-900"] .bg-brand-600,
+html:not(.dark) main [class*="bg-slate-900"] .bg-brand-600 *,
+html:not(.dark) main [class*="bg-slate-900"] .bg-emerald-600,
+html:not(.dark) main [class*="bg-slate-900"] .bg-emerald-600 *,
 html:not(.dark) .fixed [class*="bg-slate-900"] .avatar-badge,
 html:not(.dark) .fixed [class*="bg-slate-900"] .avatar-badge * {
   color: #FFFFFF !important;
@@ -1075,7 +1132,9 @@ html:not(.dark) .bg-slate-900:not(aside):not(header) [class*="bg-slate-950"] {
   border-color: #C1E8FF !important;
 }
 
-html:not(.dark) .bg-slate-900:not(aside):not(header) .bg-slate-800:not(button):not([class*="badge"]) {
+html:not(.dark) .bg-slate-900:not(aside):not(header) .bg-slate-800:not(button):not([class*="badge"]),
+html:not(.dark) .bg-slate-900:not(aside):not(header) [class*="bg-slate-800/"]:not(button):not([class*="badge"]),
+html:not(.dark) main [class*="bg-slate-800/"]:not(button):not([class*="badge"]) {
   background-color: #EAF4FC !important;
   border-color: #C1E8FF !important;
 }
@@ -1138,13 +1197,15 @@ html:not(.dark) .rounded-2xl[class*="from-brand-950"] .text-slate-400 {
 }
 
 html:not(.dark) .rounded-2xl[class*="from-brand-950"] [class*="rounded-full"][class*="border"]:not([class*="decision-"]) {
-  background-color: rgba(255, 255, 255, 0.12) !important;
-  border-color: rgba(255, 255, 255, 0.25) !important;
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  border-color: rgba(255, 255, 255, 0.3) !important;
   color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
 }
 
 html:not(.dark) .rounded-2xl[class*="from-brand-950"] [class*="rounded-full"][class*="border"]:not([class*="decision-"]) * {
   color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
 }
 
 /* Action Buttons inside Greeting Banner in Light Mode */
@@ -2833,10 +2894,10 @@ html:not(.dark) main [class*="bg-slate-900"] .avatar-badge,
 html:not(.dark) main [class*="bg-slate-900"] .avatar-badge *,
 html:not(.dark) main [class*="bg-slate-900"] [class*="avatar"],
 html:not(.dark) main [class*="bg-slate-900"] [class*="avatar"] *,
-html:not(.dark) main [class*="bg-slate-900"] [class*="bg-brand-600"],
-html:not(.dark) main [class*="bg-slate-900"] [class*="bg-brand-600"] *,
-html:not(.dark) main [class*="bg-slate-900"] [class*="bg-emerald-600"],
-html:not(.dark) main [class*="bg-slate-900"] [class*="bg-emerald-600"] *,
+html:not(.dark) main [class*="bg-slate-900"] .bg-brand-600,
+html:not(.dark) main [class*="bg-slate-900"] .bg-brand-600 *,
+html:not(.dark) main [class*="bg-slate-900"] .bg-emerald-600,
+html:not(.dark) main [class*="bg-slate-900"] .bg-emerald-600 *,
 html:not(.dark) aside .sidebar-avatar-box *,
 html:not(.dark) aside .sidebar-avatar-initials,
 html:not(.dark) aside > div:last-child .sidebar-avatar-box *,
@@ -3097,6 +3158,23 @@ html.dark .whatsapp-date-pill {
 [data-no-scrollbar] {
   -ms-overflow-style: none !important; /* IE and Edge */
   scrollbar-width: none !important; /* Firefox */
+}
+
+/* Executive Royal-Blue Hero Banner for Leaves Page */
+.leaves-hero-banner {
+  background: linear-gradient(125deg, #061b4e 0%, #103b9e 55%, #2563eb 100%) !important;
+  border-color: rgba(147, 197, 253, 0.25) !important;
+  box-shadow: 0 12px 30px -8px rgba(15, 58, 156, 0.35) !important;
+}
+html.dark .leaves-hero-banner {
+  background: linear-gradient(125deg, #071433 0%, #0d2b73 55%, #1d4ed8 100%) !important;
+  border-color: rgba(59, 130, 246, 0.3) !important;
+}
+.leaves-hero-banner h1,
+.leaves-hero-banner p,
+.leaves-hero-banner span,
+.leaves-hero-banner svg {
+  color: #FFFFFF !important;
 }
 
 /* Prevent browser autofill from turning dark inputs into light blue pills */

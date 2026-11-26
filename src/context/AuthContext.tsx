@@ -54,41 +54,9 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(() => {
-    if (typeof window === 'undefined') return null;
-    try {
-      const token = localStorage.getItem('hros_token');
-      const cached = localStorage.getItem('hros_cached_user');
-      if (token && cached) {
-        return JSON.parse(cached);
-      }
-    } catch {
-      // ignore parse error
-    }
-    return null;
-  });
-
-  const [workspace, setWorkspace] = useState<Workspace | null>(() => {
-    if (typeof window === 'undefined') return { workspaceName: 'HROS' };
-    try {
-      const cached = localStorage.getItem('hros_cached_workspace');
-      if (cached) return JSON.parse(cached);
-    } catch {
-      // ignore parse error
-    }
-    return { workspaceName: 'HROS' };
-  });
-
-  const [loading, setLoading] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
-    const token = localStorage.getItem('hros_token');
-    const cached = localStorage.getItem('hros_cached_user');
-    // If not logged in, stop blocking immediately
-    if (!token) return false;
-    // If we have cached session, render immediately and revalidate in background
-    if (token && cached) return false;
-    return true;
-  });
+  const [user, setUser] = useState<User | null>(null);
+  const [workspace, setWorkspace] = useState<Workspace | null>({ workspaceName: 'HROS' });
+  const [loading, setLoading] = useState<boolean>(true);
 
   const router = useRouter();
   const pathname = usePathname();
@@ -116,7 +84,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (data.token && typeof window !== 'undefined') {
         localStorage.setItem('hros_token', data.token);
         syncAuthTokenToIndexedDB(data.token).catch(() => {});
-        syncExistingPushSubscriptionToBackend().catch(() => {});
+        const lastPushSync = sessionStorage.getItem('hros_push_synced');
+        if (!lastPushSync) {
+          sessionStorage.setItem('hros_push_synced', '1');
+          syncExistingPushSubscriptionToBackend().catch(() => {});
+        }
       }
     } catch {
       setUser(null);
@@ -124,6 +96,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         localStorage.removeItem('hros_token');
         localStorage.removeItem('hros_cached_user');
         localStorage.removeItem('hros_cached_workspace');
+        document.cookie = 'token=; path=/; max-age=0; SameSite=Lax';
         syncAuthTokenToIndexedDB(null).catch(() => {});
       }
     } finally {
@@ -132,13 +105,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    refreshUser();
     if (typeof window !== 'undefined') {
-      const storedToken = localStorage.getItem('hros_token');
-      if (storedToken) {
-        syncAuthTokenToIndexedDB(storedToken).catch(() => {});
+      try {
+        const storedToken = localStorage.getItem('hros_token');
+        const cachedUser = localStorage.getItem('hros_cached_user');
+        const cachedWorkspace = localStorage.getItem('hros_cached_workspace');
+        if (storedToken && cachedUser) {
+          setUser(JSON.parse(cachedUser));
+          setLoading(false);
+        }
+        if (cachedWorkspace) {
+          setWorkspace(JSON.parse(cachedWorkspace));
+        }
+        if (storedToken) {
+          syncAuthTokenToIndexedDB(storedToken).catch(() => {});
+        }
+      } catch {
+        // ignore parse error
       }
     }
+    refreshUser();
   }, [refreshUser]);
 
   const login = async (credentials: { email: string; password: string }) => {
@@ -196,6 +182,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         localStorage.removeItem('hros_token');
         localStorage.removeItem('hros_cached_user');
         localStorage.removeItem('hros_cached_workspace');
+        document.cookie = 'token=; path=/; max-age=0; SameSite=Lax';
         syncAuthTokenToIndexedDB(null).catch(() => {});
       }
       setUser(null);

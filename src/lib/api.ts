@@ -81,6 +81,22 @@ function buildQueryString(params?: Record<string, any>): string {
   return q ? `?${q}` : '';
 }
 
+let badgesInFlight: Promise<{
+  unreadNotifications: number;
+  unreadAnnouncements: number;
+  unreadChats: number;
+  pendingApprovals: number;
+}> | null = null;
+let badgesCache: {
+  data: {
+    unreadNotifications: number;
+    unreadAnnouncements: number;
+    unreadChats: number;
+    pendingApprovals: number;
+  };
+  fetchedAt: number;
+} | null = null;
+
 export const api = {
   // Auth
   auth: {
@@ -210,6 +226,18 @@ export const api = {
   reports: {
     list: (params?: { status?: string; taskId?: string }) =>
       fetcher<{ reports: any[] }>(`/reports${buildQueryString(params)}`),
+    userSummaries: (params?: { search?: string; department?: string }) =>
+      fetcher<{ users: any[]; departments: string[] }>(`/reports/user-summaries${buildQueryString(params)}`),
+    userDetail: (userId: string) =>
+      fetcher<{
+        user: any;
+        metrics: any;
+        statusDistribution: Record<string, number>;
+        priorityDistribution: Record<string, number>;
+        monthlyTrend: Array<{ key: string; label: string; assigned: number; completed: number; overdue: number }>;
+        tasks: any[];
+        reports: any[];
+      }>(`/reports/user-summaries/${userId}`),
     get: (id: string) => fetcher<{ report: any }>(`/reports/${id}`),
     submit: (data: any) => fetcher<{ report: any }>('/reports', { method: 'POST', body: JSON.stringify(data) }),
     review: (id: string, data: { status: string; feedback?: string }) =>
@@ -345,6 +373,29 @@ export const api = {
 
   // Notifications
   notifications: {
+    badges: (force = false) => {
+      const now = Date.now();
+      if (!force && badgesCache && now - badgesCache.fetchedAt < 5000) {
+        return Promise.resolve(badgesCache.data);
+      }
+      if (!force && badgesInFlight) {
+        return badgesInFlight;
+      }
+      badgesInFlight = fetcher<{
+        unreadNotifications: number;
+        unreadAnnouncements: number;
+        unreadChats: number;
+        pendingApprovals: number;
+      }>('/notifications/badges')
+        .then((data) => {
+          badgesCache = { data, fetchedAt: Date.now() };
+          return data;
+        })
+        .finally(() => {
+          badgesInFlight = null;
+        });
+      return badgesInFlight;
+    },
     list: (params?: { page?: number; limit?: number; unreadOnly?: boolean; type?: string; search?: string }) =>
       fetcher<{
         notifications: any[];

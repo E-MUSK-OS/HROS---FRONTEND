@@ -20,13 +20,13 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
   const [unreadCount, setUnreadCount] = useState(0);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
-  const { socket, isConnected } = useSocket();
+  const { socket, isConnected, isRealtimeEnabled } = useSocket();
 
   const fetchUnreadCount = async () => {
     try {
-      const res = await api.notifications.list({ unreadOnly: true });
-      if (typeof res?.unreadCount === 'number') {
-        setUnreadCount(res.unreadCount);
+      const res = await api.notifications.badges();
+      if (typeof res?.unreadNotifications === 'number') {
+        setUnreadCount(res.unreadNotifications);
       }
     } catch {
       // ignore
@@ -83,7 +83,7 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
       case 'tasks':
         return 'Task Operations';
       case 'reports':
-        return 'Progress Reports & Review';
+        return 'User Reports';
       case 'team':
         return 'Team Directory';
       case 'invitations':
@@ -142,18 +142,20 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
           <div
             className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-xs text-slate-300 transition-colors"
             title={
-              isConnected
+              !isRealtimeEnabled
+                ? 'HROS Cloud API is active'
+                : isConnected
                 ? 'Socket.IO real-time sync is connected and active'
                 : 'Connecting to Socket.IO real-time server...'
             }
           >
             <span
               className={`w-2 h-2 rounded-full transition-colors ${
-                isConnected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+                !isRealtimeEnabled || isConnected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
               }`}
             />
             <span className="font-semibold text-slate-100">
-              {isConnected ? 'Live Workspace' : 'Syncing...'}
+              {!isRealtimeEnabled ? 'Cloud Active' : isConnected ? 'Live Workspace' : 'Syncing...'}
             </span>
           </div>
 

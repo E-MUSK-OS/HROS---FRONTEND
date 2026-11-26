@@ -55,61 +55,29 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
   const [unreadAnnouncementCount, setUnreadAnnouncementCount] = useState<number>(0);
   const [unreadChatCount, setUnreadChatCount] = useState<number>(0);
 
-  const fetchUnreadChat = () => {
-    api.conversations
-      .list()
-      .then((res: any) => {
-        if (typeof res?.totalUnread === 'number') {
-          setUnreadChatCount(res.totalUnread);
-        } else if (Array.isArray(res?.conversations)) {
-          const total = res.conversations.reduce((sum: number, c: any) => sum + (c.unreadCount || 0), 0);
-          setUnreadChatCount(total);
-        }
-      })
-      .catch(() => {});
-  };
-
-  const fetchUnreadNotifs = () => {
+  const fetchBadges = (force = false) => {
     api.notifications
-      .list({ unreadOnly: true })
+      .badges(force)
       .then((res) => {
-        if (typeof res?.unreadCount === 'number') {
-          setUnreadNotifCount(res.unreadCount);
+        setUnreadNotifCount(res.unreadNotifications ?? 0);
+        setUnreadAnnouncementCount(res.unreadAnnouncements ?? 0);
+        setUnreadChatCount(res.unreadChats ?? 0);
+        if (isSuperAdmin) {
+          setPendingApprovalsCount(res.pendingApprovals ?? 0);
         }
       })
       .catch(() => {});
   };
 
-  const fetchUnreadAnnouncements = () => {
-    api.announcements
-      .list()
-      .then((res: any) => {
-        if (typeof res?.unreadCount === 'number') {
-          setUnreadAnnouncementCount(res.unreadCount);
-        } else if (Array.isArray(res?.announcements)) {
-          const unread = res.announcements.filter((a: any) => !a.isReadByMe).length;
-          setUnreadAnnouncementCount(unread);
-        }
-      })
-      .catch(() => {});
-  };
-
+  const fetchUnreadChat = () => fetchBadges(true);
+  const fetchUnreadNotifs = () => fetchBadges(true);
+  const fetchUnreadAnnouncements = () => fetchBadges(true);
   const fetchPendingApprovals = () => {
-    if (isSuperAdmin) {
-      api.masterAdmin
-        .getPendingRequests()
-        .then((res) => {
-          if (res?.requests) setPendingApprovalsCount(res.requests.length);
-        })
-        .catch(() => {});
-    }
+    if (isSuperAdmin) fetchBadges(true);
   };
 
   useEffect(() => {
-    fetchPendingApprovals();
-    fetchUnreadNotifs();
-    fetchUnreadAnnouncements();
-    fetchUnreadChat();
+    fetchBadges();
   }, [isSuperAdmin, currentTab, pathname]);
 
   // Real-time live update for sidebar badges
