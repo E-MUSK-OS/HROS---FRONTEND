@@ -168,7 +168,7 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
               setIsNotifOpen(true);
               setUnreadCount(0);
             }}
-            className="relative p-2.5 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-800 transition shadow-sm"
+            className="relative p-2 sm:p-2.5 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-800 transition shadow-sm shrink-0"
             title="Notifications"
             aria-label="Notifications"
           >
@@ -227,7 +227,7 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
             </button>
 
             {isProfileOpen && (
-              <div className="absolute right-0 mt-2 w-56 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-1 z-50 animate-in fade-in-0 zoom-in-95 duration-100 origin-top-right">
+              <div className="absolute right-0 mt-2 w-56 max-w-[calc(100vw-24px)] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-1 z-50 animate-in fade-in-0 zoom-in-95 duration-100 origin-top-right">
                 <div className="px-3 py-2.5 border-b border-slate-100 dark:border-slate-800">
                   <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
                     {user?.fullName || 'User'}

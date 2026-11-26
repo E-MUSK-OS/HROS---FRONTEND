@@ -26,6 +26,7 @@ import {
   TrendingUp,
   Activity,
   Megaphone,
+  CalendarClock,
 } from 'lucide-react';
 
 export default function DashboardPage() {
@@ -243,6 +244,83 @@ export default function DashboardPage() {
       {/* Admin Dashboard (Sub Admin Panel) */}
       {isAdmin && (
         <>
+          {/* Leave Reminder Card (2 days before startDate until endDate) */}
+          {Array.isArray(data?.upcomingHolidays) && data.upcomingHolidays.length > 0 && (
+            <Card className="border-amber-500/30 bg-slate-900">
+              <div className="flex items-center justify-between gap-3 mb-4">
+                <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                  <CalendarClock className="w-4 h-4 text-amber-500" />
+                  Leave Reminders ({data.upcomingHolidays.length})
+                </h3>
+                <Link
+                  href="/leaves"
+                  className="text-xs font-semibold text-brand-400 hover:underline flex items-center gap-1"
+                >
+                  View Leaves <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {data.upcomingHolidays.map((holiday: any) => {
+                  const displayName = holiday.user?.fullName || holiday.applicantName;
+                  const start = new Date(holiday.startDate);
+                  const end = new Date(holiday.endDate);
+                  const nowDate = new Date();
+                  const todayStart = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate()).getTime();
+                  const startDay = new Date(start.getFullYear(), start.getMonth(), start.getDate()).getTime();
+                  const endDay = new Date(end.getFullYear(), end.getMonth(), end.getDate()).getTime();
+                  const isSameDay = startDay === endDay;
+                  const isTodayOnLeave = todayStart >= startDay && todayStart <= endDay;
+                  const isPending = holiday.status === 'PENDING';
+                  const dateText = isSameDay
+                    ? formatDate(holiday.startDate)
+                    : `${formatDate(holiday.startDate)} – ${formatDate(holiday.endDate)}`;
+
+                  return (
+                    <div
+                      key={holiday.id}
+                      className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-850 border border-slate-800"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        {holiday.user?.avatarUrl ? (
+                          <img
+                            src={holiday.user.avatarUrl}
+                            alt={displayName}
+                            className="w-9 h-9 rounded-xl object-cover border border-slate-700 shrink-0"
+                          />
+                        ) : (
+                          <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-500 flex items-center justify-center text-xs font-bold shrink-0">
+                            {getInitials(displayName)}
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="text-xs sm:text-sm font-semibold text-white truncate">
+                            {isPending
+                              ? `${displayName} requested ${holiday.leaveType || 'Leave'} for ${dateText}`
+                              : `${displayName} is on ${holiday.leaveType || 'Holiday'} on ${dateText}`}
+                          </p>
+                          <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                            {holiday.user?.department || holiday.user?.jobTitle || 'Team Member'}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider shrink-0 ${
+                          isPending
+                            ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30'
+                            : isTodayOnLeave
+                            ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30'
+                            : 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30'
+                        }`}
+                      >
+                        {isPending ? 'Pending' : isTodayOnLeave ? 'On Leave' : 'Upcoming'}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </Card>
+          )}
+
           {/* Birthday Celebrations Section - Visible Only in Sub Admin Panel */}
           <BirthdaySection birthdays={data?.birthdays} />
 

@@ -307,7 +307,7 @@ export default function TasksPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <div className="view-toggle-container flex items-center rounded-xl p-1 gap-1 border">
             <button
               type="button"

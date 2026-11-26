@@ -286,7 +286,7 @@ export default function DepartmentsPage() {
             />
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setStatusFilter('ALL')}
@@ -327,8 +327,101 @@ export default function DepartmentsPage() {
         </div>
       </Card>
 
-      {/* Main Departments Table */}
-      <Card className="overflow-hidden p-0 border border-slate-200 dark:border-slate-800">
+      {/* Mobile Departments Card View */}
+      <div className="md:hidden space-y-3">
+        {loading ? (
+          <Card className="p-8 text-center text-slate-400">
+            <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-brand-500" />
+            <p className="text-sm">Loading department records...</p>
+          </Card>
+        ) : filteredDepartments.length === 0 ? (
+          <Card className="p-8 text-center text-slate-400">
+            <Building className="w-10 h-10 mx-auto mb-3 opacity-30" />
+            <p className="text-base font-bold text-slate-700 dark:text-slate-300">No departments found</p>
+          </Card>
+        ) : (
+          filteredDepartments.map((dept, index) => {
+            const isExpanded = expandedDeptIds.has(dept.id);
+            const isActive = dept.status === 'ACTIVE';
+            return (
+              <Card key={`mob-${dept.id}`} className="p-4 space-y-3 border border-slate-200 dark:border-slate-800">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="text-xs font-mono font-bold text-brand-500 shrink-0">
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="font-bold text-sm text-white truncate">{dept.name}</h3>
+                      <p className="text-[11px] text-slate-400">
+                        {dept.userCount} {dept.userCount === 1 ? 'User' : 'Users'}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => handleToggleStatus(dept, e)}
+                    disabled={togglingId === dept.id}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
+                      isActive ? 'bg-emerald-600' : 'bg-slate-300 dark:bg-slate-700'
+                    }`}
+                    title={`Click to turn ${isActive ? 'OFF' : 'ON'}`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md transition ${
+                        isActive ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/60">
+                  <button
+                    type="button"
+                    onClick={() => toggleExpand(dept.id)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-850 border border-slate-800 text-slate-300"
+                  >
+                    <Users className="w-3.5 h-3.5" />
+                    <span>{isExpanded ? 'Hide Users' : 'View Users'}</span>
+                    {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeptToDelete(dept)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/10 text-rose-500 border border-rose-500/25"
+                  >
+                    Delete
+                  </button>
+                </div>
+
+                {isExpanded && (
+                  <div className="pt-2 border-t border-slate-800/60 space-y-2">
+                    {(!dept.users || dept.users.length === 0) ? (
+                      <p className="text-xs text-slate-400">No members assigned to this department.</p>
+                    ) : (
+                      dept.users.map((u: any) => (
+                        <div key={u.id} className="p-2.5 rounded-xl bg-slate-850 border border-slate-800 text-xs flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-bold text-white truncate">{u.fullName}</p>
+                            <p className="text-[11px] text-slate-400 truncate">{u.jobTitle || u.email}</p>
+                          </div>
+                          {u.userCode && (
+                            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-300 shrink-0">
+                              {u.userCode}
+                            </span>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+              </Card>
+            );
+          })
+        )}
+      </div>
+
+      {/* Main Departments Table (Desktop & Tablet) */}
+      <Card className="hidden md:block overflow-hidden p-0 border border-slate-200 dark:border-slate-800">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm min-w-[800px]">
             <thead className="bg-slate-50 dark:bg-slate-950/60 text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider border-b border-slate-200 dark:border-slate-800">
@@ -500,7 +593,7 @@ export default function DepartmentsPage() {
                           <td colSpan={6} className="p-4 sm:p-6 border-b border-slate-800/40">
                             <div className="rounded-2xl border border-slate-800 bg-slate-900 overflow-hidden shadow-xs space-y-0">
                               <div className="flex items-center justify-between p-4 sm:p-5 border-b border-slate-800 bg-slate-850/40 dark:bg-slate-950/40">
-                                <div className="flex items-center gap-2">
+                                <div className="flex flex-wrap items-center gap-2">
                                   <Users className="w-4 h-4 text-brand-500" />
                                   <h4 className="text-xs sm:text-sm font-bold text-slate-50 dark:text-white uppercase tracking-wider">
                                     Employees & Invitations in {dept.name} ({dept.users.length})

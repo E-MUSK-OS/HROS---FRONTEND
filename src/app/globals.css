@@ -100,6 +100,10 @@
   --foreground: #F8FAFC;
 }
 
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
 body {
   color: var(--foreground);
   background-color: var(--background);
@@ -1772,7 +1776,11 @@ main {
 
 /* Prevent unwanted mobile horizontal drift and auto-zoom on inputs */
 @media (max-width: 640px) {
-  html, body {
+  html, *, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
     max-width: 100vw;
     overflow-x: hidden;
   }
@@ -2797,7 +2805,11 @@ html.dark .EmojiPickerReact .epr-emoji-category-label * {
 }
 
 /* Emoji Grid & Items */
-.EmojiPickerReact .epr-body {
+.EmojiPickerReact .epr-*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
   padding: 4px 8px 10px 8px !important;
 }
 

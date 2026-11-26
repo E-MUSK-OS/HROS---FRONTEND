@@ -250,33 +250,33 @@ export default function ReportsPage() {
                 </div>
 
                 {/* Quick Task Snapshot */}
-                <div className="grid grid-cols-3 gap-2 pt-3 border-t border-slate-800">
-                  <div className="rounded-xl bg-slate-850 border border-slate-800 p-2.5 text-center">
-                    <p className="text-[11px] font-semibold text-slate-400">
+                <div className="grid grid-cols-3 gap-1.5 sm:gap-2 pt-3 border-t border-slate-800">
+                  <div className="rounded-xl bg-slate-850 border border-slate-800 p-2 sm:p-2.5 text-center">
+                    <p className="text-[10px] sm:text-[11px] font-semibold text-slate-400">
                       Total
                     </p>
-                    <p className="text-base font-extrabold text-white mt-0.5 tabular-nums">
+                    <p className="text-sm sm:text-base font-extrabold text-white mt-0.5 tabular-nums">
                       {u.taskStats.total}
                     </p>
                   </div>
-                  <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/20 p-2.5 text-center">
-                    <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-1">
-                      <CheckCircle2 className="w-3 h-3" /> Done
+                  <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/20 p-2 sm:p-2.5 text-center">
+                    <p className="text-[10px] sm:text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-1">
+                      <CheckCircle2 className="w-3 h-3 shrink-0" /> Done
                     </p>
-                    <p className="text-base font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5 tabular-nums">
+                    <p className="text-sm sm:text-base font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5 tabular-nums">
                       {u.taskStats.completed}
                     </p>
                   </div>
-                  <div className="rounded-xl bg-rose-500/10 border border-rose-500/20 p-2.5 text-center">
-                    <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 flex items-center justify-center gap-1">
+                  <div className="rounded-xl bg-rose-500/10 border border-rose-500/20 p-2 sm:p-2.5 text-center">
+                    <p className="text-[10px] sm:text-[11px] font-semibold text-rose-600 dark:text-rose-400 flex items-center justify-center gap-1">
                       {u.taskStats.overdue > 0 ? (
-                        <AlertTriangle className="w-3 h-3" />
+                        <AlertTriangle className="w-3 h-3 shrink-0" />
                       ) : (
-                        <Clock className="w-3 h-3" />
+                        <Clock className="w-3 h-3 shrink-0" />
                       )}
                       Overdue
                     </p>
-                    <p className="text-base font-extrabold text-rose-600 dark:text-rose-400 mt-0.5 tabular-nums">
+                    <p className="text-sm sm:text-base font-extrabold text-rose-600 dark:text-rose-400 mt-0.5 tabular-nums">
                       {u.taskStats.overdue}
                     </p>
                   </div>

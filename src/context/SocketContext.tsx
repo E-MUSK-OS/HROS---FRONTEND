@@ -79,7 +79,10 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     }
 
     // Vercel Serverless does not support persistent Socket.IO WebSockets; skip polling storm when no dedicated WS URL is set
-    const isVercelServerlessBackend = !process.env.NEXT_PUBLIC_WS_URL && wsUrl.includes('.vercel.app');
+    const isVercelFrontend = typeof window !== 'undefined' && window.location.hostname.includes('.vercel.app');
+    const isVercelServerlessBackend =
+      !process.env.NEXT_PUBLIC_WS_URL &&
+      (wsUrl.includes('.vercel.app') || (!wsUrl && isVercelFrontend));
     if (isVercelServerlessBackend) {
       setIsRealtimeEnabled(false);
       setIsConnected(false);
@@ -114,12 +117,18 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       activeSocket = newSocket;
 
       newSocket.on('connect', () => {
+        setIsRealtimeEnabled(true);
         setIsConnected(true);
         console.log(`[Socket.IO] Connected to HROS real-time service at ${wsUrl} (Socket ID: ${newSocket.id})`);
       });
 
       newSocket.on('connect_error', (err) => {
         console.warn('[Socket.IO] Connection error:', err.message);
+        setIsConnected(false);
+      });
+
+      newSocket.io.on('reconnect_failed', () => {
+        setIsRealtimeEnabled(false);
         setIsConnected(false);
       });
 
