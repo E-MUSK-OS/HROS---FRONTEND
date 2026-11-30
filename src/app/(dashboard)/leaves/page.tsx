@@ -681,7 +681,7 @@ export default function LeavesPage() {
                   return (
                     <div
                       key={leave.id}
-                      className="rounded-xl bg-slate-50/70 dark:bg-slate-950/40 border border-slate-200/80 dark:border-slate-800 p-4 space-y-3.5"
+                      className="rounded-xl bg-slate-850 border border-slate-800 p-4 space-y-3.5"
                     >
                       {/* Row 1: Metadata Columns + Status Pill & Quick Actions */}
                       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
@@ -690,28 +690,28 @@ export default function LeavesPage() {
                           <div className="flex items-center gap-2.5">
                             <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
                             <div>
-                              <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">Applied on</p>
-                              <p className="text-xs font-bold text-slate-900 dark:text-slate-100">{appliedShort}</p>
+                              <p className="text-[11px] text-slate-400 font-medium">Applied on</p>
+                              <p className="text-xs font-bold text-white">{appliedShort}</p>
                             </div>
                           </div>
 
                           {/* From - To */}
-                          <div className="flex items-center gap-2.5 sm:border-l sm:border-slate-200/80 dark:sm:border-slate-800 sm:pl-4">
+                          <div className="flex items-center gap-2.5 sm:border-l sm:border-slate-800 sm:pl-4">
                             <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
                             <div>
-                              <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">From – To</p>
-                              <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                              <p className="text-[11px] text-slate-400 font-medium">From – To</p>
+                              <p className="text-xs font-bold text-white">
                                 {isSameDay ? fromShort : `${fromShort} – ${toShort}`}
                               </p>
                             </div>
                           </div>
 
                           {/* Duration */}
-                          <div className="flex items-center gap-2.5 sm:border-l sm:border-slate-200/80 dark:sm:border-slate-800 sm:pl-4">
+                          <div className="flex items-center gap-2.5 sm:border-l sm:border-slate-800 sm:pl-4">
                             <Clock className="w-4 h-4 text-slate-400 shrink-0" />
                             <div>
-                              <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">Duration</p>
-                              <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                              <p className="text-[11px] text-slate-400 font-medium">Duration</p>
+                              <p className="text-xs font-bold text-white">
                                 {diffDays} {diffDays === 1 ? 'Day' : 'Days'}
                               </p>
                             </div>
@@ -782,8 +782,8 @@ export default function LeavesPage() {
                         <div className="lg:col-span-3 flex items-center gap-2.5 px-1">
                           <CalendarClock className="w-4 h-4 text-slate-400 shrink-0" />
                           <div>
-                            <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">Leave Type</p>
-                            <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                            <p className="text-[11px] text-slate-400 font-medium">Leave Type</p>
+                            <p className="text-xs sm:text-sm font-bold text-white">
                               {leave.leaveType || 'Holiday'}
                             </p>
                           </div>

@@ -152,47 +152,57 @@ export default function DashboardPage() {
           </div>
 
           {isAdmin ? (
-            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-              <Link href="/profile">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5 w-full lg:w-auto">
+              <Link href="/profile" className="w-full sm:w-auto">
                 <Button
                   variant="outline"
                   size="sm"
                   icon={<User className="w-4 h-4 text-white" />}
-                  className="border-white/35 text-white bg-white/15 hover:bg-white/25 hover:text-white hover:border-white/60 shadow-sm"
+                  className="w-full sm:w-auto justify-center border-white/35 text-white bg-white/15 hover:bg-white/25 hover:text-white hover:border-white/60 shadow-sm"
                 >
                   My Profile
                 </Button>
               </Link>
-              <Link href="/invitations?invite=true">
+              <Link href="/invitations?invite=true" className="w-full sm:w-auto">
                 <Button
                   variant="outline"
                   size="sm"
                   icon={<UserPlus className="w-4 h-4 text-white" />}
-                  className="border-white/35 text-white bg-white/15 hover:bg-white/25 hover:text-white hover:border-white/60 shadow-sm"
+                  className="w-full sm:w-auto justify-center border-white/35 text-white bg-white/15 hover:bg-white/25 hover:text-white hover:border-white/60 shadow-sm"
                 >
                   Invite Member
                 </Button>
               </Link>
-              <Link href="/projects">
-                <Button variant="primary" size="sm" icon={<Plus className="w-4 h-4 text-white" />}>
+              <Link href="/projects" className="col-span-2 sm:col-span-1 w-full sm:w-auto">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  icon={<Plus className="w-4 h-4 text-white" />}
+                  className="w-full sm:w-auto justify-center"
+                >
                   New Project
                 </Button>
               </Link>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-              <Link href="/profile">
+            <div className="grid grid-cols-2 gap-2.5 w-full lg:w-auto lg:flex lg:items-center">
+              <Link href="/profile" className="w-full lg:w-auto">
                 <Button
                   variant="outline"
                   size="sm"
                   icon={<User className="w-4 h-4 text-white" />}
-                  className="border-white/35 text-white bg-white/15 hover:bg-white/25 hover:text-white hover:border-white/60 shadow-sm"
+                  className="w-full lg:w-auto justify-center border-white/35 text-white bg-white/15 hover:bg-white/25 hover:text-white hover:border-white/60 shadow-sm"
                 >
                   My Profile
                 </Button>
               </Link>
-              <Link href="/tasks">
-                <Button variant="primary" size="sm" icon={<CheckSquare className="w-4 h-4 text-white" />}>
+              <Link href="/tasks" className="w-full lg:w-auto">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  icon={<CheckSquare className="w-4 h-4 text-white" />}
+                  className="w-full lg:w-auto justify-center"
+                >
                   My Tasks
                 </Button>
               </Link>

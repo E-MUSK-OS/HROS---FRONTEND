@@ -76,7 +76,7 @@ export default function FaqPage() {
       : faqs.filter((f) => f.category === activeCategory);
 
   return (
-    <div className="min-h-screen bg-[#070b12] text-slate-100 flex flex-col selection:bg-blue-500/30 selection:text-blue-200">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-blue-500/30 selection:text-blue-200 transition-colors duration-200">
       <PublicHeader />
 
       {/* Hero Section */}
@@ -106,7 +106,7 @@ export default function FaqPage() {
               className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
                 activeCategory === c.id
                   ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
-                  : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:bg-slate-800'
+                  : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-50 hover:bg-slate-800'
               }`}
             >
               {c.label}
@@ -126,8 +126,9 @@ export default function FaqPage() {
                 className="rounded-2xl border border-slate-800 bg-slate-900/60 overflow-hidden transition-all shadow-md"
               >
                 <button
+                  type="button"
                   onClick={() => setOpenFaq(isOpen ? null : index)}
-                  className="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-4 font-bold text-white hover:text-blue-300 transition-colors"
+                  className="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-4 font-bold text-slate-50 transition-colors cursor-pointer"
                 >
                   <span className="text-sm sm:text-base lg:text-lg">{faq.q}</span>
                   <ChevronDown
@@ -149,21 +150,21 @@ export default function FaqPage() {
 
       {/* Bottom Conversion Section */}
       <section className="relative z-10 py-16 w-full max-w-[1800px] mx-auto px-4 sm:px-8 lg:px-12 text-center">
-        <div className="rounded-3xl p-8 sm:p-14 bg-gradient-to-r from-blue-950/60 via-slate-900 to-indigo-950/60 border border-blue-500/30 shadow-2xl">
+        <div className="rounded-3xl p-8 sm:p-14 bg-slate-900 dark:bg-gradient-to-r dark:from-blue-950/60 dark:via-slate-900 dark:to-indigo-950/60 border border-slate-800 dark:border-blue-500/30 shadow-sm dark:shadow-2xl">
           <h2 className="text-2xl sm:text-4xl font-black text-white">Still have questions?</h2>
           <p className="mt-3 text-slate-300 text-sm sm:text-base max-w-2xl mx-auto">
             Our team is ready to help you evaluate technical requirements and deploy your workspace.
           </p>
-          <div className="mt-8 flex justify-center gap-4">
+          <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3 sm:gap-4">
             <Link
               href="/signup"
-              className="px-8 py-3.5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/30 transition-all"
+              className="btn-primary w-full sm:w-auto px-8 py-3.5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/30 transition-all"
             >
               Start Free Workspace
             </Link>
             <Link
               href="/"
-              className="px-8 py-3.5 rounded-xl font-semibold text-sm text-slate-300 bg-slate-900 hover:bg-slate-800 border border-slate-700 transition-all"
+              className="w-full sm:w-auto px-8 py-3.5 rounded-xl font-semibold text-sm text-slate-300 hover:text-slate-50 bg-slate-850 hover:bg-slate-800 border border-slate-800 transition-all"
             >
               Back to Home
             </Link>

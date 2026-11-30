@@ -458,7 +458,7 @@ export default function UserChatsAuditPage() {
                               setUser1Query('');
                               setUser1DropdownOpen(false);
                             }}
-                            className="p-2 flex items-center gap-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer transition"
+                            className="p-2 flex items-center gap-2.5 hover:bg-slate-850 rounded-lg cursor-pointer transition"
                           >
                             {u.avatarUrl ? (
                               <img src={u.avatarUrl} alt={u.fullName} className="w-7 h-7 rounded-lg object-cover" />
@@ -481,7 +481,7 @@ export default function UserChatsAuditPage() {
                               </p>
                             </div>
                             {u.userCode && (
-                              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-850 border border-slate-800 text-slate-300">
                                 {u.userCode}
                               </span>
                             )}
@@ -512,24 +512,24 @@ export default function UserChatsAuditPage() {
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 flex items-center justify-between">
                 <span>User 2 (Second Member) *</span>
                 {selectedUser2 && (
-                  <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
+                  <span className="text-[10px] font-mono text-brand-600 dark:text-brand-400 font-semibold">
                     {selectedUser2.userCode || 'Selected'}
                   </span>
                 )}
               </label>
 
               {selectedUser2 ? (
-                <div className="flex items-center justify-between p-2.5 rounded-xl border border-emerald-500/40 bg-emerald-50/70 dark:bg-emerald-950/30">
+                <div className="flex items-center justify-between p-2.5 rounded-xl border border-brand-500/40 bg-brand-50/70 dark:bg-brand-950/30">
                   <div className="flex items-center gap-2.5 min-w-0">
                     {selectedUser2.avatarUrl ? (
                       <img
                         src={selectedUser2.avatarUrl}
                         alt={selectedUser2.fullName}
-                        className="w-9 h-9 rounded-xl object-cover shrink-0 border border-emerald-500/30"
+                        className="w-9 h-9 rounded-xl object-cover shrink-0 border border-brand-500/30"
                       />
                     ) : (
                       <div
-                        className="w-9 h-9 rounded-xl bg-emerald-600 avatar-badge text-white font-black text-xs flex items-center justify-center shrink-0 shadow-xs"
+                        className="w-9 h-9 rounded-xl bg-brand-600 avatar-badge text-white font-black text-xs flex items-center justify-center shrink-0 shadow-xs"
                         style={{ color: '#FFFFFF' }}
                       >
                         <span className="text-white avatar-badge font-black" style={{ color: '#FFFFFF' }}>
@@ -571,7 +571,7 @@ export default function UserChatsAuditPage() {
                       }}
                       onFocus={() => setUser2DropdownOpen(true)}
                       placeholder={loadingUsers ? 'Loading members...' : 'Search User 2 by name or code...'}
-                      className="w-full pl-10 pr-9 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[#021024] dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                      className="w-full pl-10 pr-9 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[#021024] dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
                     />
                     <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   </div>
@@ -589,13 +589,13 @@ export default function UserChatsAuditPage() {
                               setUser2Query('');
                               setUser2DropdownOpen(false);
                             }}
-                            className="p-2 flex items-center gap-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer transition"
+                            className="p-2 flex items-center gap-2.5 hover:bg-slate-850 rounded-lg cursor-pointer transition"
                           >
                             {u.avatarUrl ? (
                               <img src={u.avatarUrl} alt={u.fullName} className="w-7 h-7 rounded-lg object-cover" />
                             ) : (
                               <div
-                                className="w-7 h-7 rounded-lg bg-emerald-600 avatar-badge text-white font-bold text-[10px] flex items-center justify-center"
+                                className="w-7 h-7 rounded-lg bg-brand-600 avatar-badge text-white font-bold text-[10px] flex items-center justify-center"
                                 style={{ color: '#FFFFFF' }}
                               >
                                 <span className="text-white avatar-badge font-bold" style={{ color: '#FFFFFF' }}>
@@ -612,7 +612,7 @@ export default function UserChatsAuditPage() {
                               </p>
                             </div>
                             {u.userCode && (
-                              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-850 border border-slate-800 text-slate-300">
                                 {u.userCode}
                               </span>
                             )}

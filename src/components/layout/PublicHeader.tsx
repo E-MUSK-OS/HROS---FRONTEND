@@ -81,7 +81,7 @@ export function PublicHeader({ showTopBar = false }: PublicHeaderProps) {
                   className={`px-2.5 xl:px-3.5 py-1.5 rounded-xl text-xs xl:text-sm font-semibold transition-all whitespace-nowrap ${
                     isActive
                       ? 'bg-blue-600/20 text-blue-400 border border-blue-500/40 shadow-sm'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                      : 'text-slate-400 hover:text-slate-50 hover:bg-slate-800/60'
                   }`}
                 >
                   {link.label}
@@ -116,7 +116,7 @@ export function PublicHeader({ showTopBar = false }: PublicHeaderProps) {
               <>
                 <Link
                   href="/login"
-                  className="hidden sm:inline-flex px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-800/60 border border-slate-700/60 transition-colors shrink-0 whitespace-nowrap"
+                  className="hidden sm:inline-flex px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:text-slate-50 hover:bg-slate-800/60 border border-slate-700/60 transition-colors shrink-0 whitespace-nowrap"
                 >
                   Log In
                 </Link>
@@ -152,7 +152,7 @@ export function PublicHeader({ showTopBar = false }: PublicHeaderProps) {
                     className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors flex items-center justify-between ${
                       isActive
                         ? 'bg-blue-600/20 text-blue-400 font-bold border border-blue-500/40'
-                        : 'text-slate-300 hover:bg-slate-800/80 hover:text-white border border-transparent'
+                        : 'text-slate-300 hover:bg-slate-800/80 hover:text-slate-50 border border-transparent'
                     }`}
                   >
                     <span>{link.label}</span>

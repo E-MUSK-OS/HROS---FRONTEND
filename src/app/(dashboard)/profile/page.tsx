@@ -541,12 +541,12 @@ export default function ProfilePage() {
                 />
 
                 {/* Password Security Best Practices */}
-                <div className="p-3.5 rounded-xl bg-slate-100/80 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2 text-xs mt-3">
-                  <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-200">
+                <div className="p-3.5 rounded-xl bg-slate-850 border border-slate-800 space-y-2 text-xs mt-3">
+                  <div className="flex items-center gap-2 font-bold text-white">
                     <ShieldCheck className="w-4 h-4 text-emerald-500" />
                     <span>Password Security Guidelines</span>
                   </div>
-                  <ul className="space-y-1 text-slate-600 dark:text-slate-400 pl-4 list-disc text-[11px] leading-relaxed">
+                  <ul className="space-y-1 text-slate-400 pl-4 list-disc text-[11px] leading-relaxed">
                     <li>Minimum 8 characters with letters, numbers & symbols</li>
                     <li>Avoid reusing passwords across different applications</li>
                     <li>Your password protects confidential employee and workspace records</li>

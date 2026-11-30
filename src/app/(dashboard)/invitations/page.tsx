@@ -39,6 +39,8 @@ export default function InvitationsPage() {
   const [isTeamCodeModalOpen, setIsTeamCodeModalOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [userCode, setUserCode] = useState('');
+  const [deviceEmployeeId, setDeviceEmployeeId] = useState('');
+  const [leaveDeviceIdUnmapped, setLeaveDeviceIdUnmapped] = useState(false);
   const [selectedDepartment, setSelectedDepartment] = useState('');
   const [departmentOptions, setDepartmentOptions] = useState<string[]>([]);
   const [loadingDepartments, setLoadingDepartments] = useState(false);
@@ -128,11 +130,18 @@ export default function InvitationsPage() {
       return;
     }
 
+    const trimmedDeviceId = deviceEmployeeId.trim();
+    if (!leaveDeviceIdUnmapped && !trimmedDeviceId) {
+      toastError('Please enter the Employee ID from your punching machine, or check "Leave unmapped".');
+      return;
+    }
+
     try {
       setSending(true);
       const res = await api.invitations.create({
         email,
         userCode: userCode.trim() || undefined,
+        deviceEmployeeId: leaveDeviceIdUnmapped ? null : trimmedDeviceId,
         department: selectedDepartment.trim(),
         jobTitle: jobTitle.trim() || undefined,
       });
@@ -146,6 +155,8 @@ export default function InvitationsPage() {
       setIsModalOpen(false);
       setEmail('');
       setUserCode('');
+      setDeviceEmployeeId('');
+      setLeaveDeviceIdUnmapped(false);
       setSelectedDepartment('');
       setJobTitle('');
       fetchInvitations();
@@ -559,6 +570,29 @@ export default function InvitationsPage() {
               icon={<Briefcase className="w-4 h-4" />}
               helperText="Employee's role or designation"
             />
+
+            <div className="sm:col-span-2 space-y-2">
+              <Input
+                label={leaveDeviceIdUnmapped ? 'Employee ID (Unmapped)' : 'Employee ID *'}
+                required={!leaveDeviceIdUnmapped}
+                disabled={leaveDeviceIdUnmapped}
+                value={leaveDeviceIdUnmapped ? '' : deviceEmployeeId}
+                onChange={(e) => setDeviceEmployeeId(e.target.value)}
+                placeholder="Enter Employee ID from punching machine."
+                maxLength={50}
+                icon={<Hash className="w-4 h-4" />}
+                helperText="Enter the exact Employee ID assigned to this employee in your office punching machine. HROS uses this ID to automatically identify the employee when importing attendance and salary data."
+              />
+              <label className="inline-flex items-center gap-2 text-xs text-slate-400 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={leaveDeviceIdUnmapped}
+                  onChange={(e) => setLeaveDeviceIdUnmapped(e.target.checked)}
+                  className="rounded border-slate-700 bg-slate-900 text-brand-500 focus:ring-brand-500"
+                />
+                <span>Employee does not have a punching machine ID yet (leave explicitly unmapped)</span>
+              </label>
+            </div>
           </div>
 
           <div className="flex items-center justify-end gap-3 pt-5 border-t border-slate-800 mt-6">

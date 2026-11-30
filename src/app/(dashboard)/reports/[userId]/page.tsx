@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/components/ui/Toast';
 import { StatusBadge, PriorityBadge } from '@/components/ui/Badge';
+import { Modal } from '@/components/ui/Modal';
 import { formatDate, formatDateTime, getInitials } from '@/lib/utils';
 import {
   Chart as ChartJS,
@@ -39,6 +40,8 @@ import {
   ExternalLink,
   ChevronDown,
   Search,
+  Download,
+  Eye,
 } from 'lucide-react';
 
 ChartJS.register(
@@ -70,55 +73,121 @@ function getCompletionTimeliness(task: any): 'BEFORE_DUE' | 'ON_TIME' | 'OVERDUE
 }
 
 function FilePreviewGrid({ files }: { files: any[] }) {
+  const [activeImagePreview, setActiveImagePreview] = useState<{ url: string; name: string } | null>(null);
+
   if (!files || files.length === 0) return null;
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
-      {files.map((file) => {
-        const isImage =
-          file.mimeType?.startsWith('image/') ||
-          /\.(png|jpe?g|gif|webp|svg)$/i.test(file.fileName || '');
-        const isPdf =
-          file.mimeType === 'application/pdf' ||
-          /\.pdf$/i.test(file.fileName || '');
+    <>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
+        {files.map((file) => {
+          const isImage =
+            file.mimeType?.startsWith('image/') ||
+            /\.(png|jpe?g|gif|webp|svg)$/i.test(file.fileName || '');
+          const isPdf =
+            file.mimeType === 'application/pdf' ||
+            /\.pdf$/i.test(file.fileName || '');
 
-        return (
-          <a
-            key={file.id}
-            href={file.fileUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group rounded-xl bg-slate-900 border border-slate-800 hover:border-brand-500/50 overflow-hidden transition flex flex-col"
-          >
-            {isImage ? (
-              <div className="h-36 bg-slate-950 overflow-hidden flex items-center justify-center">
-                <img
-                  src={file.fileUrl}
-                  alt={file.fileName}
-                  className="w-full h-full object-cover group-hover:scale-105 transition duration-200"
-                />
-              </div>
-            ) : (
+          if (isImage) {
+            return (
+              <button
+                key={file.id}
+                type="button"
+                onClick={() =>
+                  setActiveImagePreview({
+                    url: file.fileUrl,
+                    name: file.fileName || 'Image Attachment',
+                  })
+                }
+                className="group text-left rounded-xl bg-slate-900 border border-slate-800 hover:border-brand-500/50 overflow-hidden transition flex flex-col cursor-pointer"
+              >
+                <div className="h-36 w-full bg-slate-950 overflow-hidden flex items-center justify-center">
+                  <img
+                    src={file.fileUrl}
+                    alt={file.fileName}
+                    className="w-full h-full object-cover group-hover:scale-105 transition duration-200"
+                  />
+                </div>
+                <div className="p-2.5 w-full flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <ImageIcon className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                    <span className="text-xs font-medium text-white truncate">
+                      {file.fileName || 'Image Attachment'}
+                    </span>
+                  </div>
+                  <Eye className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                </div>
+              </button>
+            );
+          }
+
+          return (
+            <a
+              key={file.id}
+              href={file.fileUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group rounded-xl bg-slate-900 border border-slate-800 hover:border-brand-500/50 overflow-hidden transition flex flex-col"
+            >
               <div className="h-24 bg-slate-950 flex items-center justify-center">
                 <FileText className="w-8 h-8 text-rose-500" />
               </div>
-            )}
-            <div className="p-2.5 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 min-w-0">
-                {isImage ? (
-                  <ImageIcon className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-                ) : (
+              <div className="p-2.5 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
                   <FileText className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-                )}
-                <span className="text-xs font-medium text-white truncate">
-                  {file.fileName || (isPdf ? 'Document.pdf' : 'Attachment')}
-                </span>
+                  <span className="text-xs font-medium text-white truncate">
+                    {file.fileName || (isPdf ? 'Document.pdf' : 'Attachment')}
+                  </span>
+                </div>
+                <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               </div>
-              <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            </a>
+          );
+        })}
+      </div>
+
+      {/* Image Preview Lightbox Modal (matches Chat lightbox) */}
+      <Modal
+        isOpen={!!activeImagePreview}
+        onClose={() => setActiveImagePreview(null)}
+        title={activeImagePreview?.name || 'Image Preview'}
+        description="Full-resolution image preview"
+        maxWidth="2xl"
+      >
+        {activeImagePreview && (
+          <div className="space-y-4">
+            <div className="max-h-[70vh] flex items-center justify-center overflow-auto rounded-xl bg-slate-950/90 border border-slate-800 p-2">
+              <img
+                src={activeImagePreview.url}
+                alt={activeImagePreview.name}
+                className="max-h-[65vh] w-auto max-w-full object-contain rounded-lg shadow-2xl"
+              />
             </div>
-          </a>
-        );
-      })}
-    </div>
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-800">
+              <span className="text-xs text-slate-400 truncate max-w-md">
+                {activeImagePreview.name}
+              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href={activeImagePreview.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-850 border border-slate-800 hover:bg-slate-800 text-xs text-white transition font-medium"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" /> Open in New Tab
+                </a>
+                <a
+                  href={activeImagePreview.url}
+                  download={activeImagePreview.name}
+                  className="btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-500 text-xs text-white transition font-semibold"
+                >
+                  <Download className="w-3.5 h-3.5" /> Download
+                </a>
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </>
   );
 }
 

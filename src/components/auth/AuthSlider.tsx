@@ -315,7 +315,7 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
       <div className="absolute top-5 left-4 sm:top-6 sm:left-6 z-30">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-300 hover:text-white bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/80 hover:border-slate-600 rounded-xl shadow-md transition-all duration-200 group active:scale-95"
+          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-300 hover:text-slate-50 bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/80 hover:border-slate-600 rounded-xl shadow-md transition-all duration-200 group active:scale-95"
           title="Return to Home Page"
         >
           <ArrowLeft className="w-4 h-4 text-slate-400 group-hover:-translate-x-1 transition-transform" />
@@ -1019,8 +1019,8 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                   <div className="w-12 h-12 rounded-2xl bg-[#C1E8FF]/15 border border-[#C1E8FF]/25 flex items-center justify-center text-[#C1E8FF]">
                     <ShieldCheck className="w-6 h-6" />
                   </div>
-                  <h3 className="text-3xl font-black text-[#C1E8FF] tracking-tight">
-                    Already part of HROS?
+                  <h3 className="text-3xl font-black !text-white tracking-tight" style={{ color: '#FFFFFF' }}>
+                    <span style={{ color: '#FFFFFF' }}>Already part of HROS?</span>
                   </h3>
                   <p className="text-sm text-[#7DA0CA] leading-relaxed max-w-sm">
                     Sign in with your verified credentials to access your real-time analytics, task boards, and member directories.
@@ -1042,8 +1042,8 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                   <div className="w-12 h-12 rounded-2xl bg-[#C1E8FF]/15 border border-[#C1E8FF]/25 flex items-center justify-center text-[#C1E8FF]">
                     <KeyRound className="w-6 h-6" />
                   </div>
-                  <h3 className="text-3xl font-black text-[#C1E8FF] tracking-tight">
-                    Account Recovery & OTP
+                  <h3 className="text-3xl font-black !text-white tracking-tight" style={{ color: '#FFFFFF' }}>
+                    <span style={{ color: '#FFFFFF' }}>Account Recovery &amp; OTP</span>
                   </h3>
                   <p className="text-sm text-[#7DA0CA] leading-relaxed max-w-sm">
                     We verify password resets with a secure 6-digit One-Time Password dispatched directly to the registered User or Admin email.
@@ -1069,8 +1069,8 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                   <div className="w-12 h-12 rounded-2xl bg-[#C1E8FF]/15 border border-[#C1E8FF]/25 flex items-center justify-center text-[#C1E8FF]">
                     <Users className="w-6 h-6" />
                   </div>
-                  <h3 className="text-3xl font-black text-[#C1E8FF] tracking-tight">
-                    New to the Workspace?
+                  <h3 className="text-3xl font-black !text-white tracking-tight" style={{ color: '#FFFFFF' }}>
+                    <span style={{ color: '#FFFFFF' }}>New to the Workspace?</span>
                   </h3>
                   <p className="text-sm text-[#7DA0CA] leading-relaxed max-w-sm">
                     Create an account to join initiatives. Choose between standard <strong>User</strong> access or request <strong>Admin</strong> governance.
@@ -1101,7 +1101,7 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
         <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 text-xs text-slate-500 mt-6">
           <span>HROS Workspace &bull; Enterprise-grade role-based access control</span>
           <span className="hidden sm:inline">•</span>
-          <Link href="/" className="text-slate-400 hover:text-white flex items-center gap-1 transition-colors">
+          <Link href="/" className="text-slate-400 hover:text-slate-50 flex items-center gap-1 transition-colors">
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Home</span>
           </Link>

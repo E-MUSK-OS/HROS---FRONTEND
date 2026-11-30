@@ -47,6 +47,10 @@ export default function TeamPage() {
   const [editRole, setEditRole] = useState<'ADMIN' | 'USER'>('USER');
   const [editDepartment, setEditDepartment] = useState('');
   const [editJobTitle, setEditJobTitle] = useState('');
+  const [editBasicSalary, setEditBasicSalary] = useState<string>('');
+  const [editDailyHours, setEditDailyHours] = useState<string>('8');
+  const [editDeviceEmployeeId, setEditDeviceEmployeeId] = useState<string>('');
+  const [confirmDeviceIdChange, setConfirmDeviceIdChange] = useState<boolean>(false);
   const [savingEdit, setSavingEdit] = useState(false);
 
   // Direct Invite Employee modal state
@@ -54,6 +58,8 @@ export default function TeamPage() {
   const [isTeamCodeModalOpen, setIsTeamCodeModalOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteUserCode, setInviteUserCode] = useState('');
+  const [inviteDeviceEmployeeId, setInviteDeviceEmployeeId] = useState('');
+  const [inviteLeaveUnmapped, setInviteLeaveUnmapped] = useState(false);
   const [selectedInviteDepartment, setSelectedInviteDepartment] = useState('');
   const [departmentOptions, setDepartmentOptions] = useState<string[]>([]);
   const [loadingDepartments, setLoadingDepartments] = useState(false);
@@ -182,6 +188,10 @@ export default function TeamPage() {
     setEditRole(member.role === 'ADMIN' ? 'ADMIN' : 'USER');
     setEditDepartment(member.department || '');
     setEditJobTitle(member.jobTitle || '');
+    setEditBasicSalary(Number(member.basicSalary) > 0 ? String(member.basicSalary) : '');
+    setEditDailyHours(Number(member.dailyHours) > 0 ? String(member.dailyHours) : '8');
+    setEditDeviceEmployeeId(member.deviceEmployeeId || '');
+    setConfirmDeviceIdChange(false);
     fetchDepartments();
   };
 
@@ -189,15 +199,29 @@ export default function TeamPage() {
     e.preventDefault();
     if (!memberToEdit) return;
 
+    const originalDeviceId = (memberToEdit.deviceEmployeeId || '').trim();
+    const nextDeviceId = editDeviceEmployeeId.trim();
+    const isChangingExistingDeviceId = Boolean(originalDeviceId) && originalDeviceId !== nextDeviceId;
+
+    if (isChangingExistingDeviceId && !confirmDeviceIdChange) {
+      toastError(
+        'Please confirm the Employee ID change warning before saving.'
+      );
+      return;
+    }
+
     try {
       setSavingEdit(true);
       await api.users.update(memberToEdit.id, {
         role: editRole,
         department: editDepartment || null,
         jobTitle: editJobTitle || null,
+        basicSalary: Math.max(0, Number(editBasicSalary) || 0),
+        dailyHours: Math.max(0.5, Math.min(24, Number(editDailyHours) || 8)),
+        deviceEmployeeId: nextDeviceId || null,
       });
 
-      success(`Updated ${memberToEdit.fullName}'s role & department successfully.`);
+      success(`Updated ${memberToEdit.fullName}'s profile & salary settings successfully.`);
       setMemberToEdit(null);
       fetchMembers(true);
     } catch (err: any) {
@@ -221,11 +245,18 @@ export default function TeamPage() {
       return;
     }
 
+    const trimmedInviteDeviceId = inviteDeviceEmployeeId.trim();
+    if (!inviteLeaveUnmapped && !trimmedInviteDeviceId) {
+      toastError('Please enter the Employee ID from your punching machine, or check "Leave unmapped".');
+      return;
+    }
+
     try {
       setSendingInvite(true);
       const res = await api.invitations.create({
         email: inviteEmail.trim(),
         userCode: inviteUserCode.trim() || undefined,
+        deviceEmployeeId: inviteLeaveUnmapped ? null : trimmedInviteDeviceId,
         department: selectedInviteDepartment.trim(),
         jobTitle: inviteJobTitle.trim() || undefined,
       });
@@ -239,6 +270,8 @@ export default function TeamPage() {
       setIsInviteModalOpen(false);
       setInviteEmail('');
       setInviteUserCode('');
+      setInviteDeviceEmployeeId('');
+      setInviteLeaveUnmapped(false);
       setSelectedInviteDepartment('');
       setInviteJobTitle('');
     } catch (err: any) {
@@ -349,10 +382,18 @@ export default function TeamPage() {
               {/* Middle Section: User Code + Role Badge + Department & Job Title */}
               <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/70 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  {/* User Code */}
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-500/10 dark:bg-brand-500/15 border border-brand-500/25 text-brand-600 dark:text-brand-300 font-mono font-bold text-xs tracking-wider shadow-sm select-all whitespace-nowrap">
-                    <span className="w-1.5 h-1.5 rounded-full bg-brand-500 shrink-0"></span>
-                    <span>{m.userCode || '—'}</span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-500/10 dark:bg-brand-500/15 border border-brand-500/25 text-brand-600 dark:text-brand-300 font-mono font-bold text-xs tracking-wider shadow-sm select-all whitespace-nowrap">
+                      <span className="w-1.5 h-1.5 rounded-full bg-brand-500 shrink-0"></span>
+                      <span>{m.userCode || '—'}</span>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-md font-mono text-[11px] border whitespace-nowrap ${
+                      m.deviceEmployeeId
+                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
+                        : 'bg-slate-800/60 text-slate-400 border-slate-700/60'
+                    }`}>
+                      {m.deviceEmployeeId ? `EmpID: ${m.deviceEmployeeId}` : 'No EmpID'}
+                    </span>
                   </div>
 
                   {/* Role Badge */}
@@ -480,9 +521,18 @@ export default function TeamPage() {
                 members.map((m) => (
                   <tr key={m.id} className="hover:bg-slate-800/30">
                     <td className="py-3.5 px-4 whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-500/10 dark:bg-brand-500/15 border border-brand-500/25 text-brand-600 dark:text-brand-300 font-mono font-bold text-xs tracking-wider shadow-sm select-all whitespace-nowrap">
-                        <span className="w-1.5 h-1.5 rounded-full bg-brand-500 shrink-0"></span>
-                        <span>{m.userCode || '—'}</span>
+                      <div className="flex flex-col items-start gap-1">
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-500/10 dark:bg-brand-500/15 border border-brand-500/25 text-brand-600 dark:text-brand-300 font-mono font-bold text-xs tracking-wider shadow-sm select-all whitespace-nowrap">
+                          <span className="w-1.5 h-1.5 rounded-full bg-brand-500 shrink-0"></span>
+                          <span>{m.userCode || '—'}</span>
+                        </div>
+                        <span className={`px-2 py-0.5 rounded font-mono text-[10px] border ${
+                          m.deviceEmployeeId
+                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
+                            : 'bg-slate-800/60 text-slate-400 border-slate-700/60'
+                        }`}>
+                          {m.deviceEmployeeId ? `EmpID: ${m.deviceEmployeeId}` : 'Unmapped'}
+                        </span>
                       </div>
                     </td>
 
@@ -724,6 +774,29 @@ export default function TeamPage() {
               icon={<Briefcase className="w-4 h-4" />}
               helperText="Employee's role or designation"
             />
+
+            <div className="sm:col-span-2 space-y-2">
+              <Input
+                label={inviteLeaveUnmapped ? 'Employee ID (Unmapped)' : 'Employee ID *'}
+                required={!inviteLeaveUnmapped}
+                disabled={inviteLeaveUnmapped}
+                value={inviteLeaveUnmapped ? '' : inviteDeviceEmployeeId}
+                onChange={(e) => setInviteDeviceEmployeeId(e.target.value)}
+                placeholder="Enter Employee ID from punching machine."
+                maxLength={50}
+                icon={<Hash className="w-4 h-4" />}
+                helperText="Enter the exact Employee ID assigned to this employee in your office punching machine. HROS uses this ID to automatically identify the employee when importing attendance and salary data."
+              />
+              <label className="inline-flex items-center gap-2 text-xs text-slate-400 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={inviteLeaveUnmapped}
+                  onChange={(e) => setInviteLeaveUnmapped(e.target.checked)}
+                  className="rounded border-slate-700 bg-slate-900 text-brand-500 focus:ring-brand-500"
+                />
+                <span>Employee does not have a punching machine ID yet (leave explicitly unmapped)</span>
+              </label>
+            </div>
           </div>
 
           <div className="flex items-center justify-end gap-3 pt-5 border-t border-slate-800 mt-6">
@@ -756,8 +829,7 @@ export default function TeamPage() {
         isOpen={!!memberToEdit}
         onClose={() => !savingEdit && setMemberToEdit(null)}
         title="Edit Team Member"
-        description="Update role, department assignment, and job title"
-        overflowVisible
+        description="Update role, department assignment, job title, and salary settings"
       >
         {memberToEdit && (
           <form onSubmit={handleSaveMemberEdit} className="space-y-5 pt-2">
@@ -787,9 +859,14 @@ export default function TeamPage() {
                   </span>
                 </div>
                 <p className="text-xs text-slate-400 truncate">{memberToEdit.email}</p>
-                {memberToEdit.userCode && (
-                  <p className="text-[11px] font-mono text-brand-400 mt-0.5">{memberToEdit.userCode}</p>
-                )}
+                <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                  {memberToEdit.userCode && (
+                    <span className="text-[11px] font-mono text-brand-400">HROS: {memberToEdit.userCode}</span>
+                  )}
+                  <span className="text-[11px] font-mono text-emerald-400">
+                    Punching ID: {memberToEdit.deviceEmployeeId || 'Unmapped'}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -835,6 +912,64 @@ export default function TeamPage() {
                 icon={<Briefcase className="w-4 h-4" />}
                 helperText="Employee's functional title or designation"
               />
+
+              <div className="space-y-2">
+                <Input
+                  label="Employee ID (Punching Machine)"
+                  value={editDeviceEmployeeId}
+                  onChange={(e) => {
+                    setEditDeviceEmployeeId(e.target.value);
+                    setConfirmDeviceIdChange(false);
+                  }}
+                  placeholder="Enter Employee ID from punching machine."
+                  maxLength={50}
+                  icon={<Hash className="w-4 h-4" />}
+                  helperText="Enter the exact Employee ID assigned to this employee in your office punching machine. HROS uses this ID to automatically identify the employee when importing attendance and salary data."
+                />
+                {Boolean((memberToEdit.deviceEmployeeId || '').trim()) &&
+                  (memberToEdit.deviceEmployeeId || '').trim() !== editDeviceEmployeeId.trim() && (
+                    <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs space-y-2">
+                      <div className="flex items-start gap-2 text-amber-300">
+                        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
+                        <p className="leading-relaxed">
+                          Changing this Employee ID may affect future attendance imports. Make sure the new ID matches the employee ID registered in your punching machine.
+                        </p>
+                      </div>
+                      <label className="inline-flex items-center gap-2 text-amber-200 font-medium cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={confirmDeviceIdChange}
+                          onChange={(e) => setConfirmDeviceIdChange(e.target.checked)}
+                          className="rounded border-amber-500/50 bg-slate-900 text-amber-500 focus:ring-amber-500"
+                        />
+                        <span>I confirm this punching machine Employee ID change</span>
+                      </label>
+                    </div>
+                  )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Input
+                  label="Basic Salary (Monthly)"
+                  type="number"
+                  min={0}
+                  value={editBasicSalary}
+                  onChange={(e) => setEditBasicSalary(e.target.value)}
+                  placeholder="e.g. 25000"
+                  helperText="Auto-synced to Salary Panel"
+                />
+                <Input
+                  label="Hours / Day"
+                  type="number"
+                  min={0.5}
+                  max={24}
+                  step="0.5"
+                  value={editDailyHours}
+                  onChange={(e) => setEditDailyHours(e.target.value)}
+                  placeholder="8"
+                  helperText="Standard working hours per day"
+                />
+              </div>
             </div>
 
             <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">

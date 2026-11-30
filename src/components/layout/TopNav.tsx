@@ -84,6 +84,8 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
         return 'Task Operations';
       case 'reports':
         return 'User Reports';
+      case 'salary':
+        return 'Salary & Payroll';
       case 'team':
         return 'Team Directory';
       case 'invitations':

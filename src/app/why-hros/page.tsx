@@ -81,7 +81,7 @@ export default function WhyHrosPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#070b12] text-slate-100 flex flex-col selection:bg-blue-500/30 selection:text-blue-200">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-blue-500/30 selection:text-blue-200 transition-colors duration-200">
       <PublicHeader />
 
       {/* Hero Section */}
@@ -102,7 +102,7 @@ export default function WhyHrosPage() {
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
           <Link
             href="/signup"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/30 hover:scale-[1.02] active:scale-98 transition-all"
+            className="btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/30 hover:scale-[1.02] active:scale-98 transition-all"
           >
             <span>Get Started Free</span>
             <ArrowRight className="w-4 h-4" />
@@ -169,9 +169,9 @@ export default function WhyHrosPage() {
             {comparisonItems.map((c, i) => (
               <div key={i} className="grid grid-cols-12 p-5 sm:p-6 text-sm items-center hover:bg-slate-900/80 transition-colors">
                 <div className="col-span-3 font-semibold text-white">{c.title}</div>
-                <div className="col-span-5 text-blue-200 flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span className="leading-relaxed">{c.hros}</span>
+                <div className="col-span-5 text-slate-50 dark:text-blue-200 flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                  <span className="leading-relaxed font-medium">{c.hros}</span>
                 </div>
                 <div className="col-span-4 text-slate-400 flex items-start gap-2.5">
                   <XCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
@@ -188,8 +188,8 @@ export default function WhyHrosPage() {
             <div key={i} className="p-5 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-3">
               <h4 className="text-sm font-bold text-white border-b border-slate-800 pb-2">{c.title}</h4>
               <div className="p-3.5 rounded-xl bg-blue-600/10 border border-blue-500/30 flex items-start gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                <p className="text-xs text-blue-200 leading-relaxed">{c.hros}</p>
+                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                <p className="text-xs text-slate-50 dark:text-blue-200 font-medium leading-relaxed">{c.hros}</p>
               </div>
               <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 flex items-start gap-2.5">
                 <XCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
@@ -202,21 +202,21 @@ export default function WhyHrosPage() {
 
       {/* Bottom Conversion Section */}
       <section className="relative z-10 py-16 w-full max-w-[1800px] mx-auto px-4 sm:px-8 lg:px-12 text-center">
-        <div className="rounded-3xl p-8 sm:p-14 bg-gradient-to-r from-blue-950/60 via-slate-900 to-indigo-950/60 border border-blue-500/30 shadow-2xl">
+        <div className="rounded-3xl p-8 sm:p-14 bg-slate-900 dark:bg-gradient-to-r dark:from-blue-950/60 dark:via-slate-900 dark:to-indigo-950/60 border border-slate-800 dark:border-blue-500/30 shadow-sm dark:shadow-2xl">
           <h2 className="text-2xl sm:text-4xl font-black text-white">Join Forward-Thinking Teams on HROS</h2>
           <p className="mt-3 text-slate-300 text-sm sm:text-base max-w-2xl mx-auto">
             Experience the clarity of a unified workspace. Start your organization account in 60 seconds.
           </p>
-          <div className="mt-8 flex justify-center gap-4">
+          <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3 sm:gap-4">
             <Link
               href="/signup"
-              className="px-8 py-3.5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/30 transition-all"
+              className="btn-primary w-full sm:w-auto px-8 py-3.5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/30 transition-all"
             >
               Start Free Workspace
             </Link>
             <Link
               href="/"
-              className="px-8 py-3.5 rounded-xl font-semibold text-sm text-slate-300 bg-slate-900 hover:bg-slate-800 border border-slate-700 transition-all"
+              className="w-full sm:w-auto px-8 py-3.5 rounded-xl font-semibold text-sm text-slate-300 hover:text-slate-50 bg-slate-850 hover:bg-slate-800 border border-slate-800 transition-all"
             >
               Back to Home
             </Link>

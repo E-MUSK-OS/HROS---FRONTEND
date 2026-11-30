@@ -91,7 +91,7 @@ export default function FeaturesPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#070b12] text-slate-100 flex flex-col selection:bg-blue-500/30 selection:text-blue-200">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-blue-500/30 selection:text-blue-200 transition-colors duration-200">
       <PublicHeader />
 
       {/* Hero Section */}
@@ -113,7 +113,7 @@ export default function FeaturesPage() {
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
           <Link
             href="/signup"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/30 hover:scale-[1.02] active:scale-98 transition-all"
+            className="btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/30 hover:scale-[1.02] active:scale-98 transition-all"
           >
             <span>Start Free Workspace</span>
             <ArrowRight className="w-4 h-4" />
@@ -168,7 +168,7 @@ export default function FeaturesPage() {
                   </span>
                   <Link
                     href={user ? `/features/${f.slug}` : `/login?redirect=/features/${f.slug}`}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-400 hover:text-white transition-colors"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-400 hover:text-slate-50 transition-colors"
                   >
                     <span>Open Details</span>
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -190,7 +190,7 @@ export default function FeaturesPage() {
           <div className="mt-8 flex justify-center gap-4">
             <Link
               href="/signup"
-              className="px-8 py-3.5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/30 transition-all"
+              className="btn-primary px-8 py-3.5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/30 transition-all"
             >
               Create Account Free
             </Link>

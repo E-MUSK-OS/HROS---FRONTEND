@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
@@ -59,6 +59,7 @@ export default function TaskDetailsPage() {
   const [reportDesc, setReportDesc] = useState('');
   const [reportedProgress, setReportedProgress] = useState(100);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [submittingReport, setSubmittingReport] = useState(false);
 
   // Start Task state
@@ -435,15 +436,17 @@ export default function TaskDetailsPage() {
             </Button>
           )}
 
-          {/* Submit Progress Report */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsReportModalOpen(true)}
-            icon={<FileText className="w-4 h-4 text-brand-400" />}
-          >
-            Submit Report & Evidence
-          </Button>
+          {/* Submit Progress Report (Employees only) */}
+          {!isAdmin && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsReportModalOpen(true)}
+              icon={<FileText className="w-4 h-4 text-brand-400" />}
+            >
+              Submit Report &amp; Evidence
+            </Button>
+          )}
 
           {/* Admin Approve & Complete */}
           {isAdmin && task.status !== 'COMPLETED' && (
@@ -1038,14 +1041,35 @@ export default function TaskDetailsPage() {
               Supporting Evidence File (Optional)
             </label>
             <input
+              ref={fileInputRef}
               type="file"
               onChange={(e) => setSelectedFile(e.target.files ? e.target.files[0] : null)}
-              className="w-full text-xs text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-white hover:file:bg-slate-700 cursor-pointer"
+              className="w-full text-xs text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border file:border-slate-800 file:text-xs file:font-semibold file:bg-slate-850 file:text-slate-50 hover:file:bg-slate-800 cursor-pointer"
             />
             {selectedFile && (
-              <p className="text-xs text-brand-400 mt-1 flex items-center gap-1">
-                <Paperclip className="w-3.5 h-3.5" /> {selectedFile.name} ({(selectedFile.size / 1024).toFixed(1)} KB)
-              </p>
+              <div className="mt-2 flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-850 border border-slate-800">
+                <p className="text-xs text-brand-400 flex items-center gap-1.5 min-w-0 truncate">
+                  <Paperclip className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{selectedFile.name}</span>
+                  <span className="text-slate-400 shrink-0">
+                    ({(selectedFile.size / 1024).toFixed(1)} KB)
+                  </span>
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedFile(null);
+                    if (fileInputRef.current) {
+                      fileInputRef.current.value = '';
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-500/10 border border-rose-500/20 text-[11px] font-semibold text-rose-500 hover:bg-rose-500/20 transition shrink-0 cursor-pointer"
+                  title="Remove selected file"
+                >
+                  <Trash2 className="w-3 h-3" />
+                  <span>Delete</span>
+                </button>
+              </div>
             )}
           </div>
 

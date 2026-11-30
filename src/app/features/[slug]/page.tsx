@@ -701,7 +701,7 @@ export default function FeatureDetailPage() {
           {user ? (
             <Link
               href={feature.liveWorkspacePath}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3.5 rounded-2xl text-sm sm:text-base font-bold text-white bg-blue-600 hover:bg-blue-500 shadow-xl shadow-blue-600/30 hover:scale-[1.02] active:scale-98 transition-all"
+              className="btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3.5 rounded-2xl text-sm sm:text-base font-bold text-white bg-blue-600 hover:bg-blue-500 shadow-xl shadow-blue-600/30 hover:scale-[1.02] active:scale-98 transition-all"
             >
               <span>Launch {feature.title} in Workspace</span>
               <ExternalLink className="w-4 h-4" />
@@ -710,7 +710,7 @@ export default function FeatureDetailPage() {
             <>
               <Link
                 href={`/login?redirect=${encodeURIComponent(feature.liveWorkspacePath)}`}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3.5 rounded-2xl text-sm sm:text-base font-bold text-white bg-blue-600 hover:bg-blue-500 shadow-xl shadow-blue-600/30 hover:scale-[1.02] active:scale-98 transition-all"
+                className="btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3.5 rounded-2xl text-sm sm:text-base font-bold text-white bg-blue-600 hover:bg-blue-500 shadow-xl shadow-blue-600/30 hover:scale-[1.02] active:scale-98 transition-all"
               >
                 <LogIn className="w-4 h-4" />
                 <span>Have an Account? Log In</span>

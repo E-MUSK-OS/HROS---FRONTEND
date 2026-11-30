@@ -223,14 +223,17 @@ export const TimePicker: React.FC<TimePickerProps> = ({
 
   // Flip upward if near viewport bottom & align right if near screen edge
   useEffect(() => {
-    if (isOpen && containerRef.current) {
+    if (!isOpen || !containerRef.current) return;
+
+    const updatePlacement = () => {
+      if (!containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
-      const popoverEstimatedHeight = 325;
+      const popoverEstimatedHeight = 210;
       const spaceBelow = window.innerHeight - rect.bottom;
       const spaceAbove = rect.top;
 
-      // Only flip upward if space below is too small AND space above is greater than space below AND spaceAbove >= 280
-      const shouldOpenUpward = spaceBelow < popoverEstimatedHeight && spaceAbove > spaceBelow && spaceAbove >= 280;
+      // Open downward by default; only flip upward when space below is very tight (< 210px) and above is clearly larger
+      const shouldOpenUpward = spaceBelow < popoverEstimatedHeight && spaceAbove > spaceBelow + 60;
       setOpenUpward(shouldOpenUpward);
 
       if (rect.left + 300 > window.innerWidth || rect.left > window.innerWidth / 2) {
@@ -238,23 +241,15 @@ export const TimePicker: React.FC<TimePickerProps> = ({
       } else {
         setAlignRight(false);
       }
+    };
 
-      // Smoothly ensure popover and its header are 100% visible inside modals and viewports
-      const timer = setTimeout(() => {
-        if (popoverRef.current) {
-          const popRect = popoverRef.current.getBoundingClientRect();
-          if (popRect.top < 16) {
-            popoverRef.current.scrollIntoView({ block: 'start', behavior: 'smooth' });
-          } else if (popRect.bottom > window.innerHeight - 16) {
-            popoverRef.current.scrollIntoView({ block: 'end', behavior: 'smooth' });
-          }
-        } else if (containerRef.current) {
-          containerRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-        }
-      }, 50);
-
-      return () => clearTimeout(timer);
-    }
+    updatePlacement();
+    window.addEventListener('resize', updatePlacement);
+    window.addEventListener('scroll', updatePlacement, true);
+    return () => {
+      window.removeEventListener('resize', updatePlacement);
+      window.removeEventListener('scroll', updatePlacement, true);
+    };
   }, [isOpen]);
 
   // Click outside listener
@@ -413,7 +408,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
         <div
           ref={popoverRef}
           className={cn(
-            'tp-popover absolute z-50 w-72 sm:w-80 max-w-[calc(100vw-32px)] p-3 rounded-2xl shadow-2xl backdrop-blur-xl border space-y-2',
+            'tp-popover absolute z-50 w-72 sm:w-80 max-w-[calc(100vw-32px)] max-h-[min(380px,calc(100dvh-2rem))] overflow-y-auto p-3 rounded-2xl shadow-2xl backdrop-blur-xl border space-y-2',
             'animate-in fade-in zoom-in-95 duration-150',
             alignRight ? 'right-0' : 'left-0',
             openUpward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'

@@ -606,7 +606,7 @@ export default function CalendarPage() {
                       <span
                         className={`calendar-day-badge text-xs sm:text-sm font-bold rounded-lg w-6 h-6 sm:w-8 sm:h-8 flex items-center justify-center transition-all ${
                           isSelected
-                            ? 'calendar-day-selected bg-[#052659] dark:bg-blue-600 text-white font-black shadow-md'
+                            ? 'calendar-day-selected bg-brand-600/20 border-2 border-brand-600 text-slate-50 dark:bg-blue-600 dark:border-blue-400 dark:text-white font-black shadow-sm'
                             : isToday
                             ? 'border-2 border-brand-600 dark:border-brand-400 bg-brand-500/15 text-brand-700 dark:text-brand-300 font-black'
                             : isPast
@@ -615,11 +615,6 @@ export default function CalendarPage() {
                             ? 'text-slate-50 dark:text-slate-200 font-bold'
                             : 'text-slate-400 dark:text-slate-600'
                         }`}
-                        style={
-                          isSelected
-                            ? { color: '#ffffff', backgroundColor: '#052659' }
-                            : undefined
-                        }
                       >
                         {item.dayNum}
                       </span>
@@ -951,7 +946,7 @@ export default function CalendarPage() {
         title={editingEvent ? 'Edit Self-Reminder' : 'Create Self-Reminder'}
         description="Schedule a private reminder for yourself with automated on-screen and desktop alerts."
       >
-        <form onSubmit={handleSaveEvent} className="space-y-4">
+        <form onSubmit={handleSaveEvent} className="space-y-3.5">
           {/* Title */}
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
@@ -964,6 +959,24 @@ export default function CalendarPage() {
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g., 9:00 AM Call ABC, Client catch-up..."
               className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-50 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+            />
+          </div>
+
+          {/* Date & Time Grid (Placed near top so pickers open comfortably inside the modal card) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <DatePicker
+              label="Date *"
+              required
+              min={todayKey}
+              value={eventDate}
+              onChange={setEventDate}
+            />
+
+            <TimePicker
+              label="Time *"
+              required
+              value={eventTime}
+              onChange={setEventTime}
             />
           </div>
 
@@ -993,24 +1006,6 @@ export default function CalendarPage() {
                 );
               })}
             </div>
-          </div>
-
-          {/* Date & Time Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <DatePicker
-              label="Date *"
-              required
-              min={todayKey}
-              value={eventDate}
-              onChange={setEventDate}
-            />
-
-            <TimePicker
-              label="Time *"
-              required
-              value={eventTime}
-              onChange={setEventTime}
-            />
           </div>
 
           {/* Reminder Advance Notice */}

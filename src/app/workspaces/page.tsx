@@ -79,7 +79,7 @@ export default function WorkspacesPage() {
   const activePillar = workspacePillars.find((p) => p.id === activeTab) || workspacePillars[0];
 
   return (
-    <div className="min-h-screen bg-[#070b12] text-slate-100 flex flex-col selection:bg-blue-500/30 selection:text-blue-200">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-blue-500/30 selection:text-blue-200 transition-colors duration-200">
       <PublicHeader />
 
       {/* Hero Section */}
@@ -100,7 +100,7 @@ export default function WorkspacesPage() {
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
           <Link
             href="/signup"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/30 hover:scale-[1.02] active:scale-98 transition-all"
+            className="btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/30 hover:scale-[1.02] active:scale-98 transition-all"
           >
             <span>Create Workspace Account</span>
             <ArrowRight className="w-4 h-4" />
@@ -133,7 +133,7 @@ export default function WorkspacesPage() {
                 onClick={() => setActiveTab(p.id)}
                 className={`p-4 sm:p-5 rounded-2xl border text-left transition-all ${
                   isActive
-                    ? 'bg-blue-600/20 border-blue-500 text-white shadow-lg shadow-blue-900/30 -translate-y-1'
+                    ? 'bg-blue-600/20 border-blue-500 text-slate-50 shadow-lg shadow-blue-900/30 -translate-y-1'
                     : 'bg-slate-900/50 border-slate-800 text-slate-300 hover:bg-slate-900 hover:border-slate-700'
                 }`}
               >
@@ -151,7 +151,7 @@ export default function WorkspacesPage() {
 
         {/* Detailed Active Workspace View */}
         <div className="p-6 sm:p-10 rounded-3xl bg-slate-900/60 border border-slate-800 shadow-2xl">
-          <div className="max-w-4xl space-y-6">
+          <div className="w-full space-y-6">
             <div>
               <span className="text-xs font-mono font-bold uppercase tracking-wider text-blue-400 block mb-1">
                 WORKSPACE OPERATIONAL SPECIFICATION
@@ -182,7 +182,7 @@ export default function WorkspacesPage() {
           <div className="mt-8 flex justify-center gap-4">
             <Link
               href="/signup"
-              className="px-8 py-3.5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/30 transition-all"
+              className="btn-primary px-8 py-3.5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/30 transition-all"
             >
               Start Free Workspace
             </Link>

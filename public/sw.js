@@ -281,21 +281,13 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     (async () => {
       try {
-        // Deduplication check: Suppress OS popup only if the user is currently looking at this specific conversation
+        // Deduplication check: When an HROS tab is open and visible in the foreground,
+        // SocketContext already handles the live toast, chime, and desktop notification.
         const clientList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-        const isChatActiveAndFocused = clientList.some((c) => {
-          if (!c.focused) return false;
-          if (payload.data?.conversationId) {
-            return (
-              c.url.includes('/chat') &&
-              (c.url.includes(`c=${payload.data.conversationId}`) || c.url.includes(`id=${payload.data.conversationId}`))
-            );
-          }
-          return false;
-        });
+        const hasVisibleClient = clientList.some((c) => c.focused || c.visibilityState === 'visible');
 
-        if (isChatActiveAndFocused) {
-          console.log('[HROS SW] Suppressed OS notification: active conversation is currently focused in foreground tab.');
+        if (hasVisibleClient) {
+          console.log('[HROS SW] Suppressed duplicate OS push notification: foreground HROS tab is visible.');
           return;
         }
 

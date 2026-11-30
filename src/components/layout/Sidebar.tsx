@@ -33,6 +33,7 @@ import {
   Lock,
   X,
   MessagesSquare,
+  Wallet,
 } from 'lucide-react';
 import { getInitials } from '@/lib/utils';
 import { api } from '@/lib/api';
@@ -136,7 +137,6 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
     { name: 'Company Admins & Teams', href: '/master-admin?tab=admins', icon: Building, tab: 'admins' },
     { name: 'All Platform Users', href: '/master-admin?tab=users', icon: Users, tab: 'users' },
     { name: 'Sign-up Approvals', href: '/master-admin?tab=approvals', icon: KeyRound, tab: 'approvals' },
-    { name: 'System Watch Deck', href: '/master-admin?tab=watch', icon: Eye, tab: 'watch' },
     { name: 'Broadcast Announcements', href: '/master-admin?tab=broadcast', icon: Megaphone, tab: 'broadcast' },
     { name: 'Notifications', href: '/notifications', icon: Bell },
     { name: 'Create Master Admin', href: '/master-admin?tab=transfer', icon: Crown, tab: 'transfer' },
@@ -150,6 +150,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
     { name: 'Tasks', href: '/tasks', icon: CheckSquare },
     { name: 'Reports', href: '/reports', icon: FileText },
     { name: 'Leaves & Permission', href: '/leaves', icon: CalendarClock },
+    { name: 'Salary', href: '/salary', icon: Wallet },
     { name: 'Calendar', href: '/calendar', icon: Calendar },
     { name: 'Chat', href: '/chat', icon: MessageSquare },
     { name: 'Announcements', href: '/announcements', icon: Megaphone },
@@ -172,7 +173,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
 
   return (
     <aside
-      className={`relative flex flex-col bg-slate-900 border-r border-slate-800 h-full lg:h-screen transition-all duration-300 z-30 ${
+      className={`relative flex flex-col bg-slate-900 border-r border-slate-800 h-full transition-all duration-300 z-30 ${
         collapsed ? 'w-20' : 'w-full lg:w-64'
       }`}
     >

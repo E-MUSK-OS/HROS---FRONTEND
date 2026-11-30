@@ -1,6 +1,7 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 import type { Socket } from 'socket.io-client';
 import { useAuth } from './AuthContext';
 import { useToast } from '../components/ui/Toast';
@@ -24,20 +25,45 @@ const SocketContext = createContext<SocketContextType>({
 
 export function SocketProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
+  const pathname = usePathname();
+  const socketRef = useRef<Socket | null>(null);
   const [socket, setSocket] = useState<Socket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [isRealtimeEnabled, setIsRealtimeEnabled] = useState(true);
   const [onlineUserIds, setOnlineUserIds] = useState<string[]>([]);
   const { info } = useToast();
 
+  // Disconnect on unmount
+  useEffect(() => {
+    return () => {
+      if (socketRef.current) {
+        socketRef.current.disconnect();
+        socketRef.current = null;
+      }
+    };
+  }, []);
+
   useEffect(() => {
     if (!user) {
-      if (socket) {
-        socket.disconnect();
-        setSocket(null);
-        setIsConnected(false);
-        setOnlineUserIds([]);
+      if (socketRef.current) {
+        socketRef.current.disconnect();
+        socketRef.current = null;
       }
+      setSocket(null);
+      setIsConnected(false);
+      setOnlineUserIds([]);
+      return;
+    }
+
+    // Skip connecting Socket.IO on public marketing/auth pages so they load instantly
+    const publicPaths = ['/', '/login', '/signup', '/features', '/workspaces', '/why-hros', '/security', '/faq'];
+    const currentPath = pathname || (typeof window !== 'undefined' ? window.location.pathname : '');
+    if (publicPaths.includes(currentPath)) {
+      return;
+    }
+
+    // Already initialized for this authenticated session; keep live connection across route changes
+    if (socketRef.current) {
       return;
     }
 
@@ -72,12 +98,6 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    // Skip connecting Socket.IO on public marketing/auth pages so they load instantly
-    const publicPaths = ['/', '/login', '/signup', '/features', '/workspaces', '/why-hros', '/security', '/faq'];
-    if (typeof window !== 'undefined' && publicPaths.includes(window.location.pathname)) {
-      return;
-    }
-
     // Vercel Serverless does not support persistent Socket.IO WebSockets; skip polling storm when no dedicated WS URL is set
     const isVercelFrontend = typeof window !== 'undefined' && window.location.hostname.includes('.vercel.app');
     const isVercelServerlessBackend =
@@ -91,40 +111,46 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
 
     setIsRealtimeEnabled(true);
     let cancelled = false;
-    let activeSocket: Socket | null = null;
 
-    // Defer Service Worker registration and Socket.IO connection slightly so initial UI & API data load first
-    const initTimer = setTimeout(() => {
-      if (cancelled) return;
-      registerServiceWorker().catch(() => {});
+    // Ensure "Syncing..." never lingers longer than 1.5s if the WebSocket server is slow or offline
+    const syncFallbackTimer = setTimeout(() => {
+      if (!cancelled) {
+        setIsRealtimeEnabled(false);
+      }
+    }, 1500);
 
-      (async () => {
+    registerServiceWorker().catch(() => {});
+
+    (async () => {
       const { io } = await import('socket.io-client');
       if (cancelled) return;
 
       const newSocket = io(wsUrl, {
         auth: { token },
         withCredentials: true,
-        transports: ['polling', 'websocket'],
+        transports: ['websocket', 'polling'],
         upgrade: true,
         reconnection: true,
-        reconnectionAttempts: 10,
-        reconnectionDelay: 1500,
-        reconnectionDelayMax: 10000,
-        timeout: 20000,
+        reconnectionAttempts: 3,
+        reconnectionDelay: 600,
+        reconnectionDelayMax: 2000,
+        timeout: 4000,
       });
 
-      activeSocket = newSocket;
+      socketRef.current = newSocket;
 
       newSocket.on('connect', () => {
+        clearTimeout(syncFallbackTimer);
         setIsRealtimeEnabled(true);
         setIsConnected(true);
         console.log(`[Socket.IO] Connected to HROS real-time service at ${wsUrl} (Socket ID: ${newSocket.id})`);
       });
 
       newSocket.on('connect_error', (err) => {
+        clearTimeout(syncFallbackTimer);
         console.warn('[Socket.IO] Connection error:', err.message);
         setIsConnected(false);
+        setIsRealtimeEnabled(false);
       });
 
       newSocket.io.on('reconnect_failed', () => {
@@ -211,7 +237,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         showDesktopNotification(notifTitle, {
           body: data.snippet,
           url: `/chat?c=${data.conversationId}`,
-          tag: `chat-${data.conversationId}-${Date.now()}`,
+          tag: `chat-${data.conversationId}-${data.senderName}-${data.snippet.slice(0, 32)}`,
           conversationId: data.conversationId,
           senderName: data.senderName,
           senderAvatarUrl: data.senderAvatarUrl,
@@ -228,7 +254,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         showDesktopNotification('📢 Company Announcement', {
           body: ann.title,
           url: '/announcements',
-          tag: `ann-${Date.now()}`,
+          tag: `ann-${ann.title.slice(0, 40)}`,
         }).catch(() => {});
       });
 
@@ -243,17 +269,13 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       });
 
       setSocket(newSocket);
-      })();
-    }, 600);
+    })();
 
     return () => {
       cancelled = true;
-      clearTimeout(initTimer);
-      if (activeSocket) {
-        activeSocket.disconnect();
-      }
+      clearTimeout(syncFallbackTimer);
     };
-  }, [user]);
+  }, [user, pathname]);
 
   const isUserOnline = useCallback(
     (userId: string) => {

@@ -65,42 +65,42 @@ export function WhatsAppReactionsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/20 animate-in fade-in duration-150"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md sm:max-w-lg lg:max-w-xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[85vh] animate-in zoom-in-95 duration-150"
+        className="w-full max-w-sm bg-slate-900 rounded-2xl shadow-2xl border border-slate-800 overflow-hidden flex flex-col max-h-[80vh] animate-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Smile className="w-4 h-4 text-brand-500" />
-            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+            <h3 className="text-sm font-bold text-white">
               Message Reactions
             </h3>
-            <span className="text-xs text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">
+            <span className="text-xs font-semibold text-slate-400 bg-slate-850 border border-slate-800 px-2 py-0.5 rounded-full">
               {reactions.length}
             </span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="p-1 rounded-lg text-slate-400 hover:text-slate-50 hover:bg-slate-850 transition cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Emoji Tabs */}
-        <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center gap-1.5 overflow-x-auto scrollbar-none no-scrollbar [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-slate-50 dark:bg-slate-950/40">
+        <div className="px-3 py-2 border-b border-slate-800 flex items-center gap-1.5 overflow-x-auto scrollbar-none no-scrollbar [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-slate-850">
           <button
             type="button"
             onClick={() => setSelectedEmojiTab('ALL')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 shrink-0 cursor-pointer ${
               selectedEmojiTab === 'ALL'
                 ? 'bg-brand-600 text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'
+                : 'text-slate-400 hover:bg-slate-800 hover:text-slate-50'
             }`}
           >
             <span>All</span>
@@ -117,7 +117,7 @@ export function WhatsAppReactionsModal({
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 cursor-pointer ${
                   isSelected
                     ? 'bg-brand-600 text-white shadow-xs'
-                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800'
+                    : 'text-slate-400 hover:bg-slate-800 hover:text-slate-50'
                 }`}
               >
                 <span className="text-sm leading-none">{g.emoji}</span>
@@ -128,7 +128,7 @@ export function WhatsAppReactionsModal({
         </div>
 
         {/* Reacting Users List */}
-        <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60 p-1">
+        <div className="flex-1 overflow-y-auto divide-y divide-slate-800/60 p-1">
           {activeItems.length === 0 ? (
             <div className="p-8 text-center text-xs text-slate-400">
               No reactions found in this tab.
@@ -146,8 +146,8 @@ export function WhatsAppReactionsModal({
                   key={r.id || `${r.userId}-${r.emoji}`}
                   className={`p-2.5 rounded-xl flex items-center justify-between gap-3 transition ${
                     isMe
-                      ? 'hover:bg-brand-500/10 dark:hover:bg-brand-950/20 cursor-pointer group'
-                      : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                      ? 'hover:bg-brand-500/10 cursor-pointer group'
+                      : 'hover:bg-slate-850'
                   }`}
                   onClick={() => {
                     if (isMe) {
@@ -164,10 +164,10 @@ export function WhatsAppReactionsModal({
                         <img
                           src={userObj.avatarUrl}
                           alt={displayName}
-                          className="w-9 h-9 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700"
+                          className="w-9 h-9 rounded-full object-cover ring-1 ring-slate-700"
                         />
                       ) : (
-                        <div className="w-9 h-9 rounded-full bg-brand-600 text-white font-bold text-xs flex items-center justify-center">
+                        <div className="w-9 h-9 rounded-full bg-brand-600 avatar-badge text-white font-bold text-xs flex items-center justify-center">
                           {getInitials(displayName)}
                         </div>
                       )}
@@ -176,7 +176,7 @@ export function WhatsAppReactionsModal({
                     {/* Name & Subtitle */}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                        <span className="text-xs font-bold text-white truncate">
                           {displayName}
                         </span>
                         {isMe && (

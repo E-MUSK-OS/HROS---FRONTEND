@@ -340,6 +340,8 @@ export interface DesktopNotificationOptions {
   isChat?: boolean;
 }
 
+const recentDesktopNotificationTags = new Map<string, number>();
+
 /**
  * Display a desktop notification using native Notification API or Service Worker
  */
@@ -349,6 +351,30 @@ export async function showDesktopNotification(
 ): Promise<void> {
   if (typeof window === 'undefined' || !('Notification' in window)) {
     return;
+  }
+
+  // Deduplicate identical desktop notifications fired within 10 seconds
+  const dedupeKey = options?.tag || `${title}::${options?.body || ''}`;
+  const nowMs = Date.now();
+  const prevMs = recentDesktopNotificationTags.get(dedupeKey);
+  if (prevMs && nowMs - prevMs < 10000) {
+    return;
+  }
+  recentDesktopNotificationTags.set(dedupeKey, nowMs);
+  if (recentDesktopNotificationTags.size > 100) {
+    recentDesktopNotificationTags.forEach((ts, k) => {
+      if (nowMs - ts > 15000) recentDesktopNotificationTags.delete(k);
+    });
+  }
+
+  // If the tab is hidden/minimized and Web Push is active, let sw.js display the push notification once
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+    try {
+      const activeSub = await getCurrentPushSubscription();
+      if (activeSub) {
+        return;
+      }
+    } catch {}
   }
 
   if (Notification.permission !== 'granted') {

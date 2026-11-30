@@ -35,8 +35,38 @@ class ApiError extends Error {
   }
 }
 
+const getCache = new Map<string, { data: any; fetchedAt: number }>();
+const getInFlight = new Map<string, Promise<any>>();
+const GET_CACHE_TTL_MS = 15000;
+
+function shouldCacheGet(endpoint: string): boolean {
+  if (endpoint.includes('/messages')) return false;
+  if (endpoint.startsWith('/auth/')) return false;
+  if (endpoint.startsWith('/notifications/badges')) return false;
+  return true;
+}
+
 async function fetcher<T = any>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const token = typeof window !== 'undefined' ? localStorage.getItem('hros_token') : null;
+  const method = (options.method || 'GET').toUpperCase();
+
+  // Invalidate cached GET data on any mutation
+  if (method !== 'GET') {
+    getCache.clear();
+    badgesCache = null;
+  }
+
+  const cacheKey = `${token || 'anon'}:${endpoint}`;
+  if (method === 'GET' && shouldCacheGet(endpoint)) {
+    const cached = getCache.get(cacheKey);
+    if (cached && Date.now() - cached.fetchedAt < GET_CACHE_TTL_MS) {
+      return cached.data as T;
+    }
+    const existingFlight = getInFlight.get(cacheKey);
+    if (existingFlight) {
+      return existingFlight as Promise<T>;
+    }
+  }
 
   const headers: HeadersInit = {
     'Content-Type': 'application/json',
@@ -49,24 +79,40 @@ async function fetcher<T = any>(endpoint: string, options: RequestInit = {}): Pr
     delete (headers as Record<string, string>)['Content-Type'];
   }
 
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    ...options,
-    headers,
-    credentials: 'include', // sends cookies
-  });
+  const runFetch = async (): Promise<T> => {
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      ...options,
+      headers,
+      credentials: 'include', // sends cookies
+    });
 
-  const json: ApiResponse<T> = await response.json().catch(() => ({
-    success: false,
-    data: null as any,
-    error: { message: `Request failed with status ${response.status}` },
-  }));
+    const json: ApiResponse<T> = await response.json().catch(() => ({
+      success: false,
+      data: null as any,
+      error: { message: `Request failed with status ${response.status}` },
+    }));
 
-  if (!response.ok || !json.success) {
-    const errorMsg = json.error?.message || `Error ${response.status}: Request failed`;
-    throw new ApiError(errorMsg, json.error?.details);
+    if (!response.ok || !json.success) {
+      const errorMsg = json.error?.message || `Error ${response.status}: Request failed`;
+      throw new ApiError(errorMsg, json.error?.details);
+    }
+
+    if (method === 'GET' && shouldCacheGet(endpoint)) {
+      getCache.set(cacheKey, { data: json.data, fetchedAt: Date.now() });
+    }
+
+    return json.data;
+  };
+
+  if (method === 'GET' && shouldCacheGet(endpoint)) {
+    const promise = runFetch().finally(() => {
+      getInFlight.delete(cacheKey);
+    });
+    getInFlight.set(cacheKey, promise);
+    return promise;
   }
 
-  return json.data;
+  return runFetch();
 }
 
 function buildQueryString(params?: Record<string, any>): string {
@@ -144,7 +190,7 @@ export const api = {
     getNextCode: () => fetcher<{ userCode: string; prefix?: string }>('/invitations/next-code'),
     list: (params?: { page?: number; limit?: number; status?: string; search?: string }) =>
       fetcher<{ invitations: any[]; pagination: any }>(`/invitations${buildQueryString(params)}`),
-    create: (data: { email: string; department?: string; jobTitle?: string; userCode?: string }) =>
+    create: (data: { email: string; department?: string; jobTitle?: string; userCode?: string; deviceEmployeeId?: string | null }) =>
       fetcher<{ invitation: any; emailDelivery: any }>('/invitations', { method: 'POST', body: JSON.stringify(data) }),
     resend: (id: string) => fetcher<{ message: string; invitation: any }>(`/invitations/${id}/resend`, { method: 'POST' }),
     cancel: (id: string) => fetcher<{ message: string; invitation: any }>(`/invitations/${id}/cancel`, { method: 'POST' }),
@@ -164,7 +210,17 @@ export const api = {
     get: (id: string) => fetcher<{ user: any }>(`/users/${id}`),
     selectList: () => fetcher<{ users: any[] }>('/users/select'),
     updateProfile: (data: any) => fetcher<{ user: any }>('/users/profile', { method: 'PUT', body: JSON.stringify(data) }),
-    update: (id: string, data: { role?: 'ADMIN' | 'USER'; department?: string | null; jobTitle?: string | null }) =>
+    update: (
+      id: string,
+      data: {
+        role?: 'ADMIN' | 'USER';
+        department?: string | null;
+        jobTitle?: string | null;
+        basicSalary?: number;
+        dailyHours?: number;
+        deviceEmployeeId?: string | null;
+      }
+    ) =>
       fetcher<{ user: any; message: string }>(`/users/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
     updateStatus: (id: string, status: string) =>
       fetcher<{ user: any }>(`/users/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
@@ -242,6 +298,119 @@ export const api = {
     submit: (data: any) => fetcher<{ report: any }>('/reports', { method: 'POST', body: JSON.stringify(data) }),
     review: (id: string, data: { status: string; feedback?: string }) =>
       fetcher<{ report: any }>(`/reports/${id}/review`, { method: 'POST', body: JSON.stringify(data) }),
+  },
+
+  // Salary & Payroll
+  salaries: {
+    list: (params?: { month?: number; year?: number; search?: string; department?: string }) =>
+      fetcher<{ month: number; year: number; items: any[]; departments: string[]; history: any[] }>(
+        `/salaries${buildQueryString(params)}`
+      ),
+    upsert: (
+      userId: string,
+      data: {
+        month: number;
+        year: number;
+        basicSalary: number;
+        dailyHours: number;
+        monthlyHours?: number;
+        workedHours?: number | null;
+        overtimeHours: number;
+        fullLeaveDays: number;
+        halfDays: number;
+        lessHours: number;
+        otherDeduction: number;
+        bonus: number;
+        status: 'PENDING' | 'PAID';
+        remarks?: string | null;
+      }
+    ) =>
+      fetcher<{ salary: any }>(`/salaries/${userId}`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
+    importSheet: (data: {
+      month: number;
+      year: number;
+      rows: Array<{
+        identifier: string;
+        workedHours?: number;
+        overtimeHours?: number;
+        fullLeaveDays?: number;
+        halfDays?: number;
+        lessHours?: number;
+        otherDeduction?: number;
+        bonus?: number;
+        remarks?: string | null;
+      }>;
+    }) =>
+      fetcher<{ matchedCount: number; matchedUsers: string[]; unmatchedIdentifiers: string[] }>(
+        '/salaries/import-sheet',
+        {
+          method: 'POST',
+          body: JSON.stringify(data),
+        }
+      ),
+  },
+
+  // Biometric Attendance Import (.xls / .xlsx)
+  attendanceImport: {
+    preview: (file: File, month?: number, year?: number) => {
+      const formData = new FormData();
+      formData.append('file', file);
+      if (month) formData.append('month', String(month));
+      if (year) formData.append('year', String(year));
+      return fetcher<any>('/attendance-import/preview', {
+        method: 'POST',
+        body: formData,
+      });
+    },
+    commit: (params: {
+      file: File;
+      month: number;
+      year: number;
+      allowOverwrite?: boolean;
+      skipUnmatched?: boolean;
+      manualMappings?: Record<string, string>;
+    }) => {
+      const formData = new FormData();
+      formData.append('file', params.file);
+      formData.append('month', String(params.month));
+      formData.append('year', String(params.year));
+      formData.append('allowOverwrite', String(Boolean(params.allowOverwrite)));
+      formData.append('skipUnmatched', String(Boolean(params.skipUnmatched)));
+      if (params.manualMappings && Object.keys(params.manualMappings).length > 0) {
+        formData.append('manualMappings', JSON.stringify(params.manualMappings));
+      }
+      return fetcher<{
+        batchId: string;
+        matchedCount: number;
+        skippedUnmatchedCount: number;
+        committedRecordsCount: number;
+        manualPunchCount: number;
+        totalWorkedMinutes: number;
+        totalWorkedFormatted: string;
+        totalOvertimeMinutes: number;
+        totalOvertimeFormatted: string;
+      }>('/attendance-import/commit', {
+        method: 'POST',
+        body: formData,
+      });
+    },
+    batches: () => fetcher<{ batches: any[] }>('/attendance-import/batches'),
+    removePeriod: (month: number, year: number) =>
+      fetcher<{
+        month: number;
+        year: number;
+        deletedRecordsCount: number;
+        deletedBatchesCount: number;
+        resetSalaryCount: number;
+        preservedPaidCount: number;
+      }>(`/attendance-import/period${buildQueryString({ month, year })}`, {
+        method: 'DELETE',
+      }),
+    records: (params: { month: number; year: number; userId?: string }) =>
+      fetcher<{ records: any[] }>(`/attendance-import/records${buildQueryString(params)}`),
   },
 
   // Personal Calendar & Self-Reminders
@@ -375,7 +544,7 @@ export const api = {
   notifications: {
     badges: (force = false) => {
       const now = Date.now();
-      if (!force && badgesCache && now - badgesCache.fetchedAt < 5000) {
+      if (!force && badgesCache && now - badgesCache.fetchedAt < 15000) {
         return Promise.resolve(badgesCache.data);
       }
       if (!force && badgesInFlight) {

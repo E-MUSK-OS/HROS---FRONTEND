@@ -407,7 +407,7 @@ export default function TasksPage() {
             return (
               <div
                 key={col.key}
-                className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-3 sm:p-4 flex flex-col min-h-[160px] sm:min-h-[350px] lg:min-h-[500px]"
+                className="bg-slate-900/60 border border-slate-800 rounded-2xl p-3 sm:p-4 flex flex-col min-h-[160px] sm:min-h-[350px] lg:min-h-[500px]"
               >
                 <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
@@ -447,7 +447,7 @@ export default function TasksPage() {
                           key={t.id}
                           hoverEffect
                           onClick={() => router.push(`/tasks/${t.id}`)}
-                          className="p-3.5 bg-slate-900/90 border-slate-800/90 space-y-2.5 cursor-pointer hover:border-brand-500/50 transition group"
+                          className="p-3.5 bg-slate-850 border border-slate-700/80 shadow-md space-y-2.5 cursor-pointer hover:border-brand-500/60 hover:shadow-lg transition group"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <span className="text-xs font-bold text-white group-hover:text-brand-300 transition line-clamp-2">
@@ -484,15 +484,15 @@ export default function TasksPage() {
                             </div>
                           )}
 
-                          <div className="flex items-center justify-between pt-2 border-t border-slate-800/60 text-[10px] text-slate-400">
-                            <span className="flex items-center gap-1">
-                              <Calendar className="w-3 h-3 text-slate-500" />
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/60 text-[10px] text-slate-400">
+                            <span className="flex items-center gap-1 whitespace-nowrap shrink-0">
+                              <Calendar className="w-3 h-3 text-slate-500 shrink-0" />
                               {formatDate(t.dueDate)}
                             </span>
-                            <span className="text-slate-300 font-medium truncate max-w-[120px] flex items-center gap-1">
-                              <span>{t.assignee?.fullName || 'Unassigned'}</span>
+                            <span className="text-slate-300 font-medium min-w-0 flex items-center gap-1.5">
+                              <span className="truncate">{t.assignee?.fullName || 'Unassigned'}</span>
                               {t.assignee?.userCode && (
-                                <span className="text-[9px] font-mono font-bold text-brand-400 bg-brand-500/10 px-1 rounded border border-brand-500/20">
+                                <span className="text-[9px] font-mono font-bold text-brand-400 bg-brand-500/10 px-1.5 py-0.5 rounded border border-brand-500/20 shrink-0 whitespace-nowrap">
                                   {t.assignee.userCode}
                                 </span>
                               )}

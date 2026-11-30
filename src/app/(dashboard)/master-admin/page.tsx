@@ -78,14 +78,14 @@ function MasterAdminContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const rawTabParam = searchParams.get('tab');
-  const tabParam = rawTabParam as 'admins' | 'users' | 'approvals' | 'watch' | 'broadcast' | 'transfer' | null;
+  const tabParam = rawTabParam as 'admins' | 'users' | 'approvals' | 'broadcast' | 'transfer' | null;
 
   const { user, isSuperAdmin, loading: authLoading } = useAuth();
   const { socket } = useSocket();
   const { success, error: toastError, info } = useToast();
 
-  const [activeTab, setActiveTab] = useState<'admins' | 'users' | 'approvals' | 'watch' | 'broadcast' | 'transfer'>(
-    tabParam && ['admins', 'users', 'approvals', 'watch', 'broadcast', 'transfer'].includes(tabParam)
+  const [activeTab, setActiveTab] = useState<'admins' | 'users' | 'approvals' | 'broadcast' | 'transfer'>(
+    tabParam && ['admins', 'users', 'approvals', 'broadcast', 'transfer'].includes(tabParam)
       ? tabParam
       : 'admins'
   );
@@ -99,11 +99,10 @@ function MasterAdminContent() {
       return;
     }
 
-    const validTabs: Array<'admins' | 'users' | 'approvals' | 'watch' | 'broadcast' | 'transfer'> = [
+    const validTabs: Array<'admins' | 'users' | 'approvals' | 'broadcast' | 'transfer'> = [
       'admins',
       'users',
       'approvals',
-      'watch',
       'broadcast',
       'transfer',
     ];
@@ -1521,13 +1520,13 @@ function MasterAdminContent() {
               </Card>
             </div>
 
-            <div onClick={() => { setActiveTab('watch'); router.push('/master-admin?tab=watch'); }} className="cursor-pointer group">
-              <Card hoverEffect className="flex flex-col justify-between h-full border-brand-500/30 group-hover:border-blue-400/50">
+            <div className="group">
+              <Card className="flex flex-col justify-between h-full border-brand-500/30">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-                    Supervised Projects & Tasks
+                    Supervised Projects &amp; Tasks
                   </span>
-                  <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60 text-blue-400 group-hover:scale-110 transition-transform">
+                  <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60 text-blue-400">
                     <Eye className="w-5 h-5" />
                   </div>
                 </div>
@@ -1537,7 +1536,7 @@ function MasterAdminContent() {
                   </span>
                 </div>
                 <p className="text-xs text-slate-400 mt-2 font-medium">
-                  Observed in read-only mode &rarr;
+                  Total projects and tasks across workspace
                 </p>
               </Card>
             </div>
@@ -2577,181 +2576,6 @@ function MasterAdminContent() {
                   )}
                 </Card>
               </div>
-            </div>
-          )}
-
-          {/* ============================================================== */}
-          {/* TAB 3: SYSTEM WATCH DECK (OBSERVE ALL - READ-ONLY)             */}
-          {/* ============================================================== */}
-          {activeTab === 'watch' && (
-            <div className="space-y-6">
-              {/* Watch Deck Header Callout */}
-              <div className="p-4 rounded-2xl bg-brand-950/60 border border-brand-800/80 flex items-start gap-3 text-xs sm:text-sm text-brand-200">
-                <Eye className="w-5 h-5 text-brand-400 shrink-0 mt-0.5" />
-                <div className="leading-relaxed">
-                  <p className="font-bold text-brand-100">Live Supervisory Watch Deck &bull; Read-Only Observation</p>
-                  <p className="mt-0.5 text-xs text-brand-300/90">
-                    As Master Administrator, you can keep watch on all projects and tasks across all teams. To protect sub-administrator workflow integrity, this observation deck is strictly read-only.
-                  </p>
-                </div>
-              </div>
-
-              {/* Sub-tab selection and search */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => setWatchSubTab('projects')}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
-                      watchSubTab === 'projects'
-                        ? 'bg-brand-600 text-brand-text shadow-sm'
-                        : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-100'
-                    }`}
-                  >
-                    All Projects ({watchProjects.length})
-                  </button>
-
-                  <button
-                    onClick={() => setWatchSubTab('tasks')}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
-                      watchSubTab === 'tasks'
-                        ? 'bg-brand-600 text-brand-text shadow-sm'
-                        : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-100'
-                    }`}
-                  >
-                    All Tasks ({watchTasks.length})
-                  </button>
-                </div>
-
-                <div className="relative w-full sm:w-72">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={watchSearch}
-                    onChange={(e) => setWatchSearch(e.target.value)}
-                    placeholder={`Search ${watchSubTab}...`}
-                    className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-brand-500"
-                  />
-                </div>
-              </div>
-
-              {/* Projects Table View */}
-              {watchSubTab === 'projects' && (
-                <Card className="p-0 overflow-hidden">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs min-w-[900px]">
-                      <thead className="whitespace-nowrap">
-                        <tr className="border-b border-slate-800 bg-slate-850/50 text-slate-400 uppercase tracking-wider font-semibold whitespace-nowrap">
-                          <th className="py-3 px-4 whitespace-nowrap">Project Initiative</th>
-                          <th className="py-3 px-4 whitespace-nowrap">Created by Admin</th>
-                          <th className="py-3 px-4 whitespace-nowrap">Status</th>
-                          <th className="py-3 px-4 whitespace-nowrap">Priority</th>
-                          <th className="py-3 px-4 whitespace-nowrap">Tasks</th>
-                          <th className="py-3 px-4 whitespace-nowrap">Timeline</th>
-                          <th className="py-3 px-4 whitespace-nowrap">Created On</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-800/60">
-                        {filteredWatchProjects.length === 0 ? (
-                          <tr>
-                            <td colSpan={7} className="py-8 text-center text-slate-400">
-                              No projects found matching your search.
-                            </td>
-                          </tr>
-                        ) : (
-                          filteredWatchProjects.map((p) => (
-                            <tr key={p.id} className="hover:bg-slate-800/30 transition">
-                              <td className="py-3 px-4 whitespace-nowrap">
-                                <p className="font-bold text-slate-100">{p.name}</p>
-                                {p.description && (
-                                  <p className="text-[11px] text-slate-400 truncate max-w-xs">{p.description}</p>
-                                )}
-                              </td>
-                              <td className="py-3 px-4 whitespace-nowrap">
-                                <p className="font-semibold text-slate-200">{p.createdByName}</p>
-                                <p className="text-[10px] text-slate-400 font-mono">{p.createdByEmail}</p>
-                              </td>
-                              <td className="py-3 px-4 whitespace-nowrap">
-                                <StatusBadge status={p.status} />
-                              </td>
-                              <td className="py-3 px-4 whitespace-nowrap">
-                                <PriorityBadge priority={p.priority} />
-                              </td>
-                              <td className="py-3 px-4 font-semibold text-slate-200 whitespace-nowrap">
-                                {p.tasksCount} tasks
-                              </td>
-                              <td className="py-3 px-4 text-slate-300 whitespace-nowrap">
-                                {p.endDate ? formatDate(p.endDate) : 'No deadline'}
-                              </td>
-                              <td className="py-3 px-4 text-slate-400 whitespace-nowrap">
-                                {formatDate(p.createdAt)}
-                              </td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </Card>
-              )}
-
-              {/* Tasks Table View */}
-              {watchSubTab === 'tasks' && (
-                <Card className="p-0 overflow-hidden">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs min-w-[1000px]">
-                      <thead className="whitespace-nowrap">
-                        <tr className="border-b border-slate-800 bg-slate-850/50 text-slate-400 uppercase tracking-wider font-semibold whitespace-nowrap">
-                          <th className="py-3 px-4 whitespace-nowrap">Task</th>
-                          <th className="py-3 px-4 whitespace-nowrap">Project</th>
-                          <th className="py-3 px-4 whitespace-nowrap">Assigned Member</th>
-                          <th className="py-3 px-4 whitespace-nowrap">Created By Admin</th>
-                          <th className="py-3 px-4 whitespace-nowrap">Status</th>
-                          <th className="py-3 px-4 whitespace-nowrap">Priority</th>
-                          <th className="py-3 px-4 whitespace-nowrap">Due Date</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-800/60">
-                        {filteredWatchTasks.length === 0 ? (
-                          <tr>
-                            <td colSpan={7} className="py-8 text-center text-slate-400">
-                              No tasks found matching your search.
-                            </td>
-                          </tr>
-                        ) : (
-                          filteredWatchTasks.map((t) => (
-                            <tr key={t.id} className="hover:bg-slate-800/30 transition">
-                              <td className="py-3 px-4 font-semibold text-slate-100 whitespace-nowrap">
-                                {t.title}
-                              </td>
-                              <td className="py-3 px-4 text-slate-300 whitespace-nowrap">
-                                {t.projectName}
-                              </td>
-                              <td className="py-3 px-4 whitespace-nowrap">
-                                <p className="font-semibold text-slate-200">{t.assigneeName}</p>
-                                {t.assigneeEmail && (
-                                  <p className="text-[10px] text-slate-400 font-mono">{t.assigneeEmail}</p>
-                                )}
-                              </td>
-                              <td className="py-3 px-4 text-slate-300 whitespace-nowrap">
-                                {t.createdByName}
-                              </td>
-                              <td className="py-3 px-4 whitespace-nowrap">
-                                <StatusBadge status={t.status} />
-                              </td>
-                              <td className="py-3 px-4 whitespace-nowrap">
-                                <PriorityBadge priority={t.priority} />
-                              </td>
-                              <td className="py-3 px-4 text-slate-300 whitespace-nowrap">
-                                {t.dueDate ? formatDate(t.dueDate) : 'No due date'}
-                              </td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </Card>
-              )}
             </div>
           )}
 
