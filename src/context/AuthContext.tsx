@@ -36,7 +36,7 @@ interface AuthContextType {
   loading: boolean;
   isAdmin: boolean;
   isSuperAdmin: boolean;
-  login: (credentials: { email: string; password: string }) => Promise<void>;
+  login: (credentials: { email: string; password: string; otp?: string }) => Promise<{ requiresOtp?: boolean; message?: string } | void>;
   register: (data: {
     fullName: string;
     email: string;
@@ -127,8 +127,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refreshUser();
   }, [refreshUser]);
 
-  const login = async (credentials: { email: string; password: string }) => {
+  const login = async (credentials: { email: string; password: string; otp?: string }) => {
     const res = await api.auth.login(credentials);
+    if (res.requiresOtp && !res.token) {
+      return { requiresOtp: true, message: res.message };
+    }
     if (res.token && typeof window !== 'undefined') {
       localStorage.setItem('hros_token', res.token);
       syncAuthTokenToIndexedDB(res.token).catch(() => {});

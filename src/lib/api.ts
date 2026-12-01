@@ -148,8 +148,11 @@ export const api = {
   auth: {
     checkSetup: () => fetcher<{ adminExists: boolean; workspaceName: string }>('/auth/setup-status'),
     setupAdmin: (data: any) => fetcher<{ user: any; token: string }>('/auth/setup-admin', { method: 'POST', body: JSON.stringify(data) }),
-    login: (credentials: { email: string; password: string }) =>
-      fetcher<{ user: any; token: string }>('/auth/login', { method: 'POST', body: JSON.stringify(credentials) }),
+    login: (credentials: { email: string; password: string; otp?: string }) =>
+      fetcher<{ user?: any; token?: string; requiresOtp?: boolean; email?: string; message?: string }>('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify(credentials),
+      }),
     logout: () => fetcher<{ message: string }>('/auth/logout', { method: 'POST' }),
     me: () => fetcher<{ user: any; workspace: any; token?: string }>('/auth/me'),
     register: (data: {

@@ -360,6 +360,10 @@ export default function CalendarPage() {
 
   // Open modal to edit existing reminder
   const handleOpenEditModal = (ev: CalendarEvent) => {
+    if (ev.isCompleted) {
+      info('Completed reminders cannot be edited.');
+      return;
+    }
     const d = new Date(ev.date);
     if (getLocalDateKey(d) < todayKey) {
       info('Previous date tasks are view-only and cannot be edited.');
@@ -645,7 +649,7 @@ export default function CalendarPage() {
                               e.stopPropagation();
                               handleOpenEditModal(ev);
                             }}
-                            title={`Click to view/edit: ${ev.title}`}
+                            title={ev.isCompleted ? `Completed: ${ev.title} (cannot be edited)` : `Click to view/edit: ${ev.title}`}
                             className={`calendar-event-pill ${pillClass} cursor-pointer hover:opacity-80 transition ${
                               ev.isCompleted ? 'opacity-50 line-through' : ''
                             }`}
@@ -872,14 +876,16 @@ export default function CalendarPage() {
                           </div>
                         ) : (
                           <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => handleOpenEditModal(ev)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-brand-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-                              title="Edit reminder"
-                            >
-                              <Edit2 className="w-3.5 h-3.5" />
-                            </button>
+                            {!ev.isCompleted && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditModal(ev)}
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-brand-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                                title="Edit reminder"
+                              >
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={(e) => handleDeleteEvent(ev.id, e)}

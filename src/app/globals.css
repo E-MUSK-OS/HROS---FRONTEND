@@ -1539,7 +1539,7 @@ html.dark main > div a.bg-brand-600 * {
   color: #FFFFFF !important;
 }
 
-html.dark main > div div:not(.bg-slate-900) > button:not(.bg-brand-600):not(.bg-rose-600):not(.bg-emerald-600):not([class*="view-toggle"]):not([class*="tp-"]):not([class*="dp-"]) {
+html.dark main > div div:not(.bg-slate-900) > button:not(.bg-brand-600):not(.bg-rose-600):not(.bg-emerald-600):not(.bg-amber-500):not([class*="view-toggle"]):not([class*="tp-"]):not([class*="dp-"]) {
   background-color: #111827 !important;
   border-color: #374151 !important;
   color: #F8FAFC !important;
@@ -1623,13 +1623,13 @@ html.dark .bg-slate-900:not(aside):not(header) button.bg-brand-600 * {
 }
 
 /* Secondary & Outline Buttons inside Cards in Dark Mode */
-html.dark main [class*="bg-slate-900"]:not([class*="from-brand-950"]) button:not(.bg-brand-600):not(.bg-rose-600):not(.bg-emerald-600):not([class*="view-toggle"]):not([class*="tp-"]):not([class*="dp-"]) {
+html.dark main [class*="bg-slate-900"]:not([class*="from-brand-950"]) button:not(.bg-brand-600):not(.bg-rose-600):not(.bg-emerald-600):not(.bg-amber-500):not([class*="view-toggle"]):not([class*="tp-"]):not([class*="dp-"]) {
   background-color: #1F2937 !important;
   border-color: #374151 !important;
   color: #F8FAFC !important;
 }
 
-html.dark main [class*="bg-slate-900"]:not([class*="from-brand-950"]) button:not(.bg-brand-600):not(.bg-rose-600):not(.bg-emerald-600):hover {
+html.dark main [class*="bg-slate-900"]:not([class*="from-brand-950"]) button:not(.bg-brand-600):not(.bg-rose-600):not(.bg-emerald-600):not(.bg-amber-500):hover {
   background-color: #374151 !important;
   border-color: #4B5563 !important;
 }

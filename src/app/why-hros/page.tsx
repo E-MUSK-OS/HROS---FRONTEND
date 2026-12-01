@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { PublicHeader } from '@/components/layout/PublicHeader';
 import { PublicFooter } from '@/components/layout/PublicFooter';
+import { CtaCard } from '@/components/ui/CtaCard';
 import {
   ShieldCheck,
   CheckCircle2,
@@ -202,7 +203,7 @@ export default function WhyHrosPage() {
 
       {/* Bottom Conversion Section */}
       <section className="relative z-10 py-16 w-full max-w-[1800px] mx-auto px-4 sm:px-8 lg:px-12 text-center">
-        <div className="rounded-3xl p-8 sm:p-14 bg-slate-900 dark:bg-gradient-to-r dark:from-blue-950/60 dark:via-slate-900 dark:to-indigo-950/60 border border-slate-800 dark:border-blue-500/30 shadow-sm dark:shadow-2xl">
+        <CtaCard>
           <h2 className="text-2xl sm:text-4xl font-black text-white">Join Forward-Thinking Teams on HROS</h2>
           <p className="mt-3 text-slate-300 text-sm sm:text-base max-w-2xl mx-auto">
             Experience the clarity of a unified workspace. Start your organization account in 60 seconds.
@@ -221,7 +222,7 @@ export default function WhyHrosPage() {
               Back to Home
             </Link>
           </div>
-        </div>
+        </CtaCard>
       </section>
 
       <PublicFooter />

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { APP_NAME, APP_TAGLINE } from '@/config/app';
 
 interface LogoProps {
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
   showSubtitle?: boolean;
   subtitleText?: string;
   subtitleClassName?: string;
@@ -27,12 +27,14 @@ export function Logo({
     sm: 'w-7 h-7 text-sm rounded-lg',
     md: 'w-9 h-9 text-base rounded-xl',
     lg: 'w-12 h-12 text-xl rounded-2xl',
+    xl: 'w-14 h-14 sm:w-16 sm:h-16 text-2xl sm:text-3xl rounded-2xl',
   };
 
   const textSizes = {
     sm: 'text-lg',
     md: 'text-xl',
     lg: 'text-2xl',
+    xl: 'text-3xl sm:text-4xl',
   };
 
   const shouldRenderText = showText && !iconOnly;

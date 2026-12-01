@@ -3158,12 +3158,12 @@ function MasterAdminContent() {
 
                     <Button
                       type="submit"
-                      variant="primary"
+                      variant="amber"
                       size="lg"
                       className="w-full whitespace-normal text-center py-3 px-4 text-sm sm:text-base font-bold leading-snug cursor-pointer"
                       disabled={!promoteAdminId || !promoteMasterPassword || isPromotingMaster}
                       isLoading={isPromotingMaster}
-                      icon={<ShieldCheck className="w-4 h-4 shrink-0" />}
+                      icon={<ShieldCheck className="w-4 h-4 text-slate-950 shrink-0" />}
                     >
                       <span>Elevate to Master Administrator</span>
                     </Button>

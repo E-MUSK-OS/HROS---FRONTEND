@@ -205,33 +205,6 @@ export default function LeavesPage() {
     return result;
   }, [leaves, statusFilter, leaveTypeFilter, searchQuery, sortBy]);
 
-  const groupedLeaves = useMemo(() => {
-    const groups = new Map<
-      string,
-      {
-        userKey: string;
-        applicantName: string;
-        user?: LeaveRequestItem['user'];
-        leaves: LeaveRequestItem[];
-      }
-    >();
-
-    for (const leave of filteredLeaves) {
-      const key = leave.userId || leave.applicantName;
-      if (!groups.has(key)) {
-        groups.set(key, {
-          userKey: key,
-          applicantName: leave.applicantName,
-          user: leave.user,
-          leaves: [],
-        });
-      }
-      groups.get(key)!.leaves.push(leave);
-    }
-
-    return Array.from(groups.values());
-  }, [filteredLeaves]);
-
   const selectedDaysCount = useMemo(() => {
     if (!startDate) return 0;
     const start = new Date(startDate);
@@ -627,273 +600,186 @@ export default function LeavesPage() {
             )}
           </Card>
         ) : (
-          groupedLeaves.map((group) => (
-            <div
-              key={group.userKey}
-              className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 sm:p-6 shadow-xs hover:shadow-md transition-all space-y-4"
-            >
-              {/* User Card Header */}
-              <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
-                <div className="flex items-center gap-3.5 min-w-0">
-                  {group.user?.avatarUrl ? (
-                    <img
-                      src={group.user.avatarUrl}
-                      alt={group.applicantName}
-                      className="w-11 h-11 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
-                    />
-                  ) : (
-                    <div className="w-11 h-11 rounded-full bg-blue-50 dark:bg-blue-950/70 border border-blue-200/70 dark:border-blue-800 text-blue-800 dark:text-blue-200 flex items-center justify-center font-bold text-sm shrink-0">
-                      {getInitials(group.applicantName || 'HR')}
-                    </div>
-                  )}
-                  <div className="min-w-0">
-                    <h3 className="font-bold text-base text-slate-900 dark:text-white truncate">
-                      {group.applicantName}
-                    </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                      {group.user?.department || group.user?.email || 'Team Member'}
-                    </p>
-                  </div>
-                </div>
+          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse min-w-[920px]">
+                <thead>
+                  <tr className="border-b border-slate-200 dark:border-slate-800 bg-[#F1F5F9] dark:bg-slate-850/90 text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-slate-400">
+                    <th className="py-3.5 px-4">Employee</th>
+                    <th className="py-3.5 px-4">Leave Type</th>
+                    <th className="py-3.5 px-4">From – To</th>
+                    <th className="py-3.5 px-4">Duration</th>
+                    <th className="py-3.5 px-4">Applied On</th>
+                    <th className="py-3.5 px-4">Reason</th>
+                    <th className="py-3.5 px-4">Status</th>
+                    <th className="py-3.5 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/80 text-xs sm:text-sm">
+                  {filteredLeaves.map((leave) => {
+                    const isPending = leave.status === 'PENDING';
+                    const isApproved = leave.status === 'APPROVED';
+                    const isRejected = leave.status === 'REJECTED';
+                    const isMyLeave = leave.userId === user?.id;
+                    const canAdminReview = (isAdmin || isSuperAdmin) && !isMyLeave && isPending;
 
-                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800/60 shrink-0">
-                  {group.leaves.length} {group.leaves.length === 1 ? 'Request' : 'Requests'}
-                </span>
-              </div>
+                    const appliedShort = formatShortDate(leave.createdAt);
+                    const fromShort = formatShortDate(leave.startDate);
+                    const toShort = formatShortDate(leave.endDate);
+                    const isSameDay = fromShort === toShort;
 
-              {/* All Leave Requests for this User */}
-              <div className="space-y-3.5">
-                {group.leaves.map((leave) => {
-                  const isPending = leave.status === 'PENDING';
-                  const isApproved = leave.status === 'APPROVED';
-                  const isRejected = leave.status === 'REJECTED';
-                  const isMyLeave = leave.userId === user?.id;
-                  const canAdminReview = (isAdmin || isSuperAdmin) && !isMyLeave && isPending;
+                    const diffTime = Math.abs(new Date(leave.endDate).getTime() - new Date(leave.startDate).getTime());
+                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
 
-                  const appliedShort = formatShortDate(leave.createdAt);
-                  const fromShort = formatShortDate(leave.startDate);
-                  const toShort = formatShortDate(leave.endDate);
-                  const isSameDay = fromShort === toShort;
-
-                  const diffTime = Math.abs(new Date(leave.endDate).getTime() - new Date(leave.startDate).getTime());
-                  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
-
-                  return (
-                    <div
-                      key={leave.id}
-                      className="rounded-xl bg-slate-850 border border-slate-800 p-4 space-y-3.5"
-                    >
-                      {/* Row 1: Metadata Columns + Status Pill & Quick Actions */}
-                      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 flex-1 items-center">
-                          {/* Applied On */}
-                          <div className="flex items-center gap-2.5">
-                            <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
-                            <div>
-                              <p className="text-[11px] text-slate-400 font-medium">Applied on</p>
-                              <p className="text-xs font-bold text-white">{appliedShort}</p>
-                            </div>
-                          </div>
-
-                          {/* From - To */}
-                          <div className="flex items-center gap-2.5 sm:border-l sm:border-slate-800 sm:pl-4">
-                            <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
-                            <div>
-                              <p className="text-[11px] text-slate-400 font-medium">From – To</p>
-                              <p className="text-xs font-bold text-white">
-                                {isSameDay ? fromShort : `${fromShort} – ${toShort}`}
+                    return (
+                      <tr
+                        key={leave.id}
+                        className="bg-white dark:bg-slate-900 hover:bg-[#F0F8FF] dark:hover:bg-slate-850/60 transition-colors"
+                      >
+                        {/* Employee */}
+                        <td className="py-3.5 px-4">
+                          <div className="flex items-center gap-3 min-w-[180px]">
+                            {leave.user?.avatarUrl ? (
+                              <img
+                                src={leave.user.avatarUrl}
+                                alt={leave.applicantName}
+                                className="w-9 h-9 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                              />
+                            ) : (
+                              <div className="w-9 h-9 rounded-full bg-blue-50 dark:bg-blue-950/70 border border-blue-200/70 dark:border-blue-800 text-blue-800 dark:text-blue-200 flex items-center justify-center font-bold text-xs shrink-0">
+                                {getInitials(leave.applicantName || 'HR')}
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <p className="font-bold text-[#021024] dark:text-white truncate">
+                                {leave.applicantName}
+                              </p>
+                              <p className="text-[11px] text-[#475569] dark:text-slate-400 truncate">
+                                {leave.user?.department || leave.user?.email || 'Team Member'}
                               </p>
                             </div>
                           </div>
+                        </td>
 
-                          {/* Duration */}
-                          <div className="flex items-center gap-2.5 sm:border-l sm:border-slate-800 sm:pl-4">
-                            <Clock className="w-4 h-4 text-slate-400 shrink-0" />
-                            <div>
-                              <p className="text-[11px] text-slate-400 font-medium">Duration</p>
-                              <p className="text-xs font-bold text-white">
-                                {diffDays} {diffDays === 1 ? 'Day' : 'Days'}
+                        {/* Leave Type */}
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#EAF4FC] dark:bg-slate-800 text-[#052659] dark:text-slate-200 border border-[#C1E8FF] dark:border-slate-700/70">
+                            <CalendarClock className="w-3.5 h-3.5 text-[#1E4D7B] dark:text-slate-400 shrink-0" />
+                            {leave.leaveType || 'Holiday'}
+                          </span>
+                        </td>
+
+                        {/* From - To */}
+                        <td className="py-3.5 px-4 whitespace-nowrap text-xs font-semibold text-[#0F172A] dark:text-slate-200">
+                          {isSameDay ? fromShort : `${fromShort} – ${toShort}`}
+                        </td>
+
+                        {/* Duration */}
+                        <td className="py-3.5 px-4 whitespace-nowrap text-xs font-bold text-[#0F172A] dark:text-slate-200">
+                          {diffDays} {diffDays === 1 ? 'Day' : 'Days'}
+                        </td>
+
+                        {/* Applied On */}
+                        <td className="py-3.5 px-4 whitespace-nowrap text-xs text-[#475569] dark:text-slate-400">
+                          {appliedShort}
+                        </td>
+
+                        {/* Reason */}
+                        <td className="py-3.5 px-4 max-w-[240px]">
+                          <p
+                            className="text-xs text-[#1E293B] dark:text-slate-300 line-clamp-2"
+                            title={leave.reason}
+                          >
+                            {leave.reason}
+                          </p>
+                        </td>
+
+                        {/* Status */}
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <div className="space-y-1">
+                            {isPending && (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                <Clock className="w-3.5 h-3.5 text-amber-600" />
+                                Pending
+                              </span>
+                            )}
+                            {isApproved && (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                                Approved
+                              </span>
+                            )}
+                            {isRejected && (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                                <XCircle className="w-3.5 h-3.5 text-rose-600" />
+                                Rejected
+                              </span>
+                            )}
+                            {(isApproved || isRejected) && leave.reviewedBy && (
+                              <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-[140px]">
+                                by {leave.reviewedBy}
                               </p>
-                            </div>
+                            )}
                           </div>
-                        </div>
+                        </td>
 
-                        {/* Status Pill & Quick Actions */}
-                        <div className="flex flex-wrap items-center gap-2 shrink-0">
-                          {isPending && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border border-amber-200 dark:border-amber-800 whitespace-nowrap">
-                              <Clock className="w-3.5 h-3.5 text-amber-600" />
-                              Pending
-                            </span>
-                          )}
-                          {isApproved && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 whitespace-nowrap">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                              Approved
-                            </span>
-                          )}
-                          {isRejected && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800 whitespace-nowrap">
-                              <XCircle className="w-3.5 h-3.5 text-rose-600" />
-                              Rejected
-                            </span>
-                          )}
+                        {/* Actions */}
+                        <td className="py-3.5 px-4 whitespace-nowrap text-right">
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            {canAdminReview && (
+                              <>
+                                <Button
+                                  variant="primary"
+                                  size="sm"
+                                  onClick={() => handleApprove(leave)}
+                                  isLoading={approvingId === leave.id}
+                                  icon={<Check className="w-3.5 h-3.5" />}
+                                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg px-2.5 py-1.5"
+                                >
+                                  Approve
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleOpenRejectModal(leave)}
+                                  icon={<X className="w-3.5 h-3.5" />}
+                                  className="border-rose-300 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 font-bold text-xs rounded-lg px-2.5 py-1.5"
+                                >
+                                  Reject
+                                </Button>
+                              </>
+                            )}
 
-                          {canAdminReview && (
-                            <>
+                            {isMyLeave && isPending && (
                               <Button
-                                variant="primary"
+                                variant="ghost"
                                 size="sm"
-                                onClick={() => handleApprove(leave)}
-                                isLoading={approvingId === leave.id}
-                                icon={<Check className="w-3.5 h-3.5" />}
-                                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl whitespace-nowrap"
+                                onClick={() => handleDeleteLeave(leave.id)}
+                                icon={<Trash2 className="w-3.5 h-3.5 text-rose-500" />}
+                                className="text-xs text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg px-2.5 py-1.5"
                               >
-                                Approve
+                                Cancel
                               </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => handleOpenRejectModal(leave)}
-                                icon={<X className="w-3.5 h-3.5" />}
-                                className="border-rose-300 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 font-bold text-xs rounded-xl whitespace-nowrap"
-                              >
-                                Reject
-                              </Button>
-                            </>
-                          )}
+                            )}
 
-                          {isMyLeave && isPending && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleDeleteLeave(leave.id)}
-                              icon={<Trash2 className="w-3.5 h-3.5 text-rose-500" />}
-                              className="text-xs text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl"
+                            <button
+                              type="button"
+                              onClick={() => setDetailLeave(leave)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#F1F5F9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#0F172A] dark:text-slate-200 hover:bg-[#E2E8F0] dark:hover:bg-slate-700 transition cursor-pointer"
+                              title="View Details"
                             >
-                              Cancel
-                            </Button>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Row 2: Leave Type & Employee Reason */}
-                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch pt-1">
-                        <div className="lg:col-span-3 flex items-center gap-2.5 px-1">
-                          <CalendarClock className="w-4 h-4 text-slate-400 shrink-0" />
-                          <div>
-                            <p className="text-[11px] text-slate-400 font-medium">Leave Type</p>
-                            <p className="text-xs sm:text-sm font-bold text-white">
-                              {leave.leaveType || 'Holiday'}
-                            </p>
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>Details</span>
+                            </button>
                           </div>
-                        </div>
-
-                        <div className="lg:col-span-9 rounded-xl bg-[#F1F5F9] dark:bg-slate-950/60 border border-[#E2E8F0] dark:border-slate-800 px-4 py-2.5 flex items-start gap-2.5">
-                          <MessageSquare className="w-4 h-4 text-[#64748B] dark:text-slate-400 mt-0.5 shrink-0" />
-                          <div className="min-w-0">
-                            <p className="text-[11px] text-[#64748B] dark:text-slate-500 font-medium">Employee Reason</p>
-                            <p className="text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-slate-200 leading-relaxed">
-                              {leave.reason}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Row 3: Status Footer Banner + View Details */}
-                      {isApproved && (
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#EAF8F0] dark:bg-emerald-950/40 border border-[#C3EBD4] dark:border-emerald-800/50">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <span className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
-                              <Check className="w-4 h-4" strokeWidth={2.5} />
-                            </span>
-                            <div className="min-w-0">
-                              <p className="text-xs font-bold text-emerald-950 dark:text-emerald-200">
-                                Approval completed
-                              </p>
-                              <p className="text-xs text-emerald-800 dark:text-emerald-300 truncate">
-                                Approved by <strong className="font-bold">{leave.reviewedBy || 'Administrator'}</strong>
-                                {leave.reviewedAt ? ` • ${formatLongDateTime(leave.reviewedAt)}` : ''}
-                              </p>
-                            </div>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => setDetailLeave(leave)}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition shadow-xs self-start sm:self-center shrink-0 cursor-pointer"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>View Details</span>
-                          </button>
-                        </div>
-                      )}
-
-                      {isRejected && (
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60">
-                          <div className="flex items-start gap-3 min-w-0">
-                            <span className="w-7 h-7 rounded-full bg-rose-600 text-white flex items-center justify-center shrink-0 mt-0.5">
-                              <X className="w-4 h-4" strokeWidth={2.5} />
-                            </span>
-                            <div className="min-w-0">
-                              <p className="text-xs font-bold text-rose-950 dark:text-rose-200">
-                                Request rejected
-                              </p>
-                              <p className="text-xs text-rose-800 dark:text-rose-300">
-                                Rejected by <strong className="font-bold">{leave.reviewedBy || 'Administrator'}</strong>
-                                {leave.reviewedAt ? ` • ${formatLongDateTime(leave.reviewedAt)}` : ''}
-                              </p>
-                              {leave.rejectionReason && (
-                                <p className="text-xs text-rose-700 dark:text-rose-200 italic mt-0.5">
-                                  “{leave.rejectionReason}”
-                                </p>
-                              )}
-                            </div>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => setDetailLeave(leave)}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition shadow-xs self-start sm:self-center shrink-0 cursor-pointer"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>View Details</span>
-                          </button>
-                        </div>
-                      )}
-
-                      {isPending && (
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <span className="w-7 h-7 rounded-full bg-amber-500 text-white flex items-center justify-center shrink-0">
-                              <Clock className="w-4 h-4" />
-                            </span>
-                            <div className="min-w-0">
-                              <p className="text-xs font-bold text-amber-950 dark:text-amber-200">
-                                Awaiting administrator review
-                              </p>
-                              <p className="text-xs text-amber-800 dark:text-amber-300 truncate">
-                                Submitted on {formatDateTime(leave.createdAt)}
-                              </p>
-                            </div>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => setDetailLeave(leave)}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition shadow-xs self-start sm:self-center shrink-0 cursor-pointer"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>View Details</span>
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
-          ))
+          </div>
         )}
       </div>
 

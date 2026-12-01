@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { notFound, useParams, useRouter } from 'next/navigation';
 import { Logo } from '@/components/ui/Logo';
+import { CtaCard } from '@/components/ui/CtaCard';
 import { APP_NAME } from '@/config/app';
 import { useAuth } from '@/context/AuthContext';
 import {
@@ -839,7 +840,7 @@ export default function FeatureDetailPage() {
 
       {/* Bottom Conversion Banner */}
       <section className="relative z-10 py-16 sm:py-20 w-full max-w-[1600px] mx-auto px-4 sm:px-8">
-        <div className="rounded-3xl p-8 sm:p-14 bg-gradient-to-r from-blue-900/60 via-slate-900 to-indigo-950/70 border border-blue-500/40 text-center shadow-2xl">
+        <CtaCard>
           <h2 className="text-2xl sm:text-4xl font-black text-white">
             Ready to Experience {feature.title}?
           </h2>
@@ -881,7 +882,7 @@ export default function FeatureDetailPage() {
               <span>Back to Home Page</span>
             </Link>
           </div>
-        </div>
+        </CtaCard>
       </section>
 
       {/* Footer */}

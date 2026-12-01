@@ -79,6 +79,8 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [loginPendingApproval, setLoginPendingApproval] = useState(false);
+  const [loginOtpStep, setLoginOtpStep] = useState(false);
+  const [loginOtp, setLoginOtp] = useState('');
 
   // Sign Up form state
   const [fullName, setFullName] = useState('');
@@ -238,7 +240,17 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
 
     try {
       setLoginLoading(true);
-      await login({ email: loginEmail, password: loginPassword });
+      const res = await login({
+        email: loginEmail,
+        password: loginPassword,
+        ...(loginOtpStep ? { otp: loginOtp } : {}),
+      });
+      if (res?.requiresOtp) {
+        setLoginOtpStep(true);
+        setLoginOtp('');
+        toastSuccess(res.message || '6-digit verification OTP sent to your registered email.');
+        return;
+      }
       toastSuccess('Welcome to HROS! Signed in successfully.');
     } catch (err: any) {
       const rawMsg = err.message || 'Login failed. Please check your credentials.';
@@ -311,45 +323,21 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
 
   return (
     <div className="min-h-screen bg-slate-950 flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8 relative overflow-hidden transition-colors">
-      {/* Back to Home Button Top-Left */}
-      <div className="absolute top-5 left-4 sm:top-6 sm:left-6 z-30">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-300 hover:text-slate-50 bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/80 hover:border-slate-600 rounded-xl shadow-md transition-all duration-200 group active:scale-95"
-          title="Return to Home Page"
-        >
-          <ArrowLeft className="w-4 h-4 text-slate-400 group-hover:-translate-x-1 transition-transform" />
-          <span>Back to Home</span>
-        </Link>
-      </div>
-
       {/* Theme Toggle Top-Right */}
       <div className="absolute top-5 right-4 sm:top-6 sm:right-6 z-30">
         <ThemeToggle showLabel />
       </div>
 
-      {/* Ambient background glows */}
-      <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-brand-600/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/4 w-[450px] h-[450px] bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-
-      {/* Header with Logo */}
-      <div className="sm:mx-auto sm:w-full sm:max-w-4xl text-center mb-6 relative z-10">
-        <div className="inline-block mb-2">
-          <Logo size="lg" href="/" />
-        </div>
-        <h1 className="text-2xl sm:text-3xl font-black text-slate-100 tracking-tight">
-          HROS Workspace & Task Operations
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-400 mt-1">
-          Unified team collaboration, project governance, and task execution
-        </p>
-      </div>
+      {/* Ambient background glows for glassy depth */}
+      <div className="absolute -top-24 -left-24 w-[520px] h-[520px] bg-brand-600/20 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-1/3 right-1/4 w-[460px] h-[460px] bg-sky-500/15 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-24 -right-20 w-[500px] h-[500px] bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
 
       {/* Main Container */}
       <div className="sm:mx-auto sm:w-full sm:max-w-5xl relative z-10">
-        {/* Mobile Segmented Sliding Toggle Bar */}
+        {/* Mobile Segmented Glassy Toggle Bar */}
         <div className="md:hidden mb-6">
-          <div className="relative flex rounded-2xl p-1 bg-slate-900 border border-slate-800 shadow-md">
+          <div className="relative flex rounded-2xl p-1 bg-slate-900/50 backdrop-blur-xl border border-white/15 shadow-lg">
             {/* Sliding Pill Indicator */}
             <div
               className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-xl bg-brand-600 shadow transition-transform duration-300 ease-out ${
@@ -377,20 +365,25 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
           </div>
         </div>
 
-        {/* Desktop & Tablet Sliding Double Panel Card */}
-        <div className="relative w-full rounded-3xl overflow-hidden shadow-2xl border border-slate-800 bg-slate-900/95 backdrop-blur-xl transition-all duration-500 min-h-0 md:min-h-[660px] flex flex-col md:flex-row">
+        {/* Desktop & Tablet Glassmorphic Diagonal Wipe Card */}
+        <div className="relative w-full rounded-3xl overflow-hidden shadow-[0_25px_70px_-15px_rgba(2,16,36,0.55)] border border-white/20 dark:border-white/10 ring-1 ring-inset ring-white/15 bg-slate-900/45 backdrop-blur-2xl transition-all duration-500 min-h-0 md:min-h-[660px] flex flex-col md:flex-row">
+          {/* Subtle top glass specular highlight */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent z-30" />
           
           {/* ============================================================== */}
-          {/* LEFT PANEL: SIGN IN FORM                                       */}
+          {/* LEFT PANEL: SIGN IN FORM (Slides down into view on Login)       */}
           {/* ============================================================== */}
           <div
-            className={`w-full md:w-1/2 p-5 sm:p-8 md:p-10 flex flex-col justify-center transition-all duration-500 ${
+            className={`relative z-20 w-full md:w-1/2 p-5 sm:p-8 md:px-10 md:py-2 flex flex-col justify-center md:justify-evenly transition-all duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
               isSignUp
-                ? 'md:opacity-20 md:pointer-events-none hidden md:flex'
-                : 'opacity-100 pointer-events-auto flex'
+                ? 'md:opacity-0 md:-translate-y-16 md:pointer-events-none hidden md:flex'
+                : 'opacity-100 translate-y-0 pointer-events-auto flex'
             }`}
           >
-            <div className="max-w-md w-full mx-auto">
+            <div className="max-w-md w-full mx-auto mb-6 md:mb-0 flex justify-center md:justify-start">
+              <Logo size="xl" href="/" />
+            </div>
+            <div className="max-w-md w-full mx-auto bg-slate-900 dark:bg-slate-900/90 backdrop-blur-xl rounded-2xl p-6 sm:p-7 border border-slate-800/80 dark:border-white/10 shadow-xl">
               {isForgotPassword ? (
                 /* ============================================================== */
                 /* FORGOT PASSWORD (OTP) VIEW                                      */
@@ -722,6 +715,7 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                         type={showLoginPassword ? 'text' : 'password'}
                         autoComplete="new-password"
                         required
+                        disabled={loginOtpStep}
                         value={loginPassword}
                         onChange={(e) => setLoginPassword(e.target.value)}
                         placeholder="••••••••••••"
@@ -739,6 +733,59 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                       />
                     </div>
 
+                    {loginOtpStep && (
+                      <div className="p-3.5 rounded-xl bg-blue-500/10 border border-blue-500/30 space-y-3">
+                        <p className="text-xs text-slate-300 leading-relaxed">
+                          Enter the 6-digit verification OTP sent to <strong className="text-white">{loginEmail}</strong>.
+                        </p>
+                        <Input
+                          label="6-Digit Login OTP"
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={6}
+                          required
+                          value={loginOtp}
+                          onChange={(e) => setLoginOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                          placeholder="123456"
+                          icon={<KeyRound className="w-4 h-4" />}
+                        />
+                        <div className="flex items-center justify-between text-xs">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setLoginOtpStep(false);
+                              setLoginOtp('');
+                              setLoginError('');
+                            }}
+                            className="text-slate-400 hover:text-slate-200 transition"
+                          >
+                            Change credentials
+                          </button>
+                          <button
+                            type="button"
+                            disabled={loginLoading}
+                            onClick={async () => {
+                              try {
+                                setLoginLoading(true);
+                                setLoginError('');
+                                const res = await login({ email: loginEmail, password: loginPassword });
+                                if (res?.requiresOtp) {
+                                  toastSuccess('New verification OTP sent to your email.');
+                                }
+                              } catch (err: any) {
+                                setLoginError(cleanAuthMessage(err.message || 'Failed to resend OTP.'));
+                              } finally {
+                                setLoginLoading(false);
+                              }
+                            }}
+                            className="font-semibold text-brand-400 hover:text-brand-300 transition"
+                          >
+                            Resend OTP
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
                     <Button
                       type="submit"
                       variant="primary"
@@ -747,7 +794,7 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                       className="w-full mt-2 font-semibold"
                       icon={<ArrowRight className="w-4 h-4" />}
                     >
-                      Sign In
+                      {loginOtpStep ? 'Verify OTP & Sign In' : 'Sign In'}
                     </Button>
                   </form>
 
@@ -775,16 +822,19 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
           </div>
 
           {/* ============================================================== */}
-          {/* RIGHT PANEL: SIGN UP FORM                                      */}
+          {/* RIGHT PANEL: SIGN UP FORM (Slides up into view on Sign Up)     */}
           {/* ============================================================== */}
           <div
-            className={`w-full md:w-1/2 p-5 sm:p-8 md:p-10 flex flex-col justify-center transition-all duration-500 ${
+            className={`relative z-20 w-full md:w-1/2 p-5 sm:p-8 md:p-10 flex flex-col justify-center transition-all duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
               !isSignUp
-                ? 'md:opacity-20 md:pointer-events-none hidden md:flex'
-                : 'opacity-100 pointer-events-auto flex'
+                ? 'md:opacity-0 md:translate-y-16 md:pointer-events-none hidden md:flex'
+                : 'opacity-100 translate-y-0 pointer-events-auto flex'
             }`}
           >
-            <div className="max-w-md w-full mx-auto">
+            <div className="max-w-md w-full mx-auto mb-6 flex justify-center md:justify-start">
+              <Logo size="xl" href="/" />
+            </div>
+            <div className="max-w-md w-full mx-auto bg-slate-900 dark:bg-slate-900/90 backdrop-blur-xl rounded-2xl p-6 sm:p-7 border border-slate-800/80 dark:border-white/10 shadow-xl">
               {adminRequestSuccess ? (
                 /* Success View when Registration Request is Submitted */
                 <div className="text-center py-6 space-y-5 animate-in fade-in duration-300">
@@ -990,39 +1040,69 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
           </div>
 
           {/* ============================================================== */}
-          {/* DESKTOP ANIMATED SLIDING OVERLAY PANEL ("SLIDE BAR")            */}
+          {/* DESKTOP CORNER-TO-CORNER DIAGONAL GLASS WIPE (UP & DOWN)       */}
           {/* ============================================================== */}
+          {/* Left-Down / Top-Left corner-to-corner glass wedge:
+              Visible on Sign Up; goes UP slowly when clicking Login */}
           <div
-            className={`hidden md:flex absolute top-0 bottom-0 w-1/2 z-20 transition-transform duration-700 ease-in-out p-10 flex-col justify-between ${
-              isSignUp ? 'translate-x-0 left-0' : 'translate-x-full left-0'
+            aria-hidden="true"
+            className={`hidden md:block pointer-events-none absolute inset-0 z-10 backdrop-blur-2xl transition-all duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              isSignUp ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0'
             }`}
             style={{
-              background: 'linear-gradient(135deg, #021024 0%, #052659 55%, #1E4D7B 100%)',
-              borderLeft: isSignUp ? 'none' : '1px solid rgba(193, 232, 255, 0.2)',
-              borderRight: isSignUp ? '1px solid rgba(193, 232, 255, 0.2)' : 'none',
-              boxShadow: isSignUp ? '10px 0 30px rgba(2,16,36,0.6)' : '-10px 0 30px rgba(2,16,36,0.6)',
+              clipPath: 'polygon(0% 0%, 100% 0%, 0% 100%)',
+              background:
+                'linear-gradient(135deg, rgba(2, 16, 36, 0.86) 0%, rgba(5, 38, 89, 0.82) 55%, rgba(30, 77, 123, 0.78) 100%)',
+              boxShadow: 'inset 0 0 0 1px rgba(193, 232, 255, 0.2)',
             }}
+          />
+
+          {/* Right-Top / Bottom-Right corner-to-corner glass wedge:
+              Comes DOWN slowly when clicking Login; goes UP when clicking Sign Up */}
+          <div
+            aria-hidden="true"
+            className={`hidden md:block pointer-events-none absolute inset-0 z-10 backdrop-blur-2xl transition-all duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              !isSignUp ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0'
+            }`}
+            style={{
+              clipPath: 'polygon(100% 0%, 100% 100%, 0% 100%)',
+              background:
+                'linear-gradient(135deg, rgba(2, 16, 36, 0.86) 0%, rgba(5, 38, 89, 0.82) 55%, rgba(30, 77, 123, 0.78) 100%)',
+              boxShadow: 'inset 0 0 0 1px rgba(193, 232, 255, 0.2)',
+            }}
+          />
+
+          {/* Overlay content panel aligned to the active corner half */}
+          <div
+            className={`hidden md:flex absolute top-0 bottom-0 w-1/2 z-30 p-10 flex-col justify-between pointer-events-none transition-all duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              isSignUp ? 'left-0 -translate-y-2' : 'left-1/2 translate-y-2'
+            }`}
           >
-            {/* Top Badge */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-[#C1E8FF]">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Enterprise Workspace Security</span>
-              </div>
-            </div>
+            {/* Top spacer */}
+            <div />
 
             {/* Middle Message that shifts based on state */}
-            <div className="space-y-4 my-auto">
+            <div
+              className={`pointer-events-auto space-y-4 my-auto transition-all duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                isSignUp ? '-translate-y-3' : 'translate-y-3'
+              }`}
+            >
               {isSignUp ? (
                 /* When on Sign Up: Show invitation to Sign In */
                 <div className="space-y-4 animate-in fade-in duration-500">
-                  <div className="w-12 h-12 rounded-2xl bg-[#C1E8FF]/15 border border-[#C1E8FF]/25 flex items-center justify-center text-[#C1E8FF]">
+                  <div className="w-12 h-12 rounded-2xl bg-[#052659] dark:bg-[#C1E8FF]/15 border border-[#052659]/30 dark:border-[#C1E8FF]/25 flex items-center justify-center text-[#C1E8FF] shadow-md">
                     <ShieldCheck className="w-6 h-6" />
                   </div>
-                  <h3 className="text-3xl font-black !text-white tracking-tight" style={{ color: '#FFFFFF' }}>
+                  <h3
+                    className="text-3xl font-black !text-white tracking-tight"
+                    style={{ color: '#FFFFFF', textShadow: '0 1px 3px rgba(2, 16, 36, 0.9), 0 2px 10px rgba(2, 16, 36, 0.7)' }}
+                  >
                     <span style={{ color: '#FFFFFF' }}>Already part of HROS?</span>
                   </h3>
-                  <p className="text-sm text-[#7DA0CA] leading-relaxed max-w-sm">
+                  <p
+                    className="text-sm text-[#C1E8FF] dark:text-[#7DA0CA] leading-relaxed max-w-sm"
+                    style={{ textShadow: '0 1px 2px rgba(2, 16, 36, 0.75)' }}
+                  >
                     Sign in with your verified credentials to access your real-time analytics, task boards, and member directories.
                   </p>
                   <div className="pt-2">
@@ -1039,13 +1119,19 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
               ) : isForgotPassword ? (
                 /* When on Forgot Password: Show Account Recovery Details */
                 <div className="space-y-4 animate-in fade-in duration-500">
-                  <div className="w-12 h-12 rounded-2xl bg-[#C1E8FF]/15 border border-[#C1E8FF]/25 flex items-center justify-center text-[#C1E8FF]">
+                  <div className="w-12 h-12 rounded-2xl bg-[#052659] dark:bg-[#C1E8FF]/15 border border-[#052659]/30 dark:border-[#C1E8FF]/25 flex items-center justify-center text-[#C1E8FF] shadow-md">
                     <KeyRound className="w-6 h-6" />
                   </div>
-                  <h3 className="text-3xl font-black !text-white tracking-tight" style={{ color: '#FFFFFF' }}>
+                  <h3
+                    className="text-3xl font-black !text-white tracking-tight"
+                    style={{ color: '#FFFFFF', textShadow: '0 1px 3px rgba(2, 16, 36, 0.9), 0 2px 10px rgba(2, 16, 36, 0.7)' }}
+                  >
                     <span style={{ color: '#FFFFFF' }}>Account Recovery &amp; OTP</span>
                   </h3>
-                  <p className="text-sm text-[#7DA0CA] leading-relaxed max-w-sm">
+                  <p
+                    className="text-sm text-[#C1E8FF] dark:text-[#7DA0CA] leading-relaxed max-w-sm"
+                    style={{ textShadow: '0 1px 2px rgba(2, 16, 36, 0.75)' }}
+                  >
                     We verify password resets with a secure 6-digit One-Time Password dispatched directly to the registered User or Admin email.
                   </p>
                   <div className="pt-2">
@@ -1066,13 +1152,19 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
               ) : (
                 /* When on Sign In: Show invitation to Sign Up */
                 <div className="space-y-4 animate-in fade-in duration-500">
-                  <div className="w-12 h-12 rounded-2xl bg-[#C1E8FF]/15 border border-[#C1E8FF]/25 flex items-center justify-center text-[#C1E8FF]">
+                  <div className="w-12 h-12 rounded-2xl bg-[#052659] dark:bg-[#C1E8FF]/15 border border-[#052659]/30 dark:border-[#C1E8FF]/25 flex items-center justify-center text-[#C1E8FF] shadow-md">
                     <Users className="w-6 h-6" />
                   </div>
-                  <h3 className="text-3xl font-black !text-white tracking-tight" style={{ color: '#FFFFFF' }}>
+                  <h3
+                    className="text-3xl font-black !text-white tracking-tight"
+                    style={{ color: '#FFFFFF', textShadow: '0 1px 3px rgba(2, 16, 36, 0.9), 0 2px 10px rgba(2, 16, 36, 0.7)' }}
+                  >
                     <span style={{ color: '#FFFFFF' }}>New to the Workspace?</span>
                   </h3>
-                  <p className="text-sm text-[#7DA0CA] leading-relaxed max-w-sm">
+                  <p
+                    className="text-sm text-[#C1E8FF] dark:text-[#7DA0CA] leading-relaxed max-w-sm"
+                    style={{ textShadow: '0 1px 2px rgba(2, 16, 36, 0.75)' }}
+                  >
                     Create an account to join initiatives. Choose between standard <strong>User</strong> access or request <strong>Admin</strong> governance.
                   </p>
                   <div className="pt-2">
@@ -1089,22 +1181,14 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
               )}
             </div>
 
-            {/* Bottom Footer Note */}
-            <div className="text-[11px] text-[#C1E8FF]/70 flex items-center gap-2 border-t border-white/10 pt-4">
-              <ShieldCheck className="w-4 h-4 shrink-0 text-[#C1E8FF]" />
-              <span>Enterprise-grade security and role-based access control</span>
-            </div>
+            {/* Bottom spacer */}
+            <div />
           </div>
         </div>
 
-        {/* Footer info & Home link */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 text-xs text-slate-500 mt-6">
+        {/* Footer info */}
+        <div className="flex items-center justify-center text-xs text-slate-500 mt-6">
           <span>HROS Workspace &bull; Enterprise-grade role-based access control</span>
-          <span className="hidden sm:inline">•</span>
-          <Link href="/" className="text-slate-400 hover:text-slate-50 flex items-center gap-1 transition-colors">
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Home</span>
-          </Link>
         </div>
       </div>
     </div>

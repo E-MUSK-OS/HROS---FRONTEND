@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { PublicHeader } from '@/components/layout/PublicHeader';
 import { PublicFooter } from '@/components/layout/PublicFooter';
+import { InteractiveCard } from '@/components/ui/InteractiveCard';
+import { CtaCard } from '@/components/ui/CtaCard';
 import {
   Users,
   Wallet,
@@ -254,13 +256,8 @@ export default function HomePage() {
       {/* =========================================================================
           1. HERO SECTION
           ========================================================================= */}
-      <section className="relative z-10 pt-14 pb-16 sm:pt-20 sm:pb-24 w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12">
-        <div className="max-w-4xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-xs font-semibold text-blue-400 mb-6">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-            <span>Centralized Business &amp; HR Workspace</span>
-          </div>
-
+      <section className="relative z-10 pt-14 pb-16 sm:pt-20 sm:pb-24 w-full max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-5xl mx-auto text-center">
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-[1.15]">
             Manage Your People, Projects &amp; Workplace — All in One Place.
           </h1>
@@ -307,7 +304,7 @@ export default function HomePage() {
           2. FEATURE SECTION
           ========================================================================= */}
       <section id="features" className="relative z-10 py-16 sm:py-24 bg-slate-900/40 border-t border-slate-800/80">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12">
+        <div className="w-full max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-16">
             <span className="text-xs font-bold uppercase tracking-wider text-blue-400">
               Platform Modules
@@ -324,13 +321,13 @@ export default function HomePage() {
             {modules.map((mod) => {
               const Icon = mod.icon;
               return (
-                <Link
+                <InteractiveCard
                   key={mod.title}
                   href={mod.href}
-                  className="p-6 rounded-2xl bg-slate-900 border border-slate-800 hover:border-blue-500/40 transition-all flex flex-col justify-between group"
+                  className="p-6 h-full"
                 >
                   <div>
-                    <div className="w-10 h-10 rounded-xl bg-blue-600/10 border border-blue-500/20 text-blue-400 flex items-center justify-center mb-4">
+                    <div className="w-10 h-10 rounded-xl bg-blue-600/10 border border-blue-500/20 text-blue-400 flex items-center justify-center mb-4 group-hover:scale-110 group-hover:bg-blue-600/20 transition-all duration-300">
                       <Icon className="w-5 h-5" />
                     </div>
                     <h3 className="text-base font-bold text-white group-hover:text-blue-400 transition-colors">
@@ -342,9 +339,9 @@ export default function HomePage() {
                   </div>
                   <div className="mt-4 pt-3 border-t border-slate-800/80 inline-flex items-center gap-1.5 text-xs font-semibold text-blue-400">
                     <span>Learn more</span>
-                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform duration-300" />
                   </div>
-                </Link>
+                </InteractiveCard>
               );
             })}
           </div>
@@ -355,7 +352,7 @@ export default function HomePage() {
           3. REAL PRODUCT SHOWCASE ("See HROS in Action")
           ========================================================================= */}
       <section className="relative z-10 py-16 sm:py-24 bg-slate-950 border-t border-slate-800/80">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12">
+        <div className="w-full max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
             <span className="text-xs font-bold uppercase tracking-wider text-blue-400">
               Product Walkthrough
@@ -456,7 +453,7 @@ export default function HomePage() {
           4. SIMPLIFIED 3-STEP SETUP PROCESS
           ========================================================================= */}
       <section className="relative z-10 py-16 sm:py-24 bg-slate-900/40 border-t border-slate-800/80">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12">
+        <div className="w-full max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-16">
             <span className="text-xs font-bold uppercase tracking-wider text-blue-400">
               Simple Onboarding
@@ -468,10 +465,7 @@ export default function HomePage() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {setupSteps.map((item) => (
-              <div
-                key={item.step}
-                className="p-7 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col justify-between"
-              >
+              <InteractiveCard key={item.step} className="p-7 h-full">
                 <div>
                   <span className="inline-block px-3 py-1 rounded-lg bg-blue-600/10 border border-blue-500/20 text-xs font-bold text-blue-400 mb-4">
                     {item.step}
@@ -479,7 +473,7 @@ export default function HomePage() {
                   <h3 className="text-lg font-bold text-white mb-2">{item.title}</h3>
                   <p className="text-sm text-slate-400 leading-relaxed">{item.desc}</p>
                 </div>
-              </div>
+              </InteractiveCard>
             ))}
           </div>
         </div>
@@ -489,7 +483,7 @@ export default function HomePage() {
           5. SECURITY AND TRUST SECTION
           ========================================================================= */}
       <section className="relative z-10 py-16 sm:py-24 bg-slate-950 border-t border-slate-800/80">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12">
+        <div className="w-full max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-14">
             <span className="text-xs font-bold uppercase tracking-wider text-blue-400">
               Security &amp; Access Control
@@ -506,16 +500,15 @@ export default function HomePage() {
             {securityPillars.map((item) => {
               const Icon = item.icon;
               return (
-                <div
-                  key={item.title}
-                  className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-3"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-blue-600/10 border border-blue-500/20 text-blue-400 flex items-center justify-center">
-                    <Icon className="w-5 h-5" />
+                <InteractiveCard key={item.title} className="p-6 h-full group">
+                  <div className="space-y-3">
+                    <div className="w-10 h-10 rounded-xl bg-blue-600/10 border border-blue-500/20 text-blue-400 flex items-center justify-center group-hover:scale-110 group-hover:bg-blue-600/20 transition-all duration-300">
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <h3 className="text-base font-bold text-white">{item.title}</h3>
+                    <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">{item.desc}</p>
                   </div>
-                  <h3 className="text-base font-bold text-white">{item.title}</h3>
-                  <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">{item.desc}</p>
-                </div>
+                </InteractiveCard>
               );
             })}
           </div>
@@ -526,7 +519,7 @@ export default function HomePage() {
           6. FAQ SECTION
           ========================================================================= */}
       <section className="relative z-10 py-16 sm:py-24 bg-slate-900/40 border-t border-slate-800/80">
-        <div className="max-w-4xl mx-auto px-4 sm:px-8">
+        <div className="w-full max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <span className="text-xs font-bold uppercase tracking-wider text-blue-400">
               Questions &amp; Answers
@@ -576,8 +569,8 @@ export default function HomePage() {
           7. FINAL CALL TO ACTION
           ========================================================================= */}
       <section className="relative z-10 py-16 sm:py-20 bg-slate-950 border-t border-slate-800/80">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12">
-          <div className="rounded-2xl p-8 sm:p-12 bg-slate-900 border border-slate-800 text-center">
+        <div className="w-full max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
+          <CtaCard className="p-8 sm:p-12">
             <div className="max-w-2xl mx-auto space-y-5">
               <h2 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
                 Bring Your Team, Tasks, and HR Operations Together
@@ -602,7 +595,7 @@ export default function HomePage() {
                 </Link>
               </div>
             </div>
-          </div>
+          </CtaCard>
         </div>
       </section>
 

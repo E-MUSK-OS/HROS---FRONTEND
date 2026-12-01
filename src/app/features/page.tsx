@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { PublicHeader } from '@/components/layout/PublicHeader';
 import { PublicFooter } from '@/components/layout/PublicFooter';
+import { CtaCard } from '@/components/ui/CtaCard';
 import {
   MessageSquare,
   Kanban,
@@ -182,7 +183,7 @@ export default function FeaturesPage() {
 
       {/* Bottom Conversion Section */}
       <section className="relative z-10 py-16 w-full max-w-[1800px] mx-auto px-4 sm:px-8 lg:px-12 text-center">
-        <div className="rounded-3xl p-8 sm:p-14 bg-gradient-to-r from-blue-950/60 via-slate-900 to-indigo-950/60 border border-blue-500/30 shadow-2xl">
+        <CtaCard>
           <h2 className="text-2xl sm:text-4xl font-black text-white">Experience HROS with Your Team</h2>
           <p className="mt-3 text-slate-300 text-sm sm:text-base max-w-2xl mx-auto">
             Zero setup fees. Deploy your workspace in 60 seconds and experience unified workplace collaboration.
@@ -201,7 +202,7 @@ export default function FeaturesPage() {
               Back to Home
             </Link>
           </div>
-        </div>
+        </CtaCard>
       </section>
 
       <PublicFooter />
