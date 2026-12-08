@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
@@ -8,6 +9,7 @@ import { useToast } from '@/components/ui/Toast';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { Select } from '@/components/ui/Select';
 import { AttendanceImportPreviewModal } from '@/components/salary/AttendanceImportPreviewModal';
 import { getInitials } from '@/lib/utils';
 import {
@@ -231,10 +233,63 @@ function CustomSelect<T extends string | number>({
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [coords, setCoords] = useState<{
+    top?: number;
+    bottom?: number;
+    left: number;
+    width: number;
+    maxListHeight: number;
+  } | null>(null);
+
+  const updateCoords = useCallback(() => {
+    if (!triggerRef.current) return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const desiredWidth = columns === 3 ? Math.min(260, window.innerWidth - 16) : Math.max(rect.width, 175);
+    const clampedWidth = Math.min(desiredWidth, window.innerWidth - 16);
+    const spaceBelow = window.innerHeight - rect.bottom - 12;
+    const spaceAbove = rect.top - 12;
+    const openUp = spaceBelow < 220 && spaceAbove > spaceBelow;
+    const available = openUp ? spaceAbove : spaceBelow;
+    const rawLeft = align === 'right' ? rect.right - clampedWidth : rect.left;
+    const left = Math.max(8, Math.min(rawLeft, window.innerWidth - clampedWidth - 8));
+
+    setCoords({
+      top: openUp ? undefined : rect.bottom + 8,
+      bottom: openUp ? window.innerHeight - rect.top + 8 : undefined,
+      left,
+      width: clampedWidth,
+      maxListHeight: Math.max(140, Math.min(420, available - (headerLabel ? 44 : 12))),
+    });
+  }, [align, columns, headerLabel]);
 
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+    if (!open) {
+      setCoords(null);
+      return;
+    }
+    updateCoords();
+    const handleScrollOrResize = (e: Event) => {
+      if (menuRef.current && e.target instanceof Node && menuRef.current.contains(e.target)) return;
+      updateCoords();
+    };
+    window.addEventListener('resize', handleScrollOrResize);
+    window.addEventListener('scroll', handleScrollOrResize, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener('resize', handleScrollOrResize);
+      window.removeEventListener('scroll', handleScrollOrResize, { capture: true });
+    };
+  }, [open, updateCoords]);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node;
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(target) &&
+        (!menuRef.current || !menuRef.current.contains(target))
+      ) {
         setOpen(false);
       }
     };
@@ -242,9 +297,11 @@ function CustomSelect<T extends string | number>({
       if (e.key === 'Escape') setOpen(false);
     };
     document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside);
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
@@ -254,60 +311,93 @@ function CustomSelect<T extends string | number>({
   return (
     <div ref={containerRef} className={`relative ${minWidthClass} ${className}`}>
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className={`w-full flex items-center justify-between gap-2.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-white transition-all cursor-pointer ${
+        className={`w-full flex items-center justify-between gap-2.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-[#021024] dark:text-white transition-all cursor-pointer ${
           variant === 'segmented'
             ? open
-              ? 'bg-brand-600/15 text-brand-300 ring-1 ring-brand-500/40'
-              : 'bg-transparent hover:bg-slate-850'
+              ? 'bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA] ring-1 ring-[#2563EB]/40'
+              : 'bg-transparent hover:bg-[#EAF4FC] dark:hover:bg-slate-850'
             : open
-            ? 'bg-slate-900 border border-brand-500/80 ring-4 ring-brand-500/15 shadow-lg shadow-brand-500/10'
-            : 'bg-slate-900 border border-slate-800 hover:border-slate-700 hover:bg-slate-850'
+            ? 'bg-white dark:bg-slate-900 border border-[#2563EB]/80 ring-4 ring-[#2563EB]/15 shadow-lg'
+            : 'bg-white dark:bg-slate-900 border border-[#7DA0CA]/50 dark:border-slate-800 hover:border-[#2563EB]/60 dark:hover:border-slate-700 hover:bg-[#F0F8FF] dark:hover:bg-slate-850'
         }`}
       >
         <span className="flex items-center gap-2 truncate">
           {icon && (
-            <span className="w-6 h-6 rounded-lg bg-brand-500/15 border border-brand-500/20 text-brand-400 flex items-center justify-center shrink-0">
+            <span className="w-6 h-6 rounded-lg bg-[#2563EB]/15 border border-[#2563EB]/25 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
               {icon}
             </span>
           )}
           <span className="truncate">{selected?.label}</span>
         </span>
         <ChevronDown
-          className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${
-            open ? 'rotate-180 text-brand-400' : ''
+          className={`w-3.5 h-3.5 text-[#1E4D7B] dark:text-slate-400 shrink-0 transition-transform duration-200 ${
+            open ? 'rotate-180 text-[#2563EB] dark:text-[#60A5FA]' : ''
           }`}
         />
       </button>
 
-      {open && (
-        <div
-          className={`absolute z-50 mt-2.5 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 shadow-2xl overflow-hidden ${
-            columns === 3 ? 'w-[260px] p-2.5' : 'w-full min-w-[175px] p-1.5'
-          } ${align === 'right' ? 'right-0' : 'left-0'}`}
-        >
-          {headerLabel && (
-            <div className="px-2.5 pt-1 pb-2 mb-1.5 border-b border-slate-800/80 flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                {headerLabel}
-              </span>
-              <span className="text-[10px] font-semibold text-brand-400">
-                {selected?.shortLabel || selected?.label}
-              </span>
-            </div>
-          )}
-
+      {typeof document !== 'undefined' &&
+        open &&
+        coords &&
+        createPortal(
           <div
-            className={
-              columns === 3
-                ? 'grid grid-cols-3 gap-1.5'
-                : 'space-y-0.5 max-h-60 overflow-y-auto'
-            }
+            ref={menuRef}
+            style={{
+              position: 'fixed',
+              top: coords.top,
+              bottom: coords.bottom,
+              left: coords.left,
+              width: coords.width,
+              zIndex: 9999,
+            }}
+            className={`rounded-2xl bg-white/98 dark:bg-[#061229]/95 backdrop-blur-xl border border-[#7DA0CA]/50 dark:border-[#C1E8FF]/20 shadow-2xl overflow-hidden ${
+              columns === 3 ? 'p-2.5' : 'p-1.5'
+            }`}
           >
-            {options.map((opt) => {
-              const isSelected = opt.value === value;
-              if (columns === 3) {
+            {headerLabel && (
+              <div className="px-2.5 pt-1 pb-2 mb-1.5 border-b border-[#C1E8FF]/50 dark:border-white/10 flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#1E4D7B] dark:text-[#7DA0CA]">
+                  {headerLabel}
+                </span>
+                <span className="text-[10px] font-semibold text-[#2563EB] dark:text-[#60A5FA]">
+                  {selected?.shortLabel || selected?.label}
+                </span>
+              </div>
+            )}
+
+            <div
+              style={columns === 3 ? undefined : { maxHeight: `${coords.maxListHeight}px` }}
+              className={
+                columns === 3
+                  ? 'grid grid-cols-3 gap-1.5'
+                  : 'space-y-0.5 overflow-y-auto custom-scrollbar'
+              }
+            >
+              {options.map((opt) => {
+                const isSelected = opt.value === value;
+                if (columns === 3) {
+                  return (
+                    <button
+                      key={String(opt.value)}
+                      type="button"
+                      onClick={() => {
+                        onChange(opt.value);
+                        setOpen(false);
+                      }}
+                      className={`px-2 py-2 rounded-xl text-xs font-semibold transition-all text-center cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA] border border-[#2563EB]/50 font-bold shadow-sm'
+                          : 'text-[#052659] dark:text-slate-200 hover:bg-[#EAF4FC] dark:hover:bg-white/10 hover:text-[#021024] dark:hover:text-white border border-transparent'
+                      }`}
+                    >
+                      {opt.shortLabel || opt.label}
+                    </button>
+                  );
+                }
+
                 return (
                   <button
                     key={String(opt.value)}
@@ -316,46 +406,28 @@ function CustomSelect<T extends string | number>({
                       onChange(opt.value);
                       setOpen(false);
                     }}
-                    className={`px-2 py-2 rounded-xl text-xs font-semibold transition-all text-center cursor-pointer ${
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all text-left cursor-pointer ${
                       isSelected
-                        ? 'bg-brand-600/15 text-brand-400 border border-brand-500 font-bold shadow-sm'
-                        : 'text-slate-300 hover:bg-slate-850 hover:text-slate-50 border border-transparent hover:border-slate-800'
+                        ? 'bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA] font-bold border border-[#2563EB]/30'
+                        : 'text-[#052659] dark:text-slate-200 hover:bg-[#EAF4FC] dark:hover:bg-white/10 hover:text-[#021024] dark:hover:text-white border border-transparent'
                     }`}
                   >
-                    {opt.shortLabel || opt.label}
+                    <span className="flex items-center gap-2 truncate">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                          isSelected ? 'bg-[#2563EB] dark:bg-[#60A5FA]' : 'bg-[#7DA0CA] dark:bg-slate-600'
+                        }`}
+                      />
+                      <span className="truncate">{opt.label}</span>
+                    </span>
+                    {isSelected && <Check className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA] shrink-0" />}
                   </button>
                 );
-              }
-
-              return (
-                <button
-                  key={String(opt.value)}
-                  type="button"
-                  onClick={() => {
-                    onChange(opt.value);
-                    setOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all text-left cursor-pointer ${
-                    isSelected
-                      ? 'bg-brand-600/15 text-brand-400 font-bold border border-brand-500/25'
-                      : 'text-slate-300 hover:bg-slate-850 hover:text-slate-50 border border-transparent'
-                  }`}
-                >
-                  <span className="flex items-center gap-2 truncate">
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                        isSelected ? 'bg-brand-400' : 'bg-slate-700'
-                      }`}
-                    />
-                    <span className="truncate">{opt.label}</span>
-                  </span>
-                  {isSelected && <Check className="w-3.5 h-3.5 text-brand-400 shrink-0" />}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
+              })}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
@@ -368,26 +440,6 @@ export default function SalaryPage() {
   const now = new Date();
   const [month, setMonth] = useState<number>(now.getMonth() + 1);
   const [year, setYear] = useState<number>(now.getFullYear());
-  const periodHydratedRef = useRef(false);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (!periodHydratedRef.current) {
-      periodHydratedRef.current = true;
-      try {
-        const saved = localStorage.getItem('hros_salary_selected_period');
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed?.month >= 1 && parsed?.month <= 12) setMonth(Number(parsed.month));
-          if (parsed?.year >= 2000 && parsed?.year <= 2100) setYear(Number(parsed.year));
-          return;
-        }
-      } catch {}
-    }
-    try {
-      localStorage.setItem('hros_salary_selected_period', JSON.stringify({ month, year }));
-    } catch {}
-  }, [month, year]);
   const [search, setSearch] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('ALL');
   const [departments, setDepartments] = useState<string[]>([]);
@@ -406,7 +458,16 @@ export default function SalaryPage() {
   const [importBatches, setImportBatches] = useState<any[]>([]);
   const autoSelectedUserPeriodRef = useRef(false);
   const [detailItem, setDetailItem] = useState<any | null>(null);
+  const [modalDraft, setModalDraft] = useState<SalaryDraft | null>(null);
   const sheetInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (detailItem?.user?.id && drafts[detailItem.user.id]) {
+      setModalDraft({ ...drafts[detailItem.user.id] });
+    } else {
+      setModalDraft(null);
+    }
+  }, [detailItem]);
 
   const yearOptions = useMemo(() => {
     const current = new Date().getFullYear();
@@ -431,38 +492,6 @@ export default function SalaryPage() {
       const fetchedItems = res.items || [];
       setItems(fetchedItems);
       setHistory(res.history || []);
-
-      if (isAdmin && !autoSelectedUserPeriodRef.current) {
-        autoSelectedUserPeriodRef.current = true;
-        const hasSheetThisMonth =
-          (batchRes?.batches || []).some((b: any) => Number(b.month) === month && Number(b.year) === year) ||
-          fetchedItems.some((it: any) => Boolean(it?.salary?.sheetUploaded));
-        const latestBatch = (batchRes?.batches || [])[0];
-
-        if (
-          !hasSheetThisMonth &&
-          latestBatch &&
-          (Number(latestBatch.month) !== month || Number(latestBatch.year) !== year)
-        ) {
-          setMonth(Number(latestBatch.month));
-          setYear(Number(latestBatch.year));
-          return;
-        }
-      } else if (!isAdmin && !autoSelectedUserPeriodRef.current) {
-        autoSelectedUserPeriodRef.current = true;
-        const currentSal = fetchedItems[0]?.salary;
-        const latestHist = (res.history || [])[0];
-        if (
-          !currentSal?.sheetUploaded &&
-          !currentSal?.isSaved &&
-          latestHist &&
-          (latestHist.month !== month || latestHist.year !== year)
-        ) {
-          setMonth(Number(latestHist.month));
-          setYear(Number(latestHist.year));
-          return;
-        }
-      }
       if (departmentFilter === 'ALL' && !search.trim() && Array.isArray(res.departments)) {
         setDepartments(res.departments);
       }
@@ -527,8 +556,8 @@ export default function SalaryPage() {
     });
   };
 
-  const handleSaveRow = async (userId: string, userName: string) => {
-    const draft = drafts[userId];
+  const handleSaveRow = async (userId: string, userName: string, overrideDraft?: SalaryDraft) => {
+    const draft = overrideDraft || drafts[userId];
     if (!draft) return;
 
     try {
@@ -556,7 +585,7 @@ export default function SalaryPage() {
       setDrafts((prev) => ({
         ...prev,
         [userId]: {
-          ...prev[userId],
+          ...draft,
           isDirty: false,
           isSaved: true,
         },
@@ -1011,7 +1040,7 @@ export default function SalaryPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
           <input
             ref={sheetInputRef}
             type="file"
@@ -1020,41 +1049,16 @@ export default function SalaryPage() {
             className="hidden"
           />
           <Button
-            variant="outline"
-            size="sm"
-            onClick={handleDownloadSampleSheet}
-            icon={<Download className="w-3.5 h-3.5" />}
-          >
-            Sample Sheet
-          </Button>
-          <Button
             variant="primary"
             size="sm"
             isLoading={uploadingSheet}
             onClick={() => sheetInputRef.current?.click()}
             icon={<Upload className="w-3.5 h-3.5" />}
+            className="shrink-0 whitespace-nowrap"
           >
             Upload Punching Sheet
           </Button>
-          {hasUploadedSheetForPeriod && (
-            <>
-              {activeMonthBatches[0]?.fileName && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-medium max-w-[200px] truncate" title={activeMonthBatches[0].fileName}>
-                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">{activeMonthBatches[0].fileName}</span>
-                </span>
-              )}
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={() => setIsRemoveSheetModalOpen(true)}
-                icon={<Trash2 className="w-3.5 h-3.5" />}
-              >
-                Remove Sheet
-              </Button>
-            </>
-          )}
-          <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-slate-900 border border-slate-800 shadow-sm">
+          <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-slate-900 border border-slate-800 shadow-sm shrink-0">
             <CustomSelect
               value={month}
               onChange={(val) => setMonth(Number(val))}
@@ -1083,37 +1087,36 @@ export default function SalaryPage() {
         </div>
       </div>
 
-      {/* Uploaded Sheets Quick-Switch Bar */}
-      {importBatches.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-slate-900/70 border border-slate-800 text-xs">
-          <span className="text-slate-400 font-semibold">Uploaded Sheets:</span>
-          {Array.from(
-            new Map(
-              importBatches.map((b) => [`${b.year}-${b.month}`, b])
-            ).values()
-          ).map((b: any) => {
-            const isCurrent = Number(b.month) === month && Number(b.year) === year;
-            return (
-              <button
-                key={b.id}
-                type="button"
-                onClick={() => {
-                  setMonth(Number(b.month));
-                  setYear(Number(b.year));
-                }}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-semibold border transition cursor-pointer ${
-                  isCurrent
-                    ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/40'
-                    : 'bg-slate-950 text-slate-300 border-slate-700 hover:border-brand-500/50'
-                }`}
+      {/* Uploaded Sheets Bar (only shown for the currently selected month/year) */}
+      {hasUploadedSheetForPeriod && (
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-slate-900/70 border border-slate-800 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-slate-400 font-semibold">Uploaded Sheet:</span>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-semibold border bg-emerald-500/15 text-emerald-400 border-emerald-500/40">
+              <CheckCircle2 className="w-3 h-3 shrink-0" />
+              <span>
+                {MONTHS[month - 1]?.slice(0, 3)} {year}
+              </span>
+            </span>
+            {activeMonthBatches[0]?.fileName && (
+              <span
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-medium max-w-[260px] truncate"
+                title={activeMonthBatches[0].fileName}
               >
-                <CheckCircle2 className="w-3 h-3 shrink-0" />
-                <span>
-                  {MONTHS[(Number(b.month) || 1) - 1]?.slice(0, 3)} {b.year}
-                </span>
-              </button>
-            );
-          })}
+                <span className="truncate">{activeMonthBatches[0].fileName}</span>
+              </span>
+            )}
+          </div>
+
+          <Button
+            variant="danger"
+            size="sm"
+            onClick={() => setIsRemoveSheetModalOpen(true)}
+            icon={<Trash2 className="w-3.5 h-3.5" />}
+            className="ml-auto"
+          >
+            Remove Sheet
+          </Button>
         </div>
       )}
 
@@ -1294,15 +1297,12 @@ export default function SalaryPage() {
                             <div className="flex items-center gap-2">
                               <div>
                                 <span className="block text-[10px] text-slate-400 mb-0.5">OT Hrs</span>
-                                <input
-                                  type="number"
-                                  min={0}
-                                  step="0.5"
-                                  placeholder="—"
-                                  value={d.overtimeHours}
-                                  onChange={(e) => updateDraftField(u.id, 'overtimeHours', e.target.value)}
-                                  className={tableInputCls}
-                                />
+                                <span
+                                  title="Detected from uploaded punching sheet"
+                                  className="inline-block min-w-[3.5rem] px-2.5 py-1.5 rounded-lg bg-[#F0F8FF] dark:bg-slate-950/70 border border-[#7DA0CA]/60 dark:border-slate-800 text-xs font-semibold !text-[#021024] dark:!text-white text-center tabular-nums select-none"
+                                >
+                                  {d.overtimeHours !== '' && d.overtimeHours !== undefined ? d.overtimeHours : '—'}
+                                </span>
                               </div>
                               <div>
                                 <span className="block text-[10px] text-slate-400 mb-0.5">OT Pay</span>
@@ -1316,15 +1316,12 @@ export default function SalaryPage() {
                           {/* Total Worked Hours (from Punching Sheet) */}
                           <td className="py-3.5 px-3 align-middle whitespace-nowrap">
                             <div className="flex items-center gap-2">
-                              <input
-                                type="number"
-                                min={0}
-                                step="0.5"
-                                placeholder="—"
-                                value={d.workedHours}
-                                onChange={(e) => updateDraftField(u.id, 'workedHours', e.target.value)}
-                                className="w-20 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs font-semibold text-white text-center focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                              />
+                              <span
+                                title="Detected from uploaded punching sheet"
+                                className="inline-block w-20 px-2.5 py-1.5 rounded-lg bg-[#F0F8FF] dark:bg-slate-950/70 border border-[#7DA0CA]/60 dark:border-slate-800 text-xs font-semibold !text-[#021024] dark:!text-white text-center tabular-nums select-none"
+                              >
+                                {d.workedHours !== '' && d.workedHours !== undefined ? d.workedHours : '—'}
+                              </span>
                               <span className="text-[11px] text-slate-400 tabular-nums">
                                 / {calc.monthlyHours}h
                               </span>
@@ -1362,20 +1359,19 @@ export default function SalaryPage() {
                           {/* Status & Actions */}
                           <td className="py-3.5 px-4 align-middle whitespace-nowrap text-center">
                             <div className="inline-flex items-center justify-center gap-1.5">
-                              <select
-                                value={d.status}
-                                onChange={(e) =>
-                                  updateDraftField(u.id, 'status', e.target.value as 'PENDING' | 'PAID')
-                                }
-                                className={`h-8 px-2.5 py-0 rounded-xl !text-xs font-bold border cursor-pointer leading-none ${
-                                  d.status === 'PAID'
-                                    ? 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30'
-                                    : 'bg-amber-500/15 text-amber-500 border-amber-500/30'
-                                }`}
-                              >
-                                <option value="PENDING">PENDING</option>
-                                <option value="PAID">PAID</option>
-                              </select>
+                              <div className="w-28">
+                                <Select
+                                  size="sm"
+                                  value={d.status}
+                                  onChange={(e) =>
+                                    updateDraftField(u.id, 'status', e.target.value as 'PENDING' | 'PAID')
+                                  }
+                                  options={[
+                                    { label: 'PENDING', value: 'PENDING' },
+                                    { label: 'PAID', value: 'PAID' },
+                                  ]}
+                                />
+                              </div>
 
                               <Button
                                 variant="outline"
@@ -1412,13 +1408,16 @@ export default function SalaryPage() {
       {/* Extra Details Modal (Bonus, Other Deduction, Remarks & Full Breakdown) */}
       <Modal
         isOpen={Boolean(detailItem)}
-        onClose={() => setDetailItem(null)}
+        onClose={() => {
+          setDetailItem(null);
+          setModalDraft(null);
+        }}
         title={detailItem ? `Salary Breakdown — ${detailItem.user.fullName}` : 'Salary Breakdown'}
         description={`${MONTHS[month - 1]} ${year}`}
       >
-        {detailItem && drafts[detailItem.user.id] && (() => {
+        {detailItem && modalDraft && (() => {
           const u = detailItem.user;
-          const d = drafts[u.id];
+          const d = modalDraft;
           const calc = computeSalary(d, month, year);
 
           return (
@@ -1431,8 +1430,8 @@ export default function SalaryPage() {
                     min={0}
                     placeholder="0"
                     value={d.bonus}
-                    onChange={(e) => updateDraftField(u.id, 'bonus', e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    onChange={(e) => setModalDraft((prev) => (prev ? { ...prev, bonus: e.target.value } : prev))}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   />
                 </div>
                 <div>
@@ -1442,8 +1441,8 @@ export default function SalaryPage() {
                     min={0}
                     placeholder="0"
                     value={d.otherDeduction}
-                    onChange={(e) => updateDraftField(u.id, 'otherDeduction', e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    onChange={(e) => setModalDraft((prev) => (prev ? { ...prev, otherDeduction: e.target.value } : prev))}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   />
                 </div>
               </div>
@@ -1453,7 +1452,7 @@ export default function SalaryPage() {
                 <textarea
                   rows={2}
                   value={d.remarks}
-                  onChange={(e) => updateDraftField(u.id, 'remarks', e.target.value)}
+                  onChange={(e) => setModalDraft((prev) => (prev ? { ...prev, remarks: e.target.value } : prev))}
                   placeholder="Optional note for employee..."
                   className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white"
                 />
@@ -1493,15 +1492,22 @@ export default function SalaryPage() {
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
-                <Button variant="outline" onClick={() => setDetailItem(null)}>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setDetailItem(null);
+                    setModalDraft(null);
+                  }}
+                >
                   Close
                 </Button>
                 <Button
                   variant="primary"
                   isLoading={savingUserId === u.id}
                   onClick={async () => {
-                    await handleSaveRow(u.id, u.fullName);
+                    await handleSaveRow(u.id, u.fullName, d);
                     setDetailItem(null);
+                    setModalDraft(null);
                   }}
                   icon={<Save className="w-4 h-4" />}
                 >

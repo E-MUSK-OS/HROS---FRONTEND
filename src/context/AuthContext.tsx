@@ -22,6 +22,8 @@ export interface User {
   dateOfBirth?: string | null;
   showBirthdayToTeam?: boolean;
   adminId?: string;
+  passwordChangeCount?: number;
+  lastPasswordChangedAt?: string | null;
 }
 
 export interface Workspace {

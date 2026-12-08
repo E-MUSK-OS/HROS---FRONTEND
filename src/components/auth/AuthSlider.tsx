@@ -1,13 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { Logo } from '@/components/ui/Logo';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
-import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import {
   Lock,
   Mail,
@@ -36,6 +35,22 @@ interface AuthSliderProps {
   initialMode?: 'login' | 'signup';
 }
 
+function validatePasswordComplexity(password: string): string | null {
+  if (password.length < 8) {
+    return 'Password must be at least 8 characters long.';
+  }
+  if (!/[A-Z]/.test(password)) {
+    return 'Password must contain at least one capital letter.';
+  }
+  if (!/\d/.test(password)) {
+    return 'Password must contain at least one number.';
+  }
+  if (!/[^A-Za-z0-9]/.test(password)) {
+    return 'Password must contain at least one special character.';
+  }
+  return null;
+}
+
 function cleanAuthMessage(msg: string): string {
   if (!msg) return '';
   return msg
@@ -58,6 +73,9 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
   const { error: toastError, success: toastSuccess } = useToast();
 
   const [isSignUp, setIsSignUp] = useState(initialMode === 'signup' || queryMode === 'signup');
+  const loginScreenRef = useRef<HTMLDivElement>(null);
+  const signupScreenRef = useRef<HTMLDivElement>(null);
+  const busyRef = useRef(false);
 
   // Forgot Password / OTP state
   const [isForgotPassword, setIsForgotPassword] = useState(queryMode === 'forgot');
@@ -148,8 +166,20 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
     return () => clearTimeout(timer);
   }, []);
 
-  const toggleMode = (targetIsSignUp: boolean) => {
-    setIsSignUp(targetIsSignUp);
+  // Keep inactive screen inert for keyboard & screen readers
+  useEffect(() => {
+    const loginEl = loginScreenRef.current as (HTMLDivElement & { inert?: boolean }) | null;
+    const signupEl = signupScreenRef.current as (HTMLDivElement & { inert?: boolean }) | null;
+    if (loginEl) loginEl.inert = isSignUp;
+    if (signupEl) signupEl.inert = !isSignUp;
+  }, [isSignUp]);
+
+  const toggleMode = async (targetIsSignUp: boolean) => {
+    if (busyRef.current || targetIsSignUp === isSignUp) return;
+
+    const outgoingEl = isSignUp ? signupScreenRef.current : loginScreenRef.current;
+    const incomingEl = targetIsSignUp ? signupScreenRef.current : loginScreenRef.current;
+
     setIsForgotPassword(false);
     setLoginError('');
     setSignupError('');
@@ -164,6 +194,219 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
     // Update URL query string smoothly without reload
     const newUrl = targetIsSignUp ? '/signup' : '/login';
     window.history.replaceState(null, '', newUrl);
+
+    const prefersReduced =
+      typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!outgoingEl || !incomingEl || prefersReduced || typeof outgoingEl.animate !== 'function') {
+      if (outgoingEl) {
+        outgoingEl.style.visibility = 'hidden';
+        outgoingEl.style.pointerEvents = 'none';
+      }
+      if (incomingEl) {
+        incomingEl.style.visibility = 'visible';
+        incomingEl.style.pointerEvents = 'auto';
+      }
+      setIsSignUp(targetIsSignUp);
+      requestAnimationFrame(() => {
+        const firstInput = incomingEl?.querySelector<HTMLInputElement>(
+          'input:not([type="hidden"]):not([disabled])'
+        );
+        firstInput?.focus({ preventScroll: true });
+      });
+      return;
+    }
+
+    busyRef.current = true;
+
+    const isNarrow = window.innerWidth < 760;
+    const angle = isNarrow ? 20 : 35;
+    const dir = targetIsSignUp ? 1 : -1;
+
+    outgoingEl.style.visibility = 'visible';
+    outgoingEl.style.zIndex = '10';
+    outgoingEl.style.pointerEvents = 'none';
+
+    incomingEl.style.visibility = 'visible';
+    incomingEl.style.zIndex = '20';
+    incomingEl.style.pointerEvents = 'none';
+
+    const timing: KeyframeAnimationOptions = {
+      duration: 900,
+      easing: 'cubic-bezier(0.76, 0, 0.24, 1)',
+      fill: 'forwards',
+    };
+
+    const outAnim = outgoingEl.animate(
+      [
+        { transform: 'none', opacity: 1 },
+        {
+          transform: `translateX(${-60 * dir}%) rotateY(${angle * dir}deg) scale(0.7)`,
+          opacity: 0,
+        },
+      ],
+      timing
+    );
+
+    const inAnim = incomingEl.animate(
+      [
+        {
+          transform: `translateX(${60 * dir}%) rotateY(${-angle * dir}deg) scale(0.7)`,
+          opacity: 0,
+        },
+        { transform: 'none', opacity: 1 },
+      ],
+      timing
+    );
+
+    // Staggered reveal on .rv elements inside the incoming screen
+    const revealItems = Array.from(incomingEl.querySelectorAll<HTMLElement>('.rv'));
+    const revealAnims = revealItems.map((el, idx) =>
+      el.animate(
+        [
+          { transform: 'translateY(22px)', opacity: 0 },
+          { transform: 'translateY(0)', opacity: 1 },
+        ],
+        {
+          duration: 700,
+          delay: 380 + idx * 70,
+          easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+          fill: 'both',
+        }
+      )
+    );
+
+    try {
+      await Promise.all([outAnim.finished, inAnim.finished]);
+    } catch {
+      // Ignore cancelled animations
+    }
+
+    outgoingEl.style.visibility = 'hidden';
+    outgoingEl.style.zIndex = '0';
+    outgoingEl.style.pointerEvents = 'none';
+
+    incomingEl.style.visibility = 'visible';
+    incomingEl.style.zIndex = '20';
+    incomingEl.style.pointerEvents = 'auto';
+
+    outAnim.cancel();
+    inAnim.cancel();
+    revealAnims.forEach((a) => {
+      try {
+        a.cancel();
+      } catch {
+        // ignore
+      }
+    });
+
+    setIsSignUp(targetIsSignUp);
+    busyRef.current = false;
+
+    requestAnimationFrame(() => {
+      const firstInput = incomingEl.querySelector<HTMLInputElement>(
+        'input:not([type="hidden"]):not([disabled])'
+      );
+      firstInput?.focus({ preventScroll: true });
+    });
+  };
+
+  const toggleForgotPassword = async (targetForgot: boolean) => {
+    if (busyRef.current || targetForgot === isForgotPassword) return;
+    const screenEl = loginScreenRef.current;
+
+    const prefersReduced =
+      typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!screenEl || prefersReduced || typeof screenEl.animate !== 'function') {
+      setIsForgotPassword(targetForgot);
+      setForgotStep('EMAIL');
+      setForgotError('');
+      if (targetForgot) {
+        setForgotEmail(loginEmail || '');
+      }
+      return;
+    }
+
+    busyRef.current = true;
+    const isNarrow = window.innerWidth < 760;
+    const angle = isNarrow ? 20 : 35;
+    const dir = targetForgot ? 1 : -1;
+
+    const outAnim = screenEl.animate(
+      [
+        { transform: 'none', opacity: 1 },
+        {
+          transform: `translateX(${-60 * dir}%) rotateY(${angle * dir}deg) scale(0.7)`,
+          opacity: 0,
+        },
+      ],
+      { duration: 450, easing: 'cubic-bezier(0.76, 0, 0.24, 1)', fill: 'forwards' }
+    );
+
+    try {
+      await outAnim.finished;
+    } catch {
+      // ignore
+    }
+
+    setIsForgotPassword(targetForgot);
+    setForgotStep('EMAIL');
+    setForgotError('');
+    if (targetForgot) {
+      setForgotEmail(loginEmail || '');
+    }
+    outAnim.cancel();
+
+    const inAnim = screenEl.animate(
+      [
+        {
+          transform: `translateX(${60 * dir}%) rotateY(${-angle * dir}deg) scale(0.7)`,
+          opacity: 0,
+        },
+        { transform: 'none', opacity: 1 },
+      ],
+      { duration: 450, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'forwards' }
+    );
+
+    const revealItems = Array.from(screenEl.querySelectorAll<HTMLElement>('.rv'));
+    const revealAnims = revealItems.map((el, idx) =>
+      el.animate(
+        [
+          { transform: 'translateY(16px)', opacity: 0 },
+          { transform: 'translateY(0)', opacity: 1 },
+        ],
+        {
+          duration: 500,
+          delay: 120 + idx * 55,
+          easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+          fill: 'both',
+        }
+      )
+    );
+
+    try {
+      await inAnim.finished;
+    } catch {
+      // ignore
+    }
+
+    inAnim.cancel();
+    revealAnims.forEach((a) => {
+      try {
+        a.cancel();
+      } catch {
+        // ignore
+      }
+    });
+
+    busyRef.current = false;
+    requestAnimationFrame(() => {
+      const firstInput = screenEl.querySelector<HTMLInputElement>(
+        'input:not([type="hidden"]):not([disabled])'
+      );
+      firstInput?.focus({ preventScroll: true });
+    });
   };
 
   const handleSendOtp = async (targetEmail?: string) => {
@@ -200,8 +443,9 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
       return;
     }
 
-    if (!forgotNewPassword || forgotNewPassword.length < 6) {
-      setForgotError('New password must be at least 6 characters long.');
+    const pwdError = validatePasswordComplexity(forgotNewPassword);
+    if (pwdError) {
+      setForgotError(pwdError);
       return;
     }
 
@@ -235,6 +479,12 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
 
     if (!loginEmail || !loginPassword) {
       setLoginError('Please enter both your work email and password.');
+      return;
+    }
+
+    const loginPwdError = validatePasswordComplexity(loginPassword);
+    if (loginPwdError) {
+      setLoginError(loginPwdError);
       return;
     }
 
@@ -281,8 +531,9 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
       return;
     }
 
-    if (signupPassword.length < 6) {
-      setSignupError('Password must be at least 6 characters.');
+    const signupPwdError = validatePasswordComplexity(signupPassword);
+    if (signupPwdError) {
+      setSignupError(signupPwdError);
       return;
     }
 
@@ -322,25 +573,20 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8 relative overflow-hidden transition-colors">
-      {/* Theme Toggle Top-Right */}
-      <div className="absolute top-5 right-4 sm:top-6 sm:right-6 z-30">
-        <ThemeToggle showLabel />
-      </div>
-
-      {/* Ambient background glows for glassy depth */}
-      <div className="absolute -top-24 -left-24 w-[520px] h-[520px] bg-brand-600/20 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute top-1/3 right-1/4 w-[460px] h-[460px] bg-sky-500/15 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-24 -right-20 w-[500px] h-[500px] bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
+    <div className="min-h-screen bg-[#EAF4FC] dark:bg-[#05080f] flex flex-col justify-center py-8 sm:py-10 px-3 sm:px-6 lg:px-8 relative overflow-hidden transition-colors">
+      {/* Ambient background glows */}
+      <div className="absolute -top-24 -left-24 w-[520px] h-[520px] bg-[#2563eb]/20 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-1/3 right-1/4 w-[460px] h-[460px] bg-[#cfe8ff]/15 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-24 -right-20 w-[500px] h-[500px] bg-[#2563eb]/15 rounded-full blur-3xl pointer-events-none" />
 
       {/* Main Container */}
-      <div className="sm:mx-auto sm:w-full sm:max-w-5xl relative z-10">
+      <div className="sm:mx-auto w-full max-w-[1120px] relative z-10">
         {/* Mobile Segmented Glassy Toggle Bar */}
-        <div className="md:hidden mb-6">
-          <div className="relative flex rounded-2xl p-1 bg-slate-900/50 backdrop-blur-xl border border-white/15 shadow-lg">
+        <div className="min-[760px]:hidden mb-5">
+          <div className="relative flex rounded-2xl p-1 hros-glass-panel-strong shadow-lg">
             {/* Sliding Pill Indicator */}
             <div
-              className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-xl bg-brand-600 shadow transition-transform duration-300 ease-out ${
+              className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-xl hros-brand-cta shadow transition-transform duration-300 ease-out ${
                 isSignUp ? 'translate-x-[calc(100%+8px)]' : 'translate-x-0'
               }`}
             />
@@ -348,7 +594,7 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
               type="button"
               onClick={() => toggleMode(false)}
               className={`relative z-10 w-1/2 py-2.5 text-xs font-bold rounded-xl transition text-center ${
-                !isSignUp ? 'text-brand-text' : 'text-slate-400 hover:text-slate-200'
+                !isSignUp ? 'text-white' : 'text-[#1E4D7B] dark:text-[#7DA0CA] hover:text-[#021024] dark:hover:text-white'
               }`}
             >
               Sign In
@@ -357,33 +603,39 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
               type="button"
               onClick={() => toggleMode(true)}
               className={`relative z-10 w-1/2 py-2.5 text-xs font-bold rounded-xl transition text-center ${
-                isSignUp ? 'text-brand-text' : 'text-slate-400 hover:text-slate-200'
+                isSignUp ? 'text-white' : 'text-[#1E4D7B] dark:text-[#7DA0CA] hover:text-[#021024] dark:hover:text-white'
               }`}
             >
-              Sign Up
+              Create Account
             </button>
           </div>
         </div>
 
-        {/* Desktop & Tablet Glassmorphic Diagonal Wipe Card */}
-        <div className="relative w-full rounded-3xl overflow-hidden shadow-[0_25px_70px_-15px_rgba(2,16,36,0.55)] border border-white/20 dark:border-white/10 ring-1 ring-inset ring-white/15 bg-slate-900/45 backdrop-blur-2xl transition-all duration-500 min-h-0 md:min-h-[660px] flex flex-col md:flex-row">
-          {/* Subtle top glass specular highlight */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent z-30" />
-          
-          {/* ============================================================== */}
-          {/* LEFT PANEL: SIGN IN FORM (Slides down into view on Login)       */}
-          {/* ============================================================== */}
-          <div
-            className={`relative z-20 w-full md:w-1/2 p-5 sm:p-8 md:px-10 md:py-2 flex flex-col justify-center md:justify-evenly transition-all duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              isSignUp
-                ? 'md:opacity-0 md:-translate-y-16 md:pointer-events-none hidden md:flex'
-                : 'opacity-100 translate-y-0 pointer-events-auto flex'
-            }`}
-          >
-            <div className="max-w-md w-full mx-auto mb-6 md:mb-0 flex justify-center md:justify-start">
-              <Logo size="xl" href="/" />
-            </div>
-            <div className="max-w-md w-full mx-auto bg-slate-900 dark:bg-slate-900/90 backdrop-blur-xl rounded-2xl p-6 sm:p-7 border border-slate-800/80 dark:border-white/10 shadow-xl">
+        {/* 3D Carousel Stage */}
+        <div
+          style={{ perspective: '1800px' }}
+          className="relative w-full"
+        >
+          <div className="relative w-full rounded-[28px] border border-[#7DA0CA]/40 dark:border-[#cfe8ff]/15 shadow-[0_25px_70px_-15px_rgba(2,16,36,0.22)] dark:shadow-[0_30px_90px_-20px_rgba(0,0,0,0.85)] overflow-hidden grid grid-cols-1 min-h-[580px] md:min-h-[620px]">
+            {/* ============================================================== */}
+            {/* SCREEN 1: SIGN IN TO HROS (Two-Column 3D Carousel Slide)       */}
+            {/* ============================================================== */}
+            <div
+              ref={loginScreenRef}
+              aria-hidden={isSignUp}
+              style={{
+                visibility: isSignUp ? 'hidden' : 'visible',
+                zIndex: isSignUp ? 0 : 20,
+                pointerEvents: isSignUp ? 'none' : 'auto',
+              }}
+              className="col-start-1 row-start-1 w-full bg-white dark:bg-[#0a0f1c] grid grid-cols-1 min-[760px]:grid-cols-12 min-h-[580px] md:min-h-[620px]"
+            >
+              {/* Left Column: Sign In Form (Clean Reference Spacing) */}
+              <div className="min-[760px]:col-span-7 px-6 py-8 sm:px-10 sm:py-10 lg:px-12 flex flex-col justify-center">
+                <div className="rv min-[760px]:hidden max-w-[480px] w-full mx-auto mb-8 flex justify-center">
+                  <Logo size="lg" href="/" />
+                </div>
+                <div className="rv max-w-[480px] w-full mx-auto">
               {isForgotPassword ? (
                 /* ============================================================== */
                 /* FORGOT PASSWORD (OTP) VIEW                                      */
@@ -439,10 +691,7 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                         <div className="text-center pt-3">
                           <button
                             type="button"
-                            onClick={() => {
-                              setIsForgotPassword(false);
-                              setForgotError('');
-                            }}
+                            onClick={() => toggleForgotPassword(false)}
                             className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white transition"
                           >
                             <ArrowLeft className="w-3.5 h-3.5" /> Back to Sign In
@@ -573,11 +822,7 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                         <div className="text-center pt-2">
                           <button
                             type="button"
-                            onClick={() => {
-                              setIsForgotPassword(false);
-                              setForgotStep('EMAIL');
-                              setForgotError('');
-                            }}
+                            onClick={() => toggleForgotPassword(false)}
                             className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white transition"
                           >
                             <ArrowLeft className="w-3.5 h-3.5" /> Back to Sign In
@@ -626,12 +871,14 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                 /* NORMAL SIGN IN FORM                                            */
                 /* ============================================================== */
                 <>
-                  <div className="mb-6">
-                    <span className="inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-brand-600/15 text-brand-300 border border-brand-500/30 mb-2">
+                  <div className="mb-8">
+                    <span className="block text-xs sm:text-sm font-bold uppercase tracking-[0.18em] text-[#2563eb] dark:text-[#7DA0CA] mb-2.5">
                       Welcome Back
                     </span>
-                    <h2 className="text-2xl font-black text-slate-100 tracking-tight">Sign In to HROS</h2>
-                    <p className="text-xs text-slate-400 mt-1">
+                    <h2 className="text-3xl sm:text-4xl font-black text-[#021024] dark:text-white tracking-tight">
+                      Sign In to HROS
+                    </h2>
+                    <p className="text-sm sm:text-base text-[#1E4D7B] dark:text-[#7DA0CA] mt-2.5 leading-relaxed">
                       Access your active projects, tasks, and reports
                     </p>
                   </div>
@@ -699,12 +946,7 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                         </label>
                         <button
                           type="button"
-                          onClick={() => {
-                            setIsForgotPassword(true);
-                            setForgotStep('EMAIL');
-                            setForgotEmail(loginEmail || '');
-                            setForgotError('');
-                          }}
+                          onClick={() => toggleForgotPassword(true)}
                           className="text-xs font-medium text-brand-400 hover:text-brand-300 transition"
                         >
                           Forgot password?
@@ -791,50 +1033,101 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                       variant="primary"
                       size="lg"
                       isLoading={loginLoading}
-                      className="w-full mt-2 font-semibold"
+                      className="w-full mt-2 font-semibold hover:-translate-y-0.5 transition-all"
                       icon={<ArrowRight className="w-4 h-4" />}
                     >
                       {loginOtpStep ? 'Verify OTP & Sign In' : 'Sign In'}
                     </Button>
                   </form>
 
-                  <div className="mt-6 pt-5 border-t border-slate-800 text-center text-xs text-slate-500 flex items-center justify-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                    <span>Protected by HROS Role-Based Access Control</span>
+                  {/* OR Divider + Switch link to Create Account */}
+                  <div className="mt-6 flex items-center gap-3">
+                    <div className="h-px flex-1 bg-[#7DA0CA]/25 dark:bg-[#cfe8ff]/10" />
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-[#1E4D7B]/70 dark:text-[#7DA0CA]/70">
+                      OR
+                    </span>
+                    <div className="h-px flex-1 bg-[#7DA0CA]/25 dark:bg-[#cfe8ff]/10" />
                   </div>
-
-                  {/* Mobile link to switch to signup */}
-                  <div className="md:hidden mt-4 text-center">
-                    <p className="text-xs text-slate-400">
+                  <div className="mt-5 text-center">
+                    <p className="text-sm text-[#1E4D7B] dark:text-slate-400">
                       Don&apos;t have an account?{' '}
                       <button
                         type="button"
                         onClick={() => toggleMode(true)}
-                        className="font-bold text-brand-400 hover:underline"
+                        className="font-bold text-[#2563eb] dark:text-[#cfe8ff] hover:underline cursor-pointer"
                       >
-                        Create Account
+                        Create account
                       </button>
                     </p>
                   </div>
                 </>
               )}
-            </div>
-          </div>
+                </div>
+              </div>
 
-          {/* ============================================================== */}
-          {/* RIGHT PANEL: SIGN UP FORM (Slides up into view on Sign Up)     */}
-          {/* ============================================================== */}
-          <div
-            className={`relative z-20 w-full md:w-1/2 p-5 sm:p-8 md:p-10 flex flex-col justify-center transition-all duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              !isSignUp
-                ? 'md:opacity-0 md:translate-y-16 md:pointer-events-none hidden md:flex'
-                : 'opacity-100 translate-y-0 pointer-events-auto flex'
-            }`}
-          >
-            <div className="max-w-md w-full mx-auto mb-6 flex justify-center md:justify-start">
-              <Logo size="xl" href="/" />
+              {/* Right Column: Decorative Dark-Blue Panel (Hidden < 760px) */}
+              <div className="auth-dark-panel hidden min-[760px]:flex min-[760px]:col-span-5 relative overflow-hidden bg-gradient-to-br from-[#061229] via-[#0a1836] to-[#05080f] border-l border-[#cfe8ff]/10 p-10 sm:p-12 lg:p-14 flex-col justify-center gap-10">
+                <div className="rv relative z-10 [&_span]:!text-white">
+                  <Logo size="xl" href="/" />
+                </div>
+
+                {/* Left-Aligned Editorial Invitation Copy */}
+                <div className="relative z-10 flex flex-col items-start text-left space-y-5">
+                  <div className="rv w-10 h-10 rounded-xl bg-[#2563eb]/20 border border-[#cfe8ff]/25 flex items-center justify-center text-[#cfe8ff] shadow-md">
+                    {isForgotPassword ? <KeyRound className="w-5 h-5" /> : <Users className="w-5 h-5" />}
+                  </div>
+                  <h3 className="rv text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-[1.15]">
+                    {isForgotPassword ? 'Account Recovery & OTP' : 'New to the Workspace?'}
+                  </h3>
+                  <p className="rv text-base lg:text-lg text-[#cfe8ff]/85 leading-relaxed max-w-[420px]">
+                    {isForgotPassword
+                      ? 'We verify password resets with a secure 6-digit One-Time Password dispatched directly to the registered User or Admin email.'
+                      : 'Create an account to join initiatives. Choose between standard User access or request Admin governance.'}
+                  </p>
+                  <div className="rv pt-4">
+                    {isForgotPassword ? (
+                      <button
+                        type="button"
+                        onClick={() => toggleForgotPassword(false)}
+                        className="inline-flex items-center gap-2.5 px-8 py-3.5 rounded-xl bg-[#cfe8ff] text-[#05080f] font-bold text-base shadow-lg hover:bg-white hover:-translate-y-0.5 active:scale-95 transition-all cursor-pointer"
+                      >
+                        <ArrowLeft className="w-5 h-5" />
+                        <span>Back to Sign In</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => toggleMode(true)}
+                        className="inline-flex items-center gap-2.5 px-8 py-3.5 rounded-xl bg-[#cfe8ff] text-[#05080f] font-bold text-base shadow-lg hover:bg-white hover:-translate-y-0.5 active:scale-95 transition-all cursor-pointer"
+                      >
+                        <span>Create account</span>
+                        <ArrowRight className="w-5 h-5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="max-w-md w-full mx-auto bg-slate-900 dark:bg-slate-900/90 backdrop-blur-xl rounded-2xl p-6 sm:p-7 border border-slate-800/80 dark:border-white/10 shadow-xl">
+
+            {/* ============================================================== */}
+            {/* SCREEN 2: CREATE YOUR ACCOUNT (Two-Column 3D Carousel Slide)   */}
+            {/* ============================================================== */}
+            <div
+              ref={signupScreenRef}
+              aria-hidden={!isSignUp}
+              style={{
+                visibility: !isSignUp ? 'hidden' : 'visible',
+                zIndex: !isSignUp ? 0 : 20,
+                pointerEvents: !isSignUp ? 'none' : 'auto',
+              }}
+              className="col-start-1 row-start-1 w-full bg-white dark:bg-[#0a0f1c] grid grid-cols-1 min-[760px]:grid-cols-12 min-h-[580px] md:min-h-[620px]"
+            >
+              {/* Right Column: Sign Up Form (Alternating Opposite Side) */}
+              <div className="min-[760px]:col-span-7 min-[760px]:order-2 px-6 py-8 sm:px-10 sm:py-10 lg:px-12 flex flex-col justify-center">
+                <div className="rv min-[760px]:hidden max-w-[480px] w-full mx-auto mb-8 flex justify-center">
+                  <Logo size="lg" href="/" />
+                </div>
+                <div className="rv max-w-[480px] w-full mx-auto">
               {adminRequestSuccess ? (
                 /* Success View when Registration Request is Submitted */
                 <div className="text-center py-6 space-y-5 animate-in fade-in duration-300">
@@ -876,23 +1169,22 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
               ) : (
                 /* Main Sign Up Form */
                 <>
-                  <div className="mb-5">
-                    <span className="inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-brand-600/15 text-brand-300 border border-brand-500/30 mb-2">
+                  <div className="mb-8">
+                    <span className="block text-xs sm:text-sm font-bold uppercase tracking-[0.18em] text-[#2563eb] dark:text-[#7DA0CA] mb-2.5">
                       Create Account
                     </span>
-                    <h2 className="text-2xl font-black text-slate-100 tracking-tight">Join HROS Workspace</h2>
-                    <p className="text-xs text-slate-400 mt-1">
-                      Fill out your details to submit your registration request
-                    </p>
+                    <h2 className="text-3xl sm:text-4xl font-black text-[#021024] dark:text-white tracking-tight">
+                      Join HROS Workspace
+                    </h2>
                   </div>
 
                   {signupError && (
-                    <div className="mb-4 p-3.5 rounded-xl bg-rose-950/60 border border-rose-800/80 text-rose-200 text-xs font-medium leading-relaxed">
+                    <div className="mb-5 p-4 rounded-xl bg-rose-950/60 border border-rose-800/80 text-rose-200 text-sm font-medium leading-relaxed">
                       {signupError}
                     </div>
                   )}
 
-                  <form onSubmit={handleSignupSubmit} className="space-y-3.5" autoComplete="off">
+                  <form onSubmit={handleSignupSubmit} className="space-y-5" autoComplete="off">
                     {/* Hidden trap inputs to prevent browser from auto-filling credentials on load */}
                     <input
                       type="text"
@@ -910,13 +1202,6 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                       aria-hidden="true"
                       autoComplete="new-password"
                     />
-
-                    <div className="p-3 rounded-xl bg-slate-850/60 border border-slate-800 text-xs text-slate-300 flex items-start gap-2.5">
-                      <ShieldCheck className="w-4 h-4 text-brand-400 shrink-0 mt-0.5" />
-                      <p className="text-[11px] leading-relaxed text-slate-400">
-                        All new registrations are reviewed and authorized before workspace access is granted.
-                      </p>
-                    </div>
 
                     <Input
                       label="Full Name"
@@ -1014,181 +1299,69 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                       variant="primary"
                       size="lg"
                       isLoading={signupLoading}
-                      className="w-full mt-2 font-semibold"
+                      className="w-full mt-2 font-semibold hover:-translate-y-0.5 transition-all"
                       icon={<ArrowRight className="w-4 h-4" />}
                     >
                       {role === 'ADMIN' ? 'Request Admin Access' : 'Create Account'}
                     </Button>
                   </form>
 
-                  {/* Mobile link to switch to login */}
-                  <div className="md:hidden mt-4 text-center">
-                    <p className="text-xs text-slate-400">
+                  {/* OR Divider + Switch link to Sign In */}
+                  <div className="mt-5 flex items-center gap-3">
+                    <div className="h-px flex-1 bg-[#7DA0CA]/25 dark:bg-[#cfe8ff]/10" />
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-[#1E4D7B]/70 dark:text-[#7DA0CA]/70">
+                      OR
+                    </span>
+                    <div className="h-px flex-1 bg-[#7DA0CA]/25 dark:bg-[#cfe8ff]/10" />
+                  </div>
+                  <div className="mt-5 text-center">
+                    <p className="text-sm text-[#1E4D7B] dark:text-slate-400">
                       Already have an account?{' '}
                       <button
                         type="button"
                         onClick={() => toggleMode(false)}
-                        className="font-bold text-brand-400 hover:underline"
+                        className="font-bold text-[#2563eb] dark:text-[#cfe8ff] hover:underline cursor-pointer"
                       >
-                        Sign In
+                        Sign in
                       </button>
                     </p>
                   </div>
                 </>
               )}
-            </div>
-          </div>
+                </div>
+              </div>
 
-          {/* ============================================================== */}
-          {/* DESKTOP CORNER-TO-CORNER DIAGONAL GLASS WIPE (UP & DOWN)       */}
-          {/* ============================================================== */}
-          {/* Left-Down / Top-Left corner-to-corner glass wedge:
-              Visible on Sign Up; goes UP slowly when clicking Login */}
-          <div
-            aria-hidden="true"
-            className={`hidden md:block pointer-events-none absolute inset-0 z-10 backdrop-blur-2xl transition-all duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              isSignUp ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0'
-            }`}
-            style={{
-              clipPath: 'polygon(0% 0%, 100% 0%, 0% 100%)',
-              background:
-                'linear-gradient(135deg, rgba(2, 16, 36, 0.86) 0%, rgba(5, 38, 89, 0.82) 55%, rgba(30, 77, 123, 0.78) 100%)',
-              boxShadow: 'inset 0 0 0 1px rgba(193, 232, 255, 0.2)',
-            }}
-          />
+              {/* Left Column: Decorative Dark-Blue Panel (Hidden < 760px) */}
+              <div className="auth-dark-panel hidden min-[760px]:flex min-[760px]:col-span-5 min-[760px]:order-1 relative overflow-hidden bg-gradient-to-br from-[#061229] via-[#0a1836] to-[#05080f] border-r border-[#cfe8ff]/10 p-10 sm:p-12 lg:p-14 flex-col justify-center gap-10">
+                <div className="rv relative z-10 [&_span]:!text-white">
+                  <Logo size="xl" href="/" />
+                </div>
 
-          {/* Right-Top / Bottom-Right corner-to-corner glass wedge:
-              Comes DOWN slowly when clicking Login; goes UP when clicking Sign Up */}
-          <div
-            aria-hidden="true"
-            className={`hidden md:block pointer-events-none absolute inset-0 z-10 backdrop-blur-2xl transition-all duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              !isSignUp ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0'
-            }`}
-            style={{
-              clipPath: 'polygon(100% 0%, 100% 100%, 0% 100%)',
-              background:
-                'linear-gradient(135deg, rgba(2, 16, 36, 0.86) 0%, rgba(5, 38, 89, 0.82) 55%, rgba(30, 77, 123, 0.78) 100%)',
-              boxShadow: 'inset 0 0 0 1px rgba(193, 232, 255, 0.2)',
-            }}
-          />
-
-          {/* Overlay content panel aligned to the active corner half */}
-          <div
-            className={`hidden md:flex absolute top-0 bottom-0 w-1/2 z-30 p-10 flex-col justify-between pointer-events-none transition-all duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              isSignUp ? 'left-0 -translate-y-2' : 'left-1/2 translate-y-2'
-            }`}
-          >
-            {/* Top spacer */}
-            <div />
-
-            {/* Middle Message that shifts based on state */}
-            <div
-              className={`pointer-events-auto space-y-4 my-auto transition-all duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                isSignUp ? '-translate-y-3' : 'translate-y-3'
-              }`}
-            >
-              {isSignUp ? (
-                /* When on Sign Up: Show invitation to Sign In */
-                <div className="space-y-4 animate-in fade-in duration-500">
-                  <div className="w-12 h-12 rounded-2xl bg-[#052659] dark:bg-[#C1E8FF]/15 border border-[#052659]/30 dark:border-[#C1E8FF]/25 flex items-center justify-center text-[#C1E8FF] shadow-md">
-                    <ShieldCheck className="w-6 h-6" />
+                {/* Left-Aligned Editorial Invitation Copy */}
+                <div className="relative z-10 flex flex-col items-start text-left space-y-5">
+                  <div className="rv w-10 h-10 rounded-xl bg-[#2563eb]/20 border border-[#cfe8ff]/25 flex items-center justify-center text-[#cfe8ff] shadow-md">
+                    <ShieldCheck className="w-5 h-5" />
                   </div>
-                  <h3
-                    className="text-3xl font-black !text-white tracking-tight"
-                    style={{ color: '#FFFFFF', textShadow: '0 1px 3px rgba(2, 16, 36, 0.9), 0 2px 10px rgba(2, 16, 36, 0.7)' }}
-                  >
-                    <span style={{ color: '#FFFFFF' }}>Already part of HROS?</span>
+                  <h3 className="rv text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-[1.15]">
+                    Already part of HROS?
                   </h3>
-                  <p
-                    className="text-sm text-[#C1E8FF] dark:text-[#7DA0CA] leading-relaxed max-w-sm"
-                    style={{ textShadow: '0 1px 2px rgba(2, 16, 36, 0.75)' }}
-                  >
+                  <p className="rv text-base lg:text-lg text-[#cfe8ff]/85 leading-relaxed max-w-[420px]">
                     Sign in with your verified credentials to access your real-time analytics, task boards, and member directories.
                   </p>
-                  <div className="pt-2">
+                  <div className="rv pt-4">
                     <button
                       type="button"
                       onClick={() => toggleMode(false)}
-                      className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#C1E8FF] text-[#021024] font-bold text-sm shadow-lg hover:bg-white hover:scale-105 active:scale-95 transition-all"
+                      className="inline-flex items-center gap-2.5 px-8 py-3.5 rounded-xl bg-[#cfe8ff] text-[#05080f] font-bold text-base shadow-lg hover:bg-white hover:-translate-y-0.5 active:scale-95 transition-all cursor-pointer"
                     >
-                      <ArrowLeft className="w-4 h-4" />
-                      <span>Switch to Sign In</span>
+                      <ArrowLeft className="w-5 h-5" />
+                      <span>Sign in</span>
                     </button>
                   </div>
                 </div>
-              ) : isForgotPassword ? (
-                /* When on Forgot Password: Show Account Recovery Details */
-                <div className="space-y-4 animate-in fade-in duration-500">
-                  <div className="w-12 h-12 rounded-2xl bg-[#052659] dark:bg-[#C1E8FF]/15 border border-[#052659]/30 dark:border-[#C1E8FF]/25 flex items-center justify-center text-[#C1E8FF] shadow-md">
-                    <KeyRound className="w-6 h-6" />
-                  </div>
-                  <h3
-                    className="text-3xl font-black !text-white tracking-tight"
-                    style={{ color: '#FFFFFF', textShadow: '0 1px 3px rgba(2, 16, 36, 0.9), 0 2px 10px rgba(2, 16, 36, 0.7)' }}
-                  >
-                    <span style={{ color: '#FFFFFF' }}>Account Recovery &amp; OTP</span>
-                  </h3>
-                  <p
-                    className="text-sm text-[#C1E8FF] dark:text-[#7DA0CA] leading-relaxed max-w-sm"
-                    style={{ textShadow: '0 1px 2px rgba(2, 16, 36, 0.75)' }}
-                  >
-                    We verify password resets with a secure 6-digit One-Time Password dispatched directly to the registered User or Admin email.
-                  </p>
-                  <div className="pt-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsForgotPassword(false);
-                        setForgotStep('EMAIL');
-                        setForgotError('');
-                      }}
-                      className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#C1E8FF] text-[#021024] font-bold text-sm shadow-lg hover:bg-white hover:scale-105 active:scale-95 transition-all"
-                    >
-                      <ArrowLeft className="w-4 h-4" />
-                      <span>Back to Sign In</span>
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                /* When on Sign In: Show invitation to Sign Up */
-                <div className="space-y-4 animate-in fade-in duration-500">
-                  <div className="w-12 h-12 rounded-2xl bg-[#052659] dark:bg-[#C1E8FF]/15 border border-[#052659]/30 dark:border-[#C1E8FF]/25 flex items-center justify-center text-[#C1E8FF] shadow-md">
-                    <Users className="w-6 h-6" />
-                  </div>
-                  <h3
-                    className="text-3xl font-black !text-white tracking-tight"
-                    style={{ color: '#FFFFFF', textShadow: '0 1px 3px rgba(2, 16, 36, 0.9), 0 2px 10px rgba(2, 16, 36, 0.7)' }}
-                  >
-                    <span style={{ color: '#FFFFFF' }}>New to the Workspace?</span>
-                  </h3>
-                  <p
-                    className="text-sm text-[#C1E8FF] dark:text-[#7DA0CA] leading-relaxed max-w-sm"
-                    style={{ textShadow: '0 1px 2px rgba(2, 16, 36, 0.75)' }}
-                  >
-                    Create an account to join initiatives. Choose between standard <strong>User</strong> access or request <strong>Admin</strong> governance.
-                  </p>
-                  <div className="pt-2">
-                    <button
-                      type="button"
-                      onClick={() => toggleMode(true)}
-                      className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#C1E8FF] text-[#021024] font-bold text-sm shadow-lg hover:bg-white hover:scale-105 active:scale-95 transition-all"
-                    >
-                      <span>Create Account</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              )}
+              </div>
             </div>
-
-            {/* Bottom spacer */}
-            <div />
           </div>
-        </div>
-
-        {/* Footer info */}
-        <div className="flex items-center justify-center text-xs text-slate-500 mt-6">
-          <span>HROS Workspace &bull; Enterprise-grade role-based access control</span>
         </div>
       </div>
     </div>

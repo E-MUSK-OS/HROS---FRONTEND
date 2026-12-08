@@ -35,7 +35,7 @@ export function ThemeToggle({
         {theme === 'dark' ? (
           <Sun className="w-4 h-4 text-amber-500 transition-transform duration-300 hover:rotate-45" />
         ) : (
-          <Moon className="w-4 h-4 text-cyan-300 transition-transform duration-300 hover:-rotate-12" />
+          <Moon className="w-4 h-4 text-[#052659] transition-transform duration-300 hover:-rotate-12" />
         )}
       </div>
       {showLabel && (

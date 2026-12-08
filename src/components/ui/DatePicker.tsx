@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -95,10 +96,16 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   size = 'md',
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const [openUpward, setOpenUpward] = useState(false);
-  const [alignRight, setAlignRight] = useState(false);
+  const [popoverCoords, setPopoverCoords] = useState<{
+    top?: number;
+    bottom?: number;
+    left: number;
+    maxHeight: number;
+    openUpward: boolean;
+  } | null>(null);
   const [viewMode, setViewMode] = useState<'days' | 'months' | 'years'>('days');
 
   // Internal value
@@ -135,41 +142,61 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     }
   }, [isOpen, activeDate]);
 
-  // Flip upward if near viewport bottom & align right if near right edge
+  // Position portaled calendar popover within nearest dialog/viewport bounds
+  const updatePlacement = useCallback(() => {
+    const el = triggerRef.current || containerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const dialogEl = el.closest('[role="dialog"]') as HTMLElement | null;
+    const bounds = dialogEl
+      ? dialogEl.getBoundingClientRect()
+      : { top: 0, bottom: window.innerHeight, left: 0, right: window.innerWidth };
+    const popoverWidth = Math.min(300, window.innerWidth - 16);
+    const spaceBelow = Math.min(window.innerHeight, bounds.bottom) - rect.bottom - 10;
+    const spaceAbove = rect.top - Math.max(0, bounds.top) - 10;
+    const estimatedHeight = 330;
+    const shouldOpenUpward = spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
+    const available = shouldOpenUpward ? spaceAbove : spaceBelow;
+
+    setPopoverCoords({
+      top: shouldOpenUpward ? undefined : rect.bottom + 6,
+      bottom: shouldOpenUpward ? window.innerHeight - rect.top + 6 : undefined,
+      left: Math.max(8, Math.min(rect.left, window.innerWidth - popoverWidth - 8)),
+      maxHeight: dialogEl ? Math.max(150, available) : Math.max(240, available),
+      openUpward: shouldOpenUpward,
+    });
+  }, []);
+
   useEffect(() => {
-    if (!isOpen || !containerRef.current) return;
-
-    const updatePlacement = () => {
-      if (!containerRef.current) return;
-      const rect = containerRef.current.getBoundingClientRect();
-      const popoverEstimatedHeight = 210;
-      const spaceBelow = window.innerHeight - rect.bottom;
-      const spaceAbove = rect.top;
-
-      // Open downward by default; only flip upward when space below is very tight (< 210px) and above is clearly larger
-      const shouldOpenUpward = spaceBelow < popoverEstimatedHeight && spaceAbove > spaceBelow + 60;
-      setOpenUpward(shouldOpenUpward);
-
-      if (rect.left + 300 > window.innerWidth || rect.left > window.innerWidth / 2) {
-        setAlignRight(true);
-      } else {
-        setAlignRight(false);
-      }
-    };
+    if (!isOpen) {
+      setPopoverCoords(null);
+      return;
+    }
 
     updatePlacement();
-    window.addEventListener('resize', updatePlacement);
-    window.addEventListener('scroll', updatePlacement, true);
-    return () => {
-      window.removeEventListener('resize', updatePlacement);
-      window.removeEventListener('scroll', updatePlacement, true);
+    const handleScrollOrResize = (e: Event) => {
+      if (popoverRef.current && e.target instanceof Node && popoverRef.current.contains(e.target)) {
+        return;
+      }
+      updatePlacement();
     };
-  }, [isOpen]);
+    window.addEventListener('resize', handleScrollOrResize);
+    window.addEventListener('scroll', handleScrollOrResize, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener('resize', handleScrollOrResize);
+      window.removeEventListener('scroll', handleScrollOrResize, { capture: true });
+    };
+  }, [isOpen, updatePlacement]);
 
   // Click outside listener
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent | TouchEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(target) &&
+        (!popoverRef.current || !popoverRef.current.contains(target))
+      ) {
         setIsOpen(false);
       }
     };
@@ -328,12 +355,13 @@ export const DatePicker: React.FC<DatePickerProps> = ({
 
       {/* Trigger Button */}
       <button
+        ref={triggerRef}
         type="button"
         disabled={disabled}
         onClick={() => !disabled && setIsOpen((prev) => !prev)}
         className={cn(
           'w-full flex items-center justify-between text-left rounded-xl transition-all duration-200 outline-none',
-          'bg-white dark:bg-slate-900 border text-slate-800 dark:text-white',
+          'bg-white/85 dark:bg-[#021024]/70 backdrop-blur-md border text-[#021024] dark:text-white',
           'hover:border-brand-500/80 dark:hover:border-brand-500/80',
           size === 'sm' && 'px-3 py-1.5 text-xs',
           size === 'md' && 'px-3.5 py-2.5 text-sm',
@@ -358,7 +386,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
             className={cn(
               'truncate font-medium',
               internalValue
-                ? 'text-slate-900 dark:text-slate-100'
+                ? 'text-[#021024] dark:text-slate-100'
                 : 'text-slate-400 dark:text-slate-500'
             )}
           >
@@ -387,17 +415,29 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         </div>
       </button>
 
-      {/* Calendar Popover */}
-      {isOpen && (
-        <div
-          ref={popoverRef}
-          className={cn(
-            'dp-popover absolute z-50 w-72 sm:w-80 max-w-[calc(100vw-32px)] max-h-[min(380px,calc(100dvh-2rem))] overflow-y-auto p-3 rounded-2xl shadow-2xl backdrop-blur-xl border',
-            'animate-in fade-in zoom-in-95 duration-150',
-            alignRight ? 'right-0' : 'left-0',
-            openUpward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
-          )}
-        >
+      {/* Calendar Popover (Portaled to body to prevent clipping & modal scrolling) */}
+      {typeof document !== 'undefined' &&
+        isOpen &&
+        popoverCoords &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            onClick={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+            style={{
+              position: 'fixed',
+              top: popoverCoords.top,
+              bottom: popoverCoords.bottom,
+              left: popoverCoords.left,
+              maxHeight: `${popoverCoords.maxHeight}px`,
+              zIndex: 9999,
+            }}
+            className={cn(
+              'dp-popover w-72 sm:w-80 max-w-[calc(100vw-16px)] overflow-y-auto p-3 rounded-2xl shadow-2xl backdrop-blur-xl border',
+              'animate-in fade-in zoom-in-95 duration-150',
+              popoverCoords.openUpward ? 'origin-bottom' : 'origin-top'
+            )}
+          >
           {/* Header */}
           <div className="flex items-center justify-between pb-2 mb-1.5 border-b border-slate-100 dark:border-slate-800/80">
             {viewMode === 'days' && (
@@ -405,7 +445,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                 <button
                   type="button"
                   onClick={handlePrevMonth}
-                  className="p-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  className="p-1.5 rounded-xl text-[#052659] dark:text-slate-300 hover:bg-[#EAF4FC] dark:hover:bg-slate-800 transition-colors"
                   aria-label="Previous Month"
                 >
                   <ChevronLeft className="w-4 h-4" />
@@ -415,14 +455,14 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                   <button
                     type="button"
                     onClick={() => setViewMode('months')}
-                    className="px-2.5 py-1 text-xs font-bold text-slate-800 dark:text-slate-100 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                    className="px-2.5 py-1 text-xs font-bold text-[#021024] dark:text-slate-100 rounded-lg hover:bg-[#EAF4FC] dark:hover:bg-slate-800 transition-colors"
                   >
                     {MONTH_NAMES[viewMonth]}
                   </button>
                   <button
                     type="button"
                     onClick={() => setViewMode('years')}
-                    className="px-2.5 py-1 text-xs font-bold text-brand-600 dark:text-brand-400 rounded-lg hover:bg-brand-50 dark:hover:bg-brand-950/40 transition-colors"
+                    className="px-2.5 py-1 text-xs font-bold text-[#2563EB] dark:text-brand-400 rounded-lg hover:bg-[#EAF4FC] dark:hover:bg-brand-950/40 transition-colors"
                   >
                     {viewYear}
                   </button>
@@ -431,7 +471,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                 <button
                   type="button"
                   onClick={handleNextMonth}
-                  className="p-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  className="p-1.5 rounded-xl text-[#052659] dark:text-slate-300 hover:bg-[#EAF4FC] dark:hover:bg-slate-800 transition-colors"
                   aria-label="Next Month"
                 >
                   <ChevronRight className="w-4 h-4" />
@@ -441,7 +481,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
 
             {viewMode === 'months' && (
               <div className="w-full flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                <span className="text-xs font-bold text-[#021024] dark:text-slate-100">
                   Select Month
                 </span>
                 <button
@@ -459,17 +499,17 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                 <button
                   type="button"
                   onClick={() => setViewYear((y) => y - 12)}
-                  className="p-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  className="p-1.5 rounded-xl text-[#052659] dark:text-slate-300 hover:bg-[#EAF4FC] dark:hover:bg-slate-800 transition-colors"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                <span className="text-xs font-bold text-[#021024] dark:text-slate-100">
                   {yearRange[0]} – {yearRange[yearRange.length - 1]}
                 </span>
                 <button
                   type="button"
                   onClick={() => setViewYear((y) => y + 12)}
-                  className="p-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  className="p-1.5 rounded-xl text-[#052659] dark:text-slate-300 hover:bg-[#EAF4FC] dark:hover:bg-slate-800 transition-colors"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -485,7 +525,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                 {WEEKDAYS.map((wd) => (
                   <span
                     key={wd}
-                    className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 py-1"
+                    className="text-[11px] font-bold text-[#1E4D7B] dark:text-slate-400 py-1"
                   >
                     {wd}
                   </span>
@@ -509,8 +549,8 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                         // Non-selected day
                         !d.isSelected && [
                           d.isCurrentMonth
-                            ? 'text-slate-800 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600 dark:hover:text-blue-300'
-                            : 'text-slate-400 dark:text-slate-500 opacity-60 hover:bg-slate-100 dark:hover:bg-slate-800/60',
+                            ? 'text-[#021024] dark:text-slate-200 hover:bg-[#EAF4FC] dark:hover:bg-blue-950/40 hover:text-[#2563EB] dark:hover:text-blue-300'
+                            : 'text-[#5483B3] dark:text-slate-500 opacity-75 hover:bg-[#F0F8FF] dark:hover:bg-slate-800/60',
                         ],
                         // Today indicator
                         d.isToday &&
@@ -614,7 +654,8 @@ export const DatePicker: React.FC<DatePickerProps> = ({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {error && <p className="text-xs font-medium text-rose-500 dark:text-rose-400">{error}</p>}

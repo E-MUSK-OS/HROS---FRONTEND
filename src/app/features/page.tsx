@@ -2,10 +2,9 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { motion } from 'framer-motion';
 import { useAuth } from '@/context/AuthContext';
-import { PublicHeader } from '@/components/layout/PublicHeader';
-import { PublicFooter } from '@/components/layout/PublicFooter';
-import { CtaCard } from '@/components/ui/CtaCard';
+import { LandingPageShell } from '@/components/landing/LandingPageShell';
 import {
   MessageSquare,
   Kanban,
@@ -13,21 +12,15 @@ import {
   Users,
   Bell,
   ShieldCheck,
-  Zap,
-  Clock,
-  Sparkles,
   ArrowRight,
   CheckCircle2,
-  Lock,
   ExternalLink,
-  Layers,
-  Smile,
-  Mic,
-  Paperclip,
 } from 'lucide-react';
+import styles from '@/components/landing/landing.module.css';
 
 export default function FeaturesPage() {
   const { user } = useAuth();
+
   const features = [
     {
       title: 'WhatsApp-Grade Team Chat',
@@ -35,8 +28,11 @@ export default function FeaturesPage() {
       badge: 'Real-Time Messaging',
       desc: 'Sub-20ms WebSocket streaming conversations, 1-on-1 direct messaging, department channels, audio voice notes, and sovereign message soft-deletion compliance.',
       icon: MessageSquare,
-      gradient: 'from-blue-500/20 to-cyan-500/20 text-blue-400 border-blue-500/30',
-      highlights: ['Audio voice recordings with instant playback', 'Drag-and-drop media & sprint asset sharing', 'Audit-preserved soft-deletions for compliance'],
+      highlights: [
+        'Audio voice recordings with instant playback',
+        'Drag-and-drop media & sprint asset sharing',
+        'Audit-preserved soft-deletions for compliance',
+      ],
       metrics: '< 20ms delivery latency',
     },
     {
@@ -45,9 +41,12 @@ export default function FeaturesPage() {
       badge: 'Agile Task Pipeline',
       desc: 'Visualize team velocity with responsive drag-and-drop task pipelines, multi-tier priority badges, milestone deadlines, and real-time team progress.',
       icon: Kanban,
-      gradient: 'from-indigo-500/20 to-purple-500/20 text-indigo-400 border-indigo-500/30',
-      highlights: ['Fluid drag-and-drop column transitions', 'Assignee workload balancing & notifications', 'Subtask checklist milestones with live progress'],
-      metrics: '3.5x faster task velocity',
+      highlights: [
+        'Fluid drag-and-drop column transitions',
+        'Assignee workload balancing & notifications',
+        'Subtask checklist milestones with live progress',
+      ],
+      metrics: 'Kanban & Subtasks',
     },
     {
       title: 'Automated Leave & Time-Off',
@@ -55,9 +54,12 @@ export default function FeaturesPage() {
       badge: 'HR Automation',
       desc: 'Frictionless leave applications with instant manager approval workflows, department absence calendar, and automated quota balances.',
       icon: Calendar,
-      gradient: 'from-emerald-500/20 to-teal-500/20 text-emerald-400 border-emerald-500/30',
-      highlights: ['30-second multi-tier leave requests', 'One-click manager approvals with notifications', 'Automated quota balance deductions & holiday sync'],
-      metrics: '10x faster leave approvals',
+      highlights: [
+        'Structured employee leave requests',
+        'One-click manager approvals with notifications',
+        'Working-hour & punching-sheet payroll sync',
+      ],
+      metrics: 'Instant Approval Flow',
     },
     {
       title: 'Department & Org Hierarchy',
@@ -65,9 +67,12 @@ export default function FeaturesPage() {
       badge: 'Governance Structure',
       desc: 'Structured organization charts, department manager assignments, granular Role-Based Access Control (RBAC), and centralized employee directories.',
       icon: Users,
-      gradient: 'from-amber-500/20 to-orange-500/20 text-amber-400 border-amber-500/30',
-      highlights: ['Department manager delegation powers', 'Strict Super Admin / Admin / Member boundaries', 'Centralized employee directory & profiles'],
-      metrics: '100% RBAC security enforcement',
+      highlights: [
+        'Department manager delegation powers',
+        'Strict Super Admin / Admin / Member boundaries',
+        'Centralized employee directory & profiles',
+      ],
+      metrics: '100% RBAC enforcement',
     },
     {
       title: 'Company Broadcasts & Pinboard',
@@ -75,9 +80,12 @@ export default function FeaturesPage() {
       badge: 'Internal Communications',
       desc: 'Never miss vital company updates. Publish announcements with priority banners, expiry schedules, and read confirmation tracking.',
       icon: Bell,
-      gradient: 'from-rose-500/20 to-pink-500/20 text-rose-400 border-rose-500/30',
-      highlights: ['Priority alert banners on all dashboard views', 'Read confirmation receipt tracking', 'Department-targeted broadcast notifications'],
-      metrics: '100% organization reach',
+      highlights: [
+        'Priority alert banners on all dashboard views',
+        'Read confirmation receipt tracking',
+        'Department-targeted broadcast notifications',
+      ],
+      metrics: 'Organization-wide reach',
     },
     {
       title: 'Sovereign Audit Trail & Logs',
@@ -85,127 +93,133 @@ export default function FeaturesPage() {
       badge: 'Enterprise Security',
       desc: 'Enterprise-grade compliance. Track every message deletion, role escalation, task change, and administrative action with immutable logs.',
       icon: ShieldCheck,
-      gradient: 'from-sky-500/20 to-blue-500/20 text-sky-400 border-sky-500/30',
-      highlights: ['Permanent deletion preservation with timestamps', 'Role promotion and privilege escalation logs', 'Searchable forensic compliance explorer'],
-      metrics: 'Cryptographically immutable store',
+      highlights: [
+        'Permanent deletion preservation with timestamps',
+        'Role promotion and privilege escalation logs',
+        'Searchable administrative activity explorer',
+      ],
+      metrics: 'Timestamped audit logs',
     },
   ];
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-blue-500/30 selection:text-blue-200 transition-colors duration-200">
-      <PublicHeader />
-
+    <LandingPageShell>
       {/* Hero Section */}
-      <section className="relative z-10 pt-16 pb-20 w-full max-w-[1800px] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 text-center">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-xs font-semibold text-blue-400 mb-6 shadow-sm">
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>Enterprise Architecture</span>
-        </div>
+      <section className="pt-14 pb-16 sm:pt-20 sm:pb-20 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="max-w-4xl mx-auto"
+        >
+          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-[#021024] dark:text-white tracking-tight leading-[1.1]">
+            Engineered Capabilities for Modern Workplace Operations
+          </h1>
+          <p className="mt-5 text-base sm:text-xl text-[#1E4D7B] dark:text-[#7DA0CA] max-w-3xl mx-auto leading-relaxed">
+            Every capability in HROS is purpose-built to eliminate context switching, accelerate team velocity, and
+            maintain clear operational governance across your entire organization.
+          </p>
 
-        <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight max-w-5xl mx-auto leading-tight">
-          Engineered Capabilities for Modern Workplace Operations
-        </h1>
-
-        <p className="mt-4 sm:mt-6 text-base sm:text-xl text-slate-300 max-w-3xl mx-auto leading-relaxed">
-          Every capability in HROS is purpose-built to eliminate context switching, accelerate team velocity, and maintain immutable compliance across your entire organization.
-        </p>
-
-        {/* Action Buttons */}
-        <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
-          <Link
-            href="/signup"
-            className="btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/30 hover:scale-[1.02] active:scale-98 transition-all"
-          >
-            <span>Start Free Workspace</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-          <Link
-            href="/workspaces"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-semibold text-sm text-slate-300 bg-slate-900 hover:bg-slate-800 border border-slate-800 transition-all"
-          >
-            <span>Explore Workspaces</span>
-          </Link>
-        </div>
+          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3.5">
+            <Link
+              href={user ? '/dashboard' : '/signup'}
+              className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-bold text-sm transition-all ${styles.brandCta}`}
+            >
+              <span>{user ? 'Open Workspace' : 'Start Free Workspace'}</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              href="/workspaces"
+              className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-semibold text-sm text-[#052659] dark:text-[#C1E8FF] transition-all hover:-translate-y-0.5 ${styles.glassPanel}`}
+            >
+              <span>Explore Workspaces</span>
+            </Link>
+          </div>
+        </motion.div>
       </section>
 
-      {/* 6 Capabilities Cards Grid */}
-      <section className="relative z-10 py-16 w-full max-w-[1800px] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 border-t border-slate-800/80">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {features.map((f) => {
+      {/* Capabilities Grid */}
+      <section className="py-14 sm:py-20 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 border-t border-[#C1E8FF]/60 dark:border-white/10">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {features.map((f, idx) => {
             const Icon = f.icon;
             return (
-              <div
+              <motion.div
                 key={f.title}
-                className="group relative p-7 sm:p-8 rounded-3xl bg-slate-900/50 border border-slate-800 hover:border-blue-500/50 hover:bg-slate-900/80 transition-all duration-300 hover:shadow-2xl hover:shadow-blue-950/40 hover:-translate-y-1.5 flex flex-col justify-between"
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.5, delay: idx * 0.05 }}
+                className={`group p-7 rounded-3xl flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 ${styles.glassPanel}`}
               >
                 <div>
-                  <div className="flex items-center justify-between mb-5">
-                    <div className={`p-3.5 rounded-2xl bg-gradient-to-br border ${f.gradient}`}>
-                      <Icon className="w-6 h-6" />
+                  <div className="flex items-center justify-between mb-5 gap-2">
+                    <div className="w-11 h-11 rounded-2xl bg-[#2563EB]/15 border border-[#2563EB]/30 text-[#2563EB] dark:text-[#C1E8FF] flex items-center justify-center shrink-0">
+                      <Icon className="w-5 h-5" />
                     </div>
-                    <span className="text-[11px] font-semibold tracking-wider uppercase text-slate-400 px-3 py-1 rounded-full bg-slate-800/80 border border-slate-700/60">
+                    <span className="text-[11px] font-bold tracking-wider uppercase text-[#1E4D7B] dark:text-[#7DA0CA] px-3 py-1 rounded-full bg-[#C1E8FF]/40 dark:bg-white/5 border border-[#7DA0CA]/35 dark:border-white/10">
                       {f.badge}
                     </span>
                   </div>
 
-                  <h3 className="text-xl sm:text-2xl font-bold text-white group-hover:text-blue-300 transition-colors">
+                  <h2 className="text-xl font-extrabold text-[#021024] dark:text-white group-hover:text-[#2563EB] dark:group-hover:text-[#C1E8FF] transition-colors">
                     {f.title}
-                  </h3>
-                  <p className="mt-3 text-sm text-slate-400 leading-relaxed">{f.desc}</p>
+                  </h2>
+                  <p className="mt-2.5 text-sm text-[#1E4D7B] dark:text-[#7DA0CA] leading-relaxed">{f.desc}</p>
 
-                  <div className="mt-6 pt-5 border-t border-slate-800/80 space-y-2.5">
-                    {f.highlights.map((h, i) => (
-                      <div key={i} className="flex items-center gap-2 text-xs sm:text-sm text-slate-300">
-                        <CheckCircle2 className="w-4 h-4 text-blue-400 shrink-0" />
+                  <div className="mt-5 pt-5 border-t border-[#C1E8FF]/50 dark:border-white/10 space-y-2.5">
+                    {f.highlights.map((h) => (
+                      <div key={h} className="flex items-start gap-2 text-xs sm:text-sm text-[#052659] dark:text-[#C1E8FF]/90">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                         <span>{h}</span>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-slate-800/60 flex items-center justify-between">
-                  <span className="text-[11px] font-mono font-semibold text-emerald-400">
+                <div className="mt-6 pt-4 border-t border-[#C1E8FF]/40 dark:border-white/10 flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
                     {f.metrics}
                   </span>
                   <Link
                     href={user ? `/features/${f.slug}` : `/login?redirect=/features/${f.slug}`}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-400 hover:text-slate-50 transition-colors"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2563EB] dark:text-[#C1E8FF] hover:underline"
                   >
                     <span>Open Details</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </Link>
                 </div>
-              </div>
+              </motion.div>
             );
           })}
         </div>
       </section>
 
       {/* Bottom Conversion Section */}
-      <section className="relative z-10 py-16 w-full max-w-[1800px] mx-auto px-4 sm:px-8 lg:px-12 text-center">
-        <CtaCard>
-          <h2 className="text-2xl sm:text-4xl font-black text-white">Experience HROS with Your Team</h2>
-          <p className="mt-3 text-slate-300 text-sm sm:text-base max-w-2xl mx-auto">
-            Zero setup fees. Deploy your workspace in 60 seconds and experience unified workplace collaboration.
+      <section className="py-16 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <div className={`rounded-3xl p-8 sm:p-14 ${styles.glassPanelStrong}`}>
+          <h2 className="text-2xl sm:text-4xl font-black text-[#021024] dark:text-white">
+            Experience HROS with Your Team
+          </h2>
+          <p className="mt-3 text-[#1E4D7B] dark:text-[#7DA0CA] text-sm sm:text-base max-w-2xl mx-auto">
+            Deploy your workspace in 60 seconds and experience unified workplace collaboration.
           </p>
-          <div className="mt-8 flex justify-center gap-4">
+          <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3.5">
             <Link
-              href="/signup"
-              className="btn-primary px-8 py-3.5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/30 transition-all"
+              href={user ? '/dashboard' : '/signup'}
+              className={`px-8 py-3.5 rounded-xl font-bold text-sm transition-all ${styles.brandCta}`}
             >
-              Create Account Free
+              {user ? 'Open Workspace' : 'Create Account Free'}
             </Link>
             <Link
               href="/"
-              className="px-8 py-3.5 rounded-xl font-semibold text-sm text-slate-300 bg-slate-900 hover:bg-slate-800 border border-slate-700 transition-all"
+              className={`px-8 py-3.5 rounded-xl font-semibold text-sm text-[#052659] dark:text-[#C1E8FF] transition-all ${styles.glassPanel}`}
             >
               Back to Home
             </Link>
           </div>
-        </CtaCard>
+        </div>
       </section>
-
-      <PublicFooter />
-    </div>
+    </LandingPageShell>
   );
 }

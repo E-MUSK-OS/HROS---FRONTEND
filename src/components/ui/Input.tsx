@@ -28,7 +28,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         )}
         <div className="relative">
           {icon && (
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500 dark:text-slate-400">
+            <div className="absolute inset-y-0 left-0 z-10 pl-3.5 flex items-center pointer-events-none text-[#1E4D7B] dark:text-[#7DA0CA]">
               {icon}
             </div>
           )}
@@ -36,9 +36,9 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             id={generatedId}
             ref={ref}
             className={cn(
-              'w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 transition-all duration-200',
-              'focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 focus:bg-slate-900',
-              'disabled:opacity-50 disabled:bg-slate-950 disabled:cursor-not-allowed',
+              'w-full bg-white/80 dark:bg-[#021024]/60 backdrop-blur-md border border-[#7DA0CA]/50 dark:border-[#C1E8FF]/15 rounded-xl px-4 py-2.5 text-sm text-[#021024] dark:text-white placeholder-[#5483B3] dark:placeholder-[#7DA0CA]/60 transition-all duration-200',
+              'focus:outline-none focus:border-[#2563EB] dark:focus:border-[#C1E8FF]/50 focus:ring-2 focus:ring-[#2563EB]/15 focus:bg-white dark:focus:bg-[#021024]/80',
+              'disabled:opacity-50 disabled:cursor-not-allowed',
               icon && 'pl-10',
               rightElement && 'pr-11',
               error && 'border-rose-500 focus:border-rose-500 focus:ring-rose-500',
@@ -47,7 +47,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             {...props}
           />
           {rightElement && (
-            <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
+            <div className="absolute inset-y-0 right-0 z-10 pr-3 flex items-center">
               {rightElement}
             </div>
           )}
@@ -81,9 +81,9 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           id={generatedId}
           ref={ref}
           className={cn(
-            'w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 transition-all duration-200',
-            'focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 focus:bg-slate-900',
-            'disabled:opacity-50 disabled:bg-slate-950',
+            'w-full bg-white/80 dark:bg-[#021024]/60 backdrop-blur-md border border-[#7DA0CA]/50 dark:border-[#C1E8FF]/15 rounded-xl px-4 py-2.5 text-sm text-[#021024] dark:text-white placeholder-[#5483B3] dark:placeholder-[#7DA0CA]/60 transition-all duration-200',
+            'focus:outline-none focus:border-[#2563EB] dark:focus:border-[#C1E8FF]/50 focus:ring-2 focus:ring-[#2563EB]/15 focus:bg-white dark:focus:bg-[#021024]/80',
+            'disabled:opacity-50',
             error && 'border-rose-500 focus:border-rose-500 focus:ring-rose-500',
             className
           )}

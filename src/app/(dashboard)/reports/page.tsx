@@ -6,6 +6,7 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import { getInitials } from '@/lib/utils';
 import {
   FileBarChart2,
@@ -104,12 +105,14 @@ export default function ReportsPage() {
           </div>
         </div>
 
-        <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-300 self-start sm:self-center shadow-xs">
-          <Users className="w-4 h-4 text-brand-500" />
-          <span>
-            {users.length} {users.length === 1 ? 'User' : 'Users'}
-          </span>
-        </div>
+        {(isAdmin || isSuperAdmin) && (
+          <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-300 self-start sm:self-center shadow-xs">
+            <Users className="w-4 h-4 text-brand-500" />
+            <span>
+              {users.length} {users.length === 1 ? 'User' : 'Users'}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Search & Department Filter */}
@@ -127,18 +130,14 @@ export default function ReportsPage() {
           </div>
 
           <div className="sm:w-56">
-            <select
+            <Select
               value={departmentFilter}
               onChange={(e) => setDepartmentFilter(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"
-            >
-              <option value="ALL">All Departments</option>
-              {departments.map((dept) => (
-                <option key={dept} value={dept}>
-                  {dept}
-                </option>
-              ))}
-            </select>
+              options={[
+                { label: 'All Departments', value: 'ALL' },
+                ...departments.map((dept) => ({ label: dept, value: dept })),
+              ]}
+            />
           </div>
         </div>
       )}

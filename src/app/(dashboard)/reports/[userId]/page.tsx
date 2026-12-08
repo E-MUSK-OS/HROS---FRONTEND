@@ -492,21 +492,19 @@ export default function UserReportDetailPage() {
 
   return (
     <div className="w-full space-y-6">
-      {/* Back Navigation */}
-      <div className="flex items-center justify-between gap-3">
-        <Link
-          href="/reports"
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-300 hover:bg-slate-850 transition shadow-xs"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Users
-        </Link>
-      </div>
-
       {/* User Profile Header Card */}
       <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 sm:p-6 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
-          <div className="flex items-center gap-4 min-w-0">
+          <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+            <Link
+              href="/reports"
+              title="Back to Users"
+              aria-label="Back to Users"
+              className="w-9 h-9 rounded-xl inline-flex items-center justify-center shrink-0 bg-[#EAF4FC]/70 dark:bg-slate-850 border border-[#7DA0CA]/40 dark:border-slate-700/70 text-[#052659] dark:text-[#C1E8FF] hover:border-[#2563EB]/60 hover:bg-[#EAF4FC] dark:hover:bg-slate-800 transition-all group"
+            >
+              <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
+            </Link>
+
             {targetUser.avatarUrl ? (
               <img
                 src={targetUser.avatarUrl}

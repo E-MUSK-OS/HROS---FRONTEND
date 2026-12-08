@@ -184,51 +184,50 @@ export default function ProjectsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {projects.map((p) => (
-            <Card key={p.id} hoverEffect className="flex flex-col justify-between">
-              <div>
-                <div className="flex items-start justify-between gap-3 mb-2.5">
-                  <h3 className="text-base font-bold text-white tracking-tight line-clamp-1">{p.name}</h3>
-                  <StatusBadge status={p.status} />
-                </div>
-                <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed mb-4">
-                  {p.description || 'No description provided.'}
-                </p>
-
-                {/* Progress Bar */}
-                <div className="space-y-1.5 mb-4">
-                  <div className="flex justify-between text-[11px] font-semibold">
-                    <span className="text-slate-400">Progress</span>
-                    <span className="text-brand-300">{p.progress}%</span>
+            <Link key={p.id} href={`/projects/${p.id}`} className="block group h-full">
+              <Card hoverEffect className="flex flex-col justify-between h-full cursor-pointer">
+                <div>
+                  <div className="flex items-start justify-between gap-3 mb-2.5">
+                    <h3 className="text-base font-bold text-white tracking-tight line-clamp-1 group-hover:text-brand-400 transition-colors">{p.name}</h3>
+                    <StatusBadge status={p.status} />
                   </div>
-                  <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
-                    <div
-                      className="bg-brand-500 h-2 rounded-full transition-all duration-500"
-                      style={{ width: `${p.progress}%` }}
-                    />
+                  <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed mb-4">
+                    {p.description || 'No description provided.'}
+                  </p>
+
+                  {/* Progress Bar */}
+                  <div className="space-y-1.5 mb-4">
+                    <div className="flex justify-between text-[11px] font-semibold">
+                      <span className="text-slate-400">Progress</span>
+                      <span className="text-brand-300">{p.progress}%</span>
+                    </div>
+                    <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+                      <div
+                        className="bg-brand-500 h-2 rounded-full transition-all duration-500"
+                        style={{ width: `${p.progress}%` }}
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
-                <div className="flex items-center gap-3">
-                  <span className="flex items-center gap-1">
-                    <Users className="w-3.5 h-3.5 text-slate-500" />
-                    {p.members?.length || 0}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Calendar className="w-3.5 h-3.5 text-slate-500" />
-                    {formatDate(p.targetEndDate)}
+                <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+                  <div className="flex items-center gap-3">
+                    <span className="flex items-center gap-1">
+                      <Users className="w-3.5 h-3.5 text-slate-500" />
+                      {p.members?.length || 0}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Calendar className="w-3.5 h-3.5 text-slate-500" />
+                      {formatDate(p.targetEndDate)}
+                    </span>
+                  </div>
+
+                  <span className="text-brand-400 group-hover:text-brand-300 font-semibold inline-flex items-center gap-1 transition-colors">
+                    View <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
                   </span>
                 </div>
-
-                <Link
-                  href={`/projects/${p.id}`}
-                  className="text-brand-400 hover:text-brand-300 font-semibold inline-flex items-center gap-1"
-                >
-                  View <ArrowRight className="w-3 h-3" />
-                </Link>
-              </div>
-            </Card>
+              </Card>
+            </Link>
           ))}
         </div>
       )}

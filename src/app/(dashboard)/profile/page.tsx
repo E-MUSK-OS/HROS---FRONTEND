@@ -54,6 +54,24 @@ export default function ProfilePage() {
   const [savingPassword, setSavingPassword] = useState(false);
   const [isNotifSettingsOpen, setIsNotifSettingsOpen] = useState(false);
   const [isForgotPasswordOpen, setIsForgotPasswordOpen] = useState(false);
+  const [recentNotifications, setRecentNotifications] = useState<any[]>([]);
+  const [loadingNotifications, setLoadingNotifications] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    api.notifications
+      .list({ limit: 2 })
+      .then((res) => {
+        if (active) setRecentNotifications((res.notifications || []).slice(0, 2));
+      })
+      .catch(() => { })
+      .finally(() => {
+        if (active) setLoadingNotifications(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (user) {
@@ -145,8 +163,13 @@ export default function ProfilePage() {
       toastError('New passwords do not match');
       return;
     }
-    if (newPassword.length < 8) {
-      toastError('New password must be at least 8 characters');
+    if (
+      newPassword.length < 8 ||
+      !/[A-Z]/.test(newPassword) ||
+      !/\d/.test(newPassword) ||
+      !/[^A-Za-z0-9]/.test(newPassword)
+    ) {
+      toastError('New password must be at least 8 characters and include 1 capital letter, 1 number, and 1 special character');
       return;
     }
 
@@ -160,6 +183,7 @@ export default function ProfilePage() {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
+      await refreshUser();
     } catch (err: any) {
       toastError(err.message || 'Failed to change password');
     } finally {
@@ -241,7 +265,7 @@ export default function ProfilePage() {
       {/* Multi-Column Responsive Grid to Maximize Side Space */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 w-full">
         {/* Left Column (2 Cols): Personal Information & Appearance */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="lg:col-span-2 flex flex-col gap-6">
           {/* Card 1: Personal Information */}
           <Card className="space-y-4">
             <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
@@ -260,7 +284,7 @@ export default function ProfilePage() {
                 />
 
                 <Input
-                  label="Work Email (Read Only)"
+                  label="Work Email"
                   type="email"
                   disabled
                   value={user?.email || ''}
@@ -290,7 +314,7 @@ export default function ProfilePage() {
                 />
 
                 <Input
-                  label={isAdmin ? 'Department' : 'Department (Read Only)'}
+                  label={isAdmin ? 'Department' : 'Department'}
                   value={department}
                   onChange={(e) => setDepartment(e.target.value)}
                   disabled={!isAdmin}
@@ -301,7 +325,7 @@ export default function ProfilePage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Input
-                  label={isAdmin ? 'Role / Title' : 'Role / Title (Read Only)'}
+                  label={isAdmin ? 'Role / Title' : 'Role / Title'}
                   value={jobTitle}
                   onChange={(e) => setJobTitle(e.target.value)}
                   disabled={!isAdmin}
@@ -310,7 +334,7 @@ export default function ProfilePage() {
                 />
 
                 <Input
-                  label="System Role (Read Only)"
+                  label="System Role"
                   value={user?.role === 'ADMIN' ? 'Administrator (Sub Admin)' : 'Employee (USER)'}
                   disabled
                   readOnly
@@ -328,7 +352,7 @@ export default function ProfilePage() {
             </form>
           </Card>
 
-          {/* Card 2: Team User Code Configuration */}
+          {/* Card 2: Team User Code Configuration (Admin Only) */}
           {user?.role === 'ADMIN' && !user?.isSuperAdmin && (
             <Card className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
@@ -411,49 +435,96 @@ export default function ProfilePage() {
             </Card>
           )}
 
-          {/* Card: Real-Time & Push Notifications */}
-          <Card className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
-                  <Bell className="w-4 h-4" />
+          {/* User Panel Only: Notifications & Devices in Left Column so bottom aligns with Security & Password */}
+          {!(user?.role === 'ADMIN' && !user?.isSuperAdmin) && (
+            <Card className="flex-1 flex flex-col justify-between space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
+                    <Bell className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-[#021024] dark:text-white uppercase tracking-wider">
+                      Notifications & Devices
+                    </h3>
+                    <p className="text-xs text-[#1E4D7B] dark:text-slate-400 mt-0.5">
+                      Configure background push notifications, audio alerts, and device delivery preferences.
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                    Notifications & Devices
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Configure background push notifications, audio alerts, and device delivery preferences.
-                  </p>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    onClick={() => setIsNotifSettingsOpen(true)}
+                    className="text-xs font-bold flex items-center justify-center gap-2"
+                  >
+                    <Sliders className="w-3.5 h-3.5" />
+                    <span>Configure Push & Alerts</span>
+                  </Button>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
-                <Button
-                  type="button"
-                  variant="primary"
-                  onClick={() => setIsNotifSettingsOpen(true)}
-                  className="text-xs font-bold flex items-center justify-center gap-2"
+              <div className="flex-1 min-h-0 flex flex-col justify-center space-y-2">
+                {loadingNotifications ? (
+                  <div className="flex items-center justify-center py-4 text-xs text-[#475569] dark:text-slate-400">
+                    Loading recent notifications...
+                  </div>
+                ) : recentNotifications.length === 0 ? (
+                  <div className="flex items-center justify-center py-4 text-xs text-[#475569] dark:text-slate-400">
+                    No recent notifications.
+                  </div>
+                ) : (
+                  recentNotifications.slice(0, 2).map((n) => (
+                    <div
+                      key={n.id}
+                      className="flex items-start justify-between gap-3 px-3 py-2.5 rounded-xl bg-[#F0F8FF] dark:bg-slate-850/70 border border-[#C1E8FF]/80 dark:border-slate-800 text-xs"
+                    >
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <span
+                          className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${
+                            n.isRead ? 'bg-slate-400/50' : 'bg-[#2563EB]'
+                          }`}
+                        />
+                        <div className="min-w-0">
+                          <p className="font-semibold text-[#021024] dark:text-slate-100 truncate">
+                            {n.title || n.message || 'Notification'}
+                          </p>
+                          {n.title && n.message && (
+                            <p className="text-[11px] text-[#475569] dark:text-slate-400 truncate">
+                              {n.message}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <span className="text-[10px] text-[#475569] dark:text-slate-400 whitespace-nowrap shrink-0 mt-0.5">
+                        {n.createdAt
+                          ? new Date(n.createdAt).toLocaleDateString('en-IN', {
+                              day: 'numeric',
+                              month: 'short',
+                            })
+                          : ''}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 text-xs">
+                <span className="text-[#1E4D7B] dark:text-slate-400">
+                  Want to review all past alerts and system activities?
+                </span>
+                <Link
+                  href="/notifications"
+                  className="font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300 hover:underline transition inline-flex items-center gap-1 shrink-0"
                 >
-                  <Sliders className="w-3.5 h-3.5" />
-                  <span>Configure Push & Alerts</span>
-                </Button>
+                  <span>View Full Notification History</span>
+                  <span aria-hidden="true">&rarr;</span>
+                </Link>
               </div>
-            </div>
-
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 text-xs">
-              <span className="text-slate-500 dark:text-slate-400">
-                Want to review all past alerts and system activities?
-              </span>
-              <Link
-                href="/notifications"
-                className="font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300 hover:underline transition inline-flex items-center gap-1 shrink-0"
-              >
-                <span>View Full Notification History</span>
-                <span aria-hidden="true">&rarr;</span>
-              </Link>
-            </div>
-          </Card>
+            </Card>
+          )}
         </div>
 
         {/* Right Column (1 Col): Password & Governance */}
@@ -508,7 +579,7 @@ export default function ProfilePage() {
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  helperText="Min. 8 characters"
+                  helperText="Min. 8 chars, 1 capital letter, 1 number & 1 special character"
                   rightElement={
                     <button
                       type="button"
@@ -540,17 +611,102 @@ export default function ProfilePage() {
                   }
                 />
 
-                {/* Password Security Best Practices */}
-                <div className="p-3.5 rounded-xl bg-slate-850 border border-slate-800 space-y-2 text-xs mt-3">
-                  <div className="flex items-center gap-2 font-bold text-white">
-                    <ShieldCheck className="w-4 h-4 text-emerald-500" />
-                    <span>Password Security Guidelines</span>
+                {/* Live Password Strength Indicator */}
+                <div className="p-3.5 rounded-xl bg-slate-850 border border-slate-800 space-y-2.5 text-xs">
+                  {(() => {
+                    const checks = [
+                      { label: '8+ chars', ok: newPassword.length >= 8 },
+                      { label: 'Upper & lower', ok: /[a-z]/.test(newPassword) && /[A-Z]/.test(newPassword) },
+                      { label: 'Number', ok: /\d/.test(newPassword) },
+                      { label: 'Symbol', ok: /[^A-Za-z0-9]/.test(newPassword) },
+                    ];
+                    const score = checks.filter((c) => c.ok).length;
+                    const strengthLabel = !newPassword
+                      ? 'Not entered'
+                      : score <= 1
+                        ? 'Weak'
+                        : score === 2
+                          ? 'Fair'
+                          : score === 3
+                            ? 'Good'
+                            : 'Strong';
+                    const barColor =
+                      score <= 1
+                        ? 'bg-[#EF4444]'
+                        : score === 2
+                          ? 'bg-[#F59E0B]'
+                          : score === 3
+                            ? 'bg-[#2563EB]'
+                            : 'bg-[#10B981]';
+                    return (
+                      <>
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-[#021024] dark:text-white">Password Strength</span>
+                          <span className="font-semibold text-[11px] text-[#475569] dark:text-slate-300">
+                            {strengthLabel}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {[1, 2, 3, 4].map((step) => (
+                            <div
+                              key={step}
+                              className={`h-1.5 rounded-full transition-colors ${newPassword && score >= step ? barColor : 'bg-[#CBD5E1] dark:bg-slate-800'
+                                }`}
+                            />
+                          ))}
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5 pt-0.5 text-[11px]">
+                          {checks.map((c) => (
+                            <div
+                              key={c.label}
+                              className={`flex items-center gap-1.5 ${c.ok ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-400'
+                                }`}
+                            >
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full ${c.ok ? 'bg-[#10B981]' : 'bg-slate-400/50'
+                                  }`}
+                              />
+                              <span>{c.label}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    );
+                  })()}
+                </div>
+
+                {/* Password Change History */}
+                <div className="p-3.5 rounded-xl bg-slate-850 border border-slate-800 space-y-2.5 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-[#021024] dark:text-white flex items-center gap-2">
+                      <KeyRound className="w-4 h-4 text-brand-500 dark:text-brand-400" />
+                      <span>Password Change History</span>
+                    </span>
                   </div>
-                  <ul className="space-y-1 text-slate-400 pl-4 list-disc text-[11px] leading-relaxed">
-                    <li>Minimum 8 characters with letters, numbers & symbols</li>
-                    <li>Avoid reusing passwords across different applications</li>
-                    <li>Your password protects confidential employee and workspace records</li>
-                  </ul>
+                  <div className="space-y-1.5 text-[11px]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[#475569] dark:text-slate-400">Times Changed</span>
+                      <span className="font-bold text-[#021024] dark:text-slate-200">
+                        {user?.passwordChangeCount ?? 0}{' '}
+                        {(user?.passwordChangeCount ?? 0) === 1 ? 'time' : 'times'}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[#475569] dark:text-slate-400">Last Changed On</span>
+                      <span className="font-semibold text-[#021024] dark:text-slate-200 text-right">
+                        {user?.lastPasswordChangedAt
+                          ? new Date(user.lastPasswordChangedAt).toLocaleString('en-IN', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            hour12: true,
+                          })
+                          : 'Never changed'}
+                      </span>
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -574,6 +730,99 @@ export default function ProfilePage() {
             </form>
           </Card>
         </div>
+
+        {/* Admin Panel Only: Full-Width Bottom Row Real-Time & Push Notifications */}
+        {user?.role === 'ADMIN' && !user?.isSuperAdmin && (
+        <div className="lg:col-span-3">
+          <Card className="flex flex-col justify-between space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
+                  <Bell className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                    Notifications & Devices
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Configure background push notifications, audio alerts, and device delivery preferences.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={() => setIsNotifSettingsOpen(true)}
+                  className="text-xs font-bold flex items-center justify-center gap-2"
+                >
+                  <Sliders className="w-3.5 h-3.5" />
+                  <span>Configure Push & Alerts</span>
+                </Button>
+              </div>
+            </div>
+
+            {/* Compact Latest 2 Notifications List (stacked one by one) */}
+            <div className="space-y-2">
+              {loadingNotifications ? (
+                <div className="flex items-center justify-center py-4 text-xs text-[#475569] dark:text-slate-400">
+                  Loading recent notifications...
+                </div>
+              ) : recentNotifications.length === 0 ? (
+                <div className="flex items-center justify-center py-4 text-xs text-[#475569] dark:text-slate-400">
+                  No recent notifications.
+                </div>
+              ) : (
+                recentNotifications.slice(0, 2).map((n) => (
+                  <div
+                    key={n.id}
+                    className="flex items-start justify-between gap-3 px-3 py-2.5 rounded-xl bg-[#F0F8FF] dark:bg-slate-850/70 border border-[#C1E8FF]/80 dark:border-slate-800 text-xs"
+                  >
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <span
+                        className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${n.isRead ? 'bg-slate-400/50' : 'bg-[#2563EB]'
+                          }`}
+                      />
+                      <div className="min-w-0">
+                        <p className="font-semibold text-[#021024] dark:text-slate-100 truncate">
+                          {n.title || n.message || 'Notification'}
+                        </p>
+                        {n.title && n.message && (
+                          <p className="text-[11px] text-[#475569] dark:text-slate-400 truncate">
+                            {n.message}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <span className="text-[10px] text-[#475569] dark:text-slate-400 whitespace-nowrap shrink-0 mt-0.5">
+                      {n.createdAt
+                        ? new Date(n.createdAt).toLocaleDateString('en-IN', {
+                          day: 'numeric',
+                          month: 'short',
+                        })
+                        : ''}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 text-xs">
+              <span className="text-slate-500 dark:text-slate-400">
+                Want to review all past alerts and system activities?
+              </span>
+              <Link
+                href="/notifications"
+                className="font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300 hover:underline transition inline-flex items-center gap-1 shrink-0"
+              >
+                <span>View Full Notification History</span>
+                <span aria-hidden="true">&rarr;</span>
+              </Link>
+            </div>
+          </Card>
+        </div>
+        )}
       </div>
 
       <NotificationSettingsModal

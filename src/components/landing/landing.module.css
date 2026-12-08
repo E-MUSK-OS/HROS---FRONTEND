@@ -1,0 +1,153 @@
+/* ============================================================================
+   HROS Landing Page — Scoped Design Tokens & Glassmorphism Architecture
+   Preserves official HROS brand palette:
+   #021024 (Midnight), #052659 (Sapphire), #1E4D7B (Slate),
+   #5483B3 (Steel), #7DA0CA (Periwinkle), #C1E8FF (Crystal Ice)
+   ============================================================================ */
+
+.landingRoot {
+  position: relative;
+  min-height: 100vh;
+  overflow-x: clip;
+  background-color: #021024;
+  color: #f8fafc;
+}
+
+:global(html:not(.dark)) .landingRoot {
+  background-color: #eaf4fc;
+  color: #021024;
+}
+
+/* Subtle architectural grid background */
+.bgGrid {
+  background-image:
+    linear-gradient(to right, rgba(125, 160, 202, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(125, 160, 202, 0.08) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+:global(html:not(.dark)) .bgGrid {
+  background-image:
+    linear-gradient(to right, rgba(5, 38, 89, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(5, 38, 89, 0.05) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+/* Brand-colored ambient radial lighting */
+.ambientHero {
+  background: radial-gradient(ellipse 65% 50% at 50% -10%, rgba(37, 99, 235, 0.24), transparent 70%);
+}
+
+:global(html:not(.dark)) .ambientHero {
+  background: radial-gradient(ellipse 65% 50% at 50% -10%, rgba(5, 38, 89, 0.1), transparent 70%);
+}
+
+/* Glassmorphism surfaces */
+.glassPanel {
+  background: rgba(11, 22, 42, 0.62);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(193, 232, 255, 0.14);
+  box-shadow:
+    0 20px 50px -15px rgba(2, 16, 36, 0.65),
+    inset 0 1px 0 rgba(193, 232, 255, 0.14);
+}
+
+:global(html:not(.dark)) .glassPanel {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(125, 160, 202, 0.4);
+  box-shadow:
+    0 20px 50px -15px rgba(5, 38, 89, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.glassPanelStrong {
+  background: linear-gradient(145deg, rgba(5, 38, 89, 0.72), rgba(2, 16, 36, 0.85));
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(193, 232, 255, 0.22);
+  box-shadow:
+    0 25px 60px -15px rgba(2, 16, 36, 0.75),
+    inset 0 1px 0 rgba(193, 232, 255, 0.2);
+}
+
+:global(html:not(.dark)) .glassPanelStrong {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(234, 244, 252, 0.88));
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(125, 160, 202, 0.5);
+  box-shadow:
+    0 25px 60px -15px rgba(5, 38, 89, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.glassNav {
+  background: rgba(2, 16, 36, 0.76);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(193, 232, 255, 0.12);
+}
+
+:global(html:not(.dark)) .glassNav {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(193, 232, 255, 0.75);
+}
+
+/* Primary HROS Brand CTA */
+.brandCta {
+  background: linear-gradient(135deg, #1e4d7b 0%, #052659 100%);
+  color: #ffffff;
+  border: 1px solid rgba(125, 160, 202, 0.3);
+  box-shadow: 0 8px 20px -6px rgba(2, 16, 36, 0.5);
+}
+
+.brandCta:hover {
+  background: linear-gradient(135deg, #255a8f 0%, #093575 100%);
+  border-color: rgba(193, 232, 255, 0.35);
+  box-shadow: 0 10px 24px -6px rgba(2, 16, 36, 0.6);
+}
+
+:global(html:not(.dark)) .brandCta,
+:global(html:not(.dark)) .brandCta * {
+  background: linear-gradient(135deg, #052659 0%, #1e4d7b 100%);
+  color: #ffffff !important;
+  box-shadow: 0 12px 28px -8px rgba(5, 38, 89, 0.38);
+}
+
+:global(html:not(.dark)) .brandCta * {
+  background: transparent;
+  box-shadow: none;
+}
+
+:global(html:not(.dark)) .brandCta:hover {
+  background: linear-gradient(135deg, #021024 0%, #052659 100%);
+}
+
+/* Gentle floating animation for layered product panels */
+@keyframes gentleFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+.floatSlow {
+  animation: gentleFloat 6s ease-in-out infinite;
+}
+
+.floatSlowDelayed {
+  animation: gentleFloat 7.5s ease-in-out 1.2s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floatSlow,
+  .floatSlowDelayed {
+    animation: none !important;
+  }
+}

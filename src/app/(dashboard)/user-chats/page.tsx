@@ -363,7 +363,7 @@ export default function UserChatsAuditPage() {
       </div>
 
       {/* 2 Search Boxes Controller Card */}
-      <Card className="p-4 sm:p-6 space-y-4">
+      <Card className="p-4 sm:p-6 space-y-4 relative z-20">
         <div>
           <h2 className="text-sm font-bold text-[#021024] dark:text-white uppercase tracking-wider flex items-center gap-2">
             <Search className="w-4 h-4 text-brand-500" />
@@ -446,7 +446,7 @@ export default function UserChatsAuditPage() {
                   </div>
 
                   {user1DropdownOpen && (
-                    <div className="absolute left-0 right-0 top-full mt-1.5 max-h-56 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl z-30 p-1 divide-y divide-slate-100 dark:divide-slate-800">
+                    <div className="absolute left-0 right-0 top-full mt-1.5 max-h-[min(420px,50vh)] overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl z-50 p-1 divide-y divide-slate-100 dark:divide-slate-800">
                       {user1Suggestions.length === 0 ? (
                         <p className="p-3 text-xs text-slate-400 text-center">No matching members found</p>
                       ) : (
@@ -458,7 +458,7 @@ export default function UserChatsAuditPage() {
                               setUser1Query('');
                               setUser1DropdownOpen(false);
                             }}
-                            className="p-2 flex items-center gap-2.5 hover:bg-slate-850 rounded-lg cursor-pointer transition"
+                            className="p-2 flex items-center gap-2.5 hover:bg-[#EAF4FC] dark:hover:bg-slate-850 rounded-lg cursor-pointer transition"
                           >
                             {u.avatarUrl ? (
                               <img src={u.avatarUrl} alt={u.fullName} className="w-7 h-7 rounded-lg object-cover" />
@@ -481,7 +481,7 @@ export default function UserChatsAuditPage() {
                               </p>
                             </div>
                             {u.userCode && (
-                              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-850 border border-slate-800 text-slate-300">
+                              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#EAF4FC] dark:bg-slate-850 border border-[#C1E8FF] dark:border-slate-800 text-[#052659] dark:text-slate-300">
                                 {u.userCode}
                               </span>
                             )}
@@ -577,7 +577,7 @@ export default function UserChatsAuditPage() {
                   </div>
 
                   {user2DropdownOpen && (
-                    <div className="absolute left-0 right-0 top-full mt-1.5 max-h-56 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl z-30 p-1 divide-y divide-slate-100 dark:divide-slate-800">
+                    <div className="absolute left-0 right-0 top-full mt-1.5 max-h-[min(420px,50vh)] overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl z-50 p-1 divide-y divide-slate-100 dark:divide-slate-800">
                       {user2Suggestions.length === 0 ? (
                         <p className="p-3 text-xs text-slate-400 text-center">No matching members found</p>
                       ) : (
@@ -589,7 +589,7 @@ export default function UserChatsAuditPage() {
                               setUser2Query('');
                               setUser2DropdownOpen(false);
                             }}
-                            className="p-2 flex items-center gap-2.5 hover:bg-slate-850 rounded-lg cursor-pointer transition"
+                            className="p-2 flex items-center gap-2.5 hover:bg-[#EAF4FC] dark:hover:bg-slate-850 rounded-lg cursor-pointer transition"
                           >
                             {u.avatarUrl ? (
                               <img src={u.avatarUrl} alt={u.fullName} className="w-7 h-7 rounded-lg object-cover" />
@@ -612,7 +612,7 @@ export default function UserChatsAuditPage() {
                               </p>
                             </div>
                             {u.userCode && (
-                              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-850 border border-slate-800 text-slate-300">
+                              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#EAF4FC] dark:bg-slate-850 border border-[#C1E8FF] dark:border-slate-800 text-[#052659] dark:text-slate-300">
                                 {u.userCode}
                               </span>
                             )}

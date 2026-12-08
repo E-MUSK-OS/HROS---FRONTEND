@@ -46,23 +46,24 @@ export default function MasterPortalLoginPage() {
   };
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center p-4">
-      <div className="max-w-md w-full">
+    <div className="relative min-h-screen bg-[#EAF4FC] dark:bg-[#021024] flex items-center justify-center p-4 overflow-hidden">
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 hros-ambient-hero" />
+      <div className="relative z-10 max-w-md w-full">
         {/* Sovereign Header Card */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 via-amber-500 to-amber-700 shadow-xl shadow-amber-500/20 ring-2 ring-amber-400/40 mb-4 animate-in zoom-in-90 duration-300">
             <Crown className="w-8 h-8 text-slate-950 stroke-[2.5]" />
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-black text-[#021024] dark:text-white tracking-tight">
             Sovereign Master Portal
           </h1>
-          <p className="mt-2 text-xs sm:text-sm text-slate-400">
+          <p className="mt-2 text-xs sm:text-sm text-[#1E4D7B] dark:text-[#7DA0CA]">
             Supreme governance &amp; workspace control deck. Restricted to the designated Master Administrator.
           </p>
         </div>
 
         {/* Login Form Container */}
-        <div className="bg-[#0b101d] border border-amber-500/30 rounded-2xl p-6 sm:p-8 shadow-2xl shadow-black/80 backdrop-blur-xl relative overflow-hidden">
+        <div className="hros-glass-panel-strong rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
           {/* Subtle Top Amber Glow */}
           <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-600" />
 

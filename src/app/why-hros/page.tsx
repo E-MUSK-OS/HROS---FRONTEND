@@ -2,23 +2,18 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { PublicHeader } from '@/components/layout/PublicHeader';
-import { PublicFooter } from '@/components/layout/PublicFooter';
-import { CtaCard } from '@/components/ui/CtaCard';
+import { motion } from 'framer-motion';
+import { LandingPageShell } from '@/components/landing/LandingPageShell';
 import {
   ShieldCheck,
   CheckCircle2,
   XCircle,
   Zap,
   ArrowRight,
-  Sparkles,
-  Layers,
-  Cpu,
   Lock,
-  Clock,
-  DollarSign,
   Activity,
 } from 'lucide-react';
+import styles from '@/components/landing/landing.module.css';
 
 export default function WhyHrosPage() {
   const comparisonItems = [
@@ -29,28 +24,28 @@ export default function WhyHrosPage() {
     },
     {
       title: 'Message Data Sovereignty',
-      hros: 'Soft-deleted messages preserved in sovereign audit database with exact millisecond timestamps',
-      others: 'Deleted messages permanently lost or hidden behind expensive enterprise archiving fees',
+      hros: 'Soft-deleted messages preserved in audit database with exact timestamps',
+      others: 'Deleted messages permanently lost or hidden behind separate archiving tools',
     },
     {
       title: 'HR Leave Approvals',
-      hros: 'Instant 30-second applications with one-click manager approvals & automated quota deductions',
-      others: 'Clunky spreadsheet tracking, manual email exchanges, and frequent quota disputes',
+      hros: 'Fast leave applications with one-click manager approvals & working-hour sync',
+      others: 'Clunky spreadsheet tracking, manual email exchanges, and frequent errors',
     },
     {
       title: 'Real-Time Sync Latency',
-      hros: 'Sub-20ms WebSocket streaming for direct messages, voice notes, and task column changes',
-      others: 'Laggy page polling requiring manual browser reloads to see teammate updates',
+      hros: 'WebSocket streaming for direct messages, voice notes, and task column changes',
+      others: 'Manual browser reloads required to see teammate updates',
     },
     {
       title: 'Role-Based Access Control',
-      hros: 'Granular Super Admin, Company Admin, and Employee roles with delegated department managers',
-      others: 'All-or-nothing admin permissions leading to security vulnerabilities and accidental overrides',
+      hros: 'Granular Super Admin, Company Admin, and Employee roles with department hierarchy',
+      others: 'All-or-nothing admin permissions leading to accidental overrides',
     },
     {
       title: 'License & Software Cost',
-      hros: 'Single transparent platform replacing multiple recurring per-user SaaS licenses',
-      others: 'License bloat with mounting costs from separate vendors ($12 Slack + $15 Jira + $10 HR tool/user/mo)',
+      hros: 'Single unified platform replacing multiple recurring per-user SaaS subscriptions',
+      others: 'License bloat with mounting costs from separate vendors',
     },
   ];
 
@@ -58,174 +53,175 @@ export default function WhyHrosPage() {
     {
       code: 'PILLAR 01 // DISCOVERY-FIRST',
       title: 'Problem-First Architecture',
-      desc: 'We never add bloated features for technology hype. HROS is precision-engineered to address the specific day-to-day coordination friction modern organizations face.',
+      desc: 'HROS is precision-engineered to eliminate the daily coordination friction modern organizations face.',
       icon: Zap,
     },
     {
       code: 'PILLAR 02 // REAL-TIME SPEED',
-      title: 'Sub-20ms Real-Time Sync',
-      desc: 'No manual page refreshes. Our persistent WebSocket streaming architecture ensures team chats, task column changes, and leave updates appear instantly on all screens.',
+      title: 'WebSocket Real-Time Sync',
+      desc: 'Persistent WebSocket streaming ensures team chats, task column changes, and leave updates appear immediately.',
       icon: Activity,
     },
     {
       code: 'PILLAR 03 // DELEGATED RBAC',
       title: 'Granular Access Governance',
-      desc: 'Strict role separation between Super Administrators, Company Administrators, and Employees protects administrative capabilities while empowering team leads.',
+      desc: 'Strict role separation between Super Administrators, Company Administrators, and Employees protects sensitive controls.',
       icon: Lock,
     },
     {
       code: 'PILLAR 04 // DATA SOVEREIGNTY',
       title: 'Complete Audit Ownership',
-      desc: 'Your organizational data is sovereign. Immutable audit trails, encrypted session tokens, and zero data leakage ensure enterprise compliance at every scale.',
+      desc: 'Timestamped activity logs, encrypted session tokens, and workspace isolation keep your company records protected.',
       icon: ShieldCheck,
     },
   ];
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-blue-500/30 selection:text-blue-200 transition-colors duration-200">
-      <PublicHeader />
-
+    <LandingPageShell>
       {/* Hero Section */}
-      <section className="relative z-10 pt-16 pb-20 w-full max-w-[1800px] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 text-center">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-xs font-semibold text-blue-400 mb-6 shadow-sm">
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>The Modern Advantage</span>
-        </div>
+      <section className="pt-14 pb-16 sm:pt-20 sm:pb-20 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="max-w-4xl mx-auto"
+        >
+          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-[#021024] dark:text-white tracking-tight leading-[1.1]">
+            Why Agile Teams Are Switching to HROS
+          </h1>
 
-        <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight max-w-5xl mx-auto leading-tight">
-          Why Agile Teams Are Switching to HROS
-        </h1>
+          <p className="mt-5 text-base sm:text-xl text-[#1E4D7B] dark:text-[#7DA0CA] max-w-3xl mx-auto leading-relaxed">
+            Eliminate context switching and license bloat by replacing a patchwork of disconnected applications with
+            one unified workplace platform.
+          </p>
 
-        <p className="mt-4 sm:mt-6 text-base sm:text-xl text-slate-300 max-w-3xl mx-auto leading-relaxed">
-          Eliminate context switching and license bloat by replacing a patchwork of disconnected applications with one sovereign workplace operating system.
-        </p>
-
-        <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
-          <Link
-            href="/signup"
-            className="btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/30 hover:scale-[1.02] active:scale-98 transition-all"
-          >
-            <span>Get Started Free</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-          <Link
-            href="/features"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-semibold text-sm text-slate-300 bg-slate-900 hover:bg-slate-800 border border-slate-800 transition-all"
-          >
-            <span>View All Features</span>
-          </Link>
-        </div>
+          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3.5">
+            <Link
+              href="/signup"
+              className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-bold text-sm transition-all ${styles.brandCta}`}
+            >
+              <span>Get Started Free</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              href="/features"
+              className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-semibold text-sm text-[#052659] dark:text-[#C1E8FF] transition-all hover:-translate-y-0.5 ${styles.glassPanel}`}
+            >
+              <span>View All Features</span>
+            </Link>
+          </div>
+        </motion.div>
       </section>
 
       {/* 4 Engineering Pillars */}
-      <section className="relative z-10 py-16 w-full max-w-[1800px] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 border-t border-slate-800/80">
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <span className="text-xs font-bold uppercase tracking-wider text-blue-400">Engineering Philosophy</span>
-          <h2 className="mt-2 text-2xl sm:text-4xl font-black text-white">4 Pillars of HROS Architecture</h2>
+      <section className="py-14 sm:py-20 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 border-t border-[#C1E8FF]/60 dark:border-white/10">
+        <div className="text-center max-w-3xl mx-auto mb-12">
+          <h2 className="text-2xl sm:text-4xl font-black text-[#021024] dark:text-white">
+            4 Pillars of HROS Architecture
+          </h2>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {pillars.map((p) => {
+          {pillars.map((p, idx) => {
             const Icon = p.icon;
             return (
-              <div
+              <motion.div
                 key={p.code}
-                className="p-7 rounded-3xl bg-slate-900/50 border border-slate-800 flex flex-col justify-between hover:border-blue-500/40 transition-all"
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.5, delay: idx * 0.05 }}
+                className={`p-7 rounded-3xl flex flex-col justify-between transition-all hover:-translate-y-1 ${styles.glassPanel}`}
               >
                 <div>
-                  <div className="w-12 h-12 rounded-2xl bg-blue-600/20 text-blue-400 border border-blue-500/30 flex items-center justify-center mb-5">
+                  <div className="w-12 h-12 rounded-2xl bg-[#2563EB]/15 text-[#2563EB] dark:text-[#C1E8FF] border border-[#2563EB]/30 flex items-center justify-center mb-5">
                     <Icon className="w-6 h-6" />
                   </div>
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-blue-400 block mb-2">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#7DA0CA] block mb-2">
                     {p.code}
                   </span>
-                  <h3 className="text-lg font-bold text-white mb-2">{p.title}</h3>
-                  <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">{p.desc}</p>
+                  <h3 className="text-lg font-bold text-[#021024] dark:text-white mb-2">{p.title}</h3>
+                  <p className="text-xs sm:text-sm text-[#1E4D7B] dark:text-[#7DA0CA] leading-relaxed">{p.desc}</p>
                 </div>
-              </div>
+              </motion.div>
             );
           })}
         </div>
       </section>
 
       {/* Comparison Table Section */}
-      <section className="relative z-10 py-16 w-full max-w-[1600px] mx-auto px-4 sm:px-8 lg:px-12 border-t border-slate-800/80">
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <span className="text-xs font-bold uppercase tracking-wider text-blue-400">Side-By-Side Evaluation</span>
-          <h2 className="mt-2 text-2xl sm:text-4xl font-black text-white">HROS vs. Legacy Fragmented Tools</h2>
+      <section className="py-14 sm:py-20 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 border-t border-[#C1E8FF]/60 dark:border-white/10">
+        <div className="text-center max-w-3xl mx-auto mb-12">
+          <h2 className="text-2xl sm:text-4xl font-black text-[#021024] dark:text-white">
+            HROS vs. Legacy Fragmented Tools
+          </h2>
         </div>
 
-        {/* Desktop Table */}
-        <div className="hidden md:block overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/50 shadow-2xl">
-          <div className="grid grid-cols-12 bg-slate-950 p-5 sm:p-6 border-b border-slate-800 text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-400">
+        <div className={`overflow-hidden rounded-3xl ${styles.glassPanelStrong}`}>
+          <div className="hidden md:grid grid-cols-12 p-5 sm:p-6 border-b border-[#C1E8FF]/40 dark:border-white/10 text-xs sm:text-sm font-bold uppercase tracking-wider text-[#1E4D7B] dark:text-[#7DA0CA]">
             <div className="col-span-3">Capability Area</div>
-            <div className="col-span-5 text-blue-400 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-blue-400" />
+            <div className="col-span-4 text-rose-600 dark:text-rose-400">Disconnected Legacy Tools</div>
+            <div className="col-span-5 text-[#2563EB] dark:text-[#C1E8FF] flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[#2563EB] dark:bg-[#C1E8FF]" />
               <span>HROS Unified Platform</span>
             </div>
-            <div className="col-span-4 text-slate-400">Fragmented Legacy Subscriptions</div>
           </div>
 
-          <div className="divide-y divide-slate-800/80">
-            {comparisonItems.map((c, i) => (
-              <div key={i} className="grid grid-cols-12 p-5 sm:p-6 text-sm items-center hover:bg-slate-900/80 transition-colors">
-                <div className="col-span-3 font-semibold text-white">{c.title}</div>
-                <div className="col-span-5 text-slate-50 dark:text-blue-200 flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                  <span className="leading-relaxed font-medium">{c.hros}</span>
+          <div className="divide-y divide-[#C1E8FF]/40 dark:divide-white/10">
+            {comparisonItems.map((item) => (
+              <div key={item.title} className="grid grid-cols-1 md:grid-cols-12 gap-4 p-5 sm:p-6 items-start">
+                <div className="md:col-span-3 font-bold text-sm sm:text-base md:text-sm text-[#021024] dark:text-white">
+                  {item.title}
                 </div>
-                <div className="col-span-4 text-slate-400 flex items-start gap-2.5">
-                  <XCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                  <span className="leading-relaxed">{c.others}</span>
+                <div className="md:col-span-4 space-y-1">
+                  <span className="md:hidden block text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                    Disconnected Legacy Tools
+                  </span>
+                  <div className="flex items-start gap-2.5 text-xs sm:text-sm text-[#1E4D7B] dark:text-[#7DA0CA]">
+                    <XCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+                    <span>{item.others}</span>
+                  </div>
+                </div>
+                <div className="md:col-span-5 space-y-1">
+                  <span className="md:hidden block text-[10px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#C1E8FF]">
+                    HROS Unified Platform
+                  </span>
+                  <div className="flex items-start gap-2.5 text-xs sm:text-sm text-[#052659] dark:text-[#C1E8FF]">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                    <span>{item.hros}</span>
+                  </div>
                 </div>
               </div>
             ))}
           </div>
         </div>
-
-        {/* Mobile Cards */}
-        <div className="md:hidden space-y-4">
-          {comparisonItems.map((c, i) => (
-            <div key={i} className="p-5 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-3">
-              <h4 className="text-sm font-bold text-white border-b border-slate-800 pb-2">{c.title}</h4>
-              <div className="p-3.5 rounded-xl bg-blue-600/10 border border-blue-500/30 flex items-start gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                <p className="text-xs text-slate-50 dark:text-blue-200 font-medium leading-relaxed">{c.hros}</p>
-              </div>
-              <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 flex items-start gap-2.5">
-                <XCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                <p className="text-xs text-slate-400 leading-relaxed">{c.others}</p>
-              </div>
-            </div>
-          ))}
-        </div>
       </section>
 
       {/* Bottom Conversion Section */}
-      <section className="relative z-10 py-16 w-full max-w-[1800px] mx-auto px-4 sm:px-8 lg:px-12 text-center">
-        <CtaCard>
-          <h2 className="text-2xl sm:text-4xl font-black text-white">Join Forward-Thinking Teams on HROS</h2>
-          <p className="mt-3 text-slate-300 text-sm sm:text-base max-w-2xl mx-auto">
+      <section className="py-16 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <div className={`rounded-3xl p-8 sm:p-14 ${styles.glassPanelStrong}`}>
+          <h2 className="text-2xl sm:text-4xl font-black text-[#021024] dark:text-white">
+            Join Forward-Thinking Teams on HROS
+          </h2>
+          <p className="mt-3 text-[#1E4D7B] dark:text-[#7DA0CA] text-sm sm:text-base max-w-2xl mx-auto">
             Experience the clarity of a unified workspace. Start your organization account in 60 seconds.
           </p>
-          <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3 sm:gap-4">
+          <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3.5">
             <Link
               href="/signup"
-              className="btn-primary w-full sm:w-auto px-8 py-3.5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/30 transition-all"
+              className={`px-8 py-3.5 rounded-xl font-bold text-sm transition-all ${styles.brandCta}`}
             >
               Start Free Workspace
             </Link>
             <Link
               href="/"
-              className="w-full sm:w-auto px-8 py-3.5 rounded-xl font-semibold text-sm text-slate-300 hover:text-slate-50 bg-slate-850 hover:bg-slate-800 border border-slate-800 transition-all"
+              className={`px-8 py-3.5 rounded-xl font-semibold text-sm text-[#052659] dark:text-[#C1E8FF] transition-all ${styles.glassPanel}`}
             >
               Back to Home
             </Link>
           </div>
-        </CtaCard>
+        </div>
       </section>
-
-      <PublicFooter />
-    </div>
+    </LandingPageShell>
   );
 }

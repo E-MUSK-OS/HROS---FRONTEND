@@ -1,19 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'crypto';
 import nodemailer from 'nodemailer';
 
 export const dynamic = 'force-dynamic';
 
+function timingSafeMatch(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
 export async function POST(req: NextRequest) {
   try {
+    const expectedSecret = process.env.INTERNAL_EMAIL_SECRET || process.env.JWT_SECRET;
+    if (!expectedSecret) {
+      return NextResponse.json(
+        { success: false, error: 'Email relay secret is not configured' },
+        { status: 503 }
+      );
+    }
+
     const body = await req.json();
     const { secret, to, subject, html, text } = body;
 
-    const expectedSecret =
-      process.env.INTERNAL_EMAIL_SECRET ||
-      process.env.JWT_SECRET ||
-      'hros-secure-internal-relay-secret-2026';
-
-    if (secret !== expectedSecret) {
+    if (typeof secret !== 'string' || !timingSafeMatch(secret, expectedSecret)) {
       return NextResponse.json(
         { success: false, error: 'Unauthorized email relay request' },
         { status: 401 }
@@ -27,8 +38,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const smtpUser = process.env.SMTP_USER || '0107hros@gmail.com';
-    const smtpPassword = process.env.SMTP_PASSWORD || 'jrdk cvnd ocag jwok';
+    const smtpUser = process.env.SMTP_USER;
+    const smtpPassword = process.env.SMTP_PASSWORD;
+    if (!smtpUser || !smtpPassword) {
+      return NextResponse.json(
+        { success: false, error: 'SMTP credentials are not configured' },
+        { status: 503 }
+      );
+    }
 
     const transporter = nodemailer.createTransport({
       host: 'smtp.gmail.com',

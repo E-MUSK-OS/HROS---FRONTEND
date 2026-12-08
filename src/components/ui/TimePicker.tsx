@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Clock,
   ChevronDown,
@@ -102,10 +103,16 @@ export const TimePicker: React.FC<TimePickerProps> = ({
   size = 'md',
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const [openUpward, setOpenUpward] = useState(false);
-  const [alignRight, setAlignRight] = useState(false);
+  const [popoverCoords, setPopoverCoords] = useState<{
+    top?: number;
+    bottom?: number;
+    left: number;
+    maxHeight: number;
+    openUpward: boolean;
+  } | null>(null);
 
   // References to scroll active items into view
   const hourScrollRef = useRef<HTMLDivElement>(null);
@@ -222,40 +229,56 @@ export const TimePicker: React.FC<TimePickerProps> = ({
   };
 
   // Flip upward if near viewport bottom & align right if near screen edge
+  const updatePlacement = useCallback(() => {
+    const el = triggerRef.current || containerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const popoverWidth = Math.min(320, window.innerWidth - 16);
+    const spaceBelow = window.innerHeight - rect.bottom - 10;
+    const spaceAbove = rect.top - 10;
+    const estimatedHeight = 365;
+    const shouldOpenUpward = spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
+    const available = shouldOpenUpward ? spaceAbove : spaceBelow;
+
+    setPopoverCoords({
+      top: shouldOpenUpward ? undefined : rect.bottom + 6,
+      bottom: shouldOpenUpward ? window.innerHeight - rect.top + 6 : undefined,
+      left: Math.max(8, Math.min(rect.left, window.innerWidth - popoverWidth - 8)),
+      maxHeight: Math.max(240, available),
+      openUpward: shouldOpenUpward,
+    });
+  }, []);
+
   useEffect(() => {
-    if (!isOpen || !containerRef.current) return;
-
-    const updatePlacement = () => {
-      if (!containerRef.current) return;
-      const rect = containerRef.current.getBoundingClientRect();
-      const popoverEstimatedHeight = 210;
-      const spaceBelow = window.innerHeight - rect.bottom;
-      const spaceAbove = rect.top;
-
-      // Open downward by default; only flip upward when space below is very tight (< 210px) and above is clearly larger
-      const shouldOpenUpward = spaceBelow < popoverEstimatedHeight && spaceAbove > spaceBelow + 60;
-      setOpenUpward(shouldOpenUpward);
-
-      if (rect.left + 300 > window.innerWidth || rect.left > window.innerWidth / 2) {
-        setAlignRight(true);
-      } else {
-        setAlignRight(false);
-      }
-    };
+    if (!isOpen) {
+      setPopoverCoords(null);
+      return;
+    }
 
     updatePlacement();
-    window.addEventListener('resize', updatePlacement);
-    window.addEventListener('scroll', updatePlacement, true);
-    return () => {
-      window.removeEventListener('resize', updatePlacement);
-      window.removeEventListener('scroll', updatePlacement, true);
+    const handleScrollOrResize = (e: Event) => {
+      if (popoverRef.current && e.target instanceof Node && popoverRef.current.contains(e.target)) {
+        return;
+      }
+      updatePlacement();
     };
-  }, [isOpen]);
+    window.addEventListener('resize', handleScrollOrResize);
+    window.addEventListener('scroll', handleScrollOrResize, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener('resize', handleScrollOrResize);
+      window.removeEventListener('scroll', handleScrollOrResize, { capture: true });
+    };
+  }, [isOpen, updatePlacement]);
 
   // Click outside listener
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent | TouchEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(target) &&
+        (!popoverRef.current || !popoverRef.current.contains(target))
+      ) {
         setIsOpen(false);
       }
     };
@@ -346,12 +369,13 @@ export const TimePicker: React.FC<TimePickerProps> = ({
 
       {/* Trigger Button */}
       <button
+        ref={triggerRef}
         type="button"
         disabled={disabled}
         onClick={() => !disabled && setIsOpen((prev) => !prev)}
         className={cn(
           'w-full flex items-center justify-between text-left rounded-xl transition-all duration-200 outline-none',
-          'bg-white dark:bg-slate-900 border text-slate-800 dark:text-white',
+          'bg-white/85 dark:bg-[#021024]/70 backdrop-blur-md border text-[#021024] dark:text-white',
           'hover:border-blue-500/80 dark:hover:border-blue-500/80',
           size === 'sm' && 'px-3 py-1.5 text-xs',
           size === 'md' && 'px-3.5 py-2.5 text-sm',
@@ -374,7 +398,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
             className={cn(
               'truncate font-semibold font-mono text-sm tracking-wide',
               internalValue
-                ? 'text-slate-900 dark:text-slate-100'
+                ? 'text-[#021024] dark:text-slate-100'
                 : 'text-slate-400 dark:text-slate-500 font-sans font-normal'
             )}
           >
@@ -403,22 +427,34 @@ export const TimePicker: React.FC<TimePickerProps> = ({
         </div>
       </button>
 
-      {/* Modern Popover with Circular Infinite Scroll for Hour and Minute */}
-      {isOpen && (
-        <div
-          ref={popoverRef}
-          className={cn(
-            'tp-popover absolute z-50 w-72 sm:w-80 max-w-[calc(100vw-32px)] max-h-[min(380px,calc(100dvh-2rem))] overflow-y-auto p-3 rounded-2xl shadow-2xl backdrop-blur-xl border space-y-2',
-            'animate-in fade-in zoom-in-95 duration-150',
-            alignRight ? 'right-0' : 'left-0',
-            openUpward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
-          )}
-        >
+      {/* Modern Popover with Circular Infinite Scroll for Hour and Minute (Portaled to body) */}
+      {typeof document !== 'undefined' &&
+        isOpen &&
+        popoverCoords &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            onClick={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+            style={{
+              position: 'fixed',
+              top: popoverCoords.top,
+              bottom: popoverCoords.bottom,
+              left: popoverCoords.left,
+              maxHeight: `${popoverCoords.maxHeight}px`,
+              zIndex: 9999,
+            }}
+            className={cn(
+              'tp-popover w-72 sm:w-80 max-w-[calc(100vw-16px)] overflow-y-auto p-3 rounded-2xl shadow-2xl backdrop-blur-xl border space-y-2',
+              'animate-in fade-in zoom-in-95 duration-150',
+              popoverCoords.openUpward ? 'origin-bottom' : 'origin-top'
+            )}
+          >
           {/* Header Preview & AM/PM Selector */}
           <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
             {/* Digital Clock Display */}
             <div className="flex items-baseline gap-2 font-mono">
-              <span className="text-xl font-black text-slate-900 dark:text-white tracking-wider">
+              <span className="text-xl font-black text-[#021024] dark:text-white tracking-wider">
                 {padZero(parsedTime.hour12)}:{padZero(parsedTime.minute)}
               </span>
               <span className="text-[11px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300">
@@ -575,7 +611,8 @@ export const TimePicker: React.FC<TimePickerProps> = ({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {error && <p className="text-xs font-medium text-rose-500 dark:text-rose-400">{error}</p>}

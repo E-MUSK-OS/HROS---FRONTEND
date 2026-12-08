@@ -85,7 +85,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const isChatRoute = pathname === '/chat' || pathname.startsWith('/chat/');
 
   return (
-    <div className="flex h-screen h-[100dvh] bg-slate-950 text-slate-100 overflow-hidden">
+    <div className="relative flex h-screen h-[100dvh] bg-[#EAF4FC] dark:bg-[#021024] text-[#021024] dark:text-slate-100 overflow-hidden">
+      {/* Subtle Landing Ambient Brand Glow */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 hros-ambient-hero" />
+
       {/* Desktop Sidebar */}
       <div className="hidden lg:flex shrink-0 relative z-30">
         <Sidebar />
@@ -95,26 +98,26 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 bg-[#021024]/75 backdrop-blur-sm transition-opacity"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative flex flex-col w-72 max-w-[85vw] h-full bg-slate-900 z-10 shadow-2xl animate-in slide-in-from-left duration-200">
+          <div className="relative flex flex-col w-72 max-w-[85vw] h-full hros-glass-nav z-10 shadow-2xl animate-in slide-in-from-left duration-200">
             <Sidebar onClose={() => setMobileMenuOpen(false)} />
           </div>
         </div>
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+      <div className="relative z-10 flex-1 flex flex-col min-w-0 overflow-hidden">
         <TopNav onMobileMenuToggle={() => setMobileMenuOpen(true)} />
         <main
-          className={`flex-1 overflow-y-auto min-w-0 max-w-full bg-slate-950 ${
+          className={`flex-1 overflow-y-auto overflow-x-hidden min-w-0 max-w-full bg-transparent ${
             isChatRoute
               ? 'p-1.5 sm:px-6 sm:py-6 flex flex-col'
               : 'px-2.5 sm:px-6 py-3.5 sm:py-6'
           }`}
         >
-          <div className={`w-full ${isChatRoute ? 'flex-1 flex flex-col min-h-0' : 'space-y-6'}`}>
+          <div className={`w-full ${isChatRoute ? 'flex-1 flex flex-col min-h-0' : 'max-w-[1800px] mx-auto space-y-6'}`}>
             <DesktopNotificationPrompt />
             {children}
           </div>

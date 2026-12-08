@@ -59,7 +59,7 @@ export function PublicHeader({ showTopBar = false }: PublicHeaderProps) {
       )}
 
       {/* Main Navigation Bar */}
-      <header className="bg-slate-900/95 backdrop-blur-md border-b border-slate-800/80 px-3 sm:px-6 lg:px-8 py-3 transition-all">
+      <header className="bg-slate-900/95 backdrop-blur-md border-b border-slate-800/80 px-4 sm:px-6 lg:px-8 py-3 transition-all">
         <div className="max-w-[1800px] mx-auto flex items-center justify-between gap-2 sm:gap-4">
           {/* Left: Brand Logo */}
           <Link href="/" className="flex items-center group shrink-0 min-w-0">
@@ -137,7 +137,7 @@ export function PublicHeader({ showTopBar = false }: PublicHeaderProps) {
         {/* Mobile & Tablet Navigation Drawer */}
         {mobileMenuOpen && (
           <div className="lg:hidden border-t border-slate-800/80 mt-3 pt-3 pb-2 space-y-3">
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+            <div className="flex flex-col gap-1.5">
               {navLinks.map((link) => {
                 const isActive =
                   link.href === '/'

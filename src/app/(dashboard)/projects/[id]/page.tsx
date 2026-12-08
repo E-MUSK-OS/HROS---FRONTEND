@@ -129,28 +129,18 @@ export default function ProjectDetailsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Top back navigation */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <Link
-          href="/projects"
-          className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800/80 transition-all group"
-        >
-          <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5 text-slate-500 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white" />
-          <span>Back to Projects</span>
+      {/* Top Actions */}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <Link href="/chat">
+          <Button variant="outline" size="sm" icon={<MessageSquare className="w-4 h-4" />}>
+            Open Project Chat
+          </Button>
         </Link>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/chat">
-            <Button variant="outline" size="sm" icon={<MessageSquare className="w-4 h-4" />}>
-              Open Project Chat
-            </Button>
-          </Link>
-          {isAdmin && (
-            <Button variant="secondary" size="sm" onClick={openMemberModal} icon={<Users className="w-4 h-4" />}>
-              Manage Team
-            </Button>
-          )}
-        </div>
+        {isAdmin && (
+          <Button variant="secondary" size="sm" onClick={openMemberModal} icon={<Users className="w-4 h-4" />}>
+            Manage Team
+          </Button>
+        )}
       </div>
 
       {/* Overview Card */}
@@ -158,6 +148,14 @@ export default function ProjectDetailsPage() {
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-3">
+              <Link
+                href="/projects"
+                title="Back to Projects"
+                aria-label="Back to Projects"
+                className="w-8 h-8 rounded-xl inline-flex items-center justify-center shrink-0 bg-[#EAF4FC]/70 dark:bg-slate-850 border border-[#7DA0CA]/40 dark:border-slate-700/70 text-[#052659] dark:text-[#C1E8FF] hover:border-[#2563EB]/60 hover:bg-[#EAF4FC] dark:hover:bg-slate-800 transition-all group"
+              >
+                <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
+              </Link>
               <h2 className="text-2xl font-black text-white tracking-tight">{project.name}</h2>
               <StatusBadge status={project.status} />
             </div>
@@ -201,7 +199,7 @@ export default function ProjectDetailsPage() {
               Project Tasks ({project.tasks?.length || 0})
             </h3>
             {isAdmin && (
-              <Link href="/tasks">
+              <Link href={`/tasks?create=true&projectId=${id}`}>
                 <Button variant="primary" size="sm" icon={<Plus className="w-3.5 h-3.5" />}>
                   Assign Task
                 </Button>

@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { DatePicker } from '@/components/ui/DatePicker';
+import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
 import { formatDateTime, getInitials } from '@/lib/utils';
 import {
@@ -100,6 +101,7 @@ export default function LeavesPage() {
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
   const [applicantName, setApplicantName] = useState(user?.fullName || '');
   const [leaveType, setLeaveType] = useState('Holiday');
+  const [halfDaySession, setHalfDaySession] = useState<'Morning Session' | 'Afternoon Session'>('Morning Session');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [reason, setReason] = useState('');
@@ -116,6 +118,12 @@ export default function LeavesPage() {
 
   // Approving state
   const [approvingId, setApprovingId] = useState<string | null>(null);
+
+  // Leave Cancellation Request Modal state (for approved leaves)
+  const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
+  const [selectedLeaveToCancel, setSelectedLeaveToCancel] = useState<LeaveRequestItem | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancelling, setCancelling] = useState(false);
 
   useEffect(() => {
     if (user?.fullName && !applicantName) {
@@ -226,6 +234,7 @@ export default function LeavesPage() {
   const handleOpenApplyModal = () => {
     setApplicantName(user?.fullName || '');
     setLeaveType('Holiday');
+    setHalfDaySession('Morning Session');
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
     const tomorrowStr = tomorrow.toISOString().split('T')[0];
@@ -250,13 +259,15 @@ export default function LeavesPage() {
       return;
     }
 
+    const isHalfDay = leaveType.trim().toLowerCase() === 'half day';
+
     try {
       setSubmitting(true);
       await api.leaves.create({
         applicantName: applicantName.trim() || user?.fullName,
-        leaveType: leaveType.trim(),
+        leaveType: isHalfDay ? `Half Day (${halfDaySession})` : leaveType.trim(),
         startDate,
-        endDate: endDate || startDate,
+        endDate: isHalfDay ? startDate : endDate || startDate,
         reason: reason.trim(),
       });
       success('Leave request submitted successfully. Administrator has been notified.');
@@ -322,6 +333,62 @@ export default function LeavesPage() {
       fetchLeaves();
     } catch (err: any) {
       toastError(err.message || 'Failed to cancel leave request');
+    }
+  };
+
+  const handleOpenCancelModal = (leave: LeaveRequestItem) => {
+    setSelectedLeaveToCancel(leave);
+    setCancelReason('');
+    setDetailLeave(null);
+    setIsCancelModalOpen(true);
+  };
+
+  const handleConfirmCancelRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedLeaveToCancel) return;
+    if (!cancelReason.trim() || cancelReason.trim().length < 3) {
+      toastError('Please enter a reason for cancelling this leave.');
+      return;
+    }
+    try {
+      setCancelling(true);
+      await api.leaves.requestCancel(selectedLeaveToCancel.id, cancelReason.trim());
+      success('Leave cancellation request sent to Admin for approval.');
+      setIsCancelModalOpen(false);
+      setSelectedLeaveToCancel(null);
+      fetchLeaves();
+    } catch (err: any) {
+      toastError(err.message || 'Failed to submit leave cancellation request');
+    } finally {
+      setCancelling(false);
+    }
+  };
+
+  const handleApproveCancellation = async (leave: LeaveRequestItem) => {
+    try {
+      setApprovingId(leave.id);
+      await api.leaves.approveCancel(leave.id);
+      success(`Leave cancellation for ${leave.applicantName} approved and removed.`);
+      setDetailLeave(null);
+      fetchLeaves();
+    } catch (err: any) {
+      toastError(err.message || 'Failed to approve leave cancellation');
+    } finally {
+      setApprovingId(null);
+    }
+  };
+
+  const handleDeclineCancellation = async (leave: LeaveRequestItem) => {
+    try {
+      setApprovingId(leave.id);
+      await api.leaves.declineCancel(leave.id);
+      success(`Leave cancellation request for ${leave.applicantName} declined.`);
+      setDetailLeave(null);
+      fetchLeaves();
+    } catch (err: any) {
+      toastError(err.message || 'Failed to decline leave cancellation');
+    } finally {
+      setApprovingId(null);
     }
   };
 
@@ -471,9 +538,25 @@ export default function LeavesPage() {
           </div>
         </div>
 
-        {/* Bottom Row: Status Pills + Filters + Sort */}
+        {/* Bottom Row: Mobile Status Dropdown + Desktop Status Pills + Sort */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-1">
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Mobile View: Status Dropdown */}
+          <div className="sm:hidden w-full">
+            <Select
+              size="sm"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as 'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED')}
+              options={[
+                { label: `All Requests (${metrics.total})`, value: 'ALL' },
+                { label: `Pending (${metrics.pending})`, value: 'PENDING' },
+                { label: `Approved (${metrics.approved})`, value: 'APPROVED' },
+                { label: `Rejected (${metrics.rejected})`, value: 'REJECTED' },
+              ]}
+            />
+          </div>
+
+          {/* Desktop/Tablet View: Status Pills */}
+          <div className="hidden sm:flex flex-wrap items-center gap-2">
             {([
               { key: 'ALL', label: 'All Requests', count: metrics.total },
               { key: 'PENDING', label: 'Pending', count: metrics.pending },
@@ -497,71 +580,24 @@ export default function LeavesPage() {
                 </button>
               );
             })}
-
-            <span className="hidden sm:inline-block h-5 w-px bg-slate-200 dark:bg-slate-800 mx-1" />
-
-            <button
-              type="button"
-              onClick={() => setShowFiltersBar((prev) => !prev)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition inline-flex items-center gap-1.5 cursor-pointer ${
-                leaveTypeFilter !== 'ALL'
-                  ? 'bg-blue-50 border-blue-300 text-blue-700 dark:bg-blue-950/60 dark:border-blue-700 dark:text-blue-300'
-                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-              }`}
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>Filters</span>
-              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showFiltersBar ? 'rotate-180' : ''}`} />
-            </button>
           </div>
 
           <div className="flex items-center gap-2 self-start lg:self-center">
-            <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Sort by:</span>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as 'NEWEST' | 'OLDEST' | 'DURATION')}
-              className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:border-blue-500 cursor-pointer"
-            >
-              <option value="NEWEST">Newest First</option>
-              <option value="OLDEST">Oldest First</option>
-              <option value="DURATION">Longest Duration</option>
-            </select>
+            <span className="text-xs text-[#1E4D7B] dark:text-[#7DA0CA] font-semibold whitespace-nowrap">Sort by:</span>
+            <div className="w-44">
+              <Select
+                size="sm"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as 'NEWEST' | 'OLDEST' | 'DURATION')}
+                options={[
+                  { label: 'Newest First', value: 'NEWEST' },
+                  { label: 'Oldest First', value: 'OLDEST' },
+                  { label: 'Longest Duration', value: 'DURATION' },
+                ]}
+              />
+            </div>
           </div>
         </div>
-
-        {/* Optional Leave-Type Filter Bar */}
-        {showFiltersBar && uniqueLeaveTypes.length > 0 && (
-          <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">
-              Leave Type:
-            </span>
-            <button
-              type="button"
-              onClick={() => setLeaveTypeFilter('ALL')}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                leaveTypeFilter === 'ALL'
-                  ? 'notif-tab-active'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
-              }`}
-            >
-              All Types
-            </button>
-            {uniqueLeaveTypes.map((type) => (
-              <button
-                key={type}
-                type="button"
-                onClick={() => setLeaveTypeFilter(type)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                  leaveTypeFilter === type
-                    ? 'notif-tab-active'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
-                }`}
-              >
-                {type}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* Leave Request Cards */}
@@ -620,8 +656,19 @@ export default function LeavesPage() {
                     const isPending = leave.status === 'PENDING';
                     const isApproved = leave.status === 'APPROVED';
                     const isRejected = leave.status === 'REJECTED';
+                    const isCancelRequested =
+                      isApproved && Boolean(leave.rejectionReason?.startsWith('[CANCEL_REQUEST]'));
+                    const cancelNote = isCancelRequested
+                      ? leave.rejectionReason!.replace(/^\[CANCEL_REQUEST\]\s*/, '')
+                      : '';
                     const isMyLeave = leave.userId === user?.id;
                     const canAdminReview = (isAdmin || isSuperAdmin) && !isMyLeave && isPending;
+                    const canAdminReviewCancel = (isAdmin || isSuperAdmin) && isCancelRequested;
+                    const todayStart = new Date();
+                    todayStart.setHours(0, 0, 0, 0);
+                    const leaveEnd = new Date(leave.endDate);
+                    leaveEnd.setHours(23, 59, 59, 999);
+                    const isLeaveDatePassed = leaveEnd.getTime() < todayStart.getTime();
 
                     const appliedShort = formatShortDate(leave.createdAt);
                     const fromShort = formatShortDate(leave.startDate);
@@ -703,11 +750,24 @@ export default function LeavesPage() {
                                 Pending
                               </span>
                             )}
-                            {isApproved && (
+                            {isApproved && !isCancelRequested && (
                               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                                 Approved
                               </span>
+                            )}
+                            {isCancelRequested && (
+                              <div className="space-y-1">
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                  <Clock className="w-3.5 h-3.5 text-amber-600" />
+                                  Cancel Requested
+                                </span>
+                                {cancelNote && (
+                                  <p className="text-[10px] text-amber-600 dark:text-amber-300/90 max-w-[180px] truncate" title={cancelNote}>
+                                    {cancelNote}
+                                  </p>
+                                )}
+                              </div>
                             )}
                             {isRejected && (
                               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
@@ -750,7 +810,32 @@ export default function LeavesPage() {
                               </>
                             )}
 
-                            {isMyLeave && isPending && (
+                            {canAdminReviewCancel && (
+                              <>
+                                <Button
+                                  variant="primary"
+                                  size="sm"
+                                  onClick={() => handleApproveCancellation(leave)}
+                                  isLoading={approvingId === leave.id}
+                                  icon={<Check className="w-3.5 h-3.5" />}
+                                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg px-2.5 py-1.5"
+                                >
+                                  Approve Cancel
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleDeclineCancellation(leave)}
+                                  isLoading={approvingId === leave.id}
+                                  icon={<X className="w-3.5 h-3.5" />}
+                                  className="border-rose-300 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 font-bold text-xs rounded-lg px-2.5 py-1.5"
+                                >
+                                  Decline
+                                </Button>
+                              </>
+                            )}
+
+                            {isMyLeave && isPending && !isLeaveDatePassed && (
                               <Button
                                 variant="ghost"
                                 size="sm"
@@ -759,6 +844,18 @@ export default function LeavesPage() {
                                 className="text-xs text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg px-2.5 py-1.5"
                               >
                                 Cancel
+                              </Button>
+                            )}
+
+                            {isMyLeave && isApproved && !isCancelRequested && !isLeaveDatePassed && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleOpenCancelModal(leave)}
+                                icon={<X className="w-3.5 h-3.5 text-amber-500" />}
+                                className="text-xs border-amber-500/40 text-amber-600 dark:text-amber-300 hover:bg-amber-500/10 rounded-lg px-2.5 py-1.5"
+                              >
+                                Cancel Leave
                               </Button>
                             )}
 
@@ -798,10 +895,11 @@ export default function LeavesPage() {
             <input
               type="text"
               required
-              value={applicantName}
-              onChange={(e) => setApplicantName(e.target.value)}
+              readOnly
+              disabled
+              value={user?.fullName || applicantName}
               placeholder="Your full name"
-              className="w-full bg-slate-950/70 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-brand-500"
+              className="w-full bg-slate-950/50 border border-slate-700/70 rounded-xl px-3.5 py-2.5 text-xs text-slate-300 placeholder-slate-400 cursor-not-allowed opacity-80 focus:outline-none"
             />
           </div>
 
@@ -835,32 +933,63 @@ export default function LeavesPage() {
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <DatePicker
-              label="Start Date *"
-              required
-              value={startDate}
-              onChange={(val) => {
-                setStartDate(val);
-                if (!endDate || val > endDate) {
+          {leaveType.trim().toLowerCase() === 'half day' ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <DatePicker
+                label="Date *"
+                required
+                value={startDate}
+                onChange={(val) => {
+                  setStartDate(val);
                   setEndDate(val);
-                }
-              }}
-            />
+                }}
+              />
 
-            <DatePicker
-              label="End Date (Optional for single day)"
-              min={startDate}
-              value={endDate}
-              onChange={(val) => setEndDate(val)}
-            />
-          </div>
+              <Select
+                label="Session *"
+                value={halfDaySession}
+                onChange={(e) =>
+                  setHalfDaySession(e.target.value as 'Morning Session' | 'Afternoon Session')
+                }
+                options={[
+                  { label: 'Morning Session', value: 'Morning Session' },
+                  { label: 'Afternoon Session', value: 'Afternoon Session' },
+                ]}
+              />
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <DatePicker
+                label="Start Date *"
+                required
+                value={startDate}
+                onChange={(val) => {
+                  setStartDate(val);
+                  if (!endDate || val > endDate) {
+                    setEndDate(val);
+                  }
+                }}
+              />
+
+              <DatePicker
+                label="End Date (Optional for single day)"
+                min={startDate}
+                value={endDate}
+                onChange={(val) => setEndDate(val)}
+              />
+            </div>
+          )}
 
           {startDate && (
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-brand-500/10 border border-brand-500/20 text-xs font-semibold text-brand-300">
               <Calendar className="w-3.5 h-3.5" />
               <span>
-                Selected Duration: <strong>{selectedDaysCount} {selectedDaysCount === 1 ? 'Day' : 'Days'}</strong>
+                Selected Duration:{' '}
+                <strong>
+                  {leaveType.trim().toLowerCase() === 'half day'
+                    ? `0.5 Day (${halfDaySession})`
+                    : `${selectedDaysCount} ${selectedDaysCount === 1 ? 'Day' : 'Days'}`}
+                </strong>
               </span>
             </div>
           )}
@@ -1015,7 +1144,9 @@ export default function LeavesPage() {
                   {detailLeave.reviewedAt ? ` on ${formatLongDateTime(detailLeave.reviewedAt)}` : ''}.
                 </p>
                 {detailLeave.rejectionReason && (
-                  <p className="mt-1.5 text-rose-400 italic">“{detailLeave.rejectionReason}”</p>
+                  <p className="mt-1.5 text-rose-400 italic">
+                    “{detailLeave.rejectionReason.replace(/^\[CANCEL_REQUEST\]\s*/, 'Cancellation Request: ')}”
+                  </p>
                 )}
               </div>
             )}
@@ -1044,12 +1175,90 @@ export default function LeavesPage() {
                     </Button>
                   </>
                 )}
+              {(isAdmin || isSuperAdmin) &&
+                detailLeave.status === 'APPROVED' &&
+                detailLeave.rejectionReason?.startsWith('[CANCEL_REQUEST]') && (
+                  <>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => handleApproveCancellation(detailLeave)}
+                      isLoading={approvingId === detailLeave.id}
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                    >
+                      Approve Cancel
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleDeclineCancellation(detailLeave)}
+                      isLoading={approvingId === detailLeave.id}
+                      className="border-rose-300 text-rose-600"
+                    >
+                      Decline
+                    </Button>
+                  </>
+                )}
               <Button variant="ghost" size="sm" onClick={() => setDetailLeave(null)}>
                 Close
               </Button>
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* MODAL 4: Request Leave Cancellation */}
+      <Modal
+        isOpen={isCancelModalOpen}
+        onClose={() => !cancelling && setIsCancelModalOpen(false)}
+        title="Request Leave Cancellation"
+        description="Send a request to the administrator to cancel your approved leave."
+      >
+        <form onSubmit={handleConfirmCancelRequest} className="space-y-4 pt-1">
+          {selectedLeaveToCancel && (
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
+              <p className="font-bold">{selectedLeaveToCancel.leaveType}</p>
+              <p className="opacity-80 mt-0.5">
+                {formatShortDate(selectedLeaveToCancel.startDate)} – {formatShortDate(selectedLeaveToCancel.endDate)}
+              </p>
+            </div>
+          )}
+
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-200 mb-1.5">
+              Cancellation Reason *
+            </label>
+            <textarea
+              rows={3}
+              required
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+              placeholder="e.g., Family function got cancelled, I will come to office on this date."
+              className="w-full bg-slate-950/70 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-brand-500 resize-none"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2.5 pt-2 border-t border-slate-800">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsCancelModalOpen(false)}
+              disabled={cancelling}
+            >
+              Back
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              isLoading={cancelling}
+              className="bg-amber-600 hover:bg-amber-700 text-white font-bold"
+            >
+              Send Cancel Request
+            </Button>
+          </div>
+        </form>
       </Modal>
     </div>
   );

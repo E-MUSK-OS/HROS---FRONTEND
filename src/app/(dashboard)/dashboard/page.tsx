@@ -133,18 +133,22 @@ export default function DashboardPage() {
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* Greeting Banner */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-950 via-slate-900 to-slate-900 border border-slate-800 p-4 sm:p-6 md:p-8">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="relative overflow-hidden rounded-3xl hros-glass-panel-strong p-4 sm:p-6 md:p-8">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] h-44 rounded-full bg-[#2563EB]/20 blur-3xl"
+        />
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-300 text-xs font-semibold uppercase tracking-wider mb-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#2563EB]/10 border border-[#2563EB]/25 text-[#2563EB] dark:text-[#C1E8FF] text-xs font-bold uppercase tracking-wider mb-2.5">
               <span>HROS Platform</span>
-              <span className="w-1 h-1 rounded-full bg-brand-400"></span>
+              <span className="w-1 h-1 rounded-full bg-[#2563EB] dark:bg-[#C1E8FF]" />
               <span>{isAdmin ? 'Administrator Mode' : 'Employee Workspace'}</span>
             </div>
-            <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-white tracking-tight break-words">
+            <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-[#021024] dark:text-white tracking-tight break-words">
               Welcome to HROS, {user?.fullName}!
             </h2>
-            <p className="text-xs sm:text-sm text-[#EAF4FC] dark:text-[#BFDBFE] mt-1 max-w-2xl font-medium leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#1E4D7B] dark:text-[#7DA0CA] mt-1.5 max-w-2xl font-medium leading-relaxed">
               {isAdmin
                 ? 'Oversee active initiatives, track employee tasks, review milestone reports, and manage workspace members.'
                 : 'Manage your assigned tasks, record progress reports with evidence, and collaborate in real-time with your team.'}
@@ -152,23 +156,23 @@ export default function DashboardPage() {
           </div>
 
           {isAdmin ? (
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5 w-full lg:w-auto">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5 w-full lg:w-auto shrink-0">
               <Link href="/profile" className="w-full sm:w-auto">
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
-                  icon={<User className="w-4 h-4 text-white" />}
-                  className="w-full sm:w-auto justify-center border-white/35 text-white bg-white/15 hover:bg-white/25 hover:text-white hover:border-white/60 shadow-sm"
+                  icon={<User className="w-4 h-4" />}
+                  className="w-full sm:w-auto justify-center"
                 >
                   My Profile
                 </Button>
               </Link>
               <Link href="/invitations?invite=true" className="w-full sm:w-auto">
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
-                  icon={<UserPlus className="w-4 h-4 text-white" />}
-                  className="w-full sm:w-auto justify-center border-white/35 text-white bg-white/15 hover:bg-white/25 hover:text-white hover:border-white/60 shadow-sm"
+                  icon={<UserPlus className="w-4 h-4" />}
+                  className="w-full sm:w-auto justify-center"
                 >
                   Invite Member
                 </Button>
@@ -177,7 +181,7 @@ export default function DashboardPage() {
                 <Button
                   variant="primary"
                   size="sm"
-                  icon={<Plus className="w-4 h-4 text-white" />}
+                  icon={<Plus className="w-4 h-4" />}
                   className="w-full sm:w-auto justify-center"
                 >
                   New Project
@@ -185,13 +189,13 @@ export default function DashboardPage() {
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-2.5 w-full lg:w-auto lg:flex lg:items-center">
+            <div className="grid grid-cols-2 gap-2.5 w-full lg:w-auto lg:flex lg:items-center shrink-0">
               <Link href="/profile" className="w-full lg:w-auto">
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
-                  icon={<User className="w-4 h-4 text-white" />}
-                  className="w-full lg:w-auto justify-center border-white/35 text-white bg-white/15 hover:bg-white/25 hover:text-white hover:border-white/60 shadow-sm"
+                  icon={<User className="w-4 h-4" />}
+                  className="w-full lg:w-auto justify-center"
                 >
                   My Profile
                 </Button>
@@ -200,7 +204,7 @@ export default function DashboardPage() {
                 <Button
                   variant="primary"
                   size="sm"
-                  icon={<CheckSquare className="w-4 h-4 text-white" />}
+                  icon={<CheckSquare className="w-4 h-4" />}
                   className="w-full lg:w-auto justify-center"
                 >
                   My Tasks

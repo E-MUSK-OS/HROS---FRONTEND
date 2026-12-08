@@ -270,6 +270,7 @@ export default function ChatPage() {
   // Group Chat Modal State
   const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
   const [groupTitle, setGroupTitle] = useState('');
+  const [groupTitleError, setGroupTitleError] = useState('');
   const [groupSearch, setGroupSearch] = useState('');
   const [selectedGroupMemberIds, setSelectedGroupMemberIds] = useState<string[]>([]);
   const [creatingGroup, setCreatingGroup] = useState(false);
@@ -1167,11 +1168,13 @@ export default function ChatPage() {
   const handleCreateGroupChat = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!groupTitle.trim()) {
-      toastError('Please enter a group title');
+      setGroupTitleError('Please enter a group channel name.');
+      toastError('Please enter a group channel name.');
       return;
     }
-    if (selectedGroupMemberIds.length === 0) {
-      toastError('Please select at least one colleague to add to the group');
+    setGroupTitleError('');
+    if (selectedGroupMemberIds.length < 2) {
+      toastError('A group chat must contain more than 2 users (select at least 2 colleagues).');
       return;
     }
 
@@ -1440,16 +1443,6 @@ export default function ChatPage() {
                   <Users className="w-4 h-4" />
                 </button>
               )}
-              <div
-                className="p-2 flex items-center justify-center cursor-default"
-                title={isConnected ? 'Connected in real-time' : 'Connecting...'}
-              >
-                <span
-                  className={`w-2.5 h-2.5 rounded-full ${
-                    isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-400'
-                  }`}
-                />
-              </div>
             </div>
           </div>
 
@@ -1481,10 +1474,10 @@ export default function ChatPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab('ALL')}
-                className={`px-3 py-1 rounded-full transition text-[11px] cursor-pointer ${
+                className={`px-3 py-1 rounded-full transition text-[11px] font-bold cursor-pointer ${
                   activeTab === 'ALL'
-                    ? 'bg-brand-600 text-white shadow-xs'
-                    : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'
+                    ? 'notif-tab-active !bg-[#052659] dark:!bg-[#2563EB] !text-white shadow-xs'
+                    : 'bg-[#EAF4FC] dark:bg-slate-900 !text-[#052659] dark:!text-slate-300 hover:bg-[#D7EEFF] dark:hover:bg-slate-800 border border-[#C1E8FF] dark:border-slate-800'
                 }`}
               >
                 All
@@ -1492,17 +1485,17 @@ export default function ChatPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab('UNREAD')}
-                className={`px-3 py-1 rounded-full transition text-[11px] flex items-center gap-1 cursor-pointer ${
+                className={`px-3 py-1 rounded-full transition text-[11px] font-bold flex items-center gap-1 cursor-pointer ${
                   activeTab === 'UNREAD'
-                    ? 'bg-brand-600 text-white shadow-xs'
-                    : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'
+                    ? 'notif-tab-active !bg-[#052659] dark:!bg-[#2563EB] !text-white shadow-xs'
+                    : 'bg-[#EAF4FC] dark:bg-slate-900 !text-[#052659] dark:!text-slate-300 hover:bg-[#D7EEFF] dark:hover:bg-slate-800 border border-[#C1E8FF] dark:border-slate-800'
                 }`}
               >
                 <span>Unread</span>
                 {totalUnreadCount > 0 && (
                   <span
                     className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                      activeTab === 'UNREAD' ? 'bg-white text-brand-600' : 'bg-brand-500 text-white'
+                      activeTab === 'UNREAD' ? '!bg-white !text-[#052659]' : '!bg-[#2563EB] !text-white'
                     }`}
                   >
                     {totalUnreadCount}
@@ -1512,16 +1505,16 @@ export default function ChatPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab('GROUP')}
-                className={`px-3 py-1 rounded-full transition text-[11px] flex items-center gap-1 cursor-pointer ${
+                className={`px-3 py-1 rounded-full transition text-[11px] font-bold flex items-center gap-1 cursor-pointer ${
                   activeTab === 'GROUP'
-                    ? 'bg-brand-600 text-white shadow-xs'
-                    : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'
+                    ? 'notif-tab-active !bg-[#052659] dark:!bg-[#2563EB] !text-white shadow-xs'
+                    : 'bg-[#EAF4FC] dark:bg-slate-900 !text-[#052659] dark:!text-slate-300 hover:bg-[#D7EEFF] dark:hover:bg-slate-800 border border-[#C1E8FF] dark:border-slate-800'
                 }`}
               >
                 <Users className="w-3 h-3" />
                 <span>Groups</span>
                 {groupConversations.length > 0 && (
-                  <span className="text-[10px] opacity-75">({groupConversations.length})</span>
+                  <span className="text-[10px] opacity-80">({groupConversations.length})</span>
                 )}
               </button>
             </div>
@@ -3557,12 +3550,16 @@ export default function ChatPage() {
           title="Create Group Chat"
           description="Assemble a team channel for collaborative multi-person discussions"
         >
-        <form onSubmit={handleCreateGroupChat} className="space-y-4">
+        <form onSubmit={handleCreateGroupChat} noValidate className="space-y-4">
           <Input
             label="Group Channel Title"
             required
             value={groupTitle}
-            onChange={(e) => setGroupTitle(e.target.value)}
+            onChange={(e) => {
+              setGroupTitle(e.target.value);
+              if (groupTitleError && e.target.value.trim()) setGroupTitleError('');
+            }}
+            error={groupTitleError}
             placeholder="e.g. Design & Frontend, Sprint Alpha, Management"
             icon={<Hash className="w-4 h-4" />}
           />
@@ -3576,7 +3573,7 @@ export default function ChatPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedGroupMemberIds([])}
-                  className="text-[10px] text-rose-400 hover:underline"
+                  className="px-3 py-1 rounded-lg text-xs font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30 transition cursor-pointer"
                 >
                   Clear all
                 </button>
@@ -3666,10 +3663,9 @@ export default function ChatPage() {
               variant="primary"
               size="sm"
               isLoading={creatingGroup}
-              disabled={!groupTitle.trim() || selectedGroupMemberIds.length === 0}
               icon={<Users className="w-4 h-4" />}
             >
-              Create Group Chat ({selectedGroupMemberIds.length + 1})
+              Create Group Chat ({selectedGroupMemberIds.length + 1} Members)
             </Button>
           </div>
         </form>

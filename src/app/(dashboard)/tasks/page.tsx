@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { useSocket } from '@/context/SocketContext';
@@ -41,6 +41,9 @@ export default function TasksPage() {
   const [tasks, setTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<'table' | 'kanban'>('kanban');
+  const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
+  const [dragOverCol, setDragOverCol] = useState<string | null>(null);
+  const isDraggingRef = useRef(false);
 
   // Filters
   const [search, setSearch] = useState('');
@@ -108,6 +111,17 @@ export default function TasksPage() {
   useEffect(() => {
     fetchTasks();
   }, [statusFilter, priorityFilter, projectIdFilter]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('create') === 'true') {
+      const preProject = params.get('projectId');
+      if (preProject) setSelectedProject(preProject);
+      loadReferenceData();
+      setIsModalOpen(true);
+    }
+  }, []);
 
   // Real-time live update for tasks
   useEffect(() => {
@@ -190,6 +204,11 @@ export default function TasksPage() {
 
   // Kanban status change handler
   const handleKanbanStatusChange = async (taskId: string, newStatus: string) => {
+    const existingTask = tasks.find((t) => t.id === taskId);
+    if (existingTask?.status === 'COMPLETED' && newStatus !== 'COMPLETED') {
+      toastError('Completed tasks are locked and cannot be moved back.');
+      return;
+    }
     try {
       await api.tasks.update(taskId, { status: newStatus });
       setTasks((prev) =>
@@ -404,10 +423,42 @@ export default function TasksPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
           {KANBAN_COLUMNS.map((col) => {
             const colTasks = tasks.filter((t) => t.status === col.key);
+            const isDropTarget = dragOverCol === col.key;
             return (
               <div
                 key={col.key}
-                className="bg-slate-900/60 border border-slate-800 rounded-2xl p-3 sm:p-4 flex flex-col min-h-[160px] sm:min-h-[350px] lg:min-h-[500px]"
+                onDragOver={(e) => {
+                  if (!isAdmin || col.key === 'COMPLETED') return;
+                  const draggedTask = tasks.find((x) => x.id === draggedTaskId);
+                  if (draggedTask?.status === 'COMPLETED') return;
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = 'move';
+                  if (dragOverCol !== col.key) setDragOverCol(col.key);
+                }}
+                onDragLeave={(e) => {
+                  if (!isAdmin) return;
+                  if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                    setDragOverCol(null);
+                  }
+                }}
+                onDrop={(e) => {
+                  if (!isAdmin) return;
+                  e.preventDefault();
+                  setDragOverCol(null);
+                  const droppedId = e.dataTransfer.getData('text/plain') || draggedTaskId;
+                  setDraggedTaskId(null);
+                  if (droppedId) {
+                    const droppedTask = tasks.find((x) => x.id === droppedId);
+                    if (droppedTask && droppedTask.status !== col.key) {
+                      handleKanbanStatusChange(droppedId, col.key);
+                    }
+                  }
+                }}
+                className={`bg-slate-900/60 border rounded-2xl p-3 sm:p-4 flex flex-col min-h-[160px] sm:min-h-[350px] lg:min-h-[500px] transition-all duration-150 ${
+                  isDropTarget
+                    ? 'border-brand-500 ring-2 ring-brand-500/40 bg-brand-500/5'
+                    : 'border-slate-800'
+                }`}
               >
                 <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
@@ -440,14 +491,41 @@ export default function TasksPage() {
                         (t.status === 'IN_PROGRESS' || Boolean(t.startedAt)) &&
                         t.status !== 'COMPLETED' &&
                         t.status !== 'CANCELLED';
-                      const canFwd = (isAdmin || user?.id === t.assigneeId) && t.status !== 'COMPLETED';
+                      const canFwd =
+                        (isAdmin || user?.id === t.assigneeId) &&
+                        t.status !== 'COMPLETED' &&
+                        t.status !== 'CANCELLED';
+
+                      const canDrag = isAdmin && t.status !== 'COMPLETED';
 
                       return (
                         <Card
                           key={t.id}
                           hoverEffect
-                          onClick={() => router.push(`/tasks/${t.id}`)}
-                          className="p-3.5 bg-slate-850 border border-slate-700/80 shadow-md space-y-2.5 cursor-pointer hover:border-brand-500/60 hover:shadow-lg transition group"
+                          draggable={canDrag}
+                          onDragStart={(e) => {
+                            if (!canDrag) return;
+                            isDraggingRef.current = true;
+                            setDraggedTaskId(t.id);
+                            e.dataTransfer.setData('text/plain', t.id);
+                            e.dataTransfer.effectAllowed = 'move';
+                          }}
+                          onDragEnd={() => {
+                            setDraggedTaskId(null);
+                            setDragOverCol(null);
+                            setTimeout(() => {
+                              isDraggingRef.current = false;
+                            }, 50);
+                          }}
+                          onClick={() => {
+                            if (isDraggingRef.current) return;
+                            router.push(`/tasks/${t.id}`);
+                          }}
+                          className={`p-3.5 bg-slate-850 border border-slate-700/80 shadow-md space-y-2.5 ${
+                            canDrag ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+                          } hover:border-brand-500/60 hover:shadow-lg transition group ${
+                            draggedTaskId === t.id ? 'opacity-50 scale-[0.98]' : ''
+                          }`}
                         >
                           <div className="flex items-start justify-between gap-2">
                             <span className="text-xs font-bold text-white group-hover:text-brand-300 transition line-clamp-2">
@@ -557,7 +635,7 @@ export default function TasksPage() {
                           )}
 
                           {/* Fast Kanban move action (Admin) */}
-                          {isAdmin && (
+                          {isAdmin && t.status !== 'COMPLETED' && (
                             <div
                               onClick={(e) => e.stopPropagation()}
                               onMouseDown={(e) => e.stopPropagation()}
@@ -566,6 +644,8 @@ export default function TasksPage() {
                               <span className="text-slate-500 shrink-0 font-medium">Move:</span>
                               <div
                                 className="w-36"
+                                draggable={false}
+                                onDragStart={(e) => e.stopPropagation()}
                                 onClick={(e) => e.stopPropagation()}
                                 onMouseDown={(e) => e.stopPropagation()}
                               >
@@ -631,7 +711,10 @@ export default function TasksPage() {
                       (task.status === 'IN_PROGRESS' || Boolean(task.startedAt)) &&
                       task.status !== 'COMPLETED' &&
                       task.status !== 'CANCELLED';
-                    const canFwd = (isAdmin || user?.id === task.assigneeId) && task.status !== 'COMPLETED';
+                    const canFwd =
+                      (isAdmin || user?.id === task.assigneeId) &&
+                      task.status !== 'COMPLETED' &&
+                      task.status !== 'CANCELLED';
 
                     return (
                       <tr

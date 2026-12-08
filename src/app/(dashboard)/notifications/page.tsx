@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '@/lib/api';
 import { useSocket } from '@/context/SocketContext';
 import { useAuth } from '@/context/AuthContext';
@@ -101,6 +101,8 @@ export default function NotificationsPage() {
     }
   }, [page, activeTab, search, isSuperAdmin]);
 
+  const skipFirstPageEffect = useRef(true);
+
   useEffect(() => {
     fetchNotifications(1);
     setPage(1);
@@ -108,9 +110,11 @@ export default function NotificationsPage() {
   }, [activeTab, search]);
 
   useEffect(() => {
-    if (page > 1) {
-      fetchNotifications(page);
+    if (skipFirstPageEffect.current) {
+      skipFirstPageEffect.current = false;
+      return;
     }
+    fetchNotifications(page);
   }, [page]);
 
   // Real-time listener
@@ -305,14 +309,14 @@ export default function NotificationsPage() {
         {/* Search & Actions Toolbar */}
         <div className="flex items-center justify-between gap-3 pb-2 border-b border-slate-200 dark:border-slate-800">
           {/* Search Input */}
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <div className="relative flex-1 max-w-xl">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#1E4D7B] dark:text-[#7DA0CA] pointer-events-none" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search notifications..."
-              className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500/50"
+              className="w-full pl-9 pr-3 py-2 text-xs font-medium rounded-xl border border-[#7DA0CA]/60 dark:border-[#C1E8FF]/25 bg-[#F0F8FF] dark:bg-[#061229] text-[#021024] dark:text-white placeholder:text-[#5483B3] dark:placeholder:text-[#7DA0CA]/75 focus:outline-none focus:border-[#2563EB] dark:focus:border-[#60A5FA] focus:ring-2 focus:ring-[#2563EB]/20 transition"
             />
           </div>
 

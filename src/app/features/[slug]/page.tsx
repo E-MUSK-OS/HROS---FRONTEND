@@ -679,14 +679,6 @@ export default function FeatureDetailPage() {
 
       {/* Hero Section */}
       <section className="relative z-10 pt-8 sm:pt-16 pb-12 sm:pb-20 w-full max-w-[1600px] mx-auto px-4 sm:px-8 lg:px-12 text-center">
-        {/* Category Pill */}
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-blue-500/30 text-xs font-semibold text-blue-300 mb-6 shadow-sm">
-          <IconComponent className="w-4 h-4 text-blue-400" />
-          <span>{feature.badge}</span>
-          <span className="text-slate-600">•</span>
-          <span className="text-slate-400">HROS Deep-Dive Overview</span>
-        </div>
-
         {/* Title */}
         <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight max-w-5xl mx-auto leading-tight">
           {feature.title}

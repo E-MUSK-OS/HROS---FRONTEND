@@ -67,7 +67,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
           setPendingApprovalsCount(res.pendingApprovals ?? 0);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   };
 
   const fetchUnreadChat = () => fetchBadges(true);
@@ -173,12 +173,11 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
 
   return (
     <aside
-      className={`relative flex flex-col bg-slate-900 border-r border-slate-800 h-full transition-all duration-300 z-30 ${
-        collapsed ? 'w-20' : 'w-full lg:w-64'
-      }`}
+      className={`relative flex flex-col hros-glass-nav border-r h-full transition-all duration-300 z-30 ${collapsed ? 'w-20' : 'w-full lg:w-64'
+        }`}
     >
       {/* Brand Header */}
-      <div className="h-16 flex items-center justify-between px-3.5 border-b border-slate-800 relative">
+      <div className="h-16 flex items-center justify-between px-3.5 border-b border-[#C1E8FF]/50 dark:border-white/10 relative">
         {!collapsed ? (
           <>
             <div className="flex-1 min-w-0 pr-2">
@@ -211,7 +210,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
             </div>
             <button
               onClick={() => setCollapsed(false)}
-              className="absolute -right-3.5 top-1/2 -translate-y-1/2 bg-white dark:bg-slate-800 hover:bg-[#052659] dark:hover:bg-blue-600 border border-slate-200 dark:border-slate-700 hover:border-[#052659] dark:hover:border-blue-500 text-slate-700 dark:text-slate-200 hover:text-white dark:hover:text-white p-1.5 rounded-full shadow-md hover:scale-110 active:scale-95 transition-all z-50 hidden lg:flex items-center justify-center cursor-pointer"
+              className="absolute -right-3.5 top-1/2 -translate-y-1/2 bg-white dark:bg-slate-800 hover:bg-[#052659] dark:hover:bg-blue-600 border border-slate-200 dark:border-slate-700 hover:border-[#052659] dark:hover:border-blue-500 text-slate-700 dark:text-slate-200 hover:text-white dark:hover:text-white p-1.5 rounded-xl shadow-md hover:scale-110 active:scale-95 transition-all z-50 hidden lg:flex items-center justify-center cursor-pointer"
               title="Expand sidebar"
               aria-label="Expand sidebar"
             >
@@ -243,14 +242,19 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
                     key={item.name}
                     href={item.href}
                     onClick={() => onClose?.()}
-                    className={`relative flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-all duration-150 ${
-                      active
-                        ? 'bg-brand-600 text-brand-text shadow-md font-semibold'
-                        : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
-                    } ${collapsed ? 'justify-center' : ''}`}
+                    className={`relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-150 ${active
+                        ? 'bg-[#C1E8FF]/85 dark:bg-[#2563EB]/25 text-[#021024] dark:text-white border border-[#5483B3]/60 dark:border-[#7DA0CA]/45 backdrop-blur-md font-bold shadow-[0_6px_18px_-6px_rgba(37,99,235,0.35)]'
+                        : 'text-[#1E4D7B] dark:text-[#7DA0CA] font-medium hover:text-[#021024] dark:hover:text-white hover:bg-[#C1E8FF]/45 dark:hover:bg-white/10 hover:border-[#7DA0CA]/35 dark:hover:border-white/15 border border-transparent'
+                      } ${collapsed ? 'justify-center' : ''}`}
                     title={collapsed ? item.name : undefined}
                   >
-                    <Icon className="w-5 h-5 shrink-0" />
+                    {active && !collapsed && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-[#052659] dark:bg-[#C1E8FF]"
+                      />
+                    )}
+                    <Icon className={`w-5 h-5 shrink-0 ${active ? 'text-[#052659] dark:text-[#C1E8FF]' : ''}`} />
                     {!collapsed && <span className="truncate">{item.name}</span>}
                     {!collapsed && item.tab === 'approvals' && pendingApprovalsCount > 0 && (
                       <span className="ml-auto px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 animate-pulse">
@@ -290,14 +294,19 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
                       key={item.name}
                       href={item.href}
                       onClick={() => onClose?.()}
-                      className={`relative flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-all duration-150 ${
-                        active
-                          ? 'bg-brand-600 text-brand-text shadow-md font-semibold'
-                          : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
-                      } ${collapsed ? 'justify-center' : ''}`}
+                      className={`relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-150 ${active
+                          ? 'bg-[#C1E8FF]/85 dark:bg-[#2563EB]/25 text-[#021024] dark:text-white border border-[#5483B3]/60 dark:border-[#7DA0CA]/45 backdrop-blur-md font-bold shadow-[0_6px_18px_-6px_rgba(37,99,235,0.35)]'
+                          : 'text-[#1E4D7B] dark:text-[#7DA0CA] font-medium hover:text-[#021024] dark:hover:text-white hover:bg-[#C1E8FF]/45 dark:hover:bg-white/10 hover:border-[#7DA0CA]/35 dark:hover:border-white/15 border border-transparent'
+                        } ${collapsed ? 'justify-center' : ''}`}
                       title={collapsed ? item.name : undefined}
                     >
-                      <Icon className="w-5 h-5 shrink-0" />
+                      {active && !collapsed && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-[#052659] dark:bg-[#C1E8FF]"
+                        />
+                      )}
+                      <Icon className={`w-5 h-5 shrink-0 ${active ? 'text-[#052659] dark:text-[#C1E8FF]' : ''}`} />
                       {!collapsed && <span>{item.name}</span>}
                       {!collapsed && item.href === '/chat' && unreadChatCount > 0 && (
                         <span className="ml-auto px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-500 text-white shadow-xs animate-pulse">
@@ -338,14 +347,19 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
                         key={item.name}
                         href={item.href}
                         onClick={() => onClose?.()}
-                        className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-all duration-150 ${
-                          active
-                            ? 'bg-brand-600 text-brand-text shadow-md font-semibold'
-                            : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
-                        } ${collapsed ? 'justify-center' : ''}`}
+                        className={`relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-150 ${active
+                            ? 'bg-[#C1E8FF]/85 dark:bg-[#2563EB]/25 text-[#021024] dark:text-white border border-[#5483B3]/60 dark:border-[#7DA0CA]/45 backdrop-blur-md font-bold shadow-[0_6px_18px_-6px_rgba(37,99,235,0.35)]'
+                            : 'text-[#1E4D7B] dark:text-[#7DA0CA] font-medium hover:text-[#021024] dark:hover:text-white hover:bg-[#C1E8FF]/45 dark:hover:bg-white/10 hover:border-[#7DA0CA]/35 dark:hover:border-white/15 border border-transparent'
+                          } ${collapsed ? 'justify-center' : ''}`}
                         title={collapsed ? item.name : undefined}
                       >
-                        <Icon className="w-5 h-5 shrink-0" />
+                        {active && !collapsed && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-[#052659] dark:bg-[#C1E8FF]"
+                          />
+                        )}
+                        <Icon className={`w-5 h-5 shrink-0 ${active ? 'text-[#052659] dark:text-[#C1E8FF]' : ''}`} />
                         {!collapsed && <span>{item.name}</span>}
                       </Link>
                     );
@@ -357,79 +371,20 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
         )}
       </div>
 
-      {/* User Profile Footer */}
-      <div className="p-3 border-t border-slate-800 bg-slate-900">
-        <div
-          className={`flex items-center gap-3 p-2 rounded-xl transition ${
-            collapsed ? 'justify-center' : 'bg-slate-900/60 border border-slate-800/60'
-          }`}
-        >
-          <Link href="/profile" onClick={() => onClose?.()} className="shrink-0" title="Profile Settings">
-            {user?.avatarUrl ? (
-              <img
-                src={user.avatarUrl}
-                alt={user.fullName}
-                className="w-9 h-9 rounded-xl object-cover border border-slate-700"
-              />
-            ) : (
-              <div
-                className="sidebar-avatar-box top-nav-avatar-box avatar-badge w-9 h-9 rounded-xl bg-[#052659] dark:bg-blue-600 border border-blue-400/30 flex items-center justify-center text-xs font-black shadow-xs tracking-wider shrink-0 !text-white text-white p-0.5"
-                style={{ color: '#FFFFFF' }}
-              >
-                <svg className="w-full h-full select-none pointer-events-none" viewBox="0 0 36 36">
-                  <text
-                    x="50%"
-                    y="53%"
-                    textAnchor="middle"
-                    dominantBaseline="central"
-                    fill="#FFFFFF"
-                    fontWeight="900"
-                    fontSize="13px"
-                    fontFamily="inherit"
-                  >
-                    {getInitials(user?.fullName || 'HR')}
-                  </text>
-                </svg>
-              </div>
-            )}
-          </Link>
-
-          {!collapsed && (
-            <div className="flex-1 min-w-0">
-              <Link href="/profile" onClick={() => onClose?.()} className="block group">
-                <p className="sidebar-profile-name text-xs font-bold truncate group-hover:underline">
-                  {user?.fullName}
-                </p>
-                <div className="flex items-center gap-1.5 mt-0.5">
-                  <span
-                    className={`text-[10px] font-semibold px-1.5 py-0.2 rounded ${
-                      isSuperAdmin
-                        ? 'bg-amber-400/20 text-amber-300 border border-amber-500/40'
-                        : isAdmin
-                        ? 'bg-brand-600/15 text-brand-300 border border-brand-500/30'
-                        : 'bg-slate-800 text-slate-300'
-                    }`}
-                  >
-                    {isSuperAdmin ? 'Main Admin' : user?.role}
-                  </span>
-                  <span className="sidebar-profile-role text-[10px] truncate">
-                    {user?.department || user?.jobTitle}
-                  </span>
-                </div>
-              </Link>
-            </div>
-          )}
-
-          {!collapsed && (
-            <div className="flex items-center shrink-0">
-              <button
-                onClick={() => logout()}
-                title="Sign out"
-                className="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-slate-800 transition"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            </div>
+      {/* Footer Credit */}
+      <div className="p-3 border-t border-[#C1E8FF]/50 dark:border-white/10">
+        <div className="rounded-xl px-3 py-2 text-center bg-[#F0F8FF] dark:bg-white/[0.04] border border-[#C1E8FF]/70 dark:border-white/10">
+          {collapsed ? (
+            <span className="text-[11px] font-extrabold tracking-wider !text-[#052659] dark:!text-[#C1E8FF]">
+              NT
+            </span>
+          ) : (
+            <p className="text-[11px] font-medium !text-[#1E4D7B] dark:!text-[#7DA0CA] truncate">
+              Developed by{' '}
+              <span className="font-bold !text-[#052659] dark:!text-white">
+                Netu Techno
+              </span>
+            </p>
           )}
         </div>
       </div>

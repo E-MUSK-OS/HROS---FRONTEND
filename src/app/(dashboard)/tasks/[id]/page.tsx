@@ -128,7 +128,13 @@ export default function TaskDetailsPage() {
       ? Math.round((completedChecklists / totalChecklists) * 100)
       : task?.progress || 0;
 
+  const isTaskStarted = Boolean(task?.startedAt) || Boolean(task?.status && task.status !== 'TODO');
+
   const handleToggleChecklist = async (itemId: string, currentState: boolean) => {
+    if (!isTaskStarted) {
+      toastError('Please start the task first before editing checklist items.');
+      return;
+    }
     const nextState = !currentState;
     setTask((prev: any) => ({
       ...prev,
@@ -146,6 +152,10 @@ export default function TaskDetailsPage() {
   };
 
   const handleToggleAllChecklists = async () => {
+    if (!isTaskStarted) {
+      toastError('Please start the task first before editing checklist items.');
+      return;
+    }
     if (!task?.checklists?.length) return;
     const targetState = !allChecklistsCompleted;
 
@@ -168,6 +178,10 @@ export default function TaskDetailsPage() {
 
   const handlePostComment = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isTaskStarted) {
+      toastError('Please start the task first before posting comments.');
+      return;
+    }
     if (!newComment.trim()) return;
 
     try {
@@ -188,6 +202,10 @@ export default function TaskDetailsPage() {
 
   const handleSubmitReport = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isTaskStarted) {
+      toastError('Please start the task first before submitting a progress report.');
+      return;
+    }
     if (!allChecklistsCompleted) {
       toastError(`Cannot submit report. All ${totalChecklists} checklist items must be selected first (${remainingCount} remaining).`);
       return;
@@ -385,26 +403,18 @@ export default function TaskDetailsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Top back navigation and Action controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <Link
-          href="/tasks"
-          className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800/80 transition-all group"
-        >
-          <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5 text-slate-500 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white" />
-          <span>Back to Tasks</span>
-        </Link>
-
-        <div className="flex flex-wrap items-center gap-2">
+      {/* Top Action controls */}
+      {(canStartTask || canUndoStart || canForwardTask || !isAdmin || (isAdmin && task.status !== 'COMPLETED') || isCreator) && (
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {/* Start Task Button */}
           {canStartTask && (
             <Button
-              variant="primary"
+              variant="secondary"
               size="sm"
               onClick={handleStartTask}
               isLoading={startingTask}
-              icon={<Play className="w-3.5 h-3.5 fill-emerald-300 text-emerald-300" />}
-              className="bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-950/40"
+              icon={<Play className="w-3.5 h-3.5 fill-white !text-white" />}
+              className="!bg-emerald-600 hover:!bg-emerald-700 !text-white !border-emerald-600 shadow-sm"
             >
               Start Task
             </Button>
@@ -441,6 +451,8 @@ export default function TaskDetailsPage() {
             <Button
               variant="outline"
               size="sm"
+              disabled={!isTaskStarted}
+              title={!isTaskStarted ? 'Start the task first before submitting a report' : undefined}
               onClick={() => setIsReportModalOpen(true)}
               icon={<FileText className="w-4 h-4 text-brand-400" />}
             >
@@ -475,13 +487,21 @@ export default function TaskDetailsPage() {
             </Button>
           )}
         </div>
-      </div>
+      )}
 
       {/* Main Task Header Card */}
       <Card className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/tasks"
+                title="Back to Tasks"
+                aria-label="Back to Tasks"
+                className="w-8 h-8 rounded-xl inline-flex items-center justify-center shrink-0 bg-[#EAF4FC]/70 dark:bg-slate-850 border border-[#7DA0CA]/40 dark:border-slate-700/70 text-[#052659] dark:text-[#C1E8FF] hover:border-[#2563EB]/60 hover:bg-[#EAF4FC] dark:hover:bg-slate-800 transition-all group"
+              >
+                <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
+              </Link>
               <PriorityBadge priority={task.priority} />
               <StatusBadge status={task.status} />
 
@@ -644,11 +664,9 @@ export default function TaskDetailsPage() {
         </Card>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Checklists & Reports */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Checklists */}
-          <Card className="space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:items-stretch">
+        {/* Row 1 Left: Checklists */}
+        <Card className="lg:col-span-2 flex flex-col gap-4 h-full">
             <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
               <div className="flex items-center gap-2">
                 <CheckSquare className="w-4 h-4 text-brand-400" />
@@ -671,14 +689,29 @@ export default function TaskDetailsPage() {
               {totalChecklists > 0 && (
                 <button
                   type="button"
+                  disabled={!isTaskStarted}
+                  title={!isTaskStarted ? 'Start the task first to edit checklist items' : undefined}
                   onClick={handleToggleAllChecklists}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 hover:border-slate-600 transition cursor-pointer"
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                    isTaskStarted
+                      ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border-slate-700 hover:border-slate-600 cursor-pointer'
+                      : 'bg-slate-900/60 text-slate-500 border-slate-800 cursor-not-allowed opacity-60'
+                  }`}
                 >
                   <CheckSquare className="w-3.5 h-3.5 text-brand-400" />
                   {allChecklistsCompleted ? 'Deselect All' : 'Select All'}
                 </button>
               )}
             </div>
+
+            {!isTaskStarted && (
+              <div className="flex items-center gap-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs">
+                <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+                <span>
+                  Task has not been started yet. Click <strong>Start Task</strong> first to unlock checklist items, comments, and report submission.
+                </span>
+              </div>
+            )}
 
             {totalChecklists > 0 && !allChecklistsCompleted && (
               <div className="flex items-center gap-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs">
@@ -705,16 +738,19 @@ export default function TaskDetailsPage() {
                 {task.checklists.map((item: any) => (
                   <div
                     key={item.id}
-                    onClick={() => handleToggleChecklist(item.id, item.isCompleted)}
-                    className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer select-none transition ${
-                      item.isCompleted
-                        ? 'bg-emerald-950/20 border-emerald-900/40 hover:border-emerald-800/60'
-                        : 'bg-slate-950/60 border-slate-800 hover:border-slate-700 hover:bg-slate-900/60'
+                    onClick={() => isTaskStarted && handleToggleChecklist(item.id, item.isCompleted)}
+                    className={`flex items-center gap-3 p-3.5 rounded-xl border select-none transition ${
+                      !isTaskStarted
+                        ? 'opacity-60 cursor-not-allowed bg-slate-950/40 border-slate-800/70'
+                        : item.isCompleted
+                        ? 'cursor-pointer bg-emerald-950/20 border-emerald-900/40 hover:border-emerald-800/60'
+                        : 'cursor-pointer bg-slate-950/60 border-slate-800 hover:border-slate-700 hover:bg-slate-900/60'
                     }`}
                   >
                     <input
                       type="checkbox"
                       checked={item.isCompleted}
+                      disabled={!isTaskStarted}
                       readOnly
                       className="w-4 h-4 rounded border-slate-700 text-brand-600 focus:ring-brand-500 cursor-pointer pointer-events-none accent-brand-500"
                     />
@@ -731,6 +767,58 @@ export default function TaskDetailsPage() {
             )}
           </Card>
 
+        {/* Row 1 Right: Task Assignee */}
+        <Card className="lg:col-span-1 flex flex-col gap-3 h-full">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Task Assignee</h3>
+            {canForwardTask && (
+              <button
+                type="button"
+                onClick={handleOpenForwardModal}
+                className="text-xs text-brand-400 hover:text-brand-300 font-semibold inline-flex items-center gap-1"
+              >
+                <Forward className="w-3.5 h-3.5" /> Forward
+              </button>
+            )}
+          </div>
+
+          {task.assignee ? (
+            <div className="space-y-2 my-auto">
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-950/50 border border-slate-800">
+                <div className="w-9 h-9 rounded-xl bg-brand-600 flex items-center justify-center font-bold text-brand-text text-xs shadow-sm">
+                  {getInitials(task.assignee.fullName)}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <p className="text-xs font-bold text-white truncate">{task.assignee.fullName}</p>
+                    {task.assignee.userCode && (
+                      <span className="text-[10px] font-mono font-bold text-brand-400 bg-brand-500/15 px-1.5 py-0.2 rounded border border-brand-500/30">
+                        {task.assignee.userCode}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[10px] text-slate-400 truncate">
+                    {task.assignee.jobTitle || task.assignee.department || 'Team Member'}
+                  </p>
+                  <p className="text-[10px] text-slate-500 truncate">{task.assignee.email}</p>
+                </div>
+              </div>
+
+              {/* Initial assignee indicator if forwarded */}
+              {task.initialAssignee && task.initialAssignee.id !== task.assignee.id && (
+                <p className="text-[11px] text-slate-400 px-1 flex items-center gap-1">
+                  <span className="text-slate-500">Originally assigned to:</span>
+                  <strong className="text-slate-300">{task.initialAssignee.fullName}</strong>
+                </p>
+              )}
+            </div>
+          ) : (
+            <p className="text-xs text-slate-500 py-2">No team member currently assigned</p>
+          )}
+        </Card>
+
+        {/* Row 2 Left: Reports & Comments */}
+        <div className="lg:col-span-2 flex flex-col gap-6">
           {/* Submitted Reports History */}
           <Card className="space-y-4">
             <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
@@ -795,79 +883,29 @@ export default function TaskDetailsPage() {
               <input
                 type="text"
                 value={newComment}
+                disabled={!isTaskStarted}
                 onChange={(e) => setNewComment(e.target.value)}
-                placeholder="Write a comment or status update..."
-                className="flex-1 min-w-0 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+                placeholder={isTaskStarted ? 'Write a comment or status update...' : 'Start the task first to post a comment...'}
+                className="flex-1 min-w-0 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 disabled:opacity-60 disabled:cursor-not-allowed"
               />
-              <Button type="submit" variant="primary" size="sm" isLoading={postingComment} icon={<Send className="w-3.5 h-3.5" />} className="shrink-0">
+              <Button type="submit" variant="primary" size="sm" disabled={!isTaskStarted} isLoading={postingComment} icon={<Send className="w-3.5 h-3.5" />} className="shrink-0">
                 Post
               </Button>
             </form>
           </Card>
         </div>
 
-        {/* Right Column: Assignee details & Activity Log */}
-        <div className="lg:col-span-1 space-y-6">
-          <Card className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Task Assignee</h3>
-              {canForwardTask && (
-                <button
-                  type="button"
-                  onClick={handleOpenForwardModal}
-                  className="text-xs text-brand-400 hover:text-brand-300 font-semibold inline-flex items-center gap-1"
-                >
-                  <Forward className="w-3.5 h-3.5" /> Forward
-                </button>
-              )}
-            </div>
-
-            {task.assignee ? (
-              <div className="space-y-2">
-                <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-950/50 border border-slate-800">
-                  <div className="w-9 h-9 rounded-xl bg-brand-600 flex items-center justify-center font-bold text-brand-text text-xs shadow-sm">
-                    {getInitials(task.assignee.fullName)}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <p className="text-xs font-bold text-white truncate">{task.assignee.fullName}</p>
-                      {task.assignee.userCode && (
-                        <span className="text-[10px] font-mono font-bold text-brand-400 bg-brand-500/15 px-1.5 py-0.2 rounded border border-brand-500/30">
-                          {task.assignee.userCode}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[10px] text-slate-400 truncate">
-                      {task.assignee.jobTitle || task.assignee.department || 'Team Member'}
-                    </p>
-                    <p className="text-[10px] text-slate-500 truncate">{task.assignee.email}</p>
-                  </div>
-                </div>
-
-                {/* Initial assignee indicator if forwarded */}
-                {task.initialAssignee && task.initialAssignee.id !== task.assignee.id && (
-                  <p className="text-[11px] text-slate-400 px-1 flex items-center gap-1">
-                    <span className="text-slate-500">Originally assigned to:</span>
-                    <strong className="text-slate-300">{task.initialAssignee.fullName}</strong>
-                  </p>
-                )}
-              </div>
-            ) : (
-              <p className="text-xs text-slate-500 py-2">No team member currently assigned</p>
-            )}
-          </Card>
-
-          {/* Activity Timeline */}
-          <Card className="space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+        {/* Row 2 Right: Activity Log */}
+        <Card className="lg:col-span-1 flex flex-col gap-3 min-h-0 h-full">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2 shrink-0">
               <Activity className="w-4 h-4 text-brand-400" />
               Activity Log
             </h3>
-            <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+            <div className="space-y-2.5 flex-1 min-h-[260px] overflow-y-auto pr-1">
               {(!task.activities || task.activities.length === 0) ? (
                 <p className="text-xs text-slate-500 py-2">No recorded activities</p>
               ) : (
-                task.activities.map((act: any) => {
+                task.activities.slice(0, 4).map((act: any) => {
                   const isStarted = act.action === 'TASK_STARTED';
                   const isUndone = act.action === 'TASK_START_UNDONE';
                   const isForwarded = act.action === 'TASK_FORWARDED';
@@ -921,7 +959,6 @@ export default function TaskDetailsPage() {
               )}
             </div>
           </Card>
-        </div>
       </div>
 
       {/* Forward Task Modal */}

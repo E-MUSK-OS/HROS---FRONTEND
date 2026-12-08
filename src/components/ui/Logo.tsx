@@ -51,7 +51,6 @@ export function Logo({
         <div className="min-w-0 overflow-hidden">
           <div className={`font-black tracking-tight text-slate-100 flex items-center gap-1.5 ${textSizes[size]}`}>
             <span className="truncate">{APP_NAME}</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block shrink-0"></span>
           </div>
           {showSubtitle && (
             <p className={`text-[10px] font-semibold tracking-wider uppercase text-slate-400 dark:text-slate-400 truncate max-w-full ${subtitleClassName || ''}`}>

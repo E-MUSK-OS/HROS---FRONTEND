@@ -481,6 +481,19 @@ export const api = {
         method: 'PATCH',
         body: JSON.stringify({ rejectionReason }),
       }),
+    requestCancel: (id: string, cancelReason: string) =>
+      fetcher<{ leave: any }>(`/leaves/${id}/cancel-request`, {
+        method: 'POST',
+        body: JSON.stringify({ cancelReason }),
+      }),
+    approveCancel: (id: string) =>
+      fetcher<{ message: string }>(`/leaves/${id}/approve-cancel`, {
+        method: 'PATCH',
+      }),
+    declineCancel: (id: string) =>
+      fetcher<{ leave: any }>(`/leaves/${id}/decline-cancel`, {
+        method: 'PATCH',
+      }),
     delete: (id: string) =>
       fetcher<{ message: string }>(`/leaves/${id}`, {
         method: 'DELETE',

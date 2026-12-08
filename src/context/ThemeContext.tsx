@@ -19,7 +19,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       const saved = localStorage.getItem('hros_theme') as Theme | null;
-      const initialTheme: Theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+      const prefersLight =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-color-scheme: light)').matches;
+      const initialTheme: Theme =
+        saved === 'light' || saved === 'dark' ? saved : prefersLight ? 'light' : 'dark';
       setThemeState(initialTheme);
       applyTheme(initialTheme);
     } catch {

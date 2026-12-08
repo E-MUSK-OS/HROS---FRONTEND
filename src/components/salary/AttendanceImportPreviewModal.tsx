@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import {
   CheckCircle2,
   AlertTriangle,
@@ -432,7 +433,9 @@ export function AttendanceImportPreviewModal({
                     </div>
 
                     <div className="sm:w-64">
-                      <select
+                      <Select
+                        size="sm"
+                        searchable
                         value={manualMappings[u.deviceEmployeeId] || ''}
                         onChange={(e) => {
                           const val = e.target.value;
@@ -443,15 +446,15 @@ export function AttendanceImportPreviewModal({
                             return next;
                           });
                         }}
-                        className="w-full rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:ring-2 focus:ring-brand-500"
-                      >
-                        <option value="">-- Skip or Assign to Employee --</option>
-                        {unmappedCompanyEmployees.map((ce) => (
-                          <option key={ce.id} value={ce.id}>
-                            {ce.fullName} ({ce.userCode || ce.email})
-                          </option>
-                        ))}
-                      </select>
+                        placeholder="-- Skip or Assign to Employee --"
+                        options={[
+                          { label: '-- Skip or Assign to Employee --', value: '' },
+                          ...unmappedCompanyEmployees.map((ce) => ({
+                            label: `${ce.fullName} (${ce.userCode || ce.email})`,
+                            value: ce.id,
+                          })),
+                        ]}
+                      />
                     </div>
                   </div>
                 ))}

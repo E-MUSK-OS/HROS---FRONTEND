@@ -12,6 +12,8 @@ import { getInitials } from '@/lib/utils';
 import { APP_NAME, APP_TAGLINE } from '@/config/app';
 
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { Modal } from '@/components/ui/Modal';
+import { Button } from '@/components/ui/Button';
 
 export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void }) {
   const pathname = usePathname();
@@ -19,6 +21,7 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
   const { socket, isConnected, isRealtimeEnabled } = useSocket();
 
@@ -43,8 +46,15 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
         setIsProfileOpen(false);
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsProfileOpen(false);
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   useEffect(() => {
@@ -111,12 +121,12 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
 
   return (
     <>
-      <header className="h-16 bg-slate-900 border-b border-slate-800 px-3 sm:px-6 flex items-center justify-between sticky top-0 z-20">
+      <header className="h-16 hros-glass-nav border-b px-3 sm:px-6 flex items-center justify-between sticky top-0 z-20">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           {onMobileMenuToggle && (
             <button
               onClick={onMobileMenuToggle}
-              className="lg:hidden p-1.5 sm:p-2 text-slate-400 hover:text-slate-100 rounded-lg hover:bg-slate-800 shrink-0"
+              className="lg:hidden p-1.5 sm:p-2 text-[#052659] dark:text-[#C1E8FF] hover:bg-[#C1E8FF]/40 dark:hover:bg-white/10 rounded-xl border border-[#7DA0CA]/40 dark:border-white/15 shrink-0 transition-colors"
               aria-label="Open mobile navigation menu"
             >
               <Menu className="w-5 h-5" />
@@ -124,8 +134,8 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
           )}
 
           <div className="min-w-0 flex-1">
-            <h1 className="text-sm sm:text-base md:text-lg font-bold text-slate-100 tracking-tight truncate">{getPageTitle()}</h1>
-            <p className="text-[11px] text-slate-400 font-medium hidden sm:block truncate max-w-xs md:max-w-md">
+            <h1 className="text-sm sm:text-base md:text-lg font-extrabold text-[#021024] dark:text-white tracking-tight truncate">{getPageTitle()}</h1>
+            <p className="text-[11px] text-[#1E4D7B] dark:text-[#7DA0CA] font-medium hidden sm:block truncate max-w-xs md:max-w-md">
               {workspace?.workspaceName || APP_NAME} &bull; {APP_TAGLINE}
             </p>
           </div>
@@ -142,7 +152,7 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
 
           {/* Workspace Real-Time Status Tag */}
           <div
-            className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-xs text-slate-300 transition-colors"
+            className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full hros-glass-panel text-xs text-[#052659] dark:text-[#C1E8FF] transition-colors"
             title={
               !isRealtimeEnabled
                 ? 'HROS Cloud API is active'
@@ -229,12 +239,12 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
             </button>
 
             {isProfileOpen && (
-              <div className="absolute right-0 mt-2 w-56 max-w-[calc(100vw-24px)] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-1 z-50 animate-in fade-in-0 zoom-in-95 duration-100 origin-top-right">
-                <div className="px-3 py-2.5 border-b border-slate-100 dark:border-slate-800">
-                  <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+              <div className="absolute right-0 mt-2 w-56 max-w-[calc(100vw-24px)] rounded-2xl hros-glass-panel-strong shadow-xl p-1.5 z-50 animate-in fade-in-0 zoom-in-95 duration-100 origin-top-right">
+                <div className="px-3 py-2.5 border-b border-[#C1E8FF]/50 dark:border-white/10">
+                  <p className="text-xs font-bold text-[#021024] dark:text-white truncate">
                     {user?.fullName || 'User'}
                   </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5" title={user?.email}>
+                  <p className="text-[11px] text-[#1E4D7B] dark:text-[#7DA0CA] truncate mt-0.5" title={user?.email}>
                     {user?.email}
                   </p>
                 </div>
@@ -243,23 +253,23 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
                   <Link
                     href="/profile"
                     onClick={() => setIsProfileOpen(false)}
-                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80 transition cursor-pointer"
+                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-[#052659] dark:text-slate-200 hover:text-[#021024] dark:hover:text-white hover:bg-[#EAF4FC] dark:hover:bg-white/10 transition cursor-pointer"
                   >
-                    <User className="w-3.5 h-3.5 shrink-0 text-slate-500 dark:text-slate-400" />
+                    <User className="w-3.5 h-3.5 shrink-0 text-[#1E4D7B] dark:text-[#7DA0CA]" />
                     <span>Profile</span>
                   </Link>
                 </div>
 
-                <div className="pt-1 border-t border-slate-100 dark:border-slate-800">
+                <div className="pt-1 border-t border-[#C1E8FF]/50 dark:border-white/10">
                   <button
                     onClick={() => {
                       setIsProfileOpen(false);
-                      logout();
+                      setIsLogoutConfirmOpen(true);
                     }}
                     className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
                   >
                     <LogOut className="w-3.5 h-3.5 shrink-0" />
-                    <span>Sign Out</span>
+                    <span>Logout</span>
                   </button>
                 </div>
               </div>
@@ -273,6 +283,44 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
         onClose={() => setIsNotifOpen(false)}
         onUnreadChange={setUnreadCount}
       />
+
+      {/* Logout Confirmation Modal */}
+      <Modal
+        isOpen={isLogoutConfirmOpen}
+        onClose={() => setIsLogoutConfirmOpen(false)}
+        title="Confirm Logout"
+        description="Are you sure you want to logout from your workspace?"
+        maxWidth="sm"
+        className="sm:min-h-0"
+      >
+        <div className="space-y-5">
+          <p className="text-xs sm:text-sm text-[#1E4D7B] dark:text-[#7DA0CA] leading-relaxed">
+            You will need to sign in again with your credentials to access your dashboard, tasks, and messages.
+          </p>
+          <div className="flex flex-wrap justify-end gap-2.5 pt-3 pb-1 border-t border-[#C1E8FF]/40 dark:border-white/10">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setIsLogoutConfirmOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
+              icon={<LogOut className="w-3.5 h-3.5" />}
+              onClick={() => {
+                setIsLogoutConfirmOpen(false);
+                logout();
+              }}
+            >
+              Logout
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </>
   );
 }

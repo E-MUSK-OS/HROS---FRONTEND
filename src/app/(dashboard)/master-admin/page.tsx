@@ -1410,41 +1410,42 @@ function MasterAdminContent() {
       {activeTab === 'admins' && !selectedAdminId && (
         <>
           {/* Greeting Banner */}
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-950 via-slate-900 to-slate-900 border border-slate-800 p-6 sm:p-8">
+          <div className="relative overflow-hidden rounded-3xl hros-glass-panel-strong p-5 sm:p-8">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] h-44 rounded-full bg-[#2563EB]/20 blur-3xl"
+            />
             <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-300 text-xs font-semibold uppercase tracking-wider mb-2">
-                  <Crown className="w-3.5 h-3.5 text-amber-400" />
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#2563EB]/10 border border-[#2563EB]/25 text-[#2563EB] dark:text-[#C1E8FF] text-xs font-bold uppercase tracking-wider mb-2.5">
+                  <Crown className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
                   <span>HROS Platform</span>
-                  <span className="w-1 h-1 rounded-full bg-brand-400" />
-                  <span className="text-amber-400">Master Administration</span>
+                  <span className="w-1 h-1 rounded-full bg-[#2563EB] dark:bg-[#C1E8FF]" />
+                  <span className="text-amber-600 dark:text-amber-400">Master Administration</span>
                 </div>
-                <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                <h2 className="text-2xl sm:text-3xl font-black text-[#021024] dark:text-white tracking-tight">
                   Master Admin Command Center
                 </h2>
-                <p className="text-sm text-[#EAF4FC] dark:text-[#BFDBFE] mt-1 max-w-2xl font-medium leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#1E4D7B] dark:text-[#7DA0CA] mt-1.5 max-w-2xl font-medium leading-relaxed">
                   High-level supervisory oversight. Monitor total administrators and workspace hierarchies, authorize new user sign-up requests, and observe all workspace projects and tasks in read-only mode.
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   onClick={() => loadMasterData(true)}
                   disabled={refreshing}
                   icon={
                     <RefreshCw
-                      className={`w-4 h-4 shrink-0 text-[#052659] dark:text-white stroke-[#052659] dark:stroke-white ${
+                      className={`w-4 h-4 shrink-0 ${
                         refreshing ? 'animate-spin' : ''
                       }`}
                     />
                   }
-                  className="bg-white hover:bg-slate-50 text-[#052659] border-slate-200 dark:bg-white/15 dark:hover:bg-white/25 dark:text-white dark:border-white/35 shadow-sm font-semibold"
                 >
-                  <span className="text-[#052659] dark:text-white font-semibold">
-                    {refreshing ? 'Syncing...' : 'Sync Live'}
-                  </span>
+                  <span>{refreshing ? 'Syncing...' : 'Sync Live'}</span>
                 </Button>
               </div>
             </div>

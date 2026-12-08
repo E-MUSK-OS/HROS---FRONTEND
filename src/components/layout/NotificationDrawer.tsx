@@ -225,10 +225,10 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
   return (
     <>
       <div className="fixed inset-0 z-50 overflow-hidden animate-in fade-in duration-150">
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm" onClick={onClose} />
-        <div className="fixed inset-y-0 right-0 max-w-md sm:max-w-lg lg:max-w-xl w-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col z-10 animate-in slide-in-from-right duration-200">
+        <div className="fixed inset-0 bg-[#021024]/70 backdrop-blur-sm" onClick={onClose} />
+        <div className="fixed inset-y-0 right-0 max-w-md sm:max-w-lg lg:max-w-xl w-full hros-glass-panel-strong border-l shadow-2xl flex flex-col z-10 animate-in slide-in-from-right duration-200">
           {/* Header */}
-          <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900">
+          <div className="p-4 border-b border-[#C1E8FF]/40 dark:border-white/10 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="p-2 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
                 <Bell className="w-4 h-4" />

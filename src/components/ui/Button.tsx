@@ -29,17 +29,17 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variants = {
       primary:
-        'bg-brand-600 hover:bg-brand-500 text-brand-text shadow-lg border border-brand-500/30 focus:ring-brand-500 font-semibold',
+        'hros-brand-cta font-bold focus:ring-[#2563EB]',
       secondary:
-        'bg-slate-800 hover:bg-slate-700/80 text-slate-100 border border-slate-700/80 focus:ring-slate-500 font-medium',
+        'hros-glass-panel text-[#052659] dark:text-[#C1E8FF] hover:text-[#021024] dark:hover:text-white focus:ring-[#7DA0CA] font-semibold',
       outline:
-        'border border-slate-700 hover:bg-slate-800 text-slate-100 focus:ring-slate-500 font-medium',
+        'border border-[#7DA0CA]/50 dark:border-white/15 hover:bg-[#C1E8FF]/30 dark:hover:bg-white/10 text-[#052659] dark:text-[#C1E8FF] focus:ring-[#7DA0CA] font-semibold',
       danger:
         'bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-600/20 border border-rose-500/30 focus:ring-rose-500',
       success:
         'bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 border border-emerald-500/30 focus:ring-emerald-500',
       ghost:
-        'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 focus:ring-slate-500',
+        'text-[#1E4D7B] dark:text-[#7DA0CA] hover:text-[#021024] dark:hover:text-white hover:bg-[#C1E8FF]/25 dark:hover:bg-white/10 focus:ring-[#7DA0CA]',
       amber:
         'bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold border border-amber-400/50 shadow-lg shadow-amber-500/20 focus:ring-amber-500',
     };

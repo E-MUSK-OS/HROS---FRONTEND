@@ -43,6 +43,9 @@ export default function RootLayout({
             __html: `
               try {
                 var theme = localStorage.getItem('hros_theme');
+                if (theme !== 'light' && theme !== 'dark') {
+                  theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+                }
                 if (theme === 'light') {
                   document.documentElement.classList.remove('dark');
                   document.documentElement.classList.add('light');
@@ -55,7 +58,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-brand-500 selection:text-brand-text transition-colors duration-200">
+      <body className="bg-slate-950 text-slate-100 min-h-screen min-h-[100dvh] overflow-x-clip antialiased selection:bg-brand-500 selection:text-brand-text transition-colors duration-200">
         <ThemeProvider>
           <ToastProvider>
             <AuthProvider>
