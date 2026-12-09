@@ -247,32 +247,72 @@ export default function ProjectDetailsPage() {
         </div>
 
         {/* Project Members Column */}
-        <div className="lg:col-span-1 space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <Users className="w-5 h-5 text-brand-400" />
-              Assigned Team ({project.members?.length || 0})
-            </h3>
-          </div>
+        {(() => {
+          const workingMembersMap = new Map<string, { id: string; fullName: string; avatarUrl?: string; roleLabel: string }>();
 
-          <Card className="space-y-3">
-            {project.members?.map((m: any) => (
-              <div key={m.id} className="flex items-center gap-3 p-2 rounded-xl bg-slate-950/40">
-                {m.user?.avatarUrl ? (
-                  <img src={m.user.avatarUrl} alt={m.user.fullName} className="w-8 h-8 rounded-lg object-cover" />
-                ) : (
-                  <div className="w-8 h-8 rounded-lg bg-brand-600 text-brand-text flex items-center justify-center text-xs font-bold shadow-sm">
-                    {getInitials(m.user?.fullName || 'HR')}
-                  </div>
-                )}
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-white truncate">{m.user?.fullName}</p>
-                  <p className="text-[10px] text-slate-400 truncate">{m.user?.jobTitle || m.role}</p>
-                </div>
+          (project.members || []).forEach((m: any) => {
+            const isOwnerOrCreator =
+              m.userId === project.creatorId ||
+              m.userId === project.ownerId ||
+              m.role === 'OWNER';
+            if (!isOwnerOrCreator && m.user) {
+              workingMembersMap.set(m.user.id, {
+                id: m.user.id,
+                fullName: m.user.fullName,
+                avatarUrl: m.user.avatarUrl,
+                roleLabel: m.user.jobTitle || m.role || 'Team Member',
+              });
+            }
+          });
+
+          (project.tasks || []).forEach((t: any) => {
+            if (t.assignee && t.assignee.id && !workingMembersMap.has(t.assignee.id)) {
+              workingMembersMap.set(t.assignee.id, {
+                id: t.assignee.id,
+                fullName: t.assignee.fullName,
+                avatarUrl: t.assignee.avatarUrl,
+                roleLabel: t.assignee.jobTitle || 'Task Assignee',
+              });
+            }
+          });
+
+          const assignedTeam = Array.from(workingMembersMap.values());
+
+          return (
+            <div className="lg:col-span-1 space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-bold text-white flex items-center gap-2">
+                  <Users className="w-5 h-5 text-brand-400" />
+                  Assigned Team ({assignedTeam.length})
+                </h3>
               </div>
-            ))}
-          </Card>
-        </div>
+
+              <Card className="space-y-3">
+                {assignedTeam.length === 0 ? (
+                  <p className="text-xs text-slate-400 text-center py-4">
+                    No team members working on this project yet.
+                  </p>
+                ) : (
+                  assignedTeam.map((member) => (
+                    <div key={member.id} className="flex items-center gap-3 p-2 rounded-xl bg-slate-950/40">
+                      {member.avatarUrl ? (
+                        <img src={member.avatarUrl} alt={member.fullName} className="w-8 h-8 rounded-lg object-cover" />
+                      ) : (
+                        <div className="w-8 h-8 rounded-lg bg-brand-600 text-brand-text flex items-center justify-center text-xs font-bold shadow-sm">
+                          {getInitials(member.fullName || 'HR')}
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-bold text-white truncate">{member.fullName}</p>
+                        <p className="text-[10px] text-slate-400 truncate">{member.roleLabel}</p>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </Card>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Manage Members Modal */}

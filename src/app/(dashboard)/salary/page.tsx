@@ -390,7 +390,7 @@ function CustomSelect<T extends string | number>({
                       className={`px-2 py-2 rounded-xl text-xs font-semibold transition-all text-center cursor-pointer ${
                         isSelected
                           ? 'bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA] border border-[#2563EB]/50 font-bold shadow-sm'
-                          : 'text-[#052659] dark:text-slate-200 hover:bg-[#EAF4FC] dark:hover:bg-white/10 hover:text-[#021024] dark:hover:text-white border border-transparent'
+                          : 'text-[#052659] dark:text-slate-200 hover:bg-[#DBEAFE] hover:border-[#93C5FD] hover:text-[#1D4ED8] dark:hover:bg-white/10 dark:hover:border-white/15 dark:hover:text-white border border-transparent'
                       }`}
                     >
                       {opt.shortLabel || opt.label}
@@ -409,7 +409,7 @@ function CustomSelect<T extends string | number>({
                     className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all text-left cursor-pointer ${
                       isSelected
                         ? 'bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA] font-bold border border-[#2563EB]/30'
-                        : 'text-[#052659] dark:text-slate-200 hover:bg-[#EAF4FC] dark:hover:bg-white/10 hover:text-[#021024] dark:hover:text-white border border-transparent'
+                        : 'text-[#052659] dark:text-slate-200 hover:bg-[#DBEAFE] hover:border-[#93C5FD] hover:text-[#1D4ED8] dark:hover:bg-white/10 dark:hover:border-white/15 dark:hover:text-white border border-transparent'
                     }`}
                   >
                     <span className="flex items-center gap-2 truncate">

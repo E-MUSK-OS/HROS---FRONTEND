@@ -91,7 +91,7 @@ export default function LeavesPage() {
 
   const [leaves, setLeaves] = useState<LeaveRequestItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'>('ALL');
   const [leaveTypeFilter, setLeaveTypeFilter] = useState<string>('ALL');
   const [showFiltersBar, setShowFiltersBar] = useState(false);
   const [sortBy, setSortBy] = useState<'NEWEST' | 'OLDEST' | 'DURATION'>('NEWEST');
@@ -161,12 +161,16 @@ export default function LeavesPage() {
     };
   }, [socket, fetchLeaves]);
 
+  const isLeaveCancelled = (l: LeaveRequestItem) =>
+    Boolean(l.rejectionReason?.startsWith('[CANCELLED]'));
+
   const metrics = useMemo(() => {
     return {
       total: leaves.length,
       pending: leaves.filter((l) => l.status === 'PENDING').length,
       approved: leaves.filter((l) => l.status === 'APPROVED').length,
-      rejected: leaves.filter((l) => l.status === 'REJECTED').length,
+      rejected: leaves.filter((l) => l.status === 'REJECTED' && !isLeaveCancelled(l)).length,
+      cancelled: leaves.filter((l) => isLeaveCancelled(l)).length,
     };
   }, [leaves]);
 
@@ -181,7 +185,13 @@ export default function LeavesPage() {
   const filteredLeaves = useMemo(() => {
     let result = [...leaves];
     if (statusFilter !== 'ALL') {
-      result = result.filter((l) => l.status === statusFilter);
+      if (statusFilter === 'CANCELLED') {
+        result = result.filter((l) => isLeaveCancelled(l));
+      } else if (statusFilter === 'REJECTED') {
+        result = result.filter((l) => l.status === 'REJECTED' && !isLeaveCancelled(l));
+      } else {
+        result = result.filter((l) => l.status === statusFilter);
+      }
     }
     if (leaveTypeFilter !== 'ALL') {
       result = result.filter((l) => (l.leaveType || '').toLowerCase() === leaveTypeFilter.toLowerCase());
@@ -368,7 +378,7 @@ export default function LeavesPage() {
     try {
       setApprovingId(leave.id);
       await api.leaves.approveCancel(leave.id);
-      success(`Leave cancellation for ${leave.applicantName} approved and removed.`);
+      success(`Leave cancellation for ${leave.applicantName} approved.`);
       setDetailLeave(null);
       fetchLeaves();
     } catch (err: any) {
@@ -545,12 +555,13 @@ export default function LeavesPage() {
             <Select
               size="sm"
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as 'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED')}
+              onChange={(e) => setStatusFilter(e.target.value as 'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED')}
               options={[
                 { label: `All Requests (${metrics.total})`, value: 'ALL' },
                 { label: `Pending (${metrics.pending})`, value: 'PENDING' },
                 { label: `Approved (${metrics.approved})`, value: 'APPROVED' },
                 { label: `Rejected (${metrics.rejected})`, value: 'REJECTED' },
+                { label: `Cancelled (${metrics.cancelled})`, value: 'CANCELLED' },
               ]}
             />
           </div>
@@ -562,6 +573,7 @@ export default function LeavesPage() {
               { key: 'PENDING', label: 'Pending', count: metrics.pending },
               { key: 'APPROVED', label: 'Approved', count: metrics.approved },
               { key: 'REJECTED', label: 'Rejected', count: metrics.rejected },
+              { key: 'CANCELLED', label: 'Cancelled', count: metrics.cancelled },
             ] as const).map((tab) => {
               const active = statusFilter === tab.key;
               return (
@@ -655,7 +667,8 @@ export default function LeavesPage() {
                   {filteredLeaves.map((leave) => {
                     const isPending = leave.status === 'PENDING';
                     const isApproved = leave.status === 'APPROVED';
-                    const isRejected = leave.status === 'REJECTED';
+                    const isCancelled = isLeaveCancelled(leave);
+                    const isRejected = leave.status === 'REJECTED' && !isCancelled;
                     const isCancelRequested =
                       isApproved && Boolean(leave.rejectionReason?.startsWith('[CANCEL_REQUEST]'));
                     const cancelNote = isCancelRequested
@@ -775,7 +788,13 @@ export default function LeavesPage() {
                                 Rejected
                               </span>
                             )}
-                            {(isApproved || isRejected) && leave.reviewedBy && (
+                            {isCancelled && (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700">
+                                <XCircle className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
+                                Cancelled
+                              </span>
+                            )}
+                            {(isApproved || isRejected || isCancelled) && leave.reviewedBy && (
                               <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-[140px]">
                                 by {leave.reviewedBy}
                               </p>
@@ -981,7 +1000,7 @@ export default function LeavesPage() {
           )}
 
           {startDate && (
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-brand-500/10 border border-brand-500/20 text-xs font-semibold text-brand-300">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#DBEAFE]/70 dark:bg-blue-500/15 border border-[#93C5FD]/70 dark:border-blue-400/35 text-xs font-semibold text-[#052659] dark:text-[#C1E8FF]">
               <Calendar className="w-3.5 h-3.5" />
               <span>
                 Selected Duration:{' '}
@@ -1145,7 +1164,9 @@ export default function LeavesPage() {
                 </p>
                 {detailLeave.rejectionReason && (
                   <p className="mt-1.5 text-rose-400 italic">
-                    “{detailLeave.rejectionReason.replace(/^\[CANCEL_REQUEST\]\s*/, 'Cancellation Request: ')}”
+                    “{detailLeave.rejectionReason
+                      .replace(/^\[CANCEL_REQUEST\]\s*/, 'Cancellation Request: ')
+                      .replace(/^\[CANCELLED\]\s*/, 'Cancelled: ')}”
                   </p>
                 )}
               </div>

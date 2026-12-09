@@ -424,7 +424,7 @@ export default function DepartmentsPage() {
       <Card className="hidden md:block overflow-hidden p-0 border border-slate-200 dark:border-slate-800">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm min-w-[800px]">
-            <thead className="bg-slate-50 dark:bg-slate-950/60 text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider border-b border-slate-200 dark:border-slate-800">
+            <thead className="bg-[#F1F5F9] dark:bg-slate-950/60 text-[#1E4D7B] dark:text-slate-400 text-xs uppercase tracking-wider border-b border-[#CBD5E1] dark:border-slate-800">
               <tr>
                 <th className="py-3.5 px-4 font-bold text-center w-16 whitespace-nowrap">Sr No.</th>
                 <th className="py-3.5 px-4 font-bold whitespace-nowrap">Department</th>
@@ -512,17 +512,21 @@ export default function DepartmentsPage() {
                             className={cn(
                               'dept-user-badge inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all duration-150 select-none border cursor-pointer whitespace-nowrap',
                               isExpanded
-                                ? 'notif-tab-active shadow-xs text-white'
+                                ? 'bg-[#052659] border-[#052659] text-white dark:bg-brand-600 dark:border-brand-500 shadow-xs'
                                 : 'notif-tab-inactive'
                             )}
+                            style={isExpanded ? { color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' } : undefined}
                             title={isExpanded ? 'Click to collapse employees table' : 'Click to expand employees table'}
                           >
-                            <Users className="w-3.5 h-3.5 shrink-0" />
-                            <span className="badge-text font-bold">
+                            <Users className={cn('w-3.5 h-3.5 shrink-0', isExpanded ? 'text-white' : '')} />
+                            <span
+                              className={cn('badge-text font-bold', isExpanded ? 'text-white' : '')}
+                              style={isExpanded ? { color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' } : undefined}
+                            >
                               {dept.userCount} {dept.userCount === 1 ? 'User' : 'Users'}
                             </span>
                             {isExpanded ? (
-                              <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                              <ChevronUp className="w-3.5 h-3.5 shrink-0 text-white" />
                             ) : (
                               <ChevronDown className="w-3.5 h-3.5 shrink-0" />
                             )}
@@ -617,7 +621,7 @@ export default function DepartmentsPage() {
                               ) : (
                                 <div className="overflow-x-auto">
                                   <table className="w-full text-left text-xs min-w-[780px]">
-                                    <thead className="bg-slate-850 dark:bg-slate-950/80 text-slate-500 dark:text-slate-400 uppercase tracking-wider border-b border-slate-800 font-bold">
+                                    <thead className="bg-[#F1F5F9] dark:bg-slate-950/80 text-[#1E4D7B] dark:text-slate-400 uppercase tracking-wider border-b border-[#CBD5E1] dark:border-slate-800 font-bold">
                                       <tr>
                                         <th className="py-3 px-4 text-center w-14 whitespace-nowrap">Sr No.</th>
                                         <th className="py-3 px-4 w-32 whitespace-nowrap">User Code</th>

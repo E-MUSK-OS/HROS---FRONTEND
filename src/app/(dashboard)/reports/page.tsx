@@ -238,7 +238,7 @@ export default function ReportsPage() {
                     <span className="truncate">
                       Role / Title:{' '}
                       <strong className="text-white font-semibold">
-                        {u.jobTitle || (u.role === 'ADMIN' ? 'Administrator' : 'Team Member')}
+                        {u.jobTitle && u.jobTitle !== 'Team Member' ? u.jobTitle : (u.role === 'ADMIN' ? 'Admin' : 'User')}
                       </strong>
                     </span>
                   </div>

@@ -936,6 +936,7 @@ export default function ChatPage() {
     socket.on('chat_notification', handleChatNotification);
     socket.on('new_conversation', handleNewConversation);
     socket.on('members_updated', handleMembersUpdated);
+    socket.on('member_left', handleMembersUpdated);
     socket.on('user_typing', handleUserTyping);
     socket.on('message_reaction_updated', handleReactionUpdated);
     socket.on('message_edited', handleMessageEdited);
@@ -975,6 +976,7 @@ export default function ChatPage() {
       socket.off('chat_notification', handleChatNotification);
       socket.off('new_conversation', handleNewConversation);
       socket.off('members_updated', handleMembersUpdated);
+      socket.off('member_left', handleMembersUpdated);
       socket.off('user_typing', handleUserTyping);
       socket.off('message_reaction_updated', handleReactionUpdated);
       socket.off('message_edited', handleMessageEdited);
@@ -2155,6 +2157,7 @@ export default function ChatPage() {
                   displayedMessages.map((m, index) => {
                     const isMe = m.senderId === user?.id;
                     const isDeletedMsg = Boolean(m.isDeleted) || m.content === 'This message was deleted';
+                    const isSystemMsg = !isDeletedMsg && Boolean(m.content?.trim().startsWith('[SYSTEM]'));
                     const attachment = parseAttachment(m.attachmentUrl);
                     const hasText = Boolean(m.content && m.content.trim() && m.content !== 'Sent an attachment' && m.content !== 'This message was deleted');
                     const isImageOnly = attachment?.type === 'image' && !hasText;
@@ -2174,6 +2177,14 @@ export default function ChatPage() {
                             </span>
                           </div>
                         )}
+
+                        {isSystemMsg ? (
+                          <div id={`msg-${m.id}`} className="flex justify-center my-2 select-none px-2">
+                            <span className="whatsapp-date-pill px-3 py-1 rounded-full text-[11px] sm:text-xs font-medium text-center shadow-xs">
+                              {m.content.trim().replace(/^\[SYSTEM\]\s*/, '')}
+                            </span>
+                          </div>
+                        ) : (
 
                         <div
                           id={`msg-${m.id}`}
@@ -2732,6 +2743,7 @@ export default function ChatPage() {
                             </div>
                           </div>
                         </div>
+                        )}
                       </React.Fragment>
                     );
                   })
@@ -3719,13 +3731,23 @@ export default function ChatPage() {
                             )}
                           </div>
                           <p className="text-[10px] text-slate-400 truncate">
-                            {m.user?.jobTitle || m.user?.department || m.user?.email}
+                            {m.user?.role === 'ADMIN'
+                              ? (!m.user?.jobTitle || m.user.jobTitle === 'Team Member' ? 'Admin' : m.user.jobTitle)
+                              : (m.user?.jobTitle && m.user.jobTitle !== 'Team Member'
+                                  ? m.user.jobTitle
+                                  : (m.user?.department || m.user?.email || 'User'))}
                           </p>
                         </div>
                       </div>
 
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-300 shrink-0">
-                        {m.user?.role || 'MEMBER'}
+                      <span
+                        className={`text-[10px] font-semibold px-2 py-0.5 rounded shrink-0 ${
+                          m.user?.role === 'ADMIN'
+                            ? 'bg-brand-500/15 text-brand-400 border border-brand-500/30'
+                            : 'bg-slate-800 text-slate-300'
+                        }`}
+                      >
+                        {m.user?.role === 'ADMIN' ? 'ADMIN' : 'USER'}
                       </span>
                     </div>
                   );

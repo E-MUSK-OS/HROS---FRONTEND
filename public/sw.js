@@ -271,7 +271,7 @@ self.addEventListener('push', (event) => {
     icon: payload.icon,
     badge: payload.badge,
     tag: payload.tag,
-    renotify: true,
+    renotify: false,
     requireInteraction: isChatMessage,
     vibrate: [150, 80, 150],
     data: payload.data || { url: '/notifications' },

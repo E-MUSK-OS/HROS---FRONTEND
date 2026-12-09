@@ -206,7 +206,7 @@ export default function ProfilePage() {
 
 
       {/* Profile Photo & Summary Card */}
-      <Card className="flex flex-col sm:flex-row items-center gap-6 p-6">
+      <Card className="flex flex-col items-center justify-center text-center gap-4 p-6">
         <div className="relative group">
           {avatarUrl ? (
             <img
@@ -236,8 +236,8 @@ export default function ProfilePage() {
           />
         </div>
 
-        <div className="text-center sm:text-left space-y-1">
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+        <div className="text-center space-y-1">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             <h3 className="text-lg font-bold text-white">{fullName}</h3>
             {user?.userCode && !user?.isSuperAdmin && (
               <span className="font-mono font-bold text-xs px-2.5 py-0.5 rounded-md bg-brand-500/10 dark:bg-brand-500/20 text-brand-600 dark:text-brand-300 border border-brand-500/30 select-all">
@@ -257,7 +257,7 @@ export default function ProfilePage() {
           <p className="text-xs text-slate-400">{user?.email}</p>
           <p className="text-xs text-slate-400">
             {department && `${department} • `}
-            {jobTitle || 'Team Member'}
+            {jobTitle && jobTitle !== 'Team Member' ? jobTitle : (user?.role === 'ADMIN' ? 'Admin' : 'User')}
           </p>
         </div>
       </Card>
@@ -289,7 +289,6 @@ export default function ProfilePage() {
                   disabled
                   value={user?.email || ''}
                   icon={<Mail className="w-4 h-4" />}
-                  helperText="Managed by workspace administrator"
                 />
               </div>
 
@@ -319,7 +318,6 @@ export default function ProfilePage() {
                   onChange={(e) => setDepartment(e.target.value)}
                   disabled={!isAdmin}
                   icon={<Building className="w-4 h-4" />}
-                  helperText={!isAdmin ? 'Assigned and managed by workspace administrator' : 'Your workspace department'}
                 />
               </div>
 
@@ -330,7 +328,6 @@ export default function ProfilePage() {
                   onChange={(e) => setJobTitle(e.target.value)}
                   disabled={!isAdmin}
                   icon={<Briefcase className="w-4 h-4" />}
-                  helperText={!isAdmin ? 'Designation assigned by workspace administrator' : 'Your job designation'}
                 />
 
                 <Input
@@ -339,7 +336,6 @@ export default function ProfilePage() {
                   disabled
                   readOnly
                   icon={<Lock className="w-4 h-4" />}
-                  helperText="Permission tier managed by workspace administrator"
                 />
               </div>
 

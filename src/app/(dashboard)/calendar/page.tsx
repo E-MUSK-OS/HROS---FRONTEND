@@ -511,10 +511,10 @@ export default function CalendarPage() {
       </div>
 
       {/* Main Calendar Body: 2 Columns on desktop */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-stretch">
         {/* Left Column: Interactive Month Grid (7 cols) */}
-        <div className="lg:col-span-7 space-y-4">
-          <Card className="p-2.5 sm:p-6 space-y-3 sm:space-y-5">
+        <div className="lg:col-span-7 flex flex-col">
+          <Card className="p-2.5 sm:p-6 space-y-3 sm:space-y-5 h-full flex flex-col">
             {/* Calendar Month Header Controls */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -681,8 +681,8 @@ export default function CalendarPage() {
         </div>
 
         {/* Right Column: Selected Day Schedule & Timeline (5 cols) */}
-        <div className="lg:col-span-5 space-y-4">
-          <Card className="p-2.5 sm:p-6 space-y-3 sm:space-y-5">
+        <div className="lg:col-span-5 flex flex-col">
+          <Card className="p-2.5 sm:p-6 space-y-3 sm:space-y-5 h-full flex flex-col">
             {/* Selected Date Header */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
               <div>
@@ -826,8 +826,8 @@ export default function CalendarPage() {
                               </span>
 
                               {isEventPast && (
-                                <span className="text-[10px] px-2 py-0.5 rounded-full font-bold inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
-                                  <Eye className="w-2.5 h-2.5 text-slate-400" />
+                                <span className="text-[10px] px-2 py-0.5 rounded-full font-bold inline-flex items-center gap-1 bg-[#E2E8F0] dark:bg-slate-800 text-[#1E293B] dark:text-slate-300 border border-[#CBD5E1] dark:border-slate-700">
+                                  <Eye className="w-2.5 h-2.5 text-[#475569] dark:text-slate-400" />
                                   Past
                                 </span>
                               )}

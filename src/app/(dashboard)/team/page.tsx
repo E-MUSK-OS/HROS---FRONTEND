@@ -420,7 +420,7 @@ export default function TeamPage() {
                     <div className="flex items-center gap-2 text-xs text-slate-400 min-w-0">
                       <Briefcase className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                       <span className="truncate" title={m.jobTitle}>
-                        {m.jobTitle}
+                        {m.role === 'ADMIN' && m.jobTitle === 'Team Member' ? 'Admin' : m.jobTitle}
                       </span>
                     </div>
                   )}
@@ -444,7 +444,7 @@ export default function TeamPage() {
                 <div className="pt-2 sm:pt-2.5">
                   {m.id === currentUser?.id ? (
                     <div className="w-full text-center py-1.5 rounded-xl text-xs font-semibold bg-brand-950/60 text-brand-300 border border-brand-800/60">
-                      Current User
+                      {m.role === 'ADMIN' ? 'Current Admin' : 'Current User'}
                     </div>
                   ) : (
                     <div className="grid grid-cols-3 gap-2 w-full">
@@ -576,7 +576,11 @@ export default function TeamPage() {
 
                     <td className="py-3.5 px-4 text-slate-300 whitespace-nowrap">
                       <span>{m.department || '—'}</span>
-                      {m.jobTitle && <span className="block text-[10px] text-slate-500 whitespace-nowrap">{m.jobTitle}</span>}
+                      {m.jobTitle && (
+                        <span className="block text-[10px] text-slate-500 whitespace-nowrap">
+                          {m.role === 'ADMIN' && m.jobTitle === 'Team Member' ? 'Admin' : m.jobTitle}
+                        </span>
+                      )}
                     </td>
 
                     <td className="py-3.5 px-4 whitespace-nowrap">
@@ -593,7 +597,7 @@ export default function TeamPage() {
                       <td className="py-3.5 px-4 text-right whitespace-nowrap">
                         {m.id === currentUser?.id ? (
                           <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-brand-950/60 text-brand-300 border border-brand-800/60 whitespace-nowrap">
-                            Current User
+                            {m.role === 'ADMIN' ? 'Current Admin' : 'Current User'}
                           </span>
                         ) : (
                           <div className="inline-flex items-center gap-1.5 justify-end whitespace-nowrap">

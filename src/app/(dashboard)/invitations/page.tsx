@@ -429,18 +429,18 @@ export default function InvitationsPage() {
                       <span>{inv.email}</span>
                     </td>
 
-                    <td className="py-3.5 px-4 text-slate-300 whitespace-nowrap">
+                    <td className="py-3.5 px-4 text-[#021024] dark:text-slate-200 font-medium whitespace-nowrap">
                       <span>{inv.department || '—'}</span>
-                      {inv.jobTitle && <span className="block text-[10px] text-slate-500 whitespace-nowrap">{inv.jobTitle}</span>}
+                      {inv.jobTitle && <span className="block text-[10px] text-[#1E4D7B] dark:text-slate-400 whitespace-nowrap">{inv.jobTitle}</span>}
                     </td>
 
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <StatusBadge status={inv.status} />
                     </td>
 
-                    <td className="py-3.5 px-4 text-slate-400 whitespace-nowrap">{inv.invitedBy?.fullName}</td>
+                    <td className="py-3.5 px-4 text-[#052659] dark:text-slate-300 font-medium whitespace-nowrap">{inv.invitedBy?.fullName}</td>
 
-                    <td className="py-3.5 px-4 text-slate-400 whitespace-nowrap">{formatDateTime(inv.createdAt || inv.expiresAt)}</td>
+                    <td className="py-3.5 px-4 text-[#1E4D7B] dark:text-slate-400 whitespace-nowrap">{formatDateTime(inv.createdAt || inv.expiresAt)}</td>
 
                     <td className="py-3.5 px-4 text-right whitespace-nowrap">
                       {inv.status === 'PENDING' && (

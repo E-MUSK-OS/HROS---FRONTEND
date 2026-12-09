@@ -337,20 +337,6 @@ export default function UserChatsAuditPage() {
               Inspect and monitor two-way direct message communications between any two workspace members.
             </p>
           </div>
-
-          <div className="shrink-0">
-            <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-md">
-              <Eye className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <div>
-                <p className="stealth-mode-badge-title font-black text-[11px] leading-tight text-[#021024] dark:text-white">
-                  Stealth Inspection Mode
-                </p>
-                <p className="stealth-mode-badge-sub text-[10px] font-semibold text-slate-600 dark:text-slate-300">
-                  100% invisible to participants
-                </p>
-              </div>
-            </div>
-          </div>
         </div>
 
         {/* Discreet Silent Inspection Banner */}

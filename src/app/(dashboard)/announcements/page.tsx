@@ -192,9 +192,9 @@ export default function AnnouncementsPage() {
       </div>
 
       {loading ? (
-        <div className="space-y-4">
-          {[1, 2].map((i) => (
-            <div key={i} className="h-32 bg-slate-900/60 rounded-2xl animate-pulse" />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div key={i} className="h-[310px] bg-slate-900/60 rounded-2xl animate-pulse" />
           ))}
         </div>
       ) : announcements.length === 0 ? (
@@ -206,74 +206,89 @@ export default function AnnouncementsPage() {
           </p>
         </Card>
       ) : (
-        <div className="space-y-4">
-          {announcements.map((ann) => (
-            <Card
-              key={ann.id}
-              className={`!p-0 overflow-hidden border border-slate-800/80 bg-slate-950/35 shadow-sm transition-colors hover:border-slate-700/90 ${
-                ann.priority === 'URGENT'
-                  ? 'border-l-4 border-l-rose-400 bg-rose-950/10'
-                  : 'border-l-4 border-l-slate-700'
-              }`}
-            >
-              <div className="p-5 sm:p-6">
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+        <div className="max-h-[650px] overflow-y-auto pr-1">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {announcements.map((ann) => (
+              <Card
+                key={ann.id}
+                className={`!p-0 overflow-hidden border border-slate-800/80 bg-slate-950/35 shadow-sm transition-colors hover:border-slate-700/90 h-[310px] flex flex-col ${
+                  ann.priority === 'URGENT'
+                    ? 'border-l-4 border-l-amber-400 bg-amber-950/10'
+                    : 'border-l-4 border-l-slate-700'
+                }`}
+              >
+                <div className="p-6 flex flex-col justify-between gap-4 h-full">
                   <div className="min-w-0 space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {ann.priority === 'URGENT' && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-md bg-rose-500/10 border border-rose-500/20 text-rose-300">
-                          <AlertCircle className="w-3 h-3" /> Urgent Notice
-                        </span>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 space-y-1.5">
+                        {(ann.priority === 'URGENT' || (ann.status === 'DRAFT' && ann.scheduledFor)) && (
+                          <div className="flex flex-wrap items-center gap-2">
+                            {ann.priority === 'URGENT' && (
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-800 dark:bg-amber-500/15 border border-amber-300 dark:border-amber-500/30 dark:text-amber-300">
+                                <AlertCircle className="w-3.5 h-3.5" /> Urgent
+                              </span>
+                            )}
+                            {ann.status === 'DRAFT' && ann.scheduledFor && (
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-md bg-sky-500/10 border border-sky-500/20 text-sky-300">
+                                <Clock className="w-3.5 h-3.5" /> Scheduled
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        <h3 className="text-xl font-bold tracking-tight text-white line-clamp-1" title={ann.title}>
+                          {ann.title}
+                        </h3>
+                      </div>
+
+                      {(isAdmin || isSuperAdmin || user?.id === ann.authorId) && (
+                        <button
+                          onClick={() => setAnnouncementToDelete(ann)}
+                          className="shrink-0 text-xs sm:text-sm font-medium text-slate-400 hover:text-rose-300 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-transparent hover:border-rose-500/20 hover:bg-rose-500/5 transition cursor-pointer"
+                          title="Delete announcement"
+                          aria-label="Delete announcement"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                          <span>Delete</span>
+                        </button>
                       )}
-                      {ann.status === 'DRAFT' && ann.scheduledFor && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-md bg-sky-500/10 border border-sky-500/20 text-sky-300">
-                          <Clock className="w-3 h-3" /> Scheduled
-                        </span>
-                      )}
-                      <h3 className="text-base sm:text-lg font-semibold tracking-tight text-white">{ann.title}</h3>
                     </div>
-                    <p className="text-xs text-slate-400">
+
+                    <p className="text-xs sm:text-sm text-slate-400 line-clamp-1">
                       {ann.status === 'DRAFT' && ann.scheduledFor
                         ? `Scheduled by ${ann.author?.fullName} for ${formatDate(ann.scheduledFor)}`
                         : `Published by ${ann.author?.fullName} on ${formatDate(ann.publishedAt || ann.createdAt)}`}
                     </p>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    {!ann.isReadByMe && (
+                  <div className="flex-1 min-h-0 rounded-xl bg-slate-900/45 border border-slate-800/70 p-3.5 overflow-y-auto flex items-start">
+                    <p className="text-sm sm:text-base text-slate-200 leading-relaxed whitespace-pre-wrap break-words w-full">
+                      {ann.content}
+                    </p>
+                  </div>
+
+                  <div className="border-t border-slate-800/70 pt-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-400">
+                    {isAdmin ? (
+                      <>
+                        <span>Read by {ann.readCount || 0} team members</span>
+                        <span>Status: {ann.status}</span>
+                      </>
+                    ) : !ann.isReadByMe ? (
                       <button
                         onClick={() => handleMarkRead(ann.id)}
-                        className="text-xs font-medium text-sky-300 hover:text-sky-200 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-700/80 bg-slate-900/60 hover:bg-slate-800/80 transition"
+                        className="text-xs sm:text-sm font-medium text-sky-300 hover:text-sky-200 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700/80 bg-slate-900/60 hover:bg-slate-800/80 transition cursor-pointer"
                       >
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Mark as Read
+                        <CheckCircle2 className="w-4 h-4" /> Mark as Read
                       </button>
-                    )}
-
-                    {(isAdmin || isSuperAdmin || user?.id === ann.authorId) && (
-                      <button
-                        onClick={() => setAnnouncementToDelete(ann)}
-                        className="text-xs font-medium text-slate-400 hover:text-rose-300 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-transparent hover:border-rose-500/20 hover:bg-rose-500/5 transition cursor-pointer"
-                        title="Delete announcement"
-                        aria-label="Delete announcement"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Delete</span>
-                      </button>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
+                        <CheckCircle2 className="w-4 h-4" /> Read
+                      </span>
                     )}
                   </div>
                 </div>
-
-                <p className="mt-4 max-w-4xl text-sm text-slate-300 leading-6 whitespace-pre-wrap">{ann.content}</p>
-
-                {isAdmin && (
-                  <div className="mt-5 border-t border-slate-800/70 pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-                    <span>Read by {ann.readCount || 0} team members</span>
-                    <span>Status: {ann.status}</span>
-                  </div>
-                )}
-              </div>
-            </Card>
-          ))}
+              </Card>
+            ))}
+          </div>
         </div>
       )}
 

@@ -128,9 +128,14 @@ export default function TaskDetailsPage() {
       ? Math.round((completedChecklists / totalChecklists) * 100)
       : task?.progress || 0;
 
+  const isTaskCompleted = task?.status === 'COMPLETED';
   const isTaskStarted = Boolean(task?.startedAt) || Boolean(task?.status && task.status !== 'TODO');
 
   const handleToggleChecklist = async (itemId: string, currentState: boolean) => {
+    if (isTaskCompleted) {
+      toastError('Completed tasks are locked and cannot be edited.');
+      return;
+    }
     if (!isTaskStarted) {
       toastError('Please start the task first before editing checklist items.');
       return;
@@ -152,6 +157,10 @@ export default function TaskDetailsPage() {
   };
 
   const handleToggleAllChecklists = async () => {
+    if (isTaskCompleted) {
+      toastError('Completed tasks are locked and cannot be edited.');
+      return;
+    }
     if (!isTaskStarted) {
       toastError('Please start the task first before editing checklist items.');
       return;
@@ -686,7 +695,7 @@ export default function TaskDetailsPage() {
                 )}
               </div>
 
-              {totalChecklists > 0 && (
+              {totalChecklists > 0 && !isTaskCompleted && (
                 <button
                   type="button"
                   disabled={!isTaskStarted}
@@ -738,10 +747,10 @@ export default function TaskDetailsPage() {
                 {task.checklists.map((item: any) => (
                   <div
                     key={item.id}
-                    onClick={() => isTaskStarted && handleToggleChecklist(item.id, item.isCompleted)}
+                    onClick={() => isTaskStarted && !isTaskCompleted && handleToggleChecklist(item.id, item.isCompleted)}
                     className={`flex items-center gap-3 p-3.5 rounded-xl border select-none transition ${
-                      !isTaskStarted
-                        ? 'opacity-60 cursor-not-allowed bg-slate-950/40 border-slate-800/70'
+                      !isTaskStarted || isTaskCompleted
+                        ? 'opacity-75 cursor-not-allowed bg-slate-950/40 border-slate-800/70'
                         : item.isCompleted
                         ? 'cursor-pointer bg-emerald-950/20 border-emerald-900/40 hover:border-emerald-800/60'
                         : 'cursor-pointer bg-slate-950/60 border-slate-800 hover:border-slate-700 hover:bg-slate-900/60'
@@ -750,7 +759,7 @@ export default function TaskDetailsPage() {
                     <input
                       type="checkbox"
                       checked={item.isCompleted}
-                      disabled={!isTaskStarted}
+                      disabled={!isTaskStarted || isTaskCompleted}
                       readOnly
                       className="w-4 h-4 rounded border-slate-700 text-brand-600 focus:ring-brand-500 cursor-pointer pointer-events-none accent-brand-500"
                     />
@@ -798,7 +807,9 @@ export default function TaskDetailsPage() {
                     )}
                   </div>
                   <p className="text-[10px] text-slate-400 truncate">
-                    {task.assignee.jobTitle || task.assignee.department || 'Team Member'}
+                    {task.assignee.jobTitle && task.assignee.jobTitle !== 'Team Member'
+                      ? task.assignee.jobTitle
+                      : (task.assignee.department || (task.assignee.role === 'ADMIN' ? 'Admin' : 'User'))}
                   </p>
                   <p className="text-[10px] text-slate-500 truncate">{task.assignee.email}</p>
                 </div>

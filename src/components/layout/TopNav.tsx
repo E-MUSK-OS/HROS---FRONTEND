@@ -135,9 +135,6 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
 
           <div className="min-w-0 flex-1">
             <h1 className="text-sm sm:text-base md:text-lg font-extrabold text-[#021024] dark:text-white tracking-tight truncate">{getPageTitle()}</h1>
-            <p className="text-[11px] text-[#1E4D7B] dark:text-[#7DA0CA] font-medium hidden sm:block truncate max-w-xs md:max-w-md">
-              {workspace?.workspaceName || APP_NAME} &bull; {APP_TAGLINE}
-            </p>
           </div>
         </div>
 
@@ -149,27 +146,6 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
               <span>Main Admin</span>
             </div>
           )}
-
-          {/* Workspace Real-Time Status Tag */}
-          <div
-            className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full hros-glass-panel text-xs text-[#052659] dark:text-[#C1E8FF] transition-colors"
-            title={
-              !isRealtimeEnabled
-                ? 'HROS Cloud API is active'
-                : isConnected
-                ? 'Socket.IO real-time sync is connected and active'
-                : 'Connecting to Socket.IO real-time server...'
-            }
-          >
-            <span
-              className={`w-2 h-2 rounded-full transition-colors ${
-                !isRealtimeEnabled || isConnected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
-              }`}
-            />
-            <span className="font-semibold text-slate-100">
-              {!isRealtimeEnabled ? 'Cloud Active' : isConnected ? 'Live Workspace' : 'Syncing...'}
-            </span>
-          </div>
 
           {/* Theme Toggle Button */}
           <ThemeToggle />
@@ -199,10 +175,10 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
           <div className="relative" ref={profileRef}>
             <button
               onClick={() => setIsProfileOpen((prev) => !prev)}
-              className={`group flex items-center gap-2 pl-1.5 pr-2.5 py-1.5 rounded-2xl border transition-all duration-200 cursor-pointer select-none shadow-xs ${
+              className={`group flex items-center gap-0 sm:gap-2 p-0 sm:pl-1.5 sm:pr-2.5 sm:py-1.5 rounded-xl sm:rounded-2xl border-0 sm:border bg-transparent transition-all duration-200 cursor-pointer select-none sm:shadow-xs ${
                 isProfileOpen
-                  ? 'border-[#052659] dark:border-blue-500 ring-4 ring-brand-500/15 dark:ring-blue-500/20 bg-white dark:bg-slate-900 shadow-md'
-                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-brand-500/70 dark:hover:border-slate-700 hover:shadow-sm'
+                  ? 'sm:border-[#052659] sm:dark:border-blue-500 ring-2 sm:ring-4 ring-brand-500/20 sm:ring-brand-500/15 sm:dark:ring-blue-500/20 sm:bg-white sm:dark:bg-slate-900 sm:shadow-md'
+                  : 'sm:border-slate-200 sm:dark:border-slate-800 sm:bg-white sm:dark:bg-slate-900 sm:hover:border-brand-500/70 sm:dark:hover:border-slate-700 sm:hover:shadow-sm'
               }`}
               title="User Profile Menu"
               aria-expanded={isProfileOpen}
@@ -224,7 +200,6 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
                     </span>
                   </div>
                 )}
-                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900" />
               </div>
 
               <span className="hidden sm:inline-block text-xs font-bold text-slate-900 dark:text-white truncate max-w-[120px] group-hover:text-brand-600 dark:group-hover:text-blue-400 transition-colors">
@@ -232,7 +207,7 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
               </span>
 
               <ChevronDown
-                className={`w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0 transition-transform duration-200 ease-out group-hover:text-brand-600 dark:group-hover:text-blue-400 ${
+                className={`hidden sm:block w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0 transition-transform duration-200 ease-out group-hover:text-brand-600 dark:group-hover:text-blue-400 ${
                   isProfileOpen ? 'rotate-180 text-brand-600 dark:text-blue-400' : ''
                 }`}
               />

@@ -367,16 +367,6 @@ export async function showDesktopNotification(
     });
   }
 
-  // If the tab is hidden/minimized and Web Push is active, let sw.js display the push notification once
-  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
-    try {
-      const activeSub = await getCurrentPushSubscription();
-      if (activeSub) {
-        return;
-      }
-    } catch {}
-  }
-
   if (Notification.permission !== 'granted') {
     if (Notification.permission === 'default') {
       try {
@@ -393,76 +383,27 @@ export async function showDesktopNotification(
   const isChat = options?.isChat || Boolean(options?.conversationId);
   const targetUrl = options?.url || (options?.conversationId ? `/chat?c=${options.conversationId}` : '/notifications');
   const localToken = typeof window !== 'undefined' ? localStorage.getItem('hros_token') : null;
-
-  // Rich Service Worker Notification Options with Inline Reply Action
-  const swNotificationOptions: any = {
-    body: options?.body || '',
-    icon: options?.senderAvatarUrl || options?.icon || '/icon-192.png',
-    badge: options?.badge || '/icon.png',
-    tag: options?.tag || (options?.conversationId ? `chat-${options.conversationId}` : `hros-${Date.now()}`),
-    data: {
-      url: targetUrl,
-      conversationId: options?.conversationId,
-      senderName: options?.senderName,
-      senderAvatarUrl: options?.senderAvatarUrl,
-      type: isChat ? 'CHAT_MESSAGE' : 'GENERAL',
-      apiBaseUrl: API_BASE_URL,
-      token: localToken || undefined,
-    },
-    requireInteraction: options?.requireInteraction ?? isChat,
-    silent: options?.silent ?? false,
-    actions: isChat
-      ? [
-          {
-            action: 'reply',
-            type: 'text',
-            title: 'Reply',
-            placeholder: 'Type a reply...',
-          },
-          {
-            action: 'open',
-            title: 'Open Chat',
-          },
-        ]
-      : [
-          {
-            action: 'open',
-            title: 'View Details',
-          },
-          {
-            action: 'close',
-            title: 'Dismiss',
-          },
-        ],
+  const tag = options?.tag || (options?.conversationId ? `chat-${options.conversationId}` : `hros-${Date.now()}`);
+  const notifData = {
+    url: targetUrl,
+    conversationId: options?.conversationId,
+    senderName: options?.senderName,
+    senderAvatarUrl: options?.senderAvatarUrl,
+    type: isChat ? 'CHAT_MESSAGE' : 'GENERAL',
+    apiBaseUrl: API_BASE_URL,
+    token: localToken || undefined,
   };
 
-  // 1. Prioritize Service Worker registration.showNotification
-  // This allows Windows / macOS / Android to render notifications reliably in both foreground and background!
-  if ('serviceWorker' in navigator) {
-    try {
-      const reg = await Promise.race([
-        navigator.serviceWorker.ready,
-        new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
-      ]);
-      if (reg && reg.showNotification) {
-        await reg.showNotification(title, swNotificationOptions);
-        return;
-      }
-    } catch (swErr) {
-      console.warn('[HROS Push] SW showNotification fallback to native Notification:', swErr);
-    }
-  }
-
-  // 2. Desktop native Notification API (Fallback)
+  // 1. Desktop native Notification API first (most reliable for live Windows/macOS desktop alerts)
   try {
     const notif = new Notification(title, {
       body: options?.body || '',
       icon: options?.senderAvatarUrl || options?.icon || '/icon-192.png',
       badge: options?.badge || '/icon.png',
-      tag: swNotificationOptions.tag,
-      data: swNotificationOptions.data,
-      requireInteraction: swNotificationOptions.requireInteraction,
-      silent: swNotificationOptions.silent,
+      tag,
+      data: notifData,
+      requireInteraction: options?.requireInteraction ?? isChat,
+      silent: options?.silent ?? false,
     });
     if (targetUrl) {
       notif.onclick = () => {
@@ -474,20 +415,49 @@ export async function showDesktopNotification(
       };
     }
     return;
-  } catch (nativeErr) {
-    // Non-fatal
+  } catch {
+    // Fall back to Service Worker showNotification (required on mobile browsers like Android Chrome)
   }
 
-  // 3. General Service Worker fallback for background
-  try {
-    if ('serviceWorker' in navigator) {
-      const reg = await navigator.serviceWorker.ready;
+  // 2. Service Worker registration.showNotification fallback
+  if ('serviceWorker' in navigator) {
+    const swBaseOptions: NotificationOptions = {
+      body: options?.body || '',
+      icon: options?.senderAvatarUrl || options?.icon || '/icon-192.png',
+      badge: options?.badge || '/icon.png',
+      tag,
+      data: notifData,
+      requireInteraction: options?.requireInteraction ?? isChat,
+      silent: options?.silent ?? false,
+    };
+
+    try {
+      const reg = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+      ]);
       if (reg && reg.showNotification) {
-        await reg.showNotification(title, swNotificationOptions);
+        try {
+          await reg.showNotification(title, {
+            ...swBaseOptions,
+            actions: isChat
+              ? [
+                  { action: 'reply', type: 'text', title: 'Reply', placeholder: 'Type a reply...' },
+                  { action: 'open', title: 'Open Chat' },
+                ]
+              : [
+                  { action: 'open', title: 'View Details' },
+                  { action: 'close', title: 'Dismiss' },
+                ],
+          } as any);
+        } catch {
+          await reg.showNotification(title, swBaseOptions);
+        }
+        return;
       }
+    } catch (error) {
+      console.warn('[HROS Push] Could not display desktop notification:', error);
     }
-  } catch (error) {
-    console.warn('[HROS Push] Could not display desktop notification:', error);
   }
 }
 

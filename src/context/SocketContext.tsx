@@ -205,6 +205,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
 
       newSocket.on('chat_notification', (data: {
         conversationId: string;
+        messageId?: string;
         senderName: string;
         snippet: string;
         senderAvatarUrl?: string;
@@ -237,7 +238,9 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         showDesktopNotification(notifTitle, {
           body: data.snippet,
           url: `/chat?c=${data.conversationId}`,
-          tag: `chat-${data.conversationId}-${data.senderName}-${data.snippet.slice(0, 32)}`,
+          tag: data.messageId
+            ? `chat-${data.conversationId}-${data.messageId}`
+            : `chat-${data.conversationId}-${data.senderName}-${data.snippet.slice(0, 32)}`,
           conversationId: data.conversationId,
           senderName: data.senderName,
           senderAvatarUrl: data.senderAvatarUrl,

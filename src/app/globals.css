@@ -2942,11 +2942,31 @@ html.dark .chat-info-drawer-header {
 }
 
 /* Category Label (Sticky Section Header) - Always crisp white text on dark background */
-.EmojiPickerReact .epr-emoji-category-label,
-.EmojiPickerReact h2.epr-emoji-category-label,
-.EmojiPickerReact .epr-category-label-appearance,
-.EmojiPickerReact [data-epr-part="category-label"],
-.EmojiPickerReact .epr-emoji-category-label *,
+html.dark .EmojiPickerReact .epr-emoji-category-label,
+html.dark .EmojiPickerReact h2.epr-emoji-category-label,
+html.dark .EmojiPickerReact .epr-category-label-appearance,
+html.dark .EmojiPickerReact [data-epr-part="category-label"],
+html.dark .EmojiPickerReact .epr-emoji-category-label * {
+  top: 0 !important;
+  margin-top: 0 !important;
+  background: #0f172a !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.07em !important;
+  color: #e2e8f0 !important;
+  -webkit-text-fill-color: #e2e8f0 !important;
+  padding: 0 14px !important;
+  height: 32px !important;
+  line-height: 32px !important;
+  border-bottom: 1px solid rgba(51, 65, 85, 0.6) !important;
+  margin-bottom: 6px !important;
+  opacity: 1 !important;
+  z-index: 10 !important;
+}
+
 html:not(.dark) .EmojiPickerReact .epr-emoji-category-label,
 html:not(.dark) .EmojiPickerReact h2.epr-emoji-category-label,
 html:not(.dark) .EmojiPickerReact .epr-category-label-appearance,
@@ -2957,27 +2977,25 @@ html:not(.dark) main .EmojiPickerReact h2.epr-emoji-category-label,
 html:not(.dark) main [class*="bg-slate-900"] .EmojiPickerReact .epr-emoji-category-label,
 html:not(.dark) main [class*="bg-slate-900"] .EmojiPickerReact h2.epr-emoji-category-label,
 html:not(.dark) .fixed [class*="bg-slate-900"] .EmojiPickerReact .epr-emoji-category-label,
-html:not(.dark) .fixed [class*="bg-slate-900"] .EmojiPickerReact h2.epr-emoji-category-label,
-html.dark .EmojiPickerReact .epr-emoji-category-label,
-html.dark .EmojiPickerReact h2.epr-emoji-category-label,
-html.dark .EmojiPickerReact .epr-category-label-appearance,
-html.dark .EmojiPickerReact [data-epr-part="category-label"],
-html.dark .EmojiPickerReact .epr-emoji-category-label * {
-  background: rgba(15, 23, 42, 0.95) !important;
-  backdrop-filter: blur(12px) !important;
-  -webkit-backdrop-filter: blur(12px) !important;
+html:not(.dark) .fixed [class*="bg-slate-900"] .EmojiPickerReact h2.epr-emoji-category-label {
+  top: 0 !important;
+  margin-top: 0 !important;
+  background: #f8fafc !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   font-size: 11px !important;
   font-weight: 800 !important;
   text-transform: uppercase !important;
   letter-spacing: 0.07em !important;
-  color: #FFFFFF !important;
-  -webkit-text-fill-color: #FFFFFF !important;
+  color: #0f172a !important;
+  -webkit-text-fill-color: #0f172a !important;
   padding: 0 14px !important;
   height: 32px !important;
   line-height: 32px !important;
-  border-bottom: 1px solid rgba(51, 65, 85, 0.45) !important;
+  border-bottom: 1px solid #e2e8f0 !important;
   margin-bottom: 6px !important;
   opacity: 1 !important;
+  z-index: 10 !important;
 }
 
 /* Emoji Grid & Items */
@@ -2988,7 +3006,7 @@ html.dark .EmojiPickerReact .epr-emoji-category-label * {
 }
 
 .EmojiPickerReact .epr-body {
-  padding: 4px 8px 10px 8px !important;
+  padding: 0 8px 10px 8px !important;
 }
 
 .EmojiPickerReact .epr-emoji {

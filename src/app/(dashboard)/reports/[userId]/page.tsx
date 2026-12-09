@@ -559,26 +559,6 @@ export default function UserReportDetailPage() {
               </div>
             </div>
           </div>
-
-          {/* Performance Pill */}
-          <div className="flex items-center gap-3 self-start md:self-center">
-            <div className="rounded-xl bg-slate-850 border border-slate-800 px-4 py-2.5 text-center">
-              <p className="text-[11px] font-semibold text-slate-400">
-                Completion Rate
-              </p>
-              <p className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                {metrics.completionRate ?? 0}%
-              </p>
-            </div>
-            <div className="rounded-xl bg-slate-850 border border-slate-800 px-4 py-2.5 text-center">
-              <p className="text-[11px] font-semibold text-slate-400">
-                On-Time Rate
-              </p>
-              <p className="text-lg font-extrabold text-blue-600 dark:text-blue-400 tabular-nums">
-                {metrics.onTimeRate ?? 0}%
-              </p>
-            </div>
-          </div>
         </div>
       </div>
 

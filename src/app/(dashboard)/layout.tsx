@@ -95,17 +95,28 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </div>
 
       {/* Mobile Sidebar Overlay */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div
-            className="fixed inset-0 bg-[#021024]/75 backdrop-blur-sm transition-opacity"
-            onClick={() => setMobileMenuOpen(false)}
-          />
-          <div className="relative flex flex-col w-72 max-w-[85vw] h-full hros-glass-nav z-10 shadow-2xl animate-in slide-in-from-left duration-200">
-            <Sidebar onClose={() => setMobileMenuOpen(false)} />
-          </div>
+      <div
+        aria-hidden={!mobileMenuOpen}
+        className={`fixed inset-0 z-50 lg:hidden flex ${
+          mobileMenuOpen ? 'pointer-events-auto visible' : 'pointer-events-none invisible delay-700'
+        }`}
+      >
+        <div
+          style={{ transitionDuration: '700ms' }}
+          className={`fixed inset-0 bg-[#021024]/75 backdrop-blur-sm transition-opacity ease-in-out ${
+            mobileMenuOpen ? 'opacity-100' : 'opacity-0'
+          }`}
+          onClick={() => setMobileMenuOpen(false)}
+        />
+        <div
+          style={{ transitionDuration: '700ms' }}
+          className={`relative flex flex-col w-72 max-w-[85vw] h-full hros-glass-nav z-10 shadow-2xl transform transition-transform ease-in-out ${
+            mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
+        >
+          <Sidebar onClose={() => setMobileMenuOpen(false)} />
         </div>
-      )}
+      </div>
 
       {/* Main Content Area */}
       <div className="relative z-10 flex-1 flex flex-col min-w-0 overflow-hidden">

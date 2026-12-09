@@ -35,16 +35,7 @@ interface OptionTone {
 function getOptionTone(val: string): OptionTone | null {
   if (!val) return null;
   const upper = String(val).toUpperCase();
-  if (['COMPLETED', 'ACTIVE', 'APPROVED', 'RESOLVED'].includes(upper)) {
-    return {
-      text: 'text-emerald-700 dark:text-emerald-400',
-      hover: 'hover:bg-emerald-500/15 hover:text-emerald-800 dark:hover:bg-emerald-500/25 dark:hover:text-emerald-200',
-      highlighted: 'bg-emerald-500/15 dark:bg-emerald-500/25 text-emerald-800 dark:text-emerald-200',
-      selected: 'bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 font-bold ring-1 ring-inset ring-emerald-500/35',
-      checkBg: 'bg-emerald-500',
-    };
-  }
-  if (['IN_PROGRESS', 'URGENT', 'WARNING'].includes(upper)) {
+  if (upper === 'URGENT') {
     return {
       text: 'text-amber-700 dark:text-amber-400',
       hover: 'hover:bg-amber-500/15 hover:text-amber-800 dark:hover:bg-amber-500/25 dark:hover:text-amber-200',
@@ -53,7 +44,7 @@ function getOptionTone(val: string): OptionTone | null {
       checkBg: 'bg-amber-500',
     };
   }
-  if (['HIGH', 'REJECTED', 'CANCELLED', 'OVERDUE'].includes(upper)) {
+  if (upper === 'HIGH') {
     return {
       text: 'text-rose-600 dark:text-rose-400',
       hover: 'hover:bg-rose-500/15 hover:text-rose-700 dark:hover:bg-rose-500/25 dark:hover:text-rose-200',
@@ -62,34 +53,7 @@ function getOptionTone(val: string): OptionTone | null {
       checkBg: 'bg-rose-500',
     };
   }
-  if (['TODO', 'PLANNING', 'PENDING'].includes(upper)) {
-    return {
-      text: 'text-sky-600 dark:text-sky-400',
-      hover: 'hover:bg-sky-500/20 hover:text-sky-800 dark:hover:bg-sky-500/25 dark:hover:text-sky-200',
-      highlighted: 'bg-sky-500/20 dark:bg-sky-500/25 text-sky-800 dark:text-sky-200',
-      selected: 'bg-sky-500/20 dark:bg-sky-500/20 text-sky-800 dark:text-sky-300 font-bold ring-1 ring-inset ring-sky-500/40',
-      checkBg: 'bg-sky-500',
-    };
-  }
-  if (['IN_REVIEW', 'SUBMITTED', 'CHANGES_REQUESTED'].includes(upper)) {
-    return {
-      text: 'text-indigo-600 dark:text-indigo-400',
-      hover: 'hover:bg-indigo-500/20 hover:text-indigo-800 dark:hover:bg-indigo-500/25 dark:hover:text-indigo-200',
-      highlighted: 'bg-indigo-500/20 dark:bg-indigo-500/25 text-indigo-800 dark:text-indigo-200',
-      selected: 'bg-indigo-500/20 dark:bg-indigo-500/20 text-indigo-800 dark:text-indigo-300 font-bold ring-1 ring-inset ring-indigo-500/40',
-      checkBg: 'bg-indigo-500',
-    };
-  }
-  if (['ADMIN', 'MASTER_ADMIN'].includes(upper)) {
-    return {
-      text: 'text-purple-700 dark:text-purple-400',
-      hover: 'hover:bg-purple-500/20 hover:text-purple-800 dark:hover:bg-purple-500/25 dark:hover:text-purple-200',
-      highlighted: 'bg-purple-500/20 dark:bg-purple-500/25 text-purple-800 dark:text-purple-200',
-      selected: 'bg-purple-500/20 dark:bg-purple-500/20 text-purple-800 dark:text-purple-300 font-bold ring-1 ring-inset ring-purple-500/40',
-      checkBg: 'bg-purple-500',
-    };
-  }
-  if (['MEDIUM', 'MANAGER'].includes(upper)) {
+  if (upper === 'MEDIUM') {
     return {
       text: 'text-blue-600 dark:text-blue-400',
       hover: 'hover:bg-blue-500/20 hover:text-blue-800 dark:hover:bg-blue-500/25 dark:hover:text-blue-200',
@@ -98,7 +62,7 @@ function getOptionTone(val: string): OptionTone | null {
       checkBg: 'bg-blue-500',
     };
   }
-  if (['LOW'].includes(upper)) {
+  if (upper === 'LOW') {
     return {
       text: 'text-[#1E4D7B] dark:text-[#7DA0CA]',
       hover: 'hover:bg-[#5483B3]/20 hover:text-[#021024] dark:hover:bg-white/15 dark:hover:text-white',
@@ -384,14 +348,14 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
               <span
                 className={cn(
                   'truncate',
-                  !selectedOption || selectedOption.value === ''
+                  !selectedOption
                     ? 'text-[#5483B3] dark:text-[#7DA0CA]/70 font-medium'
                     : currentTone
                     ? cn(currentTone.text, 'font-bold')
                     : 'text-[#021024] dark:text-white font-semibold'
                 )}
               >
-                {selectedOption && selectedOption.value !== '' ? selectedOption.label : placeholder}
+                {selectedOption ? selectedOption.label : placeholder}
               </span>
             </div>
 

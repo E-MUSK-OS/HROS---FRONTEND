@@ -102,26 +102,28 @@ export function WhatsAppEmojiPicker({
   const customThemeStyles: React.CSSProperties = isDarkMode
     ? ({
         '--epr-bg-color': '#0f172a',
-        '--epr-category-label-bg-color': 'rgba(15, 23, 42, 0.95)',
-        '--epr-category-label-text-color': '#ffffff',
+        '--epr-category-label-bg-color': '#0f172a',
+        '--epr-category-label-text-color': '#cbd5e1',
+        '--epr-category-label-height': '32px',
         '--epr-category-icon-active-color': '#38bdf8',
         '--epr-category-icon-inactive-color': '#64748b',
         '--epr-text-color': '#f1f5f9',
-        '--epr-search-input-bg-color': 'rgba(30, 41, 59, 0.8)',
+        '--epr-search-input-bg-color': '#1e293b',
         '--epr-search-input-text-color': '#f8fafc',
         '--epr-search-input-placeholder-color': '#94a3b8',
         '--epr-search-border-color': 'rgba(71, 85, 105, 0.6)',
         '--epr-hover-bg-color': 'rgba(51, 65, 85, 0.55)',
         '--epr-focus-bg-color': 'rgba(51, 65, 85, 0.75)',
-        '--epr-border-color': 'transparent',
+        '--epr-border-color': 'rgba(51, 65, 85, 0.4)',
         '--epr-preview-text-color': '#94a3b8',
       } as any)
     : ({
         '--epr-bg-color': '#ffffff',
-        '--epr-category-label-bg-color': 'rgba(15, 23, 42, 0.95)',
-        '--epr-category-label-text-color': '#ffffff',
+        '--epr-category-label-bg-color': '#f8fafc',
+        '--epr-category-label-text-color': '#0f172a',
+        '--epr-category-label-height': '32px',
         '--epr-category-icon-active-color': '#0284c7',
-        '--epr-category-icon-inactive-color': '#94a3b8',
+        '--epr-category-icon-inactive-color': '#64748b',
         '--epr-text-color': '#0f172a',
         '--epr-search-input-bg-color': '#f1f5f9',
         '--epr-search-input-text-color': '#0f172a',
@@ -129,7 +131,7 @@ export function WhatsAppEmojiPicker({
         '--epr-search-border-color': '#cbd5e1',
         '--epr-hover-bg-color': '#e2e8f0',
         '--epr-focus-bg-color': '#cbd5e1',
-        '--epr-border-color': 'transparent',
+        '--epr-border-color': '#e2e8f0',
         '--epr-preview-text-color': '#64748b',
       } as any);
 
@@ -210,7 +212,7 @@ export function WhatsAppEmojiPicker({
   return (
     <div
       ref={containerRef}
-      className={`rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.65)] border border-slate-700/80 bg-slate-900/98 backdrop-blur-xl overflow-hidden ring-1 ring-white/10 animate-in fade-in zoom-in-95 duration-150 ${className}`}
+      className={`rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.35)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.65)] border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 overflow-hidden ring-1 ring-slate-200/60 dark:ring-white/10 animate-in fade-in zoom-in-95 duration-150 ${className}`}
       style={customThemeStyles}
     >
       {title && (
