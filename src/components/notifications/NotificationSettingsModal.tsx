@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { api } from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/context/AuthContext';
@@ -179,10 +180,10 @@ export function NotificationSettingsModal({ isOpen, onClose }: NotificationSetti
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
-  return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-150">
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] overflow-y-auto bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-150">
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-2xl sm:max-w-3xl lg:max-w-4xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900">
@@ -394,7 +395,7 @@ export function NotificationSettingsModal({ isOpen, onClose }: NotificationSetti
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold rounded-xl text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 transition border border-transparent hover:border-slate-200"
+            className="px-4 py-2 text-xs font-semibold rounded-xl bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700 transition cursor-pointer"
           >
             Cancel
           </button>
@@ -402,14 +403,15 @@ export function NotificationSettingsModal({ isOpen, onClose }: NotificationSetti
             type="button"
             onClick={handleSavePreferences}
             disabled={savingPrefs}
-            className="px-5 py-2 text-xs font-bold rounded-xl bg-[#052659] hover:bg-[#0A2463] dark:bg-brand-600 dark:hover:bg-brand-700 !text-white shadow-sm transition disabled:opacity-50 cursor-pointer"
+            className="btn-primary px-5 py-2 text-xs font-bold rounded-xl bg-[#052659] hover:bg-[#0A2463] dark:bg-brand-600 dark:hover:bg-brand-700 !text-white shadow-sm transition disabled:opacity-50 cursor-pointer"
             style={{ color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' }}
           >
             {savingPrefs ? 'Saving...' : 'Save Preferences'}
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

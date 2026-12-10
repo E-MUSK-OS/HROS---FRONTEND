@@ -44,7 +44,7 @@ export default function TeamPage() {
 
   // Edit Employee modal state
   const [memberToEdit, setMemberToEdit] = useState<any | null>(null);
-  const [editRole, setEditRole] = useState<'ADMIN' | 'USER'>('USER');
+  const [editRole, setEditRole] = useState<'ADMIN' | 'USER' | 'SUPERVISOR'>('USER');
   const [editDepartment, setEditDepartment] = useState('');
   const [editJobTitle, setEditJobTitle] = useState('');
   const [editBasicSalary, setEditBasicSalary] = useState<string>('');
@@ -61,6 +61,7 @@ export default function TeamPage() {
   const [inviteDeviceEmployeeId, setInviteDeviceEmployeeId] = useState('');
   const [inviteLeaveUnmapped, setInviteLeaveUnmapped] = useState(false);
   const [selectedInviteDepartment, setSelectedInviteDepartment] = useState('');
+  const [inviteIsSupervisor, setInviteIsSupervisor] = useState(false);
   const [departmentOptions, setDepartmentOptions] = useState<string[]>([]);
   const [loadingDepartments, setLoadingDepartments] = useState(false);
   const [inviteJobTitle, setInviteJobTitle] = useState('');
@@ -185,7 +186,7 @@ export default function TeamPage() {
 
   const handleOpenEditModal = (member: any) => {
     setMemberToEdit(member);
-    setEditRole(member.role === 'ADMIN' ? 'ADMIN' : 'USER');
+    setEditRole(member.role === 'ADMIN' ? 'ADMIN' : member.isSupervisor ? 'SUPERVISOR' : 'USER');
     setEditDepartment(member.department || '');
     setEditJobTitle(member.jobTitle || '');
     setEditBasicSalary(Number(member.basicSalary) > 0 ? String(member.basicSalary) : '');
@@ -213,7 +214,8 @@ export default function TeamPage() {
     try {
       setSavingEdit(true);
       await api.users.update(memberToEdit.id, {
-        role: editRole,
+        role: editRole === 'ADMIN' ? 'ADMIN' : 'USER',
+        isSupervisor: editRole === 'SUPERVISOR',
         department: editDepartment || null,
         jobTitle: editJobTitle || null,
         basicSalary: Math.max(0, Number(editBasicSalary) || 0),
@@ -259,6 +261,7 @@ export default function TeamPage() {
         deviceEmployeeId: inviteLeaveUnmapped ? null : trimmedInviteDeviceId,
         department: selectedInviteDepartment.trim(),
         jobTitle: inviteJobTitle.trim() || undefined,
+        isSupervisor: inviteIsSupervisor,
       });
 
       if (res.emailDelivery?.accepted) {
@@ -273,6 +276,7 @@ export default function TeamPage() {
       setInviteDeviceEmployeeId('');
       setInviteLeaveUnmapped(false);
       setSelectedInviteDepartment('');
+      setInviteIsSupervisor(false);
       setInviteJobTitle('');
     } catch (err: any) {
       toastError(err.message || 'Failed to send invitation');
@@ -290,9 +294,6 @@ export default function TeamPage() {
             <Users className="w-6 h-6 text-brand-400" />
             Team Members
           </h2>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Manage employee access, department roles, and account operational status
-          </p>
         </div>
 
         {isAdmin && (
@@ -396,16 +397,23 @@ export default function TeamPage() {
                     </span>
                   </div>
 
-                  {/* Role Badge */}
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase whitespace-nowrap shrink-0 ${
-                      m.role === 'ADMIN'
-                        ? 'bg-brand-950 text-brand-300 border border-brand-800'
-                        : 'bg-slate-800 text-slate-300 border border-slate-700'
-                    }`}
-                  >
-                    {m.role}
-                  </span>
+                  {/* Role & Supervisor Badges */}
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    {m.isSupervisor && (
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase whitespace-nowrap bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30">
+                        {m.department ? `${m.department} Supervisor` : 'Supervisor'}
+                      </span>
+                    )}
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase whitespace-nowrap shrink-0 ${
+                        m.role === 'ADMIN'
+                          ? 'bg-brand-950 text-brand-300 border border-brand-800'
+                          : 'bg-slate-800 text-slate-300 border border-slate-700'
+                      }`}
+                    >
+                      {m.role}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Department & Job Title */}
@@ -769,6 +777,18 @@ export default function TeamPage() {
               }
             />
 
+            <Select
+              label="Account Role *"
+              required
+              value={inviteIsSupervisor ? 'SUPERVISOR' : 'USER'}
+              onChange={(e) => setInviteIsSupervisor(e.target.value === 'SUPERVISOR')}
+              options={[
+                { label: 'User', value: 'USER' },
+                { label: 'Supervisor', value: 'SUPERVISOR' },
+              ]}
+              helperText="Select whether this member is a Department Supervisor or regular User"
+            />
+
             <Input
               label="Job Title *"
               required
@@ -878,13 +898,14 @@ export default function TeamPage() {
               <Select
                 label="System Role *"
                 value={editRole}
-                onChange={(e) => setEditRole(e.target.value as 'ADMIN' | 'USER')}
+                onChange={(e) => setEditRole(e.target.value as 'ADMIN' | 'USER' | 'SUPERVISOR')}
                 options={[
                   { label: 'Employee (USER)', value: 'USER' },
-                  { label: 'Administrator (ADMIN)', value: 'ADMIN' },
+                  { label: 'Department Supervisor (SUPERVISOR)', value: 'SUPERVISOR' },
+                  ...(memberToEdit.role === 'ADMIN' ? [{ label: 'Administrator (ADMIN)', value: 'ADMIN' }] : []),
                 ]}
                 icon={<ShieldCheck className="w-4 h-4" />}
-                helperText="Admins have full workspace management access; Users have employee-level access"
+                helperText="Supervisors have employee access plus Invitations for their assigned department"
               />
 
               <Select

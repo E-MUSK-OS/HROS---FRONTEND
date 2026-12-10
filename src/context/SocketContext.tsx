@@ -248,18 +248,8 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         }).catch(() => {});
       });
 
-      newSocket.on('new_announcement', (ann: { title: string; authorId?: string }) => {
-        // Do not play audio or show toast if published by current user
-        if (ann?.authorId && user?.id && ann.authorId === user.id) return;
-        info(`📢 Announcement: ${ann.title}`);
-        triggerAudio();
-
-        showDesktopNotification('📢 Company Announcement', {
-          body: ann.title,
-          url: '/announcements',
-          tag: `ann-${ann.title.slice(0, 40)}`,
-        }).catch(() => {});
-      });
+      // Note: Announcement toast, chime, and desktop alert are already delivered via the 'notification' event
+      // from NotificationService.notifyMany, so we avoid firing a duplicate desktop alert on 'new_announcement'.
 
       newSocket.on('calendar:reminder_due', (rem: { id: string; title: string; minutesText: string }) => {
         info(`⏰ Reminder: ${rem.title} (${rem.minutesText})`);

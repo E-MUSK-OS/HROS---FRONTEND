@@ -237,11 +237,31 @@ export default function DashboardPage() {
                   Administrator
                 </span>
               )}
+              {!isAdmin && user?.isSupervisor && (
+                <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30">
+                  {user.department ? `${user.department} Supervisor` : 'Supervisor'}
+                </span>
+              )}
             </div>
-            {user?.department && (
-              <p className="text-xs text-slate-400 mt-0.5 truncate">
-                {user.department}
-              </p>
+            {(user?.department || (user?.departmentSupervisor && user.departmentSupervisor.id !== user.id)) && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-0.5">
+                {user?.department && (
+                  <p className="text-xs text-slate-400 truncate">
+                    {user.department}
+                  </p>
+                )}
+                {user?.departmentSupervisor && user.departmentSupervisor.id !== user.id && (
+                  <p className="text-xs text-slate-300 flex items-center gap-1.5">
+                    <span>Supervisor:</span>
+                    <span className="font-semibold text-white">{user.departmentSupervisor.fullName}</span>
+                    {user.departmentSupervisor.userCode && (
+                      <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-brand-500/15 text-brand-300 border border-brand-500/30">
+                        {user.departmentSupervisor.userCode}
+                      </span>
+                    )}
+                  </p>
+                )}
+              </div>
             )}
           </div>
         </div>
@@ -513,27 +533,27 @@ export default function DashboardPage() {
                   <p className="text-xs text-slate-500">You are all caught up with your duties.</p>
                 </div>
               ) : (
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto rounded-xl border border-[#C1E8FF]/60 dark:border-slate-800/70">
                   <table className="w-full text-left text-xs min-w-[500px]">
                     <thead>
-                      <tr className="border-b border-slate-800 text-slate-400">
-                        <th className="pb-3 font-semibold">Title</th>
-                        <th className="pb-3 font-semibold">Project</th>
-                        <th className="pb-3 font-semibold">Priority</th>
-                        <th className="pb-3 font-semibold">Due Date</th>
-                        <th className="pb-3 font-semibold text-right">Action</th>
+                      <tr className="border-b border-[#C1E8FF]/60 dark:border-slate-800 text-slate-400 bg-[#F0F8FF]/60 dark:bg-slate-900/40">
+                        <th className="py-2.5 px-3.5 font-semibold">Title</th>
+                        <th className="py-2.5 px-3.5 font-semibold">Project</th>
+                        <th className="py-2.5 px-3.5 font-semibold">Priority</th>
+                        <th className="py-2.5 px-3.5 font-semibold">Due Date</th>
+                        <th className="py-2.5 px-3.5 font-semibold text-right">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/60">
+                    <tbody className="divide-y divide-[#C1E8FF]/50 dark:divide-slate-800/60">
                       {data.upcomingTasks.map((task: any) => (
-                        <tr key={task.id} className="hover:bg-slate-800/30">
-                          <td className="py-3 font-medium text-white max-w-[200px] truncate">{task.title}</td>
-                          <td className="py-3 text-slate-300">{task.project?.name || '—'}</td>
-                          <td className="py-3">
+                        <tr key={task.id} className="hover:bg-[#EAF4FC]/70 dark:hover:bg-slate-800/30 transition-colors">
+                          <td className="py-3 px-3.5 font-medium text-white max-w-[200px] truncate">{task.title}</td>
+                          <td className="py-3 px-3.5 text-slate-300">{task.project?.name || '—'}</td>
+                          <td className="py-3 px-3.5">
                             <PriorityBadge priority={task.priority} />
                           </td>
-                          <td className="py-3 text-slate-400">{formatDate(task.dueDate)}</td>
-                          <td className="py-3 text-right">
+                          <td className="py-3 px-3.5 text-slate-400">{formatDate(task.dueDate)}</td>
+                          <td className="py-3 px-3.5 text-right">
                             <Link
                               href={`/tasks/${task.id}`}
                               className="text-brand-400 hover:text-brand-300 font-semibold inline-flex items-center gap-1"

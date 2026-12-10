@@ -1369,7 +1369,7 @@ function MasterAdminContent() {
         </div>
         <h2 className="text-xl font-bold text-slate-100">Master Admin Access Required</h2>
         <p className="text-sm text-slate-400">
-          This command center is restricted to the designated Master Administrator.
+          Restricted to Master Administrators.
         </p>
         <div className="pt-2">
           <Link href="/dashboard">
@@ -1400,7 +1400,7 @@ function MasterAdminContent() {
                   <span className="text-amber-600 dark:text-amber-400">Master Administration</span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-black text-[#021024] dark:text-white tracking-tight">
-                  Master Admin Command Center
+                  Master Admin
                 </h2>
               </div>
             </div>
@@ -1630,7 +1630,7 @@ function MasterAdminContent() {
                           ) : (
                             <span className="text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-500/10 px-3 py-1 rounded-full border border-amber-300 dark:border-amber-500/30 flex items-center gap-1.5 shadow-xs">
                               <Crown className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
-                              Platform Sovereign
+                              Master Admin
                             </span>
                           )}
                         </div>
@@ -2499,9 +2499,6 @@ function MasterAdminContent() {
                   <Megaphone className="w-7 h-7" />
                 </div>
                 <h2 className="text-xl sm:text-2xl font-black text-slate-100">Broadcast Platform Announcement</h2>
-                <p className="text-xs sm:text-sm text-slate-400 max-w-md mx-auto">
-                  Transmit sovereign platform notifications, maintenance alerts, and policy directives to all Company Admins and employees simultaneously in real time.
-                </p>
               </div>
 
               <Card className="p-6 sm:p-8 space-y-5">
@@ -2569,9 +2566,6 @@ function MasterAdminContent() {
                         {broadcastHistory.length} total
                       </span>
                     </h3>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      Review all sovereign platform announcements transmitted by Master Administrators.
-                    </p>
                   </div>
                   <Button
                     variant="outline"
@@ -2684,9 +2678,6 @@ function MasterAdminContent() {
                   <Crown className="w-7 h-7" />
                 </div>
                 <h2 className="text-xl sm:text-2xl font-black text-slate-100">Create & Manage Master Administrators</h2>
-                <p className="text-xs sm:text-sm text-slate-400 max-w-lg mx-auto">
-                  Create another sovereign Master Administrator account or elevate a trusted Company Admin. All Master Admins hold full platform governance, approvals, and supervisory authority.
-                </p>
               </div>
 
               {/* Active Master Administrators Fleet */}
@@ -2698,9 +2689,6 @@ function MasterAdminContent() {
                       Active Master Administrators ({masterAdminsList.length})
                     </h3>
                   </div>
-                  <span className="text-[11px] font-semibold text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-500/10 px-2 py-0.5 rounded border border-amber-300 dark:border-amber-500/30">
-                    Platform Sovereigns
-                  </span>
                 </div>
 
                 <div className={`grid gap-3 ${masterAdminsList.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
@@ -2768,16 +2756,6 @@ function MasterAdminContent() {
               {/* Mode 1: Create Brand New Master Admin */}
               {masterMode === 'create' ? (
                 <Card className="p-4 sm:p-6 md:p-8 space-y-6">
-                  <div className="p-4 rounded-xl bg-amber-50/90 dark:bg-amber-500/10 border border-amber-300/80 dark:border-amber-500/30 flex items-start gap-3 text-amber-900 dark:text-amber-300 text-xs sm:text-sm">
-                    <Crown className="w-5 h-5 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
-                    <div className="leading-relaxed">
-                      <p className="font-bold text-amber-950 dark:text-amber-200">New Master Administrator Provisioning</p>
-                      <p className="mt-0.5 text-xs text-amber-800 dark:text-amber-300/90">
-                        This creates a new sovereign Master Administrator account. They will be granted full platform administrative access, approval rights, system watch capabilities, and master portal login.
-                      </p>
-                    </div>
-                  </div>
-
                   <form onSubmit={handleCreateNewMasterAdmin} className="space-y-4" autoComplete="off">
                     {/* Dummy hidden inputs to absorb browser password-manager autofill */}
                     <input type="text" name="fake_username_prevent_autofill" style={{ display: 'none' }} aria-hidden="true" tabIndex={-1} />
@@ -2994,16 +2972,6 @@ function MasterAdminContent() {
                 </Card>
               ) : (
                 <Card className="p-4 sm:p-6 md:p-8 space-y-6">
-                  <div className="p-4 rounded-xl bg-blue-50/90 dark:bg-blue-500/10 border border-blue-300/80 dark:border-blue-500/30 flex items-start gap-3 text-blue-900 dark:text-blue-300 text-xs sm:text-sm">
-                    <ShieldCheck className="w-5 h-5 shrink-0 text-blue-600 dark:text-blue-400 mt-0.5" />
-                    <div className="leading-relaxed">
-                      <p className="font-bold text-blue-950 dark:text-blue-200">Elevate Existing Company Administrator</p>
-                      <p className="mt-0.5 text-xs text-blue-800 dark:text-blue-300/90">
-                        Promote an approved Company Administrator to Master Administrator. They will retain their existing account and gain sovereign Master privileges across the platform.
-                      </p>
-                    </div>
-                  </div>
-
                   <form onSubmit={handlePromoteToMasterAdmin} className="space-y-4" autoComplete="off">
                     <input type="text" name="fake_username_prevent_autofill_2" style={{ display: 'none' }} aria-hidden="true" tabIndex={-1} />
                     <input type="password" name="fake_password_prevent_autofill_2" style={{ display: 'none' }} aria-hidden="true" tabIndex={-1} />
@@ -3449,7 +3417,7 @@ function MasterAdminContent() {
               <div>
                 <p className="font-bold text-rose-200">Irreversible Action</p>
                 <p className="mt-0.5">
-                  Are you sure you want to permanently delete this sovereign broadcast announcement?
+                  Are you sure you want to permanently delete this announcement?
                 </p>
                 <p className="mt-1 font-bold text-white">
                   &ldquo;{broadcastToDelete.title}&rdquo;

@@ -965,9 +965,11 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                         rightElement={
                           <button
                             type="button"
+                            onMouseDown={(e) => e.preventDefault()}
                             onClick={() => setShowLoginPassword((prev) => !prev)}
-                            className="text-slate-400 hover:text-slate-200 transition focus:outline-none p-1 rounded-md"
+                            className="relative z-20 cursor-pointer text-[#1E4D7B] hover:text-[#052659] dark:text-slate-400 dark:hover:text-slate-200 transition focus:outline-none p-1.5 rounded-md"
                             title={showLoginPassword ? 'Hide password' : 'Show password'}
+                            aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
                           >
                             {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                           </button>

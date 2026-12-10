@@ -271,16 +271,9 @@ export default function NotificationsPage() {
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-950 via-slate-900 to-slate-900 border border-slate-800 p-6 sm:p-8 shadow-xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-500/10 border border-brand-500/20 text-xs font-bold text-brand-300">
-              <Bell className="w-3.5 h-3.5" />
-              <span>Notification Command Center</span>
-            </div>
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
               Notifications & Workspace Alerts
             </h1>
-            <p className="text-xs sm:text-sm text-[#EAF4FC] dark:text-[#BFDBFE] max-w-2xl font-medium leading-relaxed">
-              Real-time delivery across desktop, mobile, and background push notifications.
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">

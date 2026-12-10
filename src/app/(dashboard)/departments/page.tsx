@@ -40,6 +40,7 @@ interface DepartmentUser {
   status?: string;
   avatarUrl?: string | null;
   role?: string;
+  isSupervisor?: boolean;
   isPendingInvite?: boolean;
 }
 
@@ -198,9 +199,6 @@ export default function DepartmentsPage() {
             </div>
             Department Management
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Organize workplace divisions, monitor employee allocations, and control operational status
-          </p>
         </div>
 
         <div className="flex items-center gap-2.5">
@@ -647,10 +645,17 @@ export default function DepartmentsPage() {
                                             {/* 2. User Code */}
                                             <td className="py-3.5 px-4">
                                               {member.userCode ? (
-                                                <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-lg bg-brand-500/10 dark:bg-brand-500/15 text-brand-600 dark:text-brand-300 border border-brand-500/25 inline-flex items-center gap-1.5">
-                                                  <span className="w-1.5 h-1.5 rounded-full bg-brand-500" />
-                                                  {member.userCode}
-                                                </span>
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                  <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-lg bg-brand-500/10 dark:bg-brand-500/15 text-brand-600 dark:text-brand-300 border border-brand-500/25 inline-flex items-center gap-1.5">
+                                                    <span className="w-1.5 h-1.5 rounded-full bg-brand-500" />
+                                                    {member.userCode}
+                                                  </span>
+                                                  {member.isSupervisor && (
+                                                    <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30">
+                                                      Supervisor
+                                                    </span>
+                                                  )}
+                                                </div>
                                               ) : (
                                                 <span className="text-slate-400 text-xs">—</span>
                                               )}
@@ -757,7 +762,7 @@ export default function DepartmentsPage() {
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
-              Initial Operational Status
+              Initial Status
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
               <button

@@ -205,6 +205,10 @@ export default function TasksPage() {
   // Kanban status change handler
   const handleKanbanStatusChange = async (taskId: string, newStatus: string) => {
     const existingTask = tasks.find((t) => t.id === taskId);
+    if (existingTask && existingTask.status === 'TODO' && !existingTask.startedAt && newStatus !== 'TODO') {
+      toastError('Task must be started before changing its status.');
+      return;
+    }
     if (existingTask?.status === 'COMPLETED' && newStatus !== 'COMPLETED') {
       toastError('Completed tasks are locked and cannot be moved back.');
       return;
@@ -496,7 +500,7 @@ export default function TasksPage() {
                         t.status !== 'COMPLETED' &&
                         t.status !== 'CANCELLED';
 
-                      const canDrag = isAdmin && t.status !== 'COMPLETED';
+                      const canDrag = isAdmin && t.status !== 'COMPLETED' && (Boolean(t.startedAt) || t.status !== 'TODO');
 
                       return (
                         <Card
@@ -634,8 +638,8 @@ export default function TasksPage() {
                             </div>
                           )}
 
-                          {/* Fast Kanban move action (Admin) */}
-                          {isAdmin && t.status !== 'COMPLETED' && (
+                          {/* Fast Kanban move action (Admin - only after task is started) */}
+                          {isAdmin && t.status !== 'COMPLETED' && (Boolean(t.startedAt) || t.status !== 'TODO') && (
                             <div
                               onClick={(e) => e.stopPropagation()}
                               onMouseDown={(e) => e.stopPropagation()}

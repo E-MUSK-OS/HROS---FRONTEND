@@ -2476,6 +2476,12 @@ html.dark .chat-msg-avatar-img {
   }
 }
 
+/* Prevent Edge/IE from overlaying its native password reveal icon over custom eye buttons */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}
+
 /* Native smooth momentum scrolling for tables and containers on mobile */
 .overflow-x-auto,
 .overflow-y-auto {

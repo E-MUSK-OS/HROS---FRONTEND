@@ -27,7 +27,8 @@ import {
 } from 'lucide-react';
 
 export default function InvitationsPage() {
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, isSupervisor } = useAuth();
+  const isDepartmentSupervisor = !isAdmin && isSupervisor;
   const { success, error: toastError, info } = useToast();
 
   const [invitations, setInvitations] = useState<any[]>([]);
@@ -42,6 +43,7 @@ export default function InvitationsPage() {
   const [deviceEmployeeId, setDeviceEmployeeId] = useState('');
   const [leaveDeviceIdUnmapped, setLeaveDeviceIdUnmapped] = useState(false);
   const [selectedDepartment, setSelectedDepartment] = useState('');
+  const [isSupervisorInvite, setIsSupervisorInvite] = useState(false);
   const [departmentOptions, setDepartmentOptions] = useState<string[]>([]);
   const [loadingDepartments, setLoadingDepartments] = useState(false);
   const [jobTitle, setJobTitle] = useState('');
@@ -77,7 +79,8 @@ export default function InvitationsPage() {
       return;
     }
 
-    setSelectedDepartment('');
+    setSelectedDepartment(isDepartmentSupervisor ? (user?.department || '') : '');
+    setIsSupervisorInvite(false);
     fetchDepartments();
     setIsModalOpen(true);
     try {
@@ -120,7 +123,7 @@ export default function InvitationsPage() {
     e.preventDefault();
     if (!email.trim()) return;
 
-    if (!selectedDepartment.trim()) {
+    if (!selectedDepartment.trim() && !(isDepartmentSupervisor && user?.department)) {
       toastError('Please select a department from the dropdown before sending the invitation.');
       return;
     }
@@ -142,8 +145,9 @@ export default function InvitationsPage() {
         email,
         userCode: userCode.trim() || undefined,
         deviceEmployeeId: leaveDeviceIdUnmapped ? null : trimmedDeviceId,
-        department: selectedDepartment.trim(),
+        department: (isDepartmentSupervisor ? user?.department : selectedDepartment)?.trim(),
         jobTitle: jobTitle.trim() || undefined,
+        isSupervisor: isAdmin ? isSupervisorInvite : false,
       });
 
       if (res.emailDelivery?.accepted) {
@@ -157,7 +161,8 @@ export default function InvitationsPage() {
       setUserCode('');
       setDeviceEmployeeId('');
       setLeaveDeviceIdUnmapped(false);
-      setSelectedDepartment('');
+      setSelectedDepartment(isDepartmentSupervisor ? (user?.department || '') : '');
+      setIsSupervisorInvite(false);
       setJobTitle('');
       fetchInvitations();
     } catch (err: any) {
@@ -285,6 +290,11 @@ export default function InvitationsPage() {
                     <span className="font-medium text-slate-200 truncate" title={inv.department || 'General Operations'}>
                       {inv.department || 'General Operations'}
                     </span>
+                    {inv.isSupervisor && (
+                      <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                        Supervisor
+                      </span>
+                    )}
                   </div>
                   {inv.jobTitle && (
                     <div className="flex items-center gap-2 text-xs text-slate-400 min-w-0">
@@ -431,6 +441,11 @@ export default function InvitationsPage() {
 
                     <td className="py-3.5 px-4 text-[#021024] dark:text-slate-200 font-medium whitespace-nowrap">
                       <span>{inv.department || '—'}</span>
+                      {inv.isSupervisor && (
+                        <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                          Supervisor
+                        </span>
+                      )}
                       {inv.jobTitle && <span className="block text-[10px] text-[#1E4D7B] dark:text-slate-400 whitespace-nowrap">{inv.jobTitle}</span>}
                     </td>
 
@@ -544,22 +559,42 @@ export default function InvitationsPage() {
             <Select
               label="Department"
               required
+              disabled={isDepartmentSupervisor}
               placeholder="Select Department"
-              value={selectedDepartment}
+              value={isDepartmentSupervisor ? (user?.department || '') : selectedDepartment}
               onChange={(e) => setSelectedDepartment(e.target.value)}
               options={[
                 ...departmentOptions.map((name) => ({ label: name, value: name })),
+                ...(isDepartmentSupervisor && user?.department && !departmentOptions.includes(user.department)
+                  ? [{ label: user.department, value: user.department }]
+                  : []),
                 { label: 'Other', value: 'Other' },
               ]}
               icon={<Building className="w-4 h-4" />}
               helperText={
-                loadingDepartments
+                isDepartmentSupervisor
+                  ? 'Fixed to your assigned department'
+                  : loadingDepartments
                   ? 'Loading departments...'
                   : departmentOptions.length === 0
                   ? 'No created departments found'
                   : 'Select from created departments or Other'
               }
             />
+
+            {isAdmin && (
+              <Select
+                label="Account Role *"
+                required
+                value={isSupervisorInvite ? 'SUPERVISOR' : 'USER'}
+                onChange={(e) => setIsSupervisorInvite(e.target.value === 'SUPERVISOR')}
+                options={[
+                  { label: 'User', value: 'USER' },
+                  { label: 'Supervisor', value: 'SUPERVISOR' },
+                ]}
+                helperText="Select whether this member is a Department Supervisor or regular User"
+              />
+            )}
 
             <Input
               label="Job Title *"

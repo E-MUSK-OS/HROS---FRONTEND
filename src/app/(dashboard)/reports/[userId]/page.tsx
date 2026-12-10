@@ -821,18 +821,6 @@ export default function UserReportDetailPage() {
                         )}
                       </div>
                     </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      <div className="w-20 bg-slate-850 border border-slate-800 rounded-full h-1.5 overflow-hidden">
-                        <div
-                          className="bg-brand-600 h-full rounded-full"
-                          style={{ width: `${task.progress ?? 0}%` }}
-                        />
-                      </div>
-                      <span className="text-xs font-bold text-slate-300 tabular-nums w-9 text-right">
-                        {task.progress ?? 0}%
-                      </span>
-                    </div>
                   </div>
                 );
               })}

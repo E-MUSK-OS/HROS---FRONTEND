@@ -62,9 +62,6 @@ export default function AnalyticsPage() {
           <BarChart3 className="w-6 h-6 text-brand-400" />
           Executive Operations Analytics
         </h2>
-        <p className="text-xs sm:text-sm text-slate-400 mt-1">
-          High-level operational metrics, velocity indicators, and team execution analysis
-        </p>
       </div>
 
       {/* Top Metrics Cards */}

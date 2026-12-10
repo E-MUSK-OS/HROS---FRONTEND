@@ -556,20 +556,6 @@ export default function TaskDetailsPage() {
         <div className="pt-3 border-t border-slate-800 text-sm text-slate-300 leading-relaxed">
           {task.description || 'No detailed instructions provided.'}
         </div>
-
-        {/* Progress Bar */}
-        <div className="pt-2 space-y-1.5">
-          <div className="flex justify-between text-xs font-semibold">
-            <span className="text-slate-400">Current Progress</span>
-            <span className="text-brand-300">{displayProgress}%</span>
-          </div>
-          <div className="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
-            <div
-              className="bg-brand-500 h-2.5 rounded-full transition-all duration-500"
-              style={{ width: `${displayProgress}%` }}
-            />
-          </div>
-        </div>
       </Card>
 
       {/* Task Assignment & Forwarding Chain (Visible to both Employee and Admin) */}

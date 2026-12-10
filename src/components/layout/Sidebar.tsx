@@ -48,7 +48,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const currentTab = searchParams.get('tab');
-  const { user, isAdmin, isSuperAdmin, logout } = useAuth();
+  const { user, isAdmin, isSuperAdmin, isSupervisor, logout } = useAuth();
   const { socket } = useSocket();
   const [collapsed, setCollapsed] = useState(false);
   const [pendingApprovalsCount, setPendingApprovalsCount] = useState<number>(0);
@@ -155,6 +155,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
     { name: 'Chat', href: '/chat', icon: MessageSquare },
     { name: 'Announcements', href: '/announcements', icon: Megaphone },
     { name: 'Notifications', href: '/notifications', icon: Bell },
+    ...(!isAdmin && isSupervisor ? [{ name: 'Invitations', href: '/invitations', icon: UserPlus }] : []),
     { name: 'Profile', href: '/profile', icon: User },
   ];
 

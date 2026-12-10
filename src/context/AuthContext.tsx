@@ -19,6 +19,14 @@ export interface User {
   timezone?: string;
   notificationPreferences?: any;
   isSuperAdmin?: boolean;
+  isSupervisor?: boolean;
+  departmentSupervisor?: {
+    id: string;
+    fullName: string;
+    userCode?: string | null;
+    email: string;
+    jobTitle?: string | null;
+  } | null;
   dateOfBirth?: string | null;
   showBirthdayToTeam?: boolean;
   adminId?: string;
@@ -38,6 +46,7 @@ interface AuthContextType {
   loading: boolean;
   isAdmin: boolean;
   isSuperAdmin: boolean;
+  isSupervisor: boolean;
   login: (credentials: { email: string; password: string; otp?: string }) => Promise<{ requiresOtp?: boolean; message?: string } | void>;
   register: (data: {
     fullName: string;
@@ -197,6 +206,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const isAdmin = user?.role === 'ADMIN';
   const isSuperAdmin = Boolean(user?.isSuperAdmin || user?.email === 'netutechno@gmail.com');
+  const isSupervisor = Boolean(user?.isSupervisor);
 
   return (
     <AuthContext.Provider
@@ -206,6 +216,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading,
         isAdmin,
         isSuperAdmin,
+        isSupervisor,
         login,
         register,
         logout,

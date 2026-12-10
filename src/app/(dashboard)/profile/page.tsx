@@ -253,12 +253,31 @@ export default function ProfilePage() {
                 {user?.role}
               </span>
             )}
+            {user?.isSupervisor && (
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30">
+                {user.department ? `${user.department} Supervisor` : 'Supervisor'}
+              </span>
+            )}
           </div>
           <p className="text-xs text-slate-400">{user?.email}</p>
           <p className="text-xs text-slate-400">
             {department && `${department} • `}
             {jobTitle && jobTitle !== 'Team Member' ? jobTitle : (user?.role === 'ADMIN' ? 'Admin' : 'User')}
           </p>
+          {user?.departmentSupervisor && user.departmentSupervisor.id !== user.id && (
+            <p className="text-xs text-slate-300 mt-1 flex flex-wrap items-center gap-1.5">
+              <span>Department Supervisor:</span>
+              <span className="font-semibold text-white">{user.departmentSupervisor.fullName}</span>
+              {user.departmentSupervisor.userCode && (
+                <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-brand-500/15 text-brand-300 border border-brand-500/30">
+                  {user.departmentSupervisor.userCode}
+                </span>
+              )}
+              <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30">
+                Supervisor
+              </span>
+            </p>
+          )}
         </div>
       </Card>
 
@@ -369,11 +388,6 @@ export default function ProfilePage() {
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-slate-400 mt-1">
-                    {isPrefixLocked
-                      ? 'Permanently locked prefix for auto-generating sequential User Codes for your workspace employees.'
-                      : 'Set your desired prefix. Once saved, it is permanently locked and cannot be changed.'}
-                  </p>
                 </div>
                 <div className="shrink-0 space-y-1.5 sm:text-right">
                   <span className="text-[10px] font-bold text-[#1E4D7B] dark:text-slate-400 uppercase tracking-wider block">Live Code Preview</span>
@@ -400,27 +414,10 @@ export default function ProfilePage() {
                   disabled={isPrefixLocked}
                   readOnly={isPrefixLocked}
                   placeholder="e.g. KAPIL"
-                  helperText={
-                    isPrefixLocked
-                      ? `This prefix is permanently locked. Admin code is ${user?.userCode || `${userCodePrefix}-001`} and team members start from -002.`
-                      : `Your Admin code will be ${userCodePrefix ? `${userCodePrefix.toUpperCase()}-001` : '{PREFIX}-001'}, and team members start sequentially from -002, -003.`
-                  }
                   icon={isPrefixLocked ? <Lock className="w-4 h-4 text-emerald-400" /> : <Hash className="w-4 h-4" />}
                 />
 
-                {isPrefixLocked ? (
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-slate-900/60 border border-slate-800 text-xs text-slate-400">
-                    <span className="flex items-center gap-2 text-slate-300 font-medium">
-                      <Lock className="w-4 h-4 text-emerald-400 shrink-0" />
-                      Prefix is permanently locked to maintain employee code sequence integrity.
-                    </span>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="font-mono text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 select-all">
-                        Admin: {user?.userCode || `${user?.userCodePrefix}-001`}
-                      </span>
-                    </div>
-                  </div>
-                ) : (
+                {!isPrefixLocked && (
                   <div className="flex justify-end pt-2">
                     <Button type="submit" variant="primary" isLoading={savingPrefix}>
                       Save & Lock Team User Code
@@ -443,9 +440,6 @@ export default function ProfilePage() {
                     <h3 className="text-sm font-bold text-[#021024] dark:text-white uppercase tracking-wider">
                       Notifications & Devices
                     </h3>
-                    <p className="text-xs text-[#1E4D7B] dark:text-slate-400 mt-0.5">
-                      Configure background push notifications, audio alerts, and device delivery preferences.
-                    </p>
                   </div>
                 </div>
 
@@ -740,9 +734,6 @@ export default function ProfilePage() {
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
                     Notifications & Devices
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Configure background push notifications, audio alerts, and device delivery preferences.
-                  </p>
                 </div>
               </div>
 

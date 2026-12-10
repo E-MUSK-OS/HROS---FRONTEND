@@ -193,7 +193,7 @@ export const api = {
     getNextCode: () => fetcher<{ userCode: string; prefix?: string }>('/invitations/next-code'),
     list: (params?: { page?: number; limit?: number; status?: string; search?: string }) =>
       fetcher<{ invitations: any[]; pagination: any }>(`/invitations${buildQueryString(params)}`),
-    create: (data: { email: string; department?: string; jobTitle?: string; userCode?: string; deviceEmployeeId?: string | null }) =>
+    create: (data: { email: string; department?: string; jobTitle?: string; userCode?: string; deviceEmployeeId?: string | null; isSupervisor?: boolean }) =>
       fetcher<{ invitation: any; emailDelivery: any }>('/invitations', { method: 'POST', body: JSON.stringify(data) }),
     resend: (id: string) => fetcher<{ message: string; invitation: any }>(`/invitations/${id}/resend`, { method: 'POST' }),
     cancel: (id: string) => fetcher<{ message: string; invitation: any }>(`/invitations/${id}/cancel`, { method: 'POST' }),
@@ -219,6 +219,7 @@ export const api = {
         role?: 'ADMIN' | 'USER';
         department?: string | null;
         jobTitle?: string | null;
+        isSupervisor?: boolean;
         basicSalary?: number;
         dailyHours?: number;
         deviceEmployeeId?: string | null;
