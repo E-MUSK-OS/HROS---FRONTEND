@@ -11,11 +11,13 @@ import {
   Building2,
   Shield,
   MessageSquare,
+  ChevronDown,
 } from 'lucide-react';
 import styles from '@/components/landing/landing.module.css';
 
 export default function WorkspacesPage() {
   const [activeTab, setActiveTab] = useState<'onboarding' | 'hierarchy' | 'collaboration' | 'governance'>('onboarding');
+  const [mobileOpenTab, setMobileOpenTab] = useState<'onboarding' | 'hierarchy' | 'collaboration' | 'governance' | null>(null);
 
   const workspacePillars = [
     {
@@ -115,75 +117,136 @@ export default function WorkspacesPage() {
           </h2>
         </div>
 
-        {/* 4 Interactive Selector Tabs */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-8">
+        {/* 4 Interactive Selector Tabs (Desktop tabs + Mobile inline accordion) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-8 items-start">
           {workspacePillars.map((p) => {
             const Icon = p.icon;
-            const isActive = activeTab === p.id;
+            const isDesktopActive = activeTab === p.id;
+            const isMobileOpen = mobileOpenTab === p.id;
             return (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setActiveTab(p.id)}
-                className={`p-5 rounded-2xl text-left transition-all cursor-pointer ${isActive
-                  ? `${styles.glassPanelStrong} border-[#2563EB]/50 dark:border-[#C1E8FF]/40 -translate-y-0.5`
-                  : `${styles.glassPanel} opacity-80 hover:opacity-100`
+              <div key={p.id} className="flex flex-col">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(p.id);
+                    setMobileOpenTab((prev) => (prev === p.id ? null : p.id));
+                  }}
+                  aria-expanded={isMobileOpen}
+                  className={`w-full p-5 rounded-2xl text-left transition-all cursor-pointer ${
+                    isMobileOpen
+                      ? `${styles.glassPanelStrong} border-[#2563EB]/50 dark:border-[#C1E8FF]/40 -translate-y-0.5`
+                      : `${styles.glassPanel} opacity-85 hover:opacity-100`
+                  } ${
+                    isDesktopActive
+                      ? `lg:opacity-100 lg:border-[#2563EB]/50 lg:dark:border-[#C1E8FF]/40 lg:-translate-y-0.5`
+                      : `lg:opacity-80 lg:hover:opacity-100 lg:translate-y-0`
                   }`}
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <div
-                    style={isActive ? { color: '#FFFFFF' } : undefined}
-                    className={`p-2.5 rounded-xl ${isActive
-                      ? 'bg-[#2563EB] text-white'
-                      : 'bg-[#052659]/10 dark:bg-white/10 text-[#052659] dark:text-[#C1E8FF]'
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <div
+                      className={`p-2.5 rounded-xl transition-colors ${
+                        isMobileOpen
+                          ? 'bg-[#2563EB] text-white'
+                          : 'bg-[#052659]/10 dark:bg-white/10 text-[#052659] dark:text-[#C1E8FF]'
+                      } ${
+                        isDesktopActive
+                          ? 'lg:bg-[#2563EB] lg:text-white'
+                          : 'lg:bg-[#052659]/10 lg:dark:bg-white/10 lg:text-[#052659] lg:dark:text-[#C1E8FF]'
                       }`}
-                  >
-                    <Icon className="w-5 h-5" />
+                    >
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <ChevronDown
+                      className={`w-4 h-4 lg:hidden text-[#1E4D7B] dark:text-[#7DA0CA] transition-transform duration-200 ${
+                        isMobileOpen ? 'rotate-180 text-[#2563EB] dark:text-[#C1E8FF]' : ''
+                      }`}
+                    />
                   </div>
-                </div>
-                <h3 className="text-sm sm:text-base font-bold text-[#021024] dark:text-white">{p.title}</h3>
-              </button>
+                  <h3 className="text-sm sm:text-base font-bold text-[#021024] dark:text-white">{p.title}</h3>
+                </button>
+
+                {/* Mobile & Tablet Inline Accordion Detail */}
+                <AnimatePresence initial={false}>
+                  {isMobileOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.22 }}
+                      className="lg:hidden overflow-hidden"
+                    >
+                      <div className={`mt-2.5 p-5 rounded-2xl ${styles.glassPanelStrong} space-y-4`}>
+                        <div>
+                          <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#C1E8FF] block mb-1">
+                            Workspace Operational Specification
+                          </span>
+                          <h4 className="text-lg font-black text-[#021024] dark:text-white">
+                            {p.title}
+                          </h4>
+                          <p className="text-sm text-[#1E4D7B] dark:text-[#7DA0CA] mt-1.5 leading-relaxed">
+                            {p.desc}
+                          </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-2.5 pt-3 border-t border-[#C1E8FF]/40 dark:border-white/10">
+                          {p.highlights.map((h) => (
+                            <div
+                              key={h}
+                              className={`flex items-start gap-2.5 text-xs text-[#052659] dark:text-[#C1E8FF]/90 p-3 rounded-xl ${styles.glassPanel}`}
+                            >
+                              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                              <span>{h}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
             );
           })}
         </div>
 
-        {/* Detailed Active Workspace View */}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activePillar.id}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.25 }}
-            className={`p-6 sm:p-10 rounded-3xl ${styles.glassPanelStrong}`}
-          >
-            <div className="w-full space-y-6">
-              <div>
-                <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#C1E8FF] block mb-1.5">
-                  Workspace Operational Specification
-                </span>
-                <h3 className="text-2xl sm:text-3xl font-black text-[#021024] dark:text-white">
-                  {activePillar.title}
-                </h3>
-                <p className="text-sm sm:text-base text-[#1E4D7B] dark:text-[#7DA0CA] mt-2 leading-relaxed">
-                  {activePillar.desc}
-                </p>
-              </div>
+        {/* Detailed Active Workspace View (Desktop Only) */}
+        <div className="hidden lg:block">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activePillar.id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.25 }}
+              className={`p-6 sm:p-10 rounded-3xl ${styles.glassPanelStrong}`}
+            >
+              <div className="w-full space-y-6">
+                <div>
+                  <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#C1E8FF] block mb-1.5">
+                    Workspace Operational Specification
+                  </span>
+                  <h3 className="text-2xl sm:text-3xl font-black text-[#021024] dark:text-white">
+                    {activePillar.title}
+                  </h3>
+                  <p className="text-sm sm:text-base text-[#1E4D7B] dark:text-[#7DA0CA] mt-2 leading-relaxed">
+                    {activePillar.desc}
+                  </p>
+                </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-5 border-t border-[#C1E8FF]/40 dark:border-white/10">
-                {activePillar.highlights.map((h) => (
-                  <div
-                    key={h}
-                    className={`flex items-start gap-2.5 text-xs sm:text-sm text-[#052659] dark:text-[#C1E8FF]/90 p-3.5 rounded-xl ${styles.glassPanel}`}
-                  >
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                    <span>{h}</span>
-                  </div>
-                ))}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-5 border-t border-[#C1E8FF]/40 dark:border-white/10">
+                  {activePillar.highlights.map((h) => (
+                    <div
+                      key={h}
+                      className={`flex items-start gap-2.5 text-xs sm:text-sm text-[#052659] dark:text-[#C1E8FF]/90 p-3.5 rounded-xl ${styles.glassPanel}`}
+                    >
+                      <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                      <span>{h}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
-          </motion.div>
-        </AnimatePresence>
+            </motion.div>
+          </AnimatePresence>
+        </div>
       </section>
 
       {/* Bottom CTA */}

@@ -394,33 +394,10 @@ export async function showDesktopNotification(
     token: localToken || undefined,
   };
 
-  // 1. Desktop native Notification API first (most reliable for live Windows/macOS desktop alerts)
-  try {
-    const notif = new Notification(title, {
-      body: options?.body || '',
-      icon: options?.senderAvatarUrl || options?.icon || '/icon-192.png',
-      badge: options?.badge || '/icon.png',
-      tag,
-      data: notifData,
-      requireInteraction: options?.requireInteraction ?? isChat,
-      silent: options?.silent ?? false,
-    });
-    if (targetUrl) {
-      notif.onclick = () => {
-        try {
-          window.focus();
-          window.location.href = targetUrl;
-        } catch {}
-        notif.close();
-      };
-    }
-    return;
-  } catch {
-    // Fall back to Service Worker showNotification (required on mobile browsers like Android Chrome)
-  }
+  const isHidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
 
-  // 2. Service Worker registration.showNotification fallback
-  if ('serviceWorker' in navigator) {
+  const sendViaServiceWorker = async (): Promise<boolean> => {
+    if (!('serviceWorker' in navigator)) return false;
     const swBaseOptions: NotificationOptions = {
       body: options?.body || '',
       icon: options?.senderAvatarUrl || options?.icon || '/icon-192.png',
@@ -453,11 +430,49 @@ export async function showDesktopNotification(
         } catch {
           await reg.showNotification(title, swBaseOptions);
         }
-        return;
+        return true;
       }
     } catch (error) {
-      console.warn('[HROS Push] Could not display desktop notification:', error);
+      console.warn('[HROS Push] Could not display SW notification:', error);
     }
+    return false;
+  };
+
+  const sendViaNative = (): boolean => {
+    try {
+      const notif = new Notification(title, {
+        body: options?.body || '',
+        icon: options?.senderAvatarUrl || options?.icon || '/icon-192.png',
+        badge: options?.badge || '/icon.png',
+        tag,
+        data: notifData,
+        requireInteraction: options?.requireInteraction ?? isChat,
+        silent: options?.silent ?? false,
+      });
+      if (targetUrl) {
+        notif.onclick = () => {
+          try {
+            window.focus();
+            window.location.href = targetUrl;
+          } catch {}
+          notif.close();
+        };
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  // Use Service Worker when tab is hidden/minimized (most reliable for OS background alerts)
+  // and native Notification API when visible in foreground (fastest on Windows/macOS desktop).
+  if (isHidden) {
+    if (await sendViaServiceWorker()) return;
+    sendViaNative();
+    return;
   }
+
+  if (sendViaNative()) return;
+  await sendViaServiceWorker();
 }
 

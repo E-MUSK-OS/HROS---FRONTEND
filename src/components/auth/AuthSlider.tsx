@@ -586,15 +586,15 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
           <div className="relative flex rounded-2xl p-1 hros-glass-panel-strong shadow-lg">
             {/* Sliding Pill Indicator */}
             <div
-              className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-xl hros-brand-cta shadow transition-transform duration-300 ease-out ${
+              className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-xl hros-brand-cta shadow transition-transform duration-150 ease-out ${
                 isSignUp ? 'translate-x-[calc(100%+8px)]' : 'translate-x-0'
               }`}
             />
             <button
               type="button"
               onClick={() => toggleMode(false)}
-              className={`relative z-10 w-1/2 py-2.5 text-xs font-bold rounded-xl transition text-center ${
-                !isSignUp ? 'text-white' : 'text-[#1E4D7B] dark:text-[#7DA0CA] hover:text-[#021024] dark:hover:text-white'
+              className={`relative z-10 w-1/2 py-2.5 text-xs font-bold rounded-xl transition-colors duration-75 cursor-pointer text-center ${
+                !isSignUp ? 'text-white' : 'text-[#1E4D7B] dark:text-[#7DA0CA] hover:bg-[#2563eb]/10 dark:hover:bg-white/10 hover:text-[#021024] dark:hover:text-white'
               }`}
             >
               Sign In
@@ -602,8 +602,8 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
             <button
               type="button"
               onClick={() => toggleMode(true)}
-              className={`relative z-10 w-1/2 py-2.5 text-xs font-bold rounded-xl transition text-center ${
-                isSignUp ? 'text-white' : 'text-[#1E4D7B] dark:text-[#7DA0CA] hover:text-[#021024] dark:hover:text-white'
+              className={`relative z-10 w-1/2 py-2.5 text-xs font-bold rounded-xl transition-colors duration-75 cursor-pointer text-center ${
+                isSignUp ? 'text-white' : 'text-[#1E4D7B] dark:text-[#7DA0CA] hover:bg-[#2563eb]/10 dark:hover:bg-white/10 hover:text-[#021024] dark:hover:text-white'
               }`}
             >
               Create Account
@@ -631,8 +631,8 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
               className="col-start-1 row-start-1 w-full bg-white dark:bg-[#0a0f1c] grid grid-cols-1 min-[760px]:grid-cols-12 min-h-[580px] md:min-h-[620px]"
             >
               {/* Left Column: Sign In Form (Clean Reference Spacing) */}
-              <div className="min-[760px]:col-span-7 px-6 py-8 sm:px-10 sm:py-10 lg:px-12 flex flex-col justify-center">
-                <div className="rv min-[760px]:hidden max-w-[480px] w-full mx-auto mb-8 flex justify-center">
+              <div className="min-[760px]:col-span-7 px-6 pt-6 pb-8 sm:px-10 sm:py-10 lg:px-12 flex flex-col justify-start min-[760px]:justify-center">
+                <div className="rv min-[760px]:hidden max-w-[480px] w-full mx-auto mb-6 flex justify-center">
                   <Logo size="lg" href="/" />
                 </div>
                 <div className="rv max-w-[480px] w-full mx-auto">
@@ -871,14 +871,14 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                 /* NORMAL SIGN IN FORM                                            */
                 /* ============================================================== */
                 <>
-                  <div className="mb-8">
-                    <span className="block text-xs sm:text-sm font-bold uppercase tracking-[0.18em] text-[#2563eb] dark:text-[#7DA0CA] mb-2.5">
+                  <div className="mb-9">
+                    <span className="block text-sm font-bold uppercase tracking-[0.18em] text-[#2563eb] dark:text-[#7DA0CA] mb-3">
                       Welcome Back
                     </span>
-                    <h2 className="text-3xl sm:text-4xl font-black text-[#021024] dark:text-white tracking-tight">
+                    <h2 className="text-[2.25rem] leading-tight sm:text-4xl font-black text-[#021024] dark:text-white tracking-tight">
                       Sign In to HROS
                     </h2>
-                    <p className="text-sm sm:text-base text-[#1E4D7B] dark:text-[#7DA0CA] mt-2.5 leading-relaxed">
+                    <p className="text-base text-[#1E4D7B] dark:text-[#7DA0CA] mt-3 leading-relaxed">
                       Access your active projects, tasks, and reports
                     </p>
                   </div>
@@ -1033,7 +1033,7 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                       variant="primary"
                       size="lg"
                       isLoading={loginLoading}
-                      className="w-full mt-2 font-semibold hover:-translate-y-0.5 transition-all"
+                      className="w-full mt-2 font-semibold hover:-translate-y-0.5 transition-all duration-100"
                       icon={<ArrowRight className="w-4 h-4" />}
                     >
                       {loginOtpStep ? 'Verify OTP & Sign In' : 'Sign In'}
@@ -1123,8 +1123,8 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
               className="col-start-1 row-start-1 w-full bg-white dark:bg-[#0a0f1c] grid grid-cols-1 min-[760px]:grid-cols-12 min-h-[580px] md:min-h-[620px]"
             >
               {/* Right Column: Sign Up Form (Alternating Opposite Side) */}
-              <div className="min-[760px]:col-span-7 min-[760px]:order-2 px-6 py-8 sm:px-10 sm:py-10 lg:px-12 flex flex-col justify-center">
-                <div className="rv min-[760px]:hidden max-w-[480px] w-full mx-auto mb-8 flex justify-center">
+              <div className="min-[760px]:col-span-7 min-[760px]:order-2 px-6 pt-6 pb-8 sm:px-10 sm:py-10 lg:px-12 flex flex-col justify-start min-[760px]:justify-center">
+                <div className="rv min-[760px]:hidden max-w-[480px] w-full mx-auto mb-6 flex justify-center">
                   <Logo size="lg" href="/" />
                 </div>
                 <div className="rv max-w-[480px] w-full mx-auto">
@@ -1299,7 +1299,7 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                       variant="primary"
                       size="lg"
                       isLoading={signupLoading}
-                      className="w-full mt-2 font-semibold hover:-translate-y-0.5 transition-all"
+                      className="w-full mt-2 font-semibold hover:-translate-y-0.5 transition-all duration-100"
                       icon={<ArrowRight className="w-4 h-4" />}
                     >
                       {role === 'ADMIN' ? 'Request Admin Access' : 'Create Account'}

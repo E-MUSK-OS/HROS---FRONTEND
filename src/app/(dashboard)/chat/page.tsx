@@ -503,6 +503,8 @@ export default function ChatPage() {
   const [fullReactionPickerMessageId, setFullReactionPickerMessageId] = useState<string | null>(null);
   const [reactionsModalMessage, setReactionsModalMessage] = useState<any | null>(null);
   const messageInputRef = useRef<HTMLInputElement>(null);
+  const mobileEmojiDrawerRef = useRef<HTMLDivElement>(null);
+  const desktopEmojiPopoverRef = useRef<HTMLDivElement>(null);
 
   // Keep reactionsModalMessage in sync with latest message state for live reactions
   const activeReactionsMessage = useMemo(() => {
@@ -522,10 +524,12 @@ export default function ChatPage() {
     const nextVal = newMessage.substring(0, start) + emoji + newMessage.substring(end);
     setNewMessage(nextVal);
     const nextCursor = start + emoji.length;
-    setTimeout(() => {
-      input.focus();
-      input.setSelectionRange(nextCursor, nextCursor);
-    }, 0);
+    if (typeof window !== 'undefined' && window.innerWidth >= 640) {
+      setTimeout(() => {
+        input.focus();
+        input.setSelectionRange(nextCursor, nextCursor);
+      }, 0);
+    }
   };
 
   const scrollToMessage = (msgId: string) => {
@@ -635,14 +639,19 @@ export default function ChatPage() {
   };
 
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
+    const handleClickOutside = (e: MouseEvent | TouchEvent) => {
+      const targetNode = e.target as Node | null;
       const target = e.target as HTMLElement | null;
       if (
-        target?.closest('.chat-action-menu') ||
-        target?.closest('.chat-reaction-picker') ||
-        target?.closest('.chat-action-trigger') ||
-        target?.closest('.emoji-picker-trigger') ||
-        target?.closest('.EmojiPickerReact')
+        (targetNode && mobileEmojiDrawerRef.current?.contains(targetNode)) ||
+        (targetNode && desktopEmojiPopoverRef.current?.contains(targetNode)) ||
+        target?.closest?.('.chat-action-menu') ||
+        target?.closest?.('.chat-reaction-picker') ||
+        target?.closest?.('.chat-action-trigger') ||
+        target?.closest?.('.emoji-picker-trigger') ||
+        target?.closest?.('.mobile-emoji-drawer') ||
+        target?.closest?.('.desktop-emoji-popover') ||
+        target?.closest?.('.EmojiPickerReact')
       ) {
         return;
       }
@@ -2582,6 +2591,8 @@ export default function ChatPage() {
                               {/* Quick Emoji Reaction Bar (When Clicked) */}
                               {activeReactionPicker === m.id && !m.isDeleted && (
                                 <div
+                                  onMouseDown={(e) => e.stopPropagation()}
+                                  onTouchStart={(e) => e.stopPropagation()}
                                   className={`chat-reaction-picker absolute -top-11 sm:-top-12 ${
                                     isMe ? 'right-0' : 'left-0'
                                   } z-40 max-w-[calc(100vw-36px)] flex items-center gap-1 sm:gap-1.5 bg-slate-900 border border-slate-700/90 rounded-full shadow-2xl px-2.5 sm:px-3 py-1 sm:py-1.5 animate-in zoom-in-95 duration-150 backdrop-blur-md overflow-x-auto scrollbar-none no-scrollbar [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}
@@ -2859,22 +2870,14 @@ export default function ChatPage() {
                 </div>
               )}
 
-              {/* Mobile WhatsApp Emoji Drawer (Inline Full-Width, Never Cut Off) */}
+              {/* Mobile Emoji Drawer (Inline Full-Width, Never Cut Off) */}
               {isInputEmojiPickerOpen && (
-                <div className="block sm:hidden border-t border-slate-800 bg-slate-950/95 w-full shrink-0 animate-in slide-in-from-bottom-2 duration-150">
-                  <div className="flex items-center justify-between px-3 py-1.5 border-b border-slate-800 text-[11px] font-bold text-slate-400 bg-slate-900/50">
-                    <span className="flex items-center gap-1.5 text-slate-300">
-                      <Smile className="w-3.5 h-3.5 text-brand-400" /> WhatsApp Emojis
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setIsInputEmojiPickerOpen(false)}
-                      className="p-1 rounded-md text-slate-400 hover:text-white transition cursor-pointer"
-                      title="Close emoji panel"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                <div
+                  ref={mobileEmojiDrawerRef}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onTouchStart={(e) => e.stopPropagation()}
+                  className="mobile-emoji-drawer block sm:hidden border-t border-slate-800 bg-slate-950/95 w-full shrink-0 animate-in slide-in-from-bottom-2 duration-150"
+                >
                   <WhatsAppEmojiPicker
                     isOpen={isInputEmojiPickerOpen}
                     onClose={() => setIsInputEmojiPickerOpen(false)}
@@ -2894,7 +2897,11 @@ export default function ChatPage() {
               >
                 {/* Desktop WhatsApp Emoji Popover Card (Anchored Above Input, Never Cut Off) */}
                 {isInputEmojiPickerOpen && (
-                  <div className="hidden sm:block absolute bottom-full mb-3 left-2 sm:left-4 z-50 animate-in fade-in zoom-in-95 duration-100 shadow-2xl">
+                  <div
+                    ref={desktopEmojiPopoverRef}
+                    onMouseDown={(e) => e.stopPropagation()}
+                    className="desktop-emoji-popover hidden sm:block absolute bottom-full mb-3 left-2 sm:left-4 z-50 animate-in fade-in zoom-in-95 duration-100 shadow-2xl"
+                  >
                     <WhatsAppEmojiPicker
                       isOpen={isInputEmojiPickerOpen}
                       onClose={() => setIsInputEmojiPickerOpen(false)}
@@ -2920,6 +2927,7 @@ export default function ChatPage() {
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
+                    messageInputRef.current?.blur();
                     setIsInputEmojiPickerOpen((prev) => !prev);
                   }}
                   className={`emoji-picker-trigger p-2 sm:p-2.5 rounded-full transition flex items-center justify-center shrink-0 cursor-pointer ${

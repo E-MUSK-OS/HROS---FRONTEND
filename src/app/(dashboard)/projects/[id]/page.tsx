@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { StatusBadge, PriorityBadge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
+import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
 import { formatDate, getInitials } from '@/lib/utils';
 import Link from 'next/link';
@@ -40,6 +41,7 @@ export default function ProjectDetailsPage() {
   const [allUsers, setAllUsers] = useState<any[]>([]);
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
   const [savingMembers, setSavingMembers] = useState(false);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
 
   const fetchProjectDetails = async (silent = false) => {
     try {
@@ -107,6 +109,20 @@ export default function ProjectDetailsPage() {
     }
   };
 
+  const handleStatusChange = async (newStatus: string) => {
+    if (!newStatus || newStatus === project?.status) return;
+    try {
+      setUpdatingStatus(true);
+      await api.projects.update(id, { status: newStatus });
+      setProject((prev: any) => (prev ? { ...prev, status: newStatus } : prev));
+      success(`Project status updated to ${newStatus.replace('_', ' ')}`);
+    } catch (err: any) {
+      toastError(err.message || 'Failed to update project status');
+    } finally {
+      setUpdatingStatus(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="space-y-6">
@@ -136,6 +152,21 @@ export default function ProjectDetailsPage() {
             Open Project Chat
           </Button>
         </Link>
+        {isAdmin && (
+          <div className="w-40">
+            <Select
+              size="sm"
+              value={project.status}
+              disabled={updatingStatus}
+              onChange={(e) => handleStatusChange(e.target.value)}
+              options={[
+                { label: 'Active', value: 'ACTIVE' },
+                { label: 'On Hold', value: 'ON_HOLD' },
+                { label: 'Completed', value: 'COMPLETED' },
+              ]}
+            />
+          </div>
+        )}
         {isAdmin && (
           <Button variant="secondary" size="sm" onClick={openMemberModal} icon={<Users className="w-4 h-4" />}>
             Manage Team

@@ -69,13 +69,21 @@ export function WhatsAppEmojiPicker({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Click outside to dismiss (only in popover/modal modes)
+  // Click outside to dismiss (only in popover/modal modes when visible)
   useEffect(() => {
     if (!isOpen || position === 'inline') return;
     const handleClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      if (!containerRef.current || containerRef.current.offsetParent === null) {
+        return;
+      }
+      if (!containerRef.current.contains(e.target as Node)) {
         const target = e.target as HTMLElement | null;
-        if (target?.closest('.emoji-picker-trigger') || target?.closest('.chat-reaction-picker')) {
+        if (
+          target?.closest('.emoji-picker-trigger') ||
+          target?.closest('.chat-reaction-picker') ||
+          target?.closest('.mobile-emoji-drawer') ||
+          target?.closest('.desktop-emoji-popover')
+        ) {
           return;
         }
         onClose?.();
@@ -198,6 +206,7 @@ export function WhatsAppEmojiPicker({
           width="100%"
           height={height || 280}
           searchPlaceHolder="Search emoji..."
+          searchDisabled={true}
           lazyLoadEmojis={true}
           skinTonePickerLocation={SkinTonePickerLocation.NONE}
           skinTonesDisabled={true}

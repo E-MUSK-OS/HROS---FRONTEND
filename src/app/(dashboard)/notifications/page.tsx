@@ -94,12 +94,14 @@ export default function NotificationsPage() {
       setNotifications(loaded);
       setPagination(res.pagination || { total: 0, page: 1, limit: 15, totalPages: 1 });
       setUnreadCount(res.unreadCount || 0);
+      api.notifications.badges(true).catch(() => {});
     } catch (err: any) {
       console.error('Failed to load notifications:', err);
+      toastError(err?.message || 'Failed to load notifications');
     } finally {
       setLoading(false);
     }
-  }, [page, activeTab, search, isSuperAdmin]);
+  }, [page, activeTab, search, isSuperAdmin, toastError]);
 
   const skipFirstPageEffect = useRef(true);
 
@@ -107,7 +109,7 @@ export default function NotificationsPage() {
     fetchNotifications(1);
     setPage(1);
     setPushStatus(getPushSupportStatus());
-  }, [activeTab, search]);
+  }, [activeTab, search, isSuperAdmin]);
 
   useEffect(() => {
     if (skipFirstPageEffect.current) {

@@ -832,29 +832,9 @@ function MasterAdminContent() {
 
     return (
       <div className="space-y-6 animate-in fade-in-50 duration-200">
-        {/* Top Header & Breadcrumb */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleBackFromAdminWorkspace}
-              icon={<ChevronLeft className="w-4 h-4" />}
-            >
-              Back to Admins Directory
-            </Button>
-            <div className="flex items-center gap-2 text-xs text-slate-400">
-              <span>Platform</span>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-600" />
-              <span>Company Admins</span>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-600" />
-              <span className="font-bold text-slate-200">{admin.fullName}</span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {!admin.isSuperAdmin && (
-              <>
+        {/* Top Actions */}
+        {!admin.isSuperAdmin && (
+          <div className="flex flex-wrap items-center justify-end gap-2">
                 <Button
                   size="sm"
                   variant="outline"
@@ -883,17 +863,24 @@ function MasterAdminContent() {
                 >
                   Delete Admin
                 </Button>
-              </>
-            )}
-          </div>
-        </div>
+              </div>
+        )}
 
         {/* Administrator Profile Card */}
         <Card className="p-6 bg-slate-900/90 border-slate-800 relative overflow-hidden">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="flex items-start md:items-center gap-4">
+            <div className="flex items-start md:items-center gap-3 sm:gap-4">
+              <button
+                type="button"
+                onClick={handleBackFromAdminWorkspace}
+                title="Back to Admins Directory"
+                aria-label="Back to Admins Directory"
+                className="w-9 h-9 rounded-xl inline-flex items-center justify-center shrink-0 bg-[#EAF4FC]/80 dark:bg-slate-800 border border-[#7DA0CA]/50 dark:border-slate-700 text-[#052659] dark:text-[#C1E8FF] hover:border-[#2563EB]/60 hover:bg-[#DBEAFE] dark:hover:bg-slate-700 transition-all cursor-pointer group"
+              >
+                <ChevronLeft className="w-5 h-5 transition-transform group-hover:-translate-x-0.5" />
+              </button>
               <div
-                className="w-16 h-16 rounded-2xl bg-brand-600 avatar-badge flex items-center justify-center font-black text-xl shadow-lg border border-brand-500/30 shrink-0"
+                className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-brand-600 avatar-badge flex items-center justify-center font-black text-xl shadow-lg border border-brand-500/30 shrink-0"
                 style={{ color: '#FFFFFF' }}
               >
                 {getInitials(admin.fullName || 'Admin')}
@@ -1432,7 +1419,7 @@ function MasterAdminContent() {
                   </div>
                 </div>
                 <div className="mt-4 flex items-baseline justify-between">
-                  <span className="text-3xl font-black text-white tracking-tight">
+                  <span className="text-3xl font-black text-[#021024] dark:text-white tracking-tight">
                     {overview?.totalAdmins || 0}
                   </span>
                 </div>
@@ -1453,7 +1440,7 @@ function MasterAdminContent() {
                   </div>
                 </div>
                 <div className="mt-4 flex items-baseline justify-between">
-                  <span className="text-3xl font-black text-white tracking-tight">
+                  <span className="text-3xl font-black text-[#021024] dark:text-white tracking-tight">
                     {overview?.totalUsers || 0}
                   </span>
                 </div>
@@ -1474,7 +1461,7 @@ function MasterAdminContent() {
                   </div>
                 </div>
                 <div className="mt-4 flex items-baseline justify-between">
-                  <span className="text-3xl font-black text-white tracking-tight">
+                  <span className="text-3xl font-black text-[#021024] dark:text-white tracking-tight">
                     {pendingRequests.length}
                   </span>
                   {pendingRequests.length > 0 && (
@@ -1500,7 +1487,7 @@ function MasterAdminContent() {
                   </div>
                 </div>
                 <div className="mt-4 flex items-baseline justify-between">
-                  <span className="text-3xl font-black text-white tracking-tight">
+                  <span className="text-3xl font-black text-[#021024] dark:text-white tracking-tight">
                     {overview?.totalProjects || 0} / {overview?.totalTasks || 0}
                   </span>
                 </div>
@@ -1779,12 +1766,12 @@ function MasterAdminContent() {
             ) : (
             <div className="space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
-                    <Users className="w-5 h-5 text-brand-400" />
+                <div className="space-y-1">
+                  <h2 className="text-xl sm:text-2xl font-black text-[#021024] dark:text-slate-100 flex items-center gap-2.5">
+                    <Users className="w-6 h-6 text-brand-500 dark:text-brand-400" />
                     <span>Company Administrators Platform Directory</span>
                   </h2>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-sm sm:text-base text-[#475569] dark:text-slate-300">
                     Platform directory of Company Administrators. Click any administrator to inspect all their users, tasks, projects, and full workload.
                   </p>
                 </div>
@@ -1838,107 +1825,107 @@ function MasterAdminContent() {
                   <p className="text-sm text-slate-400">No administrators found matching your filter criteria.</p>
                 </Card>
               ) : (
-                <Card className="p-0 overflow-hidden">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-xs text-left min-w-[1400px]">
-                      <thead className="bg-slate-850 text-slate-400 font-semibold border-b border-slate-800 uppercase tracking-wider text-[10px] whitespace-nowrap">
+                <Card className="p-0 overflow-hidden min-h-[calc(100dvh-230px)] flex flex-col justify-between">
+                  <div className="overflow-x-auto lg:overflow-x-visible flex-1">
+                    <table className="w-full text-sm text-left">
+                      <thead className="bg-[#F1F5F9] dark:bg-slate-850 text-[#1E4D7B] dark:text-slate-300 font-bold border-b border-[#CBD5E1] dark:border-slate-800 uppercase tracking-wider text-xs whitespace-nowrap">
                         <tr>
-                          <th className="py-3 px-4 whitespace-nowrap">User / Admin</th>
-                          <th className="py-3 px-4 whitespace-nowrap">Role</th>
-                          <th className="py-3 px-4 whitespace-nowrap">Workspace / Organization</th>
-                          <th className="py-3 px-4 whitespace-nowrap">Department / Title</th>
-                          <th className="py-3 px-4 whitespace-nowrap">Status</th>
-                          <th className="py-3 px-4 whitespace-nowrap">Users Under Admin</th>
-                          <th className="py-3 px-4 whitespace-nowrap">Joined Date</th>
-                          <th className="py-3 px-4 text-center whitespace-nowrap">Actions</th>
+                          <th className="py-3.5 px-3 whitespace-nowrap">User / Admin</th>
+                          <th className="py-3.5 px-3 whitespace-nowrap">Role</th>
+                          <th className="py-3.5 px-3 whitespace-nowrap">Workspace</th>
+                          <th className="py-3.5 px-3 whitespace-nowrap">Department / Title</th>
+                          <th className="py-3.5 px-3 whitespace-nowrap">Status</th>
+                          <th className="py-3.5 px-3 whitespace-nowrap">Users</th>
+                          <th className="py-3.5 px-3 whitespace-nowrap">Joined Date</th>
+                          <th className="py-3.5 px-3 text-center whitespace-nowrap">Actions</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800">
+                      <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                         {allUsers.map((u) => (
                           <tr
                             key={u.id}
-                            className={`hover:bg-slate-800/30 transition ${u.role === 'ADMIN' ? 'cursor-pointer' : ''}`}
+                            className={`hover:bg-slate-100/70 dark:hover:bg-slate-800/30 transition ${u.role === 'ADMIN' ? 'cursor-pointer' : ''}`}
                             onClick={() => {
                               if (u.role === 'ADMIN') handleOpenAdminWorkspace(u.id);
                             }}
                           >
-                            <td className="py-3 px-4 whitespace-nowrap">
-                              <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 rounded-xl bg-brand-600/30 border border-brand-500/30 text-brand-300 flex items-center justify-center font-bold text-xs shrink-0 aspect-square">
+                            <td className="py-3.5 px-3 whitespace-nowrap">
+                              <div className="flex items-center gap-2.5">
+                                <div className="w-9 h-9 rounded-xl bg-brand-600/20 dark:bg-brand-600/30 border border-brand-500/30 text-brand-700 dark:text-brand-300 flex items-center justify-center font-bold text-xs shrink-0 aspect-square">
                                   {getInitials(u.fullName || 'User')}
                                 </div>
                                 <div className="min-w-0">
-                                  <div className="flex items-center gap-2">
-                                    <p className="font-bold text-slate-100 truncate">{u.fullName}</p>
+                                  <div className="flex items-center gap-1.5">
+                                    <p className="font-bold text-sm sm:text-base text-[#021024] dark:text-slate-100 truncate">{u.fullName}</p>
                                     {u.userCode && !u.isSuperAdmin && (
-                                      <span className="font-mono font-bold text-[10px] px-1.5 py-0.5 rounded bg-brand-500/10 dark:bg-brand-500/20 text-brand-600 dark:text-brand-300 border border-brand-500/30 select-all shrink-0">
+                                      <span className="font-mono font-bold text-[11px] px-1.5 py-0.5 rounded bg-brand-500/10 dark:bg-brand-500/20 text-brand-600 dark:text-brand-300 border border-brand-500/30 select-all shrink-0">
                                         {u.userCode}
                                       </span>
                                     )}
                                   </div>
-                                  <p className="text-[11px] text-slate-400 font-mono truncate">{u.email}</p>
+                                  <p className="text-xs text-[#475569] dark:text-slate-400 font-mono truncate">{u.email}</p>
                                 </div>
                               </div>
                             </td>
-                            <td className="py-3 px-4 whitespace-nowrap">
+                            <td className="py-3.5 px-3 whitespace-nowrap">
                               {u.isSuperAdmin ? (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-500/40 whitespace-nowrap shrink-0">
-                                  <Crown className="w-3 h-3 text-amber-400 shrink-0" />
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-400/20 dark:text-amber-300 dark:border-amber-500/40 whitespace-nowrap shrink-0">
+                                  <Crown className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
                                   Master Admin
                                 </span>
                               ) : u.role === 'ADMIN' ? (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-brand-500/20 text-brand-300 border border-brand-500/30 whitespace-nowrap shrink-0">
-                                  <ShieldCheck className="w-3 h-3 text-brand-400 shrink-0" />
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-brand-500/15 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 border border-brand-500/30 whitespace-nowrap shrink-0">
+                                  <ShieldCheck className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 shrink-0" />
                                   Company Admin
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-slate-800 text-slate-300 border border-slate-700 whitespace-nowrap shrink-0">
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-300 border border-slate-300 dark:border-slate-700 whitespace-nowrap shrink-0">
                                   Employee
                                 </span>
                               )}
                             </td>
-                            <td className="py-3 px-4 text-slate-300 whitespace-nowrap">
+                            <td className="py-3.5 px-3 text-sm text-[#052659] dark:text-slate-300 whitespace-nowrap">
                               {u.isSuperAdmin ? (
-                                <span className="text-amber-400 font-medium">Platform Owner</span>
+                                <span className="text-amber-700 dark:text-amber-400 font-semibold">Platform Owner</span>
                               ) : u.role === 'ADMIN' ? (
-                                <span className="text-brand-300 font-medium">Admin of Own Workspace</span>
+                                <span className="text-brand-600 dark:text-brand-300 font-semibold">Own Workspace</span>
                               ) : u.admin ? (
-                                <span className="text-slate-200">{u.admin.fullName}&apos;s Company</span>
+                                <span className="text-[#021024] dark:text-slate-200 font-medium">{u.admin.fullName}&apos;s Company</span>
                               ) : (
-                                <span className="text-amber-400/80 font-medium">Unassigned</span>
+                                <span className="text-amber-700 dark:text-amber-400/80 font-medium">Unassigned</span>
                               )}
                             </td>
-                            <td className="py-3 px-4 text-slate-300 whitespace-nowrap">
-                              <p className="font-medium text-slate-200">{u.department || 'General'}</p>
-                              <p className="text-[10px] text-slate-400">{u.jobTitle || 'Team Member'}</p>
+                            <td className="py-3.5 px-3 whitespace-nowrap">
+                              <p className="text-sm font-semibold text-[#021024] dark:text-slate-200">{u.department || 'General'}</p>
+                              <p className="text-xs text-[#475569] dark:text-slate-400">{u.jobTitle || 'Team Member'}</p>
                             </td>
-                            <td className="py-3 px-4 whitespace-nowrap">
+                            <td className="py-3.5 px-3 whitespace-nowrap">
                               <span
-                                className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider whitespace-nowrap inline-flex items-center shrink-0 ${
+                                className={`px-2.5 py-1 rounded text-xs font-bold uppercase tracking-wider whitespace-nowrap inline-flex items-center shrink-0 ${
                                   u.status === 'ACTIVE'
-                                    ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
+                                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/30'
                                     : u.status === 'SUSPENDED'
-                                    ? 'bg-rose-500/10 text-rose-400 border border-rose-500/30'
-                                    : 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
+                                    ? 'bg-rose-100 text-rose-800 border border-rose-300 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/30'
+                                    : 'bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/30'
                                 }`}
                               >
                                 {u.status}
                               </span>
                             </td>
-                            <td className="py-3 px-4 whitespace-nowrap">
+                            <td className="py-3.5 px-3 whitespace-nowrap">
                               {u.role === 'ADMIN' ? (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-500/20 text-brand-300 border border-brand-500/30 whitespace-nowrap shrink-0">
-                                  <Users className="w-3 h-3 text-brand-400 shrink-0" />
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-brand-500/15 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 border border-brand-500/30 whitespace-nowrap shrink-0">
+                                  <Users className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 shrink-0" />
                                   {u._count?.managedUsers || 0} Users
                                 </span>
                               ) : (
-                                <span className="text-slate-500 text-[11px]">—</span>
+                                <span className="text-slate-500 text-xs">—</span>
                               )}
                             </td>
-                            <td className="py-3 px-4 text-slate-400 text-[11px] whitespace-nowrap">
+                            <td className="py-3.5 px-3 text-[#475569] dark:text-slate-400 text-xs sm:text-sm whitespace-nowrap">
                               {formatDate(u.createdAt)}
                             </td>
-                            <td className="py-3 px-4 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                            <td className="py-3.5 px-3 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                               {!u.isSuperAdmin && (
                                 <div className="flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0">
                                   {u.role === 'ADMIN' && (
@@ -2044,38 +2031,38 @@ function MasterAdminContent() {
                     <Card key={req.id} className="p-5 space-y-4">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold flex items-center justify-center text-sm shadow-sm shrink-0 aspect-square">
+                          <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-500/20 border border-amber-300 dark:border-amber-500/40 text-amber-800 dark:text-amber-300 font-bold flex items-center justify-center text-sm shadow-sm shrink-0 aspect-square">
                             {getInitials(req.fullName || 'User')}
                           </div>
                           <div>
-                            <h4 className="font-bold text-slate-100 text-base">{req.fullName}</h4>
-                            <p className="text-xs text-brand-300 font-mono">{req.email}</p>
+                            <h4 className="font-bold text-[#021024] dark:text-slate-100 text-base">{req.fullName}</h4>
+                            <p className="text-xs text-[#1D4ED8] dark:text-brand-300 font-mono">{req.email}</p>
                           </div>
                         </div>
 
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40 animate-pulse">
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/40 animate-pulse">
                           Pending Approval
                         </span>
                       </div>
 
-                      <div className="p-3 rounded-xl bg-slate-850/60 border border-slate-800 text-xs space-y-1.5">
-                        <div className="flex items-center justify-between text-slate-400">
+                      <div className="p-3 rounded-xl bg-[#F1F5F9] dark:bg-slate-900/70 border border-[#CBD5E1] dark:border-slate-800 text-xs space-y-1.5">
+                        <div className="flex items-center justify-between text-[#475569] dark:text-slate-400">
                           <span>Department:</span>
-                          <span className="text-slate-200 font-semibold">{req.department || 'Not specified'}</span>
+                          <span className="text-[#021024] dark:text-slate-100 font-semibold">{req.department || 'Not specified'}</span>
                         </div>
-                        <div className="flex items-center justify-between text-slate-400">
+                        <div className="flex items-center justify-between text-[#475569] dark:text-slate-400">
                           <span>Job Title:</span>
-                          <span className="text-slate-200 font-semibold">{req.jobTitle || 'Team Member'}</span>
+                          <span className="text-[#021024] dark:text-slate-100 font-semibold">{req.jobTitle || 'Team Member'}</span>
                         </div>
                         {req.phone && (
-                          <div className="flex items-center justify-between text-slate-400">
+                          <div className="flex items-center justify-between text-[#475569] dark:text-slate-400">
                             <span>Phone:</span>
-                            <span className="text-slate-200 font-semibold">{req.phone}</span>
+                            <span className="text-[#021024] dark:text-slate-100 font-semibold">{req.phone}</span>
                           </div>
                         )}
-                        <div className="flex items-center justify-between text-slate-400">
+                        <div className="flex items-center justify-between text-[#475569] dark:text-slate-400">
                           <span>Signed Up On:</span>
-                          <span className="text-slate-200 font-semibold">
+                          <span className="text-[#021024] dark:text-slate-100 font-semibold">
                             {formatDate(req.createdAt)}
                           </span>
                         </div>
@@ -3107,12 +3094,12 @@ function MasterAdminContent() {
           maxWidth="md"
         >
           <div className="space-y-4">
-            <div className="p-3.5 rounded-xl bg-slate-850/80 border border-slate-800 text-xs space-y-1.5">
-              <p className="text-slate-200 font-bold text-sm">{approveModalRequest.fullName}</p>
-              <p className="text-brand-300 font-mono text-xs">{approveModalRequest.email}</p>
-              <p className="text-slate-400">
-                Department: <span className="text-slate-200">{approveModalRequest.department || 'Not specified'}</span> &bull; 
-                Job Title: <span className="text-slate-200">{approveModalRequest.jobTitle || 'Team Member'}</span>
+            <div className="p-3.5 rounded-xl bg-[#F1F5F9] dark:bg-slate-900/80 border border-[#CBD5E1] dark:border-slate-800 text-xs space-y-1.5">
+              <p className="text-[#021024] dark:text-slate-100 font-bold text-sm">{approveModalRequest.fullName}</p>
+              <p className="text-[#1D4ED8] dark:text-brand-300 font-mono text-xs">{approveModalRequest.email}</p>
+              <p className="text-[#475569] dark:text-slate-400">
+                Department: <span className="text-[#021024] dark:text-slate-100 font-medium">{approveModalRequest.department || 'Not specified'}</span> &bull; 
+                Job Title: <span className="text-[#021024] dark:text-slate-100 font-medium">{approveModalRequest.jobTitle || 'Team Member'}</span>
               </p>
             </div>
 

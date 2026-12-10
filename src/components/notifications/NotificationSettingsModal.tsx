@@ -290,7 +290,7 @@ export function NotificationSettingsModal({ isOpen, onClose }: NotificationSetti
                   type="button"
                   disabled={isTestingPush}
                   onClick={handleSendTestPush}
-                  className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 transition flex items-center gap-1.5"
+                  className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 !text-[#052659] dark:!text-slate-200 border border-[#7DA0CA]/60 dark:border-slate-700 transition flex items-center gap-1.5 cursor-pointer"
                 >
                   <Send className="w-3 h-3" />
                   <span>{isTestingPush ? 'Sending...' : 'Send Test Notification'}</span>
@@ -402,8 +402,8 @@ export function NotificationSettingsModal({ isOpen, onClose }: NotificationSetti
             type="button"
             onClick={handleSavePreferences}
             disabled={savingPrefs}
-            className="px-5 py-2 text-xs font-bold rounded-xl bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition disabled:opacity-50"
-            style={{ color: '#FFFFFF' }}
+            className="px-5 py-2 text-xs font-bold rounded-xl bg-[#052659] hover:bg-[#0A2463] dark:bg-brand-600 dark:hover:bg-brand-700 !text-white shadow-sm transition disabled:opacity-50 cursor-pointer"
+            style={{ color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' }}
           >
             {savingPrefs ? 'Saving...' : 'Save Preferences'}
           </button>

@@ -652,15 +652,15 @@ export default function LeavesPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse min-w-[920px]">
                 <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-800 bg-[#F1F5F9] dark:bg-slate-850/90 text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-slate-400">
-                    <th className="py-3.5 px-4">Employee</th>
-                    <th className="py-3.5 px-4">Leave Type</th>
-                    <th className="py-3.5 px-4">From – To</th>
-                    <th className="py-3.5 px-4">Duration</th>
-                    <th className="py-3.5 px-4">Applied On</th>
-                    <th className="py-3.5 px-4">Reason</th>
-                    <th className="py-3.5 px-4">Status</th>
-                    <th className="py-3.5 px-4 text-right">Actions</th>
+                  <tr className="border-b border-slate-200 dark:border-slate-800 bg-[#F1F5F9] dark:bg-slate-850/90 text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-slate-400 whitespace-nowrap">
+                    <th className="py-3.5 px-4 whitespace-nowrap">Employee</th>
+                    <th className="py-3.5 px-4 whitespace-nowrap">Leave Type</th>
+                    <th className="py-3.5 px-4 whitespace-nowrap">From – To</th>
+                    <th className="py-3.5 px-4 whitespace-nowrap">Duration</th>
+                    <th className="py-3.5 px-4 whitespace-nowrap">Applied On</th>
+                    <th className="py-3.5 px-4 whitespace-nowrap min-w-[180px]">Reason</th>
+                    <th className="py-3.5 px-4 whitespace-nowrap">Status</th>
+                    <th className="py-3.5 px-4 text-right whitespace-nowrap">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/80 text-xs sm:text-sm">
@@ -745,7 +745,7 @@ export default function LeavesPage() {
                         </td>
 
                         {/* Reason */}
-                        <td className="py-3.5 px-4 max-w-[240px]">
+                        <td className="py-3.5 px-4 min-w-[180px] max-w-[260px]">
                           <p
                             className="text-xs text-[#1E293B] dark:text-slate-300 line-clamp-2"
                             title={leave.reason}

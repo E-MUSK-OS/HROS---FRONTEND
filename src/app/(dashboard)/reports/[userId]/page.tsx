@@ -242,6 +242,7 @@ export default function UserReportDetailPage() {
   const monthlyTrend = data?.monthlyTrend || [];
   const tasks: any[] = data?.tasks || [];
   const reports: any[] = data?.reports || [];
+  const allTaskReports: any[] = data?.allTaskReports || reports;
 
   const now = useMemo(() => new Date(), []);
 
@@ -256,12 +257,14 @@ export default function UserReportDetailPage() {
         taskStatus?: string;
         projectName?: string;
         taskDescription?: string;
+        forwardHistory?: any[];
         reports: any[];
         attachments: any[];
       }
     >();
 
-    for (const rep of reports) {
+    const sourceReports = allTaskReports.length > 0 ? allTaskReports : reports;
+    for (const rep of sourceReports) {
       const taskId = rep.task?.id;
       const key = taskId ? `task-${taskId}` : `rep-${rep.id}`;
       const matchedTask = taskId ? taskLookup.get(taskId) : undefined;
@@ -274,6 +277,11 @@ export default function UserReportDetailPage() {
           taskStatus: matchedTask?.status || rep.status,
           projectName: rep.task?.project?.name || matchedTask?.project?.name,
           taskDescription: matchedTask?.description,
+          forwardHistory: Array.isArray(matchedTask?.forwardHistory)
+            ? matchedTask.forwardHistory
+            : Array.isArray(rep.task?.forwardHistory)
+            ? rep.task.forwardHistory
+            : [],
           reports: [],
           attachments: matchedTask?.attachments || [],
         });
@@ -925,6 +933,18 @@ export default function UserReportDetailPage() {
                         </p>
                       )}
 
+                      {Array.isArray(group.forwardHistory) && group.forwardHistory.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-2 rounded-lg bg-amber-500/10 border border-amber-500/25 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+                          <span className="font-bold">Task Forwarded:</span>
+                          {group.forwardHistory.map((fh: any, idx: number) => (
+                            <span key={idx} className="inline-flex items-center gap-1 font-medium">
+                              {fh.fromName || 'Previous Assignee'} &rarr; {fh.toName || 'New Assignee'}
+                              {idx < group.forwardHistory!.length - 1 ? ' • ' : ''}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
                       {/* All reports submitted for this task */}
                       {group.reports.length > 0 && (
                         <div className="space-y-3">
@@ -938,6 +958,17 @@ export default function UserReportDetailPage() {
                                   <span className="text-xs font-bold text-white">
                                     {rep.title}
                                   </span>
+                                  {rep.submitter?.fullName && (
+                                    <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-brand-500/15 text-brand-300 border border-brand-500/30">
+                                      By {rep.submitter.fullName}
+                                      {rep.submitter.userCode ? ` (${rep.submitter.userCode})` : ''}
+                                    </span>
+                                  )}
+                                  {typeof rep.progressReported === 'number' && (
+                                    <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                                      {rep.progressReported}%
+                                    </span>
+                                  )}
                                   <StatusBadge status={rep.status} />
                                   <span className="text-[11px] text-slate-400">
                                     Submitted {formatDateTime(rep.createdAt)}

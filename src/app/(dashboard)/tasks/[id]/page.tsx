@@ -215,10 +215,6 @@ export default function TaskDetailsPage() {
       toastError('Please start the task first before submitting a progress report.');
       return;
     }
-    if (!allChecklistsCompleted) {
-      toastError(`Cannot submit report. All ${totalChecklists} checklist items must be selected first (${remainingCount} remaining).`);
-      return;
-    }
     if (!reportTitle.trim() || !reportDesc.trim()) return;
 
     try {
@@ -1128,12 +1124,12 @@ export default function TaskDetailsPage() {
             <Button
               type="submit"
               variant="primary"
-              disabled={!allChecklistsCompleted || submittingReport}
+              disabled={submittingReport}
               isLoading={submittingReport}
             >
               {allChecklistsCompleted
                 ? 'Submit for Review'
-                : `Complete Checklists to Submit (${remainingCount} left)`}
+                : `Submit Progress Report (${displayProgress}%)`}
             </Button>
           </div>
         </form>

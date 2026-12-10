@@ -194,7 +194,7 @@ export default function AnnouncementsPage() {
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <div key={i} className="h-[310px] bg-slate-900/60 rounded-2xl animate-pulse" />
+            <div key={i} className="h-[180px] bg-slate-900/60 rounded-2xl animate-pulse" />
           ))}
         </div>
       ) : announcements.length === 0 ? (
@@ -206,18 +206,18 @@ export default function AnnouncementsPage() {
           </p>
         </Card>
       ) : (
-        <div className="max-h-[650px] overflow-y-auto pr-1">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="md:max-h-[650px] md:overflow-y-auto md:pr-1">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
             {announcements.map((ann) => (
               <Card
                 key={ann.id}
-                className={`!p-0 overflow-hidden border border-slate-800/80 bg-slate-950/35 shadow-sm transition-colors hover:border-slate-700/90 h-[310px] flex flex-col ${
+                className={`!p-0 overflow-hidden border border-slate-800/80 bg-slate-950/35 shadow-sm transition-colors hover:border-slate-700/90 flex flex-col ${
                   ann.priority === 'URGENT'
                     ? 'border-l-4 border-l-amber-400 bg-amber-950/10'
                     : 'border-l-4 border-l-slate-700'
                 }`}
               >
-                <div className="p-6 flex flex-col justify-between gap-4 h-full">
+                <div className="p-6 flex flex-col gap-4">
                   <div className="min-w-0 space-y-2">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 space-y-1.5">
@@ -235,7 +235,7 @@ export default function AnnouncementsPage() {
                             )}
                           </div>
                         )}
-                        <h3 className="text-xl font-bold tracking-tight text-white line-clamp-1" title={ann.title}>
+                        <h3 className="text-xl font-bold tracking-tight text-white break-words" title={ann.title}>
                           {ann.title}
                         </h3>
                       </div>
@@ -253,14 +253,14 @@ export default function AnnouncementsPage() {
                       )}
                     </div>
 
-                    <p className="text-xs sm:text-sm text-slate-400 line-clamp-1">
+                    <p className="text-xs sm:text-sm text-slate-400 break-words">
                       {ann.status === 'DRAFT' && ann.scheduledFor
                         ? `Scheduled by ${ann.author?.fullName} for ${formatDate(ann.scheduledFor)}`
                         : `Published by ${ann.author?.fullName} on ${formatDate(ann.publishedAt || ann.createdAt)}`}
                     </p>
                   </div>
 
-                  <div className="flex-1 min-h-0 rounded-xl bg-slate-900/45 border border-slate-800/70 p-3.5 overflow-y-auto flex items-start">
+                  <div className="rounded-xl bg-slate-900/45 border border-slate-800/70 p-3.5 flex items-start">
                     <p className="text-sm sm:text-base text-slate-200 leading-relaxed whitespace-pre-wrap break-words w-full">
                       {ann.content}
                     </p>

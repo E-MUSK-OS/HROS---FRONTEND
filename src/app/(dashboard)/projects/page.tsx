@@ -38,7 +38,7 @@ export default function ProjectsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [status, setStatus] = useState('PLANNING');
+  const [status, setStatus] = useState('ACTIVE');
   const [startDate, setStartDate] = useState('');
   const [targetEndDate, setTargetEndDate] = useState('');
   const [creating, setCreating] = useState(false);
@@ -103,7 +103,7 @@ export default function ProjectsPage() {
       setIsModalOpen(false);
       setName('');
       setDescription('');
-      setStatus('PLANNING');
+      setStatus('ACTIVE');
       setStartDate('');
       setTargetEndDate('');
       fetchProjects();
@@ -156,11 +156,9 @@ export default function ProjectsPage() {
             onChange={(e) => setStatusFilter(e.target.value)}
             options={[
               { label: 'All Statuses', value: '' },
-              { label: 'Planning', value: 'PLANNING' },
               { label: 'Active', value: 'ACTIVE' },
               { label: 'On Hold', value: 'ON_HOLD' },
               { label: 'Completed', value: 'COMPLETED' },
-              { label: 'Archived', value: 'ARCHIVED' },
             ]}
           />
         </div>
@@ -261,9 +259,9 @@ export default function ProjectsPage() {
             value={status}
             onChange={(e) => setStatus(e.target.value)}
             options={[
-              { label: 'Planning', value: 'PLANNING' },
               { label: 'Active', value: 'ACTIVE' },
               { label: 'On Hold', value: 'ON_HOLD' },
+              { label: 'Completed', value: 'COMPLETED' },
             ]}
           />
 
