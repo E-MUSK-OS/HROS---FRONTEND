@@ -42,7 +42,7 @@ export default function TaskDetailsPage() {
   const params = useParams();
   const id = params.id as string;
   const router = useRouter();
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, isSupervisor } = useAuth();
   const { socket } = useSocket();
   const { success, error: toastError } = useToast();
 
@@ -409,7 +409,7 @@ export default function TaskDetailsPage() {
   return (
     <div className="space-y-6">
       {/* Top Action controls */}
-      {(canStartTask || canUndoStart || canForwardTask || !isAdmin || (isAdmin && task.status !== 'COMPLETED') || isCreator) && (
+      {(canStartTask || canUndoStart || canForwardTask || !isAdmin || (isCreator && task.status !== 'COMPLETED') || isCreator) && (
         <div className="flex flex-wrap items-center justify-end gap-2">
           {/* Start Task Button */}
           {canStartTask && (
@@ -465,8 +465,8 @@ export default function TaskDetailsPage() {
             </Button>
           )}
 
-          {/* Admin Approve & Complete */}
-          {isAdmin && task.status !== 'COMPLETED' && (
+          {/* Task Assignor Approve & Complete */}
+          {isCreator && task.status !== 'COMPLETED' && (
             <Button
               variant="success"
               size="sm"
@@ -1019,7 +1019,7 @@ export default function TaskDetailsPage() {
         isOpen={isReportModalOpen}
         onClose={() => setIsReportModalOpen(false)}
         title="Submit Task Progress Report"
-        description="Provide deliverables, recorded percentage, and upload supporting evidence for Admin review"
+        description="Provide deliverables and upload supporting evidence for review"
       >
         <form onSubmit={handleSubmitReport} className="space-y-4">
           {!allChecklistsCompleted && (
@@ -1050,21 +1050,6 @@ export default function TaskDetailsPage() {
             onChange={(e) => setReportDesc(e.target.value)}
             placeholder="Describe the steps performed, test results, and any blockers resolved..."
           />
-
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-              Reported Progress: {reportedProgress}%
-            </label>
-            <input
-              type="range"
-              min="0"
-              max="100"
-              step="5"
-              value={reportedProgress}
-              onChange={(e) => setReportedProgress(Number(e.target.value))}
-              className="w-full accent-brand-500 cursor-pointer"
-            />
-          </div>
 
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">

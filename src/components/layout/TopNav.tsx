@@ -121,12 +121,12 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
 
   return (
     <>
-      <header className="h-16 hros-glass-nav border-b px-3 sm:px-6 flex items-center justify-between sticky top-0 z-20">
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+      <header className="min-h-14 sm:min-h-16 hros-glass-nav border-b px-3 sm:px-5 md:px-6 py-2 flex items-center justify-between gap-2 sticky top-0 z-20">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           {onMobileMenuToggle && (
             <button
               onClick={onMobileMenuToggle}
-              className="lg:hidden p-1.5 sm:p-2 text-[#052659] dark:text-[#C1E8FF] hover:bg-[#C1E8FF]/40 dark:hover:bg-white/10 rounded-xl border border-[#7DA0CA]/40 dark:border-white/15 shrink-0 transition-colors"
+              className="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center p-2 text-[#052659] dark:text-[#C1E8FF] hover:bg-[#C1E8FF]/40 dark:hover:bg-white/10 rounded-xl border border-[#7DA0CA]/40 dark:border-white/15 shrink-0 transition-colors touch-manipulation"
               aria-label="Open mobile navigation menu"
             >
               <Menu className="w-5 h-5" />
@@ -134,14 +134,17 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
           )}
 
           <div className="min-w-0 flex-1">
-            <h1 className="text-sm sm:text-base md:text-lg font-extrabold text-[#021024] dark:text-white tracking-tight truncate">{getPageTitle()}</h1>
+            <h1 className="text-sm sm:text-base md:text-lg font-extrabold text-[#021024] dark:text-white tracking-tight truncate leading-tight">{getPageTitle()}</h1>
+            <p className="hidden sm:block text-[11px] text-[#1E4D7B] dark:text-[#7DA0CA] truncate">
+              {workspace?.workspaceName || APP_NAME}
+            </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 md:gap-3 shrink-0">
           {/* Main Admin Badge */}
           {isSuperAdmin && (
-            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/40 text-xs text-amber-300 font-bold">
+            <div className="hidden md:flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/40 text-xs text-amber-300 font-bold">
               <Crown className="w-3.5 h-3.5 text-amber-400" />
               <span>Main Admin</span>
             </div>
@@ -156,7 +159,7 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
               setIsNotifOpen(true);
               setUnreadCount(0);
             }}
-            className="relative p-2 sm:p-2.5 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-800 transition shadow-sm shrink-0"
+            className="relative min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 sm:p-2.5 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-800 transition shadow-sm shrink-0 touch-manipulation"
             title="Notifications"
             aria-label="Notifications"
           >

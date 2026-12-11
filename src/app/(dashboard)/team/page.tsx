@@ -382,8 +382,8 @@ export default function TeamPage() {
 
               {/* Middle Section: User Code + Role Badge + Department & Job Title */}
               <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/70 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                     <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-500/10 dark:bg-brand-500/15 border border-brand-500/25 text-brand-600 dark:text-brand-300 font-mono font-bold text-xs tracking-wider shadow-sm select-all whitespace-nowrap">
                       <span className="w-1.5 h-1.5 rounded-full bg-brand-500 shrink-0"></span>
                       <span>{m.userCode || '—'}</span>
@@ -398,9 +398,9 @@ export default function TeamPage() {
                   </div>
 
                   {/* Role & Supervisor Badges */}
-                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
                     {m.isSupervisor && (
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase whitespace-nowrap bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase break-words max-w-full bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30">
                         {m.department ? `${m.department} Supervisor` : 'Supervisor'}
                       </span>
                     )}
@@ -455,36 +455,36 @@ export default function TeamPage() {
                       {m.role === 'ADMIN' ? 'Current Admin' : 'Current User'}
                     </div>
                   ) : (
-                    <div className="grid grid-cols-3 gap-2 w-full">
+                    <div className="flex flex-wrap gap-2 w-full">
                       <button
                         onClick={() => handleOpenEditModal(m)}
-                        className="w-full px-2 py-1.5 rounded-xl bg-brand-500/15 hover:bg-brand-500/25 border border-brand-500/30 text-brand-300 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer"
+                        className="flex-1 min-w-[90px] px-2.5 py-2 rounded-xl bg-brand-500/15 hover:bg-brand-500/25 border border-brand-500/30 text-brand-300 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
                         title="Edit Member Role, Department & Job Title"
                       >
-                        <Edit className="w-3.5 h-3.5" />
+                        <Edit className="w-3.5 h-3.5 shrink-0" />
                         <span>Edit</span>
                       </button>
                       {m.status !== 'ACTIVE' ? (
                         <button
                           onClick={() => handleToggleStatus(m.id, 'ACTIVE')}
-                          className="w-full px-2 py-1.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-800 text-emerald-300 text-xs font-semibold inline-flex items-center justify-center transition whitespace-nowrap cursor-pointer"
+                          className="flex-1 min-w-[90px] px-2.5 py-2 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-800 text-emerald-300 text-xs font-semibold inline-flex items-center justify-center transition cursor-pointer"
                         >
                           Activate
                         </button>
                       ) : (
                         <button
                           onClick={() => handleToggleStatus(m.id, 'INACTIVE')}
-                          className="w-full px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-semibold inline-flex items-center justify-center transition whitespace-nowrap cursor-pointer"
+                          className="flex-1 min-w-[90px] px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-semibold inline-flex items-center justify-center transition cursor-pointer"
                         >
                           Deactivate
                         </button>
                       )}
                       <button
                         onClick={() => setMemberToDelete(m)}
-                        className="w-full px-2 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/80 border border-rose-800/80 text-rose-300 hover:text-rose-100 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer"
+                        className="flex-1 min-w-[90px] px-2.5 py-2 rounded-xl bg-rose-950/60 hover:bg-rose-900/80 border border-rose-800/80 text-rose-300 hover:text-rose-100 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
                         title="Delete Team Member"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-3.5 h-3.5 shrink-0" />
                         <span>Delete</span>
                       </button>
                     </div>

@@ -194,9 +194,9 @@ function FilePreviewGrid({ files }: { files: any[] }) {
 export default function UserReportDetailPage() {
   const params = useParams();
   const userId = params?.userId as string;
-  const { isAdmin, isSuperAdmin } = useAuth();
+  const { user: currentUser, isAdmin, isSuperAdmin, isSupervisor } = useAuth();
   const { success, error: toastError } = useToast();
-  const canManage = isAdmin || isSuperAdmin;
+  const canManage = isAdmin || isSuperAdmin || isSupervisor;
 
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -253,6 +253,9 @@ export default function UserReportDetailPage() {
       {
         key: string;
         taskId?: string;
+        creatorId?: string;
+        creatorName?: string;
+        creatorIsSupervisor?: boolean;
         taskTitle: string;
         taskStatus?: string;
         projectName?: string;
@@ -273,6 +276,9 @@ export default function UserReportDetailPage() {
         groups.set(key, {
           key,
           taskId,
+          creatorId: matchedTask?.creatorId || rep.task?.creatorId,
+          creatorName: matchedTask?.creator?.fullName || rep.task?.creator?.fullName,
+          creatorIsSupervisor: Boolean(matchedTask?.creator?.isSupervisor),
           taskTitle: rep.task?.title || matchedTask?.title || rep.title,
           taskStatus: matchedTask?.status || rep.status,
           projectName: rep.task?.project?.name || matchedTask?.project?.name,
@@ -296,6 +302,9 @@ export default function UserReportDetailPage() {
         groups.set(key, {
           key,
           taskId: task.id,
+          creatorId: task.creatorId,
+          creatorName: task.creator?.fullName,
+          creatorIsSupervisor: Boolean(task.creator?.isSupervisor),
           taskTitle: task.title,
           taskStatus: task.status,
           projectName: task.project?.name,
@@ -364,7 +373,7 @@ export default function UserReportDetailPage() {
 
   // Chart 1: Status Doughnut
   const statusChartData = {
-    labels: ['Completed', 'In Progress', 'To Do', 'In Review', 'Blocked', 'Cancelled'],
+    labels: ['Completed', 'In Progress', 'To Do', 'In Review'],
     datasets: [
       {
         data: [
@@ -372,16 +381,12 @@ export default function UserReportDetailPage() {
           statusDist.IN_PROGRESS || 0,
           statusDist.TODO || 0,
           statusDist.IN_REVIEW || 0,
-          statusDist.BLOCKED || 0,
-          statusDist.CANCELLED || 0,
         ],
         backgroundColor: [
           '#10B981', // Emerald
           '#3B82F6', // Blue
           '#94A3B8', // Slate
           '#8B5CF6', // Violet
-          '#F59E0B', // Amber
-          '#EF4444', // Red
         ],
         borderWidth: 0,
       },
@@ -471,28 +476,28 @@ export default function UserReportDetailPage() {
     {
       label: 'Total Tasks',
       value: metrics.totalTasks ?? 0,
-      subtext: `${metrics.inProgressTasks ?? 0} in progress`,
+      subtext: '',
       icon: ListTodo,
       iconClass: 'text-blue-500',
     },
     {
       label: 'Completed',
       value: metrics.completedTasks ?? 0,
-      subtext: `${metrics.completionRate ?? 0}% completion rate`,
+      subtext: '',
       icon: CheckCircle2,
       iconClass: 'text-emerald-500',
     },
     {
       label: 'Due Tasks',
       value: metrics.dueTasks ?? 0,
-      subtext: `${metrics.dueTodayTasks ?? 0} due today`,
+      subtext: '',
       icon: Clock,
       iconClass: 'text-amber-500',
     },
     {
       label: 'Overdue',
       value: totalOverdueCount,
-      subtext: `${metrics.overdueTasks ?? 0} active • ${timelinessCounts.completedOverdue} completed late`,
+      subtext: '',
       icon: AlertTriangle,
       iconClass: 'text-rose-500',
     },
@@ -794,6 +799,17 @@ export default function UserReportDetailPage() {
                             Overdue
                           </span>
                         )}
+                        {task.creator?.fullName && (
+                          <span
+                            className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
+                              task.creator.isSupervisor
+                                ? 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30'
+                                : 'bg-brand-500/10 text-brand-700 border-brand-500/25 dark:bg-brand-500/15 dark:text-brand-300 dark:border-brand-500/30'
+                            }`}
+                          >
+                            Assigned by {task.creator.isSupervisor ? `Supervisor (${task.creator.fullName})` : task.creator.fullName}
+                          </span>
+                        )}
                       </div>
                       <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
                         {task.project?.name && (
@@ -864,44 +880,96 @@ export default function UserReportDetailPage() {
           <div className="space-y-2.5">
             {groupedTaskSubmissions.map((group) => {
               const isExpanded = expandedItemId === group.key;
+              const reviewTargetReport =
+                group.reports.find((r: any) => r.status !== 'APPROVED') || group.reports[0];
 
               return (
                 <div
                   key={group.key}
                   className="rounded-xl bg-slate-850 border border-slate-800 overflow-hidden"
                 >
-                  <button
-                    type="button"
-                    onClick={() => setExpandedItemId(isExpanded ? null : group.key)}
-                    className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-slate-800/40 transition cursor-pointer"
-                  >
-                    <div className="flex flex-wrap items-center gap-2 min-w-0">
-                      <span className="text-sm font-bold text-white truncate">
-                        {group.taskTitle}
-                      </span>
-                      {group.taskStatus && <StatusBadge status={group.taskStatus} />}
-                      {group.reports.length > 0 && (
-                        <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
-                          {group.reports.length}{' '}
-                          {group.reports.length === 1 ? 'report' : 'reports'}
+                  <div className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-slate-800/40 transition">
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setExpandedItemId(isExpanded ? null : group.key)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setExpandedItemId(isExpanded ? null : group.key);
+                        }
+                      }}
+                      className="flex-1 min-w-0 flex items-center justify-between gap-3 text-left cursor-pointer select-none"
+                    >
+                      <div className="flex flex-wrap items-center gap-2 min-w-0">
+                        <span className="text-sm font-bold text-white break-words">
+                          {group.taskTitle}
                         </span>
-                      )}
+                        {group.taskStatus && <StatusBadge status={group.taskStatus} />}
+                        {group.reports.length > 0 && (
+                          <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 whitespace-nowrap">
+                            {group.reports.length}{' '}
+                            {group.reports.length === 1 ? 'report' : 'reports'}
+                          </span>
+                        )}
+                      </div>
+                      <ChevronDown
+                        className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
+                          isExpanded ? 'rotate-180' : ''
+                        }`}
+                      />
                     </div>
-                    <ChevronDown
-                      className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
-                        isExpanded ? 'rotate-180' : ''
-                      }`}
-                    />
-                  </button>
+
+                    {reviewTargetReport && reviewTargetReport.status !== 'APPROVED' && (
+                      group.creatorId === currentUser?.id ? (
+                        <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
+                          <button
+                            type="button"
+                            disabled={reviewingReportId === reviewTargetReport.id}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleReportReview(reviewTargetReport.id, 'APPROVED');
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-semibold hover:bg-emerald-500/25 transition disabled:opacity-50 cursor-pointer"
+                          >
+                            Approve (Complete)
+                          </button>
+                          <button
+                            type="button"
+                            disabled={reviewingReportId === reviewTargetReport.id}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleReportReview(reviewTargetReport.id, 'CHANGES_REQUESTED');
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 text-xs font-semibold hover:bg-amber-500/25 transition disabled:opacity-50 cursor-pointer"
+                          >
+                            Request Changes
+                          </button>
+                        </div>
+                      ) : group.creatorName ? (
+                        <span className="text-[11px] font-medium text-slate-400 shrink-0">
+                          Review: {group.creatorName} only
+                        </span>
+                      ) : null
+                    )}
+                  </div>
 
                   {isExpanded && (
                     <div className="px-4 pb-4 pt-3 border-t border-slate-800 space-y-4">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div className="text-xs text-slate-400">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
                           {group.projectName && (
                             <span>
                               Project:{' '}
                               <strong className="text-slate-200">{group.projectName}</strong>
+                            </span>
+                          )}
+                          {group.creatorName && (
+                            <span>
+                              Assigned by:{' '}
+                              <strong className="text-slate-200">
+                                {group.creatorIsSupervisor ? `Supervisor (${group.creatorName})` : group.creatorName}
+                              </strong>
                             </span>
                           )}
                         </div>
@@ -926,7 +994,7 @@ export default function UserReportDetailPage() {
                           <span className="font-bold">Task Forwarded:</span>
                           {group.forwardHistory.map((fh: any, idx: number) => (
                             <span key={idx} className="inline-flex items-center gap-1 font-medium">
-                              {fh.fromName || 'Previous Assignee'} &rarr; {fh.toName || 'New Assignee'}
+                              {fh.fromUserName || fh.fromName || 'Previous Assignee'} &rarr; {fh.toUserName || fh.toName || 'New Assignee'}
                               {idx < group.forwardHistory!.length - 1 ? ' • ' : ''}
                             </span>
                           ))}
@@ -952,39 +1020,11 @@ export default function UserReportDetailPage() {
                                       {rep.submitter.userCode ? ` (${rep.submitter.userCode})` : ''}
                                     </span>
                                   )}
-                                  {typeof rep.progressReported === 'number' && (
-                                    <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">
-                                      {rep.progressReported}%
-                                    </span>
-                                  )}
                                   <StatusBadge status={rep.status} />
                                   <span className="text-[11px] text-slate-400">
                                     Submitted {formatDateTime(rep.createdAt)}
                                   </span>
                                 </div>
-
-                                {canManage && rep.status !== 'APPROVED' && (
-                                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                                    <button
-                                      type="button"
-                                      disabled={reviewingReportId === rep.id}
-                                      onClick={() => handleReportReview(rep.id, 'APPROVED')}
-                                      className="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-semibold hover:bg-emerald-500/25 transition disabled:opacity-50 cursor-pointer"
-                                    >
-                                      Approve (Complete)
-                                    </button>
-                                    <button
-                                      type="button"
-                                      disabled={reviewingReportId === rep.id}
-                                      onClick={() =>
-                                        handleReportReview(rep.id, 'CHANGES_REQUESTED')
-                                      }
-                                      className="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 text-xs font-semibold hover:bg-amber-500/25 transition disabled:opacity-50 cursor-pointer"
-                                    >
-                                      Request Changes
-                                    </button>
-                                  </div>
-                                )}
                               </div>
 
                               {rep.description && (

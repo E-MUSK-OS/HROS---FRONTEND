@@ -257,22 +257,6 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
                     )}
                     <Icon className={`w-5 h-5 shrink-0 ${active ? 'text-[#052659] dark:text-[#C1E8FF]' : ''}`} />
                     {!collapsed && <span className="truncate">{item.name}</span>}
-                    {!collapsed && item.tab === 'approvals' && pendingApprovalsCount > 0 && (
-                      <span className="ml-auto px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 animate-pulse">
-                        {pendingApprovalsCount}
-                      </span>
-                    )}
-                    {collapsed && item.tab === 'approvals' && pendingApprovalsCount > 0 && (
-                      <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-amber-400 animate-ping" />
-                    )}
-                    {!collapsed && item.href === '/notifications' && unreadNotifCount > 0 && (
-                      <span className="ml-auto px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-red-500 text-white shadow-xs">
-                        {unreadNotifCount > 99 ? '99+' : unreadNotifCount}
-                      </span>
-                    )}
-                    {collapsed && item.href === '/notifications' && unreadNotifCount > 0 && (
-                      <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-red-500 animate-ping" />
-                    )}
                   </Link>
                 );
               })}
@@ -309,22 +293,6 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
                       )}
                       <Icon className={`w-5 h-5 shrink-0 ${active ? 'text-[#052659] dark:text-[#C1E8FF]' : ''}`} />
                       {!collapsed && <span>{item.name}</span>}
-                      {!collapsed && item.href === '/chat' && unreadChatCount > 0 && (
-                        <span className="ml-auto px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-500 text-white shadow-xs animate-pulse">
-                          {unreadChatCount > 99 ? '99+' : unreadChatCount}
-                        </span>
-                      )}
-                      {collapsed && item.href === '/chat' && unreadChatCount > 0 && (
-                        <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-sky-400 animate-ping" />
-                      )}
-                      {!collapsed && item.href === '/notifications' && unreadNotifCount > 0 && (
-                        <span className="ml-auto px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-red-500 text-white shadow-xs">
-                          {unreadNotifCount > 99 ? '99+' : unreadNotifCount}
-                        </span>
-                      )}
-                      {collapsed && item.href === '/notifications' && unreadNotifCount > 0 && (
-                        <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-red-500 animate-ping" />
-                      )}
                     </Link>
                   );
                 })}

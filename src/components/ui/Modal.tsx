@@ -87,8 +87,7 @@ export function Modal({
 
         <div
           className={cn(
-            'mt-4 sm:mt-5 flex-1 px-1 pb-2 flex flex-col',
-            overflowVisible ? 'overflow-visible' : 'overflow-y-auto custom-scrollbar'
+            'mt-4 sm:mt-5 flex-1 min-h-0 px-1 pb-2 flex flex-col overflow-y-auto custom-scrollbar'
           )}
         >
           {children}

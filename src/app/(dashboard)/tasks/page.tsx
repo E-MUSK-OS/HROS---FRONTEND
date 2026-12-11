@@ -34,7 +34,9 @@ import {
 
 export default function TasksPage() {
   const router = useRouter();
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, isSupervisor } = useAuth();
+  const isDeptSupervisor = !isAdmin && isSupervisor;
+  const userDeptLower = (user?.department || '').trim().toLowerCase();
   const { socket } = useSocket();
   const { success, error: toastError } = useToast();
 
@@ -102,7 +104,18 @@ export default function TasksPage() {
         api.users.selectList(),
       ]);
       setProjectsList(projRes.projects);
-      setUsersList(usersRes.users);
+      const rawUsers = usersRes.users || [];
+      setUsersList(
+        !isAdmin
+          ? rawUsers.filter((u: any) => {
+              if (u.id === user?.id) return false;
+              const sameDept =
+                Boolean(userDeptLower) &&
+                (u.department || '').trim().toLowerCase() === userDeptLower;
+              return sameDept || u.role === 'ADMIN' || Boolean(u.isSupervisor);
+            })
+          : rawUsers
+      );
     } catch {
       // ignore
     }
@@ -360,11 +373,9 @@ export default function TasksPage() {
             </button>
           </div>
 
-          {isAdmin && (
-            <Button variant="primary" onClick={() => setIsModalOpen(true)} icon={<Plus className="w-4 h-4" />}>
-              Create Task
-            </Button>
-          )}
+          <Button variant="primary" onClick={() => setIsModalOpen(true)} icon={<Plus className="w-4 h-4" />}>
+            Create Task
+          </Button>
         </div>
       </div>
 
@@ -426,33 +437,41 @@ export default function TasksPage() {
         /* Kanban Board View */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
           {KANBAN_COLUMNS.map((col) => {
-            const colTasks = tasks.filter((t) => t.status === col.key);
+            const rawColTasks = tasks.filter((t) => t.status === col.key);
+            const colTasks =
+              col.key === 'COMPLETED'
+                ? [...rawColTasks].sort(
+                    (a, b) =>
+                      new Date(b.completedAt || b.updatedAt || b.createdAt).getTime() -
+                      new Date(a.completedAt || a.updatedAt || a.createdAt).getTime()
+                  )
+                : rawColTasks;
             const isDropTarget = dragOverCol === col.key;
             return (
               <div
                 key={col.key}
                 onDragOver={(e) => {
-                  if (!isAdmin || col.key === 'COMPLETED') return;
+                  if (col.key === 'COMPLETED') return;
                   const draggedTask = tasks.find((x) => x.id === draggedTaskId);
-                  if (draggedTask?.status === 'COMPLETED') return;
+                  if (!draggedTask || draggedTask.status === 'COMPLETED') return;
+                  if (draggedTask.creatorId !== user?.id) return;
                   e.preventDefault();
                   e.dataTransfer.dropEffect = 'move';
                   if (dragOverCol !== col.key) setDragOverCol(col.key);
                 }}
                 onDragLeave={(e) => {
-                  if (!isAdmin) return;
                   if (!e.currentTarget.contains(e.relatedTarget as Node)) {
                     setDragOverCol(null);
                   }
                 }}
                 onDrop={(e) => {
-                  if (!isAdmin) return;
                   e.preventDefault();
                   setDragOverCol(null);
                   const droppedId = e.dataTransfer.getData('text/plain') || draggedTaskId;
                   setDraggedTaskId(null);
                   if (droppedId) {
                     const droppedTask = tasks.find((x) => x.id === droppedId);
+                    if (droppedTask?.creatorId !== user?.id) return;
                     if (droppedTask && droppedTask.status !== col.key) {
                       handleKanbanStatusChange(droppedId, col.key);
                     }
@@ -500,7 +519,8 @@ export default function TasksPage() {
                         t.status !== 'COMPLETED' &&
                         t.status !== 'CANCELLED';
 
-                      const canDrag = isAdmin && t.status !== 'COMPLETED' && (Boolean(t.startedAt) || t.status !== 'TODO');
+                      const canManageThisTask = isCreator;
+                      const canDrag = canManageThisTask && t.status !== 'COMPLETED' && (Boolean(t.startedAt) || t.status !== 'TODO');
 
                       return (
                         <Card
@@ -638,8 +658,8 @@ export default function TasksPage() {
                             </div>
                           )}
 
-                          {/* Fast Kanban move action (Admin - only after task is started) */}
-                          {isAdmin && t.status !== 'COMPLETED' && (Boolean(t.startedAt) || t.status !== 'TODO') && (
+                          {/* Fast Kanban move action (Task Assignor - only after task is started) */}
+                          {isCreator && t.status !== 'COMPLETED' && (Boolean(t.startedAt) || t.status !== 'TODO') && (
                             <div
                               onClick={(e) => e.stopPropagation()}
                               onMouseDown={(e) => e.stopPropagation()}
@@ -700,7 +720,13 @@ export default function TasksPage() {
                     </td>
                   </tr>
                 ) : (
-                  tasks.map((task) => {
+                  [...tasks]
+                    .sort(
+                      (a, b) =>
+                        new Date(b.createdAt || b.updatedAt).getTime() -
+                        new Date(a.createdAt || a.updatedAt).getTime()
+                    )
+                    .map((task) => {
                     const fwdHistory = Array.isArray(task.forwardHistory)
                       ? task.forwardHistory
                       : typeof task.forwardHistory === 'string'
@@ -937,10 +963,20 @@ export default function TasksPage() {
               options={[
                 { label: 'Unassigned', value: '' },
                 ...usersList
-                  .filter((u) => u.role !== 'ADMIN' && !u.isSuperAdmin)
+                  .filter((u) => !u.isSuperAdmin)
                   .map((u) => ({
                     label: `${u.fullName}${u.userCode ? ` (${u.userCode})` : ''}`,
                     value: u.id,
+                    badge:
+                      u.role === 'ADMIN' ? (
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-brand-500/15 text-brand-700 dark:text-brand-300 border border-brand-500/30">
+                          Admin
+                        </span>
+                      ) : u.isSupervisor ? (
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30">
+                          Supervisor
+                        </span>
+                      ) : undefined,
                   })),
               ]}
             />
@@ -975,7 +1011,7 @@ export default function TasksPage() {
               <button
                 type="button"
                 onClick={handleAddChecklistField}
-                className="text-xs text-brand-400 hover:text-brand-300 font-semibold"
+                className="px-2.5 py-1 rounded-lg bg-[#EAF4FC] hover:bg-[#D4E8FF] text-[#052659] border border-[#7DA0CA]/50 dark:bg-brand-500/15 dark:hover:bg-brand-500/25 dark:text-brand-300 dark:border-brand-500/30 text-xs font-semibold transition cursor-pointer"
               >
                 + Add Item
               </button>

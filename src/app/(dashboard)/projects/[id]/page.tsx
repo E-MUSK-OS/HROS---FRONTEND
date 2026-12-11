@@ -29,7 +29,9 @@ export default function ProjectDetailsPage() {
   const params = useParams();
   const id = params.id as string;
   const router = useRouter();
-  const { isAdmin } = useAuth();
+  const { user, isAdmin, isSupervisor } = useAuth();
+  const isDeptSupervisor = !isAdmin && isSupervisor;
+  const userDeptLower = (user?.department || '').trim().toLowerCase();
   const { socket } = useSocket();
   const { success, error: toastError } = useToast();
 
@@ -82,7 +84,12 @@ export default function ProjectDetailsPage() {
   const openMemberModal = async () => {
     try {
       const usersRes = await api.users.selectList();
-      setAllUsers(usersRes.users);
+      const filteredUsers = isDeptSupervisor
+        ? (usersRes.users || []).filter(
+            (u: any) => (u.department || '').trim().toLowerCase() === userDeptLower
+          )
+        : (usersRes.users || []);
+      setAllUsers(filteredUsers);
       setIsMemberModalOpen(true);
     } catch {
       toastError('Failed to load user list');
@@ -152,7 +159,7 @@ export default function ProjectDetailsPage() {
             Open Project Chat
           </Button>
         </Link>
-        {isAdmin && (
+        {(isAdmin || (isSupervisor && (project.creatorId === user?.id || project.ownerId === user?.id))) && (
           <div className="w-40">
             <Select
               size="sm"
@@ -167,7 +174,7 @@ export default function ProjectDetailsPage() {
             />
           </div>
         )}
-        {isAdmin && (
+        {(isAdmin || (isSupervisor && (project.creatorId === user?.id || project.ownerId === user?.id))) && (
           <Button variant="secondary" size="sm" onClick={openMemberModal} icon={<Users className="w-4 h-4" />}>
             Manage Team
           </Button>
@@ -203,22 +210,6 @@ export default function ProjectDetailsPage() {
             <span>Started: {formatDate(project.startDate)}</span>
           </div>
         </div>
-
-        {/* Progress calculation */}
-        <div className="pt-4 border-t border-slate-800 space-y-2">
-          <div className="flex justify-between text-xs font-semibold">
-            <span className="text-slate-400">Overall Milestone Progress</span>
-            <span className="text-brand-300">
-              {project.progress}% ({project.completedTasks} / {project.totalTasks} tasks completed)
-            </span>
-          </div>
-          <div className="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
-            <div
-              className="bg-brand-500 h-2.5 rounded-full transition-all duration-500"
-              style={{ width: `${project.progress}%` }}
-            />
-          </div>
-        </div>
       </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -229,7 +220,7 @@ export default function ProjectDetailsPage() {
               <CheckSquare className="w-5 h-5 text-brand-400" />
               Project Tasks ({project.tasks?.length || 0})
             </h3>
-            {isAdmin && (
+            {(isAdmin || (isSupervisor && (project.creatorId === user?.id || project.ownerId === user?.id))) && (
               <Link href={`/tasks?create=true&projectId=${id}`}>
                 <Button variant="primary" size="sm" icon={<Plus className="w-3.5 h-3.5" />}>
                   Assign Task

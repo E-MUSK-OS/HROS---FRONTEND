@@ -124,11 +124,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <main
           className={`flex-1 overflow-y-auto overflow-x-hidden min-w-0 max-w-full bg-transparent ${
             isChatRoute
-              ? 'p-1.5 sm:px-6 sm:py-6 flex flex-col'
-              : 'px-2.5 sm:px-6 py-3.5 sm:py-6'
+              ? 'p-1.5 sm:px-6 sm:py-4 md:py-6 flex flex-col'
+              : 'px-3 sm:px-5 md:px-6 py-3 sm:py-4 md:py-6 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]'
           }`}
         >
-          <div className={`w-full ${isChatRoute ? 'flex-1 flex flex-col min-h-0' : 'max-w-[1800px] mx-auto space-y-6'}`}>
+          <div className={`w-full min-w-0 ${isChatRoute ? 'flex-1 flex flex-col min-h-0' : 'max-w-[1800px] mx-auto space-y-4 sm:space-y-6'}`}>
             <DesktopNotificationPrompt />
             {children}
           </div>

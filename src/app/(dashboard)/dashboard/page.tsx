@@ -251,11 +251,11 @@ export default function DashboardPage() {
                   </p>
                 )}
                 {user?.departmentSupervisor && user.departmentSupervisor.id !== user.id && (
-                  <p className="text-xs text-slate-300 flex items-center gap-1.5">
+                  <p className="text-xs text-[#1E4D7B] dark:text-slate-300 flex items-center gap-1.5">
                     <span>Supervisor:</span>
-                    <span className="font-semibold text-white">{user.departmentSupervisor.fullName}</span>
+                    <span className="font-semibold text-[#021024] dark:text-white">{user.departmentSupervisor.fullName}</span>
                     {user.departmentSupervisor.userCode && (
-                      <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-brand-500/15 text-brand-300 border border-brand-500/30">
+                      <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-brand-500/15 text-[#052659] dark:text-brand-300 border border-brand-500/30">
                         {user.departmentSupervisor.userCode}
                       </span>
                     )}

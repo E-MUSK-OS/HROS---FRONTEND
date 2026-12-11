@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 
 export default function ProjectsPage() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, isSupervisor } = useAuth();
   const { socket } = useSocket();
   const { success, error: toastError } = useToast();
 
@@ -128,7 +128,7 @@ export default function ProjectsPage() {
           </p>
         </div>
 
-        {isAdmin && (
+        {(isAdmin || isSupervisor) && (
           <Button
             variant="primary"
             onClick={() => setIsModalOpen(true)}
@@ -192,20 +192,6 @@ export default function ProjectsPage() {
                   <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed mb-4">
                     {p.description || 'No description provided.'}
                   </p>
-
-                  {/* Progress Bar */}
-                  <div className="space-y-1.5 mb-4">
-                    <div className="flex justify-between text-[11px] font-semibold">
-                      <span className="text-slate-400">Progress</span>
-                      <span className="text-brand-300">{p.progress}%</span>
-                    </div>
-                    <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
-                      <div
-                        className="bg-brand-500 h-2 rounded-full transition-all duration-500"
-                        style={{ width: `${p.progress}%` }}
-                      />
-                    </div>
-                  </div>
                 </div>
 
                 <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">

@@ -582,7 +582,7 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
       {/* Main Container */}
       <div className="sm:mx-auto w-full max-w-[1120px] relative z-10">
         {/* Mobile Segmented Glassy Toggle Bar */}
-        <div className="min-[760px]:hidden mb-5">
+        <div className="min-[760px]:hidden mb-4 sm:mb-5">
           <div className="relative flex rounded-2xl p-1 hros-glass-panel-strong shadow-lg">
             {/* Sliding Pill Indicator */}
             <div
@@ -593,7 +593,7 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
             <button
               type="button"
               onClick={() => toggleMode(false)}
-              className={`relative z-10 w-1/2 py-2.5 text-xs font-bold rounded-xl transition-colors duration-75 cursor-pointer text-center ${
+              className={`relative z-10 w-1/2 py-2.5 text-xs sm:text-sm font-bold rounded-xl transition-colors duration-75 cursor-pointer text-center touch-manipulation ${
                 !isSignUp ? 'text-white' : 'text-[#1E4D7B] dark:text-[#7DA0CA] hover:bg-[#2563eb]/10 dark:hover:bg-white/10 hover:text-[#021024] dark:hover:text-white'
               }`}
             >
@@ -602,7 +602,7 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
             <button
               type="button"
               onClick={() => toggleMode(true)}
-              className={`relative z-10 w-1/2 py-2.5 text-xs font-bold rounded-xl transition-colors duration-75 cursor-pointer text-center ${
+              className={`relative z-10 w-1/2 py-2.5 text-xs sm:text-sm font-bold rounded-xl transition-colors duration-75 cursor-pointer text-center touch-manipulation ${
                 isSignUp ? 'text-white' : 'text-[#1E4D7B] dark:text-[#7DA0CA] hover:bg-[#2563eb]/10 dark:hover:bg-white/10 hover:text-[#021024] dark:hover:text-white'
               }`}
             >
@@ -616,7 +616,7 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
           style={{ perspective: '1800px' }}
           className="relative w-full"
         >
-          <div className="relative w-full rounded-[28px] border border-[#7DA0CA]/40 dark:border-[#cfe8ff]/15 shadow-[0_25px_70px_-15px_rgba(2,16,36,0.22)] dark:shadow-[0_30px_90px_-20px_rgba(0,0,0,0.85)] overflow-hidden grid grid-cols-1 min-h-[580px] md:min-h-[620px]">
+          <div className="relative w-full rounded-2xl sm:rounded-[28px] border border-[#7DA0CA]/40 dark:border-[#cfe8ff]/15 shadow-[0_25px_70px_-15px_rgba(2,16,36,0.22)] dark:shadow-[0_30px_90px_-20px_rgba(0,0,0,0.85)] overflow-hidden grid grid-cols-1 min-h-0 md:min-h-[620px]">
             {/* ============================================================== */}
             {/* SCREEN 1: SIGN IN TO HROS (Two-Column 3D Carousel Slide)       */}
             {/* ============================================================== */}
@@ -628,10 +628,10 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                 zIndex: isSignUp ? 0 : 20,
                 pointerEvents: isSignUp ? 'none' : 'auto',
               }}
-              className="col-start-1 row-start-1 w-full bg-white dark:bg-[#0a0f1c] grid grid-cols-1 min-[760px]:grid-cols-12 min-h-[580px] md:min-h-[620px]"
+              className="col-start-1 row-start-1 w-full bg-white dark:bg-[#0a0f1c] grid grid-cols-1 min-[760px]:grid-cols-12 min-h-0 md:min-h-[620px]"
             >
               {/* Left Column: Sign In Form (Clean Reference Spacing) */}
-              <div className="min-[760px]:col-span-7 px-6 pt-6 pb-8 sm:px-10 sm:py-10 lg:px-12 flex flex-col justify-start min-[760px]:justify-center">
+              <div className="min-[760px]:col-span-7 px-4 pt-5 pb-6 sm:px-8 sm:py-8 md:px-10 lg:px-12 flex flex-col justify-start min-[760px]:justify-center">
                 <div className="rv min-[760px]:hidden max-w-[480px] w-full mx-auto mb-6 flex justify-center">
                   <Logo size="lg" href="/" />
                 </div>
@@ -871,14 +871,14 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                 /* NORMAL SIGN IN FORM                                            */
                 /* ============================================================== */
                 <>
-                  <div className="mb-9">
-                    <span className="block text-sm font-bold uppercase tracking-[0.18em] text-[#2563eb] dark:text-[#7DA0CA] mb-3">
+                  <div className="mb-6 sm:mb-9">
+                    <span className="block text-xs sm:text-sm font-bold uppercase tracking-[0.16em] sm:tracking-[0.18em] text-[#2563eb] dark:text-[#7DA0CA] mb-2 sm:mb-3">
                       Welcome Back
                     </span>
-                    <h2 className="text-[2.25rem] leading-tight sm:text-4xl font-black text-[#021024] dark:text-white tracking-tight">
+                    <h2 className="text-3xl leading-tight sm:text-4xl font-black text-[#021024] dark:text-white tracking-tight">
                       Sign In to HROS
                     </h2>
-                    <p className="text-base text-[#1E4D7B] dark:text-[#7DA0CA] mt-3 leading-relaxed">
+                    <p className="text-sm sm:text-base text-[#1E4D7B] dark:text-[#7DA0CA] mt-2 sm:mt-3 leading-relaxed">
                       Access your active projects, tasks, and reports
                     </p>
                   </div>
@@ -1122,10 +1122,10 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                 zIndex: !isSignUp ? 0 : 20,
                 pointerEvents: !isSignUp ? 'none' : 'auto',
               }}
-              className="col-start-1 row-start-1 w-full bg-white dark:bg-[#0a0f1c] grid grid-cols-1 min-[760px]:grid-cols-12 min-h-[580px] md:min-h-[620px]"
+              className="col-start-1 row-start-1 w-full bg-white dark:bg-[#0a0f1c] grid grid-cols-1 min-[760px]:grid-cols-12 min-h-0 md:min-h-[620px]"
             >
               {/* Right Column: Sign Up Form (Alternating Opposite Side) */}
-              <div className="min-[760px]:col-span-7 min-[760px]:order-2 px-6 pt-6 pb-8 sm:px-10 sm:py-10 lg:px-12 flex flex-col justify-start min-[760px]:justify-center">
+              <div className="min-[760px]:col-span-7 min-[760px]:order-2 px-4 pt-5 pb-6 sm:px-8 sm:py-8 md:px-10 lg:px-12 flex flex-col justify-start min-[760px]:justify-center">
                 <div className="rv min-[760px]:hidden max-w-[480px] w-full mx-auto mb-6 flex justify-center">
                   <Logo size="lg" href="/" />
                 </div>
@@ -1171,13 +1171,16 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
               ) : (
                 /* Main Sign Up Form */
                 <>
-                  <div className="mb-8">
-                    <span className="block text-xs sm:text-sm font-bold uppercase tracking-[0.18em] text-[#2563eb] dark:text-[#7DA0CA] mb-2.5">
+                  <div className="mb-6 sm:mb-8">
+                    <span className="block text-xs sm:text-sm font-bold uppercase tracking-[0.16em] sm:tracking-[0.18em] text-[#2563eb] dark:text-[#7DA0CA] mb-2 sm:mb-2.5">
                       Create Account
                     </span>
                     <h2 className="text-3xl sm:text-4xl font-black text-[#021024] dark:text-white tracking-tight">
                       Join HROS Workspace
                     </h2>
+                    <p className="text-sm sm:text-base text-[#1E4D7B] dark:text-[#7DA0CA] mt-2 sm:mt-3 leading-relaxed">
+                      Create your account to access your workspace.
+                    </p>
                   </div>
 
                   {signupError && (

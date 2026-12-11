@@ -208,7 +208,9 @@ function getDocTypeDetails(fileName: string, mime?: string) {
 }
 
 export default function ChatPage() {
-  const { user, isAdmin, isSuperAdmin } = useAuth();
+  const { user, isAdmin, isSuperAdmin, isSupervisor } = useAuth();
+  const isDeptSupervisor = !isAdmin && !isSuperAdmin && isSupervisor;
+  const userDeptLower = (user?.department || '').trim().toLowerCase();
   const { socket, isConnected, isUserOnline } = useSocket();
   const { success, error: toastError } = useToast();
   const [typingUser, setTypingUser] = useState<string | null>(null);
@@ -1344,10 +1346,14 @@ export default function ChatPage() {
 
   // Filter team members not already in the active group for the "Add Members" modal
   const existingMemberIds = new Set(activeConversation?.memberships?.map((m: any) => m.userId) || []);
-  const availableToAdd = teamMembers.filter((m) => !existingMemberIds.has(m.id));
+  const availableToAdd = teamMembers.filter((m) => {
+    if (existingMemberIds.has(m.id)) return false;
+    if (isDeptSupervisor && m.role !== 'ADMIN' && (m.department || '').trim().toLowerCase() !== userDeptLower) return false;
+    return true;
+  });
 
   return (
-    <div className="flex-1 flex flex-col space-y-2 sm:space-y-3 min-h-0 h-full overflow-hidden">
+    <div className="flex-1 flex flex-col space-y-2 sm:space-y-3 min-h-0 h-full overflow-hidden pb-2 sm:pb-0">
       {/* WhatsApp Chat Scoped High-Contrast Styles (App Brand Theme) */}
       <style>{`
         .chat-reply-quote-me {
@@ -1382,8 +1388,8 @@ export default function ChatPage() {
           </p>
         </div>
 
-        {/* Group Chat Button - Only for Admins */}
-        {(isAdmin || isSuperAdmin) && (
+        {/* Group Chat Button - Admins & Department Supervisors */}
+        {(isAdmin || isSuperAdmin || isSupervisor) && (
           <Button
             variant="primary"
             size="sm"
@@ -1439,7 +1445,7 @@ export default function ChatPage() {
 
             {/* Action Buttons */}
             <div className="flex items-center gap-1">
-              {(isAdmin || isSuperAdmin) && (
+              {(isAdmin || isSuperAdmin || isSupervisor) && (
                 <button
                   type="button"
                   onClick={() => {
@@ -1628,7 +1634,10 @@ export default function ChatPage() {
 
                               <div className="flex items-center gap-1.5 shrink-0 ml-1.5">
                                 {existingConv?.unreadCount > 0 && (
-                                  <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand-500 text-white font-bold text-[11px] flex items-center justify-center shadow-xs">
+                                  <span
+                                    className="avatar-badge min-w-[20px] h-5 px-1.5 rounded-full bg-brand-500 !text-white font-bold text-[11px] flex items-center justify-center shadow-xs"
+                                    style={{ backgroundColor: '#2563EB', color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' }}
+                                  >
                                     {existingConv.unreadCount}
                                   </span>
                                 )}
@@ -1657,7 +1666,7 @@ export default function ChatPage() {
                           <Users className="w-8 h-8 text-slate-400 dark:text-slate-600 mx-auto mb-2" />
                           <p className="text-xs text-slate-500 font-medium">No group channels</p>
                           <p className="text-[11px] text-slate-400 mt-1">
-                            {isAdmin || isSuperAdmin
+                            {isAdmin || isSuperAdmin || isSupervisor
                               ? 'Click "New Group" above to start a team channel'
                               : 'No group channels are available yet'}
                           </p>
@@ -1731,7 +1740,10 @@ export default function ChatPage() {
 
                                 <div className="flex items-center gap-1.5 shrink-0 ml-1.5">
                                   {conv.unreadCount > 0 && (
-                                    <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand-500 text-white font-bold text-[11px] flex items-center justify-center shadow-xs">
+                                    <span
+                                    className="avatar-badge min-w-[20px] h-5 px-1.5 rounded-full bg-brand-500 !text-white font-bold text-[11px] flex items-center justify-center shadow-xs"
+                                    style={{ backgroundColor: '#2563EB', color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' }}
+                                  >
                                       {conv.unreadCount}
                                     </span>
                                   )}
@@ -1818,7 +1830,10 @@ export default function ChatPage() {
 
                                 <div className="flex items-center gap-1.5 shrink-0 ml-1.5">
                                   {existingConv?.unreadCount > 0 && (
-                                    <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand-500 text-white font-bold text-[11px] flex items-center justify-center shadow-xs">
+                                    <span
+                                    className="avatar-badge min-w-[20px] h-5 px-1.5 rounded-full bg-brand-500 !text-white font-bold text-[11px] flex items-center justify-center shadow-xs"
+                                    style={{ backgroundColor: '#2563EB', color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' }}
+                                  >
                                       {existingConv.unreadCount}
                                     </span>
                                   )}
@@ -1878,7 +1893,10 @@ export default function ChatPage() {
 
                                   <div className="flex items-center gap-1.5 shrink-0 ml-1.5">
                                     {conv.unreadCount > 0 && (
-                                      <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand-500 text-white font-bold text-[11px] flex items-center justify-center shadow-xs">
+                                      <span
+                                    className="avatar-badge min-w-[20px] h-5 px-1.5 rounded-full bg-brand-500 !text-white font-bold text-[11px] flex items-center justify-center shadow-xs"
+                                    style={{ backgroundColor: '#2563EB', color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' }}
+                                  >
                                         {conv.unreadCount}
                                       </span>
                                     )}
@@ -3471,7 +3489,7 @@ export default function ChatPage() {
                           <span className="text-xs font-semibold text-slate-300">
                             {activeConversation.memberships?.length || 0} Participants
                           </span>
-                          {(isAdmin || isSuperAdmin) && (
+                          {(isAdmin || isSuperAdmin || isSupervisor) && (
                             <button
                               type="button"
                               onClick={() => {
@@ -3563,7 +3581,7 @@ export default function ChatPage() {
       </div>
 
       {/* Modal: Create Group Chat */}
-      {(isAdmin || isSuperAdmin) && (
+      {(isAdmin || isSuperAdmin || isSupervisor) && (
         <Modal
           isOpen={isGroupModalOpen}
           onClose={() => !creatingGroup && setIsGroupModalOpen(false)}
@@ -3613,6 +3631,13 @@ export default function ChatPage() {
               ) : (
                 teamMembers
                   .filter((m) => {
+                    if (
+                      isDeptSupervisor &&
+                      m.role !== 'ADMIN' &&
+                      (m.department || '').trim().toLowerCase() !== userDeptLower
+                    ) {
+                      return false;
+                    }
                     if (!groupSearch.trim()) return true;
                     const q = groupSearch.toLowerCase();
                     return (
@@ -3648,7 +3673,11 @@ export default function ChatPage() {
                           <div className="min-w-0">
                             <p className="text-xs font-bold text-white truncate">{m.fullName}</p>
                             <p className="text-[10px] text-slate-400 truncate">
-                              {m.jobTitle || m.department || m.email}
+                              {m.role === 'ADMIN'
+                                ? (!m.jobTitle || m.jobTitle === 'Team Member' ? 'Admin' : m.jobTitle)
+                                : (m.jobTitle && m.jobTitle !== 'Team Member'
+                                    ? m.jobTitle
+                                    : m.department || m.email)}
                             </p>
                           </div>
                         </div>
@@ -3752,10 +3781,12 @@ export default function ChatPage() {
                         className={`text-[10px] font-semibold px-2 py-0.5 rounded shrink-0 ${
                           m.user?.role === 'ADMIN'
                             ? 'bg-brand-500/15 text-brand-400 border border-brand-500/30'
+                            : m.user?.isSupervisor
+                            ? 'bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30'
                             : 'bg-slate-800 text-slate-300'
                         }`}
                       >
-                        {m.user?.role === 'ADMIN' ? 'ADMIN' : 'USER'}
+                        {m.user?.role === 'ADMIN' ? 'ADMIN' : m.user?.isSupervisor ? 'SUPERVISOR' : 'USER'}
                       </span>
                     </div>
                   );
@@ -3777,7 +3808,7 @@ export default function ChatPage() {
                 )}
 
                 <div className="flex items-center gap-2 ml-auto">
-                  {(isAdmin || isSuperAdmin) && availableToAdd.length > 0 && (
+                  {(isAdmin || isSuperAdmin || isSupervisor) && availableToAdd.length > 0 && (
                     <Button
                       variant="primary"
                       size="sm"
@@ -3833,7 +3864,11 @@ export default function ChatPage() {
                           <div className="min-w-0">
                             <p className="text-xs font-bold text-white truncate">{m.fullName}</p>
                             <p className="text-[10px] text-slate-400 truncate">
-                              {m.jobTitle || m.department || m.email}
+                              {m.role === 'ADMIN'
+                                ? (!m.jobTitle || m.jobTitle === 'Team Member' ? 'Admin' : m.jobTitle)
+                                : (m.jobTitle && m.jobTitle !== 'Team Member'
+                                    ? m.jobTitle
+                                    : m.department || m.email)}
                             </p>
                           </div>
                         </div>

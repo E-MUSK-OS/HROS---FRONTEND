@@ -24,8 +24,9 @@ import {
 import { useRouter } from 'next/navigation';
 import { formatDateTime } from '@/lib/utils';
 import { useSocket } from '@/context/SocketContext';
+import { useToast } from '@/components/ui/Toast';
 import { NotificationSettingsModal } from '../notifications/NotificationSettingsModal';
-import { requestDesktopNotificationPermission } from '@/lib/pushManager';
+import { requestDesktopNotificationPermission, subscribeToPush } from '@/lib/pushManager';
 
 interface NotificationDrawerProps {
   isOpen: boolean;
@@ -35,7 +36,8 @@ interface NotificationDrawerProps {
 
 export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: NotificationDrawerProps) {
   const router = useRouter();
-  const { isSuperAdmin } = useAuth();
+  const { user, isSuperAdmin } = useAuth();
+  const { success, error: toastError, info } = useToast();
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -51,9 +53,29 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
   }, [isOpen]);
 
   const handleEnableDesktop = async () => {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      toastError('Desktop notifications are not supported in this browser.');
+      return;
+    }
+
+    if (Notification.permission === 'denied') {
+      toastError(
+        'Desktop alerts are blocked by your browser. Click the lock/settings icon in the address bar, set Notifications to "Allow", then refresh.'
+      );
+      setDesktopPerm('denied');
+      return;
+    }
+
     const granted = await requestDesktopNotificationPermission();
-    if (typeof window !== 'undefined' && 'Notification' in window) {
-      setDesktopPerm(Notification.permission);
+    const updatedPerm = Notification.permission as NotificationPermission;
+    setDesktopPerm(updatedPerm);
+    if (granted) {
+      if (user?.id) await subscribeToPush(user.id).catch(() => false);
+      success('Desktop notifications enabled!');
+    } else if (updatedPerm === 'denied') {
+      toastError('Permission denied. Allow notifications in browser site settings to enable desktop alerts.');
+    } else {
+      info('Please allow notification permission in the browser prompt.');
     }
   };
 
@@ -301,7 +323,8 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
               <button
                 type="button"
                 onClick={handleEnableDesktop}
-                className="px-2.5 py-1 rounded-lg bg-[#052659] dark:bg-blue-600 text-white hover:bg-brand-700 dark:hover:bg-blue-500 font-bold text-[11px] transition shadow-xs cursor-pointer"
+                className="btn-primary px-2.5 py-1 rounded-lg bg-[#052659] dark:bg-blue-600 !text-white hover:bg-[#0A2463] dark:hover:bg-blue-500 font-bold text-[11px] transition shadow-xs cursor-pointer"
+                style={{ color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' }}
               >
                 Enable Desktop Alerts
               </button>

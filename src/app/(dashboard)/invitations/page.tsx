@@ -285,13 +285,13 @@ export default function InvitationsPage() {
 
                 {/* Department & Job Title */}
                 <div className="space-y-1.5 pt-0.5">
-                  <div className="flex items-center gap-2 text-xs min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 text-xs min-w-0">
                     <Building className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span className="font-medium text-slate-200 truncate" title={inv.department || 'General Operations'}>
+                    <span className="font-medium text-slate-200 break-words min-w-0" title={inv.department || 'General Operations'}>
                       {inv.department || 'General Operations'}
                     </span>
                     {inv.isSupervisor && (
-                      <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                      <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 break-words max-w-full">
                         Supervisor
                       </span>
                     )}
@@ -326,19 +326,19 @@ export default function InvitationsPage() {
               {/* Actions Footer */}
               <div className="pt-2 sm:pt-2.5">
                 {inv.status === 'PENDING' && (
-                  <div className="grid grid-cols-3 gap-2 w-full">
+                  <div className="flex flex-wrap gap-2 w-full">
                     <button
                       onClick={() => handleResend(inv.id, inv.email)}
                       title="Resend invitation email"
-                      className="w-full px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer"
+                      className="flex-1 min-w-[90px] px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
                     >
-                      <RefreshCw className="w-3.5 h-3.5" />
+                      <RefreshCw className="w-3.5 h-3.5 shrink-0" />
                       <span>Resend</span>
                     </button>
                     <button
                       onClick={() => handleCancel(inv.id)}
                       title="Cancel pending invitation"
-                      className="w-full px-2 py-1.5 rounded-xl bg-amber-950/60 hover:bg-amber-900 border border-amber-800/60 text-amber-300 text-xs font-semibold inline-flex items-center justify-center transition whitespace-nowrap cursor-pointer"
+                      className="flex-1 min-w-[90px] px-2.5 py-2 rounded-xl bg-amber-950/60 hover:bg-amber-900 border border-amber-800/60 text-amber-300 text-xs font-semibold inline-flex items-center justify-center transition cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -346,9 +346,9 @@ export default function InvitationsPage() {
                       onClick={() => handleDelete(inv.id, inv.email)}
                       title="Delete invitation permanently"
                       disabled={deletingId === inv.id}
-                      className="w-full px-2 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900 border border-rose-800/60 text-rose-300 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                      className="flex-1 min-w-[90px] px-2.5 py-2 rounded-xl bg-rose-950/60 hover:bg-rose-900 border border-rose-800/60 text-rose-300 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-50 cursor-pointer"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-3.5 h-3.5 shrink-0" />
                       <span>Delete</span>
                     </button>
                   </div>

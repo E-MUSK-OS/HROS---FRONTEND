@@ -111,7 +111,7 @@ export default function AnalyticsPage() {
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-semibold text-slate-300">{st.replace('_', ' ')}</span>
                     <span className="text-slate-400">
-                      {count} tasks ({pct}%)
+                      {count} {count === 1 ? 'task' : 'tasks'}
                     </span>
                   </div>
                   <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
@@ -141,7 +141,7 @@ export default function AnalyticsPage() {
                   <div className="flex items-center justify-between text-xs">
                     <PriorityBadge priority={prio} />
                     <span className="text-slate-400">
-                      {count} tasks ({pct}%)
+                      {count} {count === 1 ? 'task' : 'tasks'}
                     </span>
                   </div>
                   <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden">

@@ -1826,7 +1826,7 @@ function MasterAdminContent() {
                 </Card>
               ) : (
                 <Card className="p-0 overflow-hidden min-h-[calc(100dvh-230px)] flex flex-col justify-between">
-                  <div className="overflow-x-auto lg:overflow-x-visible flex-1">
+                  <div className="overflow-x-auto flex-1">
                     <table className="w-full text-sm text-left">
                       <thead className="bg-[#F1F5F9] dark:bg-slate-850 text-[#1E4D7B] dark:text-slate-300 font-bold border-b border-[#CBD5E1] dark:border-slate-800 uppercase tracking-wider text-xs whitespace-nowrap">
                         <tr>

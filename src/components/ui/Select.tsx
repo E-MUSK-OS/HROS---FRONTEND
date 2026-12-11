@@ -10,6 +10,7 @@ export interface SelectOption {
   value: string;
   description?: string;
   icon?: React.ReactNode;
+  badge?: React.ReactNode;
 }
 
 export interface SelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>, 'size'> {
@@ -173,11 +174,12 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       const viewportCap = Math.min(480, Math.floor(window.innerHeight * 0.7));
       const maxListHeight = Math.max(minHeight, Math.min(viewportCap, available - searchHeight - 16));
 
+      const menuWidth = Math.min(Math.max(rect.width, 160), window.innerWidth - 16);
       setMenuCoords({
         top: shouldOpenUp ? undefined : rect.bottom + 6,
         bottom: shouldOpenUp ? window.innerHeight - rect.top + 6 : undefined,
-        left: Math.max(8, Math.min(rect.left, window.innerWidth - Math.max(rect.width, 160) - 8)),
-        width: Math.max(rect.width, 160),
+        left: Math.max(8, Math.min(rect.left, window.innerWidth - menuWidth - 8)),
+        width: menuWidth,
         maxListHeight,
         openUpward: shouldOpenUp,
       });
@@ -506,7 +508,10 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
                           <div className="flex items-center gap-2 min-w-0 flex-1">
                             {opt.icon && <span className="shrink-0">{opt.icon}</span>}
                             <div className="min-w-0 flex-1">
-                              <span className="truncate block">{opt.label}</span>
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="truncate">{opt.label}</span>
+                                {opt.badge && <span className="shrink-0">{opt.badge}</span>}
+                              </div>
                               {opt.description && (
                                 <span className="block text-[11px] opacity-75 font-normal truncate mt-0.5">
                                   {opt.description}
