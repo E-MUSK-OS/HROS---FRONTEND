@@ -28,4 +28,5 @@ yarn-error.log*
 HROS---FRONTEND/
 .env.local
 .env
+.env.example
 
