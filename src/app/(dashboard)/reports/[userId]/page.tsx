@@ -8,7 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/components/ui/Toast';
 import { StatusBadge, PriorityBadge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
-import { formatDate, formatDateTime, getInitials } from '@/lib/utils';
+import { formatDate, formatDateTime, formatDueDate, getInitials } from '@/lib/utils';
 import {
   Chart as ChartJS,
   ArcElement,
@@ -341,28 +341,34 @@ export default function UserReportDetailPage() {
   }, [tasks]);
 
   const totalOverdueCount = useMemo(() => {
+    const todayMs = toDateOnlyMs(now);
     return tasks.filter((t) => {
       const isCompleted = t.status === 'COMPLETED';
       const isCancelled = t.status === 'CANCELLED';
-      const isActiveOverdue = !isCompleted && !isCancelled && t.dueDate && new Date(t.dueDate) < now;
+      const isActiveOverdue =
+        !isCompleted && !isCancelled && t.dueDate && toDateOnlyMs(t.dueDate) < todayMs;
       const isCompletedOverdue = getCompletionTimeliness(t) === 'OVERDUE';
       return Boolean(isActiveOverdue || isCompletedOverdue);
     }).length;
   }, [tasks, now]);
 
   const filteredTasks = useMemo(() => {
+    const todayMs = toDateOnlyMs(now);
     return tasks.filter((t) => {
       const isCompleted = t.status === 'COMPLETED';
       const isCancelled = t.status === 'CANCELLED';
-      const isActiveOverdue = !isCompleted && !isCancelled && t.dueDate && new Date(t.dueDate) < now;
+      const isActiveOverdue =
+        !isCompleted && !isCancelled && t.dueDate && toDateOnlyMs(t.dueDate) < todayMs;
       const isCompletedOverdue = getCompletionTimeliness(t) === 'OVERDUE';
-      const isDue = !isCompleted && !isCancelled && t.dueDate && new Date(t.dueDate) >= now;
+      const isActiveDue =
+        !isCompleted && !isCancelled && t.dueDate && toDateOnlyMs(t.dueDate) >= todayMs;
+      const isCompletedOnDue = getCompletionTimeliness(t) === 'ON_TIME';
 
       switch (taskFilter) {
         case 'BEFORE_DUE':
           return getCompletionTimeliness(t) === 'BEFORE_DUE';
         case 'DUE':
-          return Boolean(isDue);
+          return Boolean(isActiveDue || isCompletedOnDue);
         case 'OVERDUE':
           return Boolean(isActiveOverdue || isCompletedOverdue);
         default:
@@ -766,7 +772,7 @@ export default function UserReportDetailPage() {
                   task.status !== 'COMPLETED' &&
                   task.status !== 'CANCELLED' &&
                   task.dueDate &&
-                  new Date(task.dueDate) < now;
+                  toDateOnlyMs(task.dueDate) < toDateOnlyMs(now);
                 const timeliness = getCompletionTimeliness(task);
 
                 return (
@@ -825,7 +831,7 @@ export default function UserReportDetailPage() {
                             }`}
                           >
                             <Calendar className="w-3 h-3" />
-                            Due: {formatDate(task.dueDate)}
+                            Due: {formatDueDate(task.dueDate)}
                             {isOverdue && ' (Overdue)'}
                           </span>
                         )}

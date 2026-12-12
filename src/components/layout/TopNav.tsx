@@ -217,7 +217,7 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
             </button>
 
             {isProfileOpen && (
-              <div className="absolute right-0 mt-2 w-56 max-w-[calc(100vw-24px)] rounded-2xl hros-glass-panel-strong shadow-xl p-1.5 z-50 animate-in fade-in-0 zoom-in-95 duration-100 origin-top-right">
+              <div className="absolute right-0 mt-2 w-60 !max-w-[calc(100vw-24px)] rounded-2xl hros-glass-panel-strong shadow-xl p-1.5 z-50 animate-in fade-in-0 zoom-in-95 duration-100 origin-top-right">
                 <div className="px-3 py-2.5 border-b border-[#C1E8FF]/50 dark:border-white/10">
                   <p className="text-xs font-bold text-[#021024] dark:text-white truncate">
                     {user?.fullName || 'User'}

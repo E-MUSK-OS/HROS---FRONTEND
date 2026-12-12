@@ -240,10 +240,16 @@ export const TimePicker: React.FC<TimePickerProps> = ({
     const shouldOpenUpward = spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
     const available = shouldOpenUpward ? spaceAbove : spaceBelow;
 
+    const alignRight =
+      rect.left > window.innerWidth / 2 || rect.left + popoverWidth > window.innerWidth - 8;
+    const left = alignRight
+      ? Math.max(8, Math.min(rect.right - popoverWidth, window.innerWidth - popoverWidth - 8))
+      : Math.max(8, Math.min(rect.left, window.innerWidth - popoverWidth - 8));
+
     setPopoverCoords({
       top: shouldOpenUpward ? undefined : rect.bottom + 6,
       bottom: shouldOpenUpward ? window.innerHeight - rect.top + 6 : undefined,
-      left: Math.max(8, Math.min(rect.left, window.innerWidth - popoverWidth - 8)),
+      left,
       maxHeight: Math.max(240, available),
       openUpward: shouldOpenUpward,
     });
@@ -412,7 +418,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
               role="button"
               tabIndex={0}
               onClick={handleClear}
-              className="p-1 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="p-1 rounded-md !text-slate-500 hover:!text-rose-600 dark:!text-slate-400 dark:hover:!text-rose-400 hover:!bg-rose-50 dark:hover:!bg-slate-800 transition-colors"
               title="Clear time"
             >
               <X className="w-3.5 h-3.5" />

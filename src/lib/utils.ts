@@ -31,6 +31,23 @@ export function formatDateTime(date: string | Date | null | undefined): string {
   });
 }
 
+export function hasExplicitDueTime(date: string | Date | null | undefined): boolean {
+  if (!date) return false;
+  const d = new Date(date);
+  if (isNaN(d.getTime())) return false;
+  return (
+    d.getUTCHours() !== 0 ||
+    d.getUTCMinutes() !== 0 ||
+    d.getUTCSeconds() !== 0 ||
+    d.getUTCMilliseconds() !== 0
+  );
+}
+
+export function formatDueDate(date: string | Date | null | undefined): string {
+  if (!date) return '—';
+  return hasExplicitDueTime(date) ? formatDateTime(date) : formatDate(date);
+}
+
 /** Format only time portion in IST (e.g. "05:13 AM") */
 export function formatTime(date: string | Date | null | undefined): string {
   if (!date) return '—';

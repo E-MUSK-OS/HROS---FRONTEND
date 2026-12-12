@@ -11,7 +11,7 @@ import { Input, Textarea, Select } from '@/components/ui/Input';
 import { StatusBadge, PriorityBadge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
-import { formatDate, formatDateTime, getInitials } from '@/lib/utils';
+import { formatDate, formatDateTime, formatDueDate, getInitials } from '@/lib/utils';
 import Link from 'next/link';
 import {
   CheckSquare,
@@ -547,7 +547,7 @@ export default function TaskDetailsPage() {
 
           <div className="text-xs text-slate-400 sm:text-right space-y-1">
             <p>
-              Due Date: <strong className="text-white">{formatDate(task.dueDate)}</strong>
+              Due Date: <strong className="text-white">{formatDueDate(task.dueDate)}</strong>
             </p>
             <p>Created by: {task.creator?.fullName}</p>
           </div>

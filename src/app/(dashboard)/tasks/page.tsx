@@ -8,10 +8,12 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input, Textarea, Select } from '@/components/ui/Input';
 import { DatePicker } from '@/components/ui/DatePicker';
+import { TimePicker } from '@/components/ui/TimePicker';
 import { Modal } from '@/components/ui/Modal';
 import { StatusBadge, PriorityBadge } from '@/components/ui/Badge';
 import { useToast } from '@/components/ui/Toast';
-import { formatDate, cn } from '@/lib/utils';
+import { formatDate, formatDueDate, cn } from '@/lib/utils';
+import { TaskCard } from '@/components/tasks/TaskCard';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -65,6 +67,7 @@ export default function TasksPage() {
   const [selectedAssignee, setSelectedAssignee] = useState('');
   const [priority, setPriority] = useState('MEDIUM');
   const [dueDate, setDueDate] = useState('');
+  const [dueTime, setDueTime] = useState('');
   const [checklists, setChecklists] = useState<string[]>(['']);
   const [creating, setCreating] = useState(false);
 
@@ -188,13 +191,19 @@ export default function TasksPage() {
         .filter((c) => c.trim().length > 0)
         .map((c) => ({ title: c.trim() }));
 
+      const resolvedDueDate = dueDate
+        ? dueTime
+          ? `${dueDate}T${dueTime}:00.001+05:30`
+          : dueDate
+        : null;
+
       await api.tasks.create({
         title,
         description,
         projectId: selectedProject || null,
         assigneeId: selectedAssignee || null,
         priority,
-        dueDate: dueDate || null,
+        dueDate: resolvedDueDate,
         checklists: cleanChecklists,
       });
 
@@ -206,6 +215,7 @@ export default function TasksPage() {
       setSelectedAssignee('');
       setPriority('MEDIUM');
       setDueDate('');
+      setDueTime('');
       setChecklists(['']);
       fetchTasks();
     } catch (err: any) {
@@ -322,11 +332,13 @@ export default function TasksPage() {
     }
   };
 
+  const KANBAN_PREVIEW_LIMIT = 3;
+
   const KANBAN_COLUMNS = [
-    { key: 'TODO', label: 'To Do', border: 'border-slate-700' },
-    { key: 'IN_PROGRESS', label: 'In Progress', border: 'border-brand-500/60' },
-    { key: 'IN_REVIEW', label: 'In Review', border: 'border-brand-400/60' },
-    { key: 'COMPLETED', label: 'Completed', border: 'border-emerald-500/60' },
+    { key: 'TODO', slug: 'todo', label: 'To Do', border: 'border-slate-700' },
+    { key: 'IN_PROGRESS', slug: 'in-progress', label: 'In Progress', border: 'border-brand-500/60' },
+    { key: 'IN_REVIEW', slug: 'in-review', label: 'In Review', border: 'border-brand-400/60' },
+    { key: 'COMPLETED', slug: 'completed', label: 'Completed', border: 'border-emerald-500/60' },
   ];
 
   return (
@@ -435,17 +447,23 @@ export default function TasksPage() {
         </div>
       ) : viewMode === 'kanban' ? (
         /* Kanban Board View */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch lg:h-[calc(100vh-225px)]">
           {KANBAN_COLUMNS.map((col) => {
             const rawColTasks = tasks.filter((t) => t.status === col.key);
-            const colTasks =
-              col.key === 'COMPLETED'
-                ? [...rawColTasks].sort(
-                    (a, b) =>
-                      new Date(b.completedAt || b.updatedAt || b.createdAt).getTime() -
-                      new Date(a.completedAt || a.updatedAt || a.createdAt).getTime()
-                  )
-                : rawColTasks;
+            const colTasks = [...rawColTasks].sort((a, b) => {
+              const aTime = new Date(
+                col.key === 'COMPLETED'
+                  ? a.completedAt || a.updatedAt || a.createdAt
+                  : a.updatedAt || a.createdAt
+              ).getTime();
+              const bTime = new Date(
+                col.key === 'COMPLETED'
+                  ? b.completedAt || b.updatedAt || b.createdAt
+                  : b.updatedAt || b.createdAt
+              ).getTime();
+              return bTime - aTime;
+            });
+            const visibleColTasks = colTasks.slice(0, KANBAN_PREVIEW_LIMIT);
             const isDropTarget = dragOverCol === col.key;
             return (
               <div
@@ -477,7 +495,7 @@ export default function TasksPage() {
                     }
                   }
                 }}
-                className={`bg-slate-900/60 border rounded-2xl p-3 sm:p-4 flex flex-col min-h-[160px] sm:min-h-[350px] lg:min-h-[500px] transition-all duration-150 ${
+                className={`bg-slate-900/60 border rounded-2xl p-3 sm:p-4 flex flex-col min-h-[240px] lg:h-full lg:overflow-hidden transition-all duration-150 ${
                   isDropTarget
                     ? 'border-brand-500 ring-2 ring-brand-500/40 bg-brand-500/5'
                     : 'border-slate-800'
@@ -493,204 +511,58 @@ export default function TasksPage() {
                   </span>
                 </div>
 
-                <div className="space-y-3 flex-1">
-                  {colTasks.length === 0 ? (
+                <div className="space-y-2 flex-1 min-h-0 overflow-y-auto pr-0.5">
+                  {visibleColTasks.length === 0 ? (
                     <div className="text-center py-8 text-xs text-slate-600">
                       No tasks in this stage
                     </div>
                   ) : (
-                    colTasks.map((t) => {
-                      const fwdHistory = Array.isArray(t.forwardHistory)
-                        ? t.forwardHistory
-                        : typeof t.forwardHistory === 'string'
-                        ? JSON.parse(t.forwardHistory || '[]')
-                        : [];
-                      const isFwded = fwdHistory.length > 0;
-                      const isCreator = Boolean(user?.id && (t.creatorId === user.id || t.creator?.id === user.id));
-                      const canStart = !isAdmin && user?.id === t.assigneeId && t.status === 'TODO' && !t.startedAt;
-                      const canUndoStart =
-                        !isAdmin &&
-                        user?.id === t.assigneeId &&
-                        (t.status === 'IN_PROGRESS' || Boolean(t.startedAt)) &&
-                        t.status !== 'COMPLETED' &&
-                        t.status !== 'CANCELLED';
-                      const canFwd =
-                        (isAdmin || user?.id === t.assigneeId) &&
-                        t.status !== 'COMPLETED' &&
-                        t.status !== 'CANCELLED';
-
-                      const canManageThisTask = isCreator;
-                      const canDrag = canManageThisTask && t.status !== 'COMPLETED' && (Boolean(t.startedAt) || t.status !== 'TODO');
-
-                      return (
-                        <Card
-                          key={t.id}
-                          hoverEffect
-                          draggable={canDrag}
-                          onDragStart={(e) => {
-                            if (!canDrag) return;
-                            isDraggingRef.current = true;
-                            setDraggedTaskId(t.id);
-                            e.dataTransfer.setData('text/plain', t.id);
-                            e.dataTransfer.effectAllowed = 'move';
-                          }}
-                          onDragEnd={() => {
-                            setDraggedTaskId(null);
-                            setDragOverCol(null);
-                            setTimeout(() => {
-                              isDraggingRef.current = false;
-                            }, 50);
-                          }}
-                          onClick={() => {
-                            if (isDraggingRef.current) return;
-                            router.push(`/tasks/${t.id}`);
-                          }}
-                          className={`p-3.5 bg-slate-850 border border-slate-700/80 shadow-md space-y-2.5 ${
-                            canDrag ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
-                          } hover:border-brand-500/60 hover:shadow-lg transition group ${
-                            draggedTaskId === t.id ? 'opacity-50 scale-[0.98]' : ''
-                          }`}
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <span className="text-xs font-bold text-white group-hover:text-brand-300 transition line-clamp-2">
-                              {t.title}
-                            </span>
-                            <PriorityBadge priority={t.priority} />
-                          </div>
-
-                          {t.project && (
-                            <p className="text-[10px] font-semibold text-slate-400 truncate">
-                              📁 {t.project.name}
-                            </p>
-                          )}
-
-                          {/* Started Indicator */}
-                          {t.startedAt ? (
-                            <div className="flex items-center gap-1 text-[10px] text-emerald-400 font-semibold">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                              <span>Started {formatDate(t.startedAt)}</span>
-                            </div>
-                          ) : t.status === 'TODO' ? (
-                            <div className="text-[10px] text-slate-500 font-medium">
-                              Not started yet
-                            </div>
-                          ) : null}
-
-                          {/* Forwarded Indicator */}
-                          {isFwded && (
-                            <div className="flex items-center gap-1 text-[10px] text-brand-300 font-medium bg-brand-950/60 border border-brand-800/40 rounded px-1.5 py-0.5 truncate">
-                              <Forward className="w-3 h-3 text-brand-400 shrink-0" />
-                              <span className="truncate">
-                                From: {t.initialAssignee?.fullName || fwdHistory[0]?.fromUserName || 'Colleague'}
-                              </span>
-                            </div>
-                          )}
-
-                          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/60 text-[10px] text-slate-400">
-                            <span className="flex items-center gap-1 whitespace-nowrap shrink-0">
-                              <Calendar className="w-3 h-3 text-slate-500 shrink-0" />
-                              {formatDate(t.dueDate)}
-                            </span>
-                            <span className="text-slate-300 font-medium min-w-0 flex items-center gap-1.5">
-                              <span className="truncate">{t.assignee?.fullName || 'Unassigned'}</span>
-                              {t.assignee?.userCode && (
-                                <span className="text-[9px] font-mono font-bold text-brand-400 bg-brand-500/10 px-1.5 py-0.5 rounded border border-brand-500/20 shrink-0 whitespace-nowrap">
-                                  {t.assignee.userCode}
-                                </span>
-                              )}
-                            </span>
-                          </div>
-
-                          {/* Quick Actions (Start, Undo Start, Forward, Delete) */}
-                          {(canStart || canUndoStart || canFwd || isCreator) && (
-                            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-800/50">
-                              {canStart && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleStartTask(t.id);
-                                  }}
-                                  className="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 text-[10px] font-bold hover:bg-emerald-900 transition flex items-center gap-1"
-                                >
-                                  <Play className="w-2.5 h-2.5 fill-emerald-300" /> Start
-                                </button>
-                              )}
-                              {canUndoStart && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleUndoStart(t.id);
-                                  }}
-                                  className="px-2 py-0.5 rounded bg-amber-950/60 text-amber-300 hover:bg-amber-900/60 border border-amber-800/60 text-[10px] font-semibold transition flex items-center gap-1"
-                                  title="Undo Start - Reset to To Do"
-                                >
-                                  <RotateCcw className="w-2.5 h-2.5" /> Undo Start
-                                </button>
-                              )}
-                              {canFwd && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleOpenForwardModal(t);
-                                  }}
-                                  className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 hover:text-white border border-slate-700 text-[10px] font-medium transition flex items-center gap-1"
-                                >
-                                  <Forward className="w-2.5 h-2.5" /> Forward
-                                </button>
-                              )}
-                              {isCreator && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setTaskToDelete(t);
-                                    setIsDeleteModalOpen(true);
-                                  }}
-                                  className="px-2 py-0.5 rounded bg-rose-950/60 text-rose-300 hover:bg-rose-900/60 border border-rose-800/60 text-[10px] font-semibold transition flex items-center gap-1 ml-auto"
-                                  title="Delete Task (Creator only)"
-                                >
-                                  <Trash2 className="w-2.5 h-2.5 text-rose-400" /> Delete
-                                </button>
-                              )}
-                            </div>
-                          )}
-
-                          {/* Fast Kanban move action (Task Assignor - only after task is started) */}
-                          {isCreator && t.status !== 'COMPLETED' && (Boolean(t.startedAt) || t.status !== 'TODO') && (
-                            <div
-                              onClick={(e) => e.stopPropagation()}
-                              onMouseDown={(e) => e.stopPropagation()}
-                              className="pt-2 flex items-center justify-between text-[10px] border-t border-slate-800/50 gap-2 relative z-10"
-                            >
-                              <span className="text-slate-500 shrink-0 font-medium">Move:</span>
-                              <div
-                                className="w-36"
-                                draggable={false}
-                                onDragStart={(e) => e.stopPropagation()}
-                                onClick={(e) => e.stopPropagation()}
-                                onMouseDown={(e) => e.stopPropagation()}
-                              >
-                                <Select
-                                  size="sm"
-                                  value={t.status}
-                                  onChange={(e) => handleKanbanStatusChange(t.id, e.target.value)}
-                                  options={[
-                                    { label: 'To Do', value: 'TODO' },
-                                    { label: 'In Progress', value: 'IN_PROGRESS' },
-                                    { label: 'In Review', value: 'IN_REVIEW' },
-                                    { label: 'Completed', value: 'COMPLETED' },
-                                  ]}
-                                />
-                              </div>
-                            </div>
-                          )}
-                        </Card>
-                      );
-                    })
+                    visibleColTasks.map((t) => (
+                      <TaskCard
+                        key={t.id}
+                        task={t}
+                        currentUserId={user?.id}
+                        isAdmin={isAdmin}
+                        draggableEnabled
+                        isDragged={draggedTaskId === t.id}
+                        onDragStart={(e, taskId) => {
+                          isDraggingRef.current = true;
+                          setDraggedTaskId(taskId);
+                          e.dataTransfer.setData('text/plain', taskId);
+                          e.dataTransfer.effectAllowed = 'move';
+                        }}
+                        onDragEnd={() => {
+                          setDraggedTaskId(null);
+                          setDragOverCol(null);
+                          setTimeout(() => {
+                            isDraggingRef.current = false;
+                          }, 50);
+                        }}
+                        onClick={() => {
+                          if (isDraggingRef.current) return;
+                          router.push(`/tasks/${t.id}`);
+                        }}
+                        onStart={handleStartTask}
+                        onUndoStart={handleUndoStart}
+                        onForward={handleOpenForwardModal}
+                        onDelete={(task) => {
+                          setTaskToDelete(task);
+                          setIsDeleteModalOpen(true);
+                        }}
+                        onStatusChange={handleKanbanStatusChange}
+                      />
+                    ))
                   )}
+                </div>
+
+                <div className="mt-2 pt-2.5 border-t border-slate-200/80 dark:border-slate-800/60 shrink-0">
+                  <Link
+                    href={`/tasks/stage/${col.slug}`}
+                    className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold !text-[#052659] dark:!text-slate-300 hover:!text-[#021024] dark:hover:!text-white bg-[#EAF4FC]/70 hover:bg-[#D4E8FF] dark:bg-slate-800/50 dark:hover:bg-slate-800 border border-[#7DA0CA]/40 dark:border-slate-700/60 hover:border-brand-500/50 transition"
+                  >
+                    <span>View More</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
                 </div>
               </div>
             );
@@ -788,7 +660,7 @@ export default function TasksPage() {
                             </div>
                           ) : null}
                         </td>
-                        <td className="py-3.5 px-4 text-slate-400 whitespace-nowrap">{formatDate(task.dueDate)}</td>
+                        <td className="py-3.5 px-4 text-slate-400 whitespace-nowrap">{formatDueDate(task.dueDate)}</td>
                         <td className="py-3.5 px-4 text-right whitespace-nowrap">
                           <div className="flex items-center justify-end gap-2 whitespace-nowrap">
                             {canStart && (
@@ -982,7 +854,7 @@ export default function TasksPage() {
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <Select
               label="Priority Level"
               value={priority}
@@ -998,7 +870,19 @@ export default function TasksPage() {
             <DatePicker
               label="Due Date"
               value={dueDate}
-              onChange={setDueDate}
+              onChange={(val) => {
+                setDueDate(val);
+                if (!val) setDueTime('');
+              }}
+            />
+
+            <TimePicker
+              label="Due Time"
+              value={dueTime}
+              onChange={setDueTime}
+              disabled={!dueDate}
+              clearable
+              placeholder="Select time..."
             />
           </div>
 

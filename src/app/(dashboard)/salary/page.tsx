@@ -560,6 +560,12 @@ export default function SalaryPage() {
     const draft = overrideDraft || drafts[userId];
     if (!draft) return;
 
+    const targetItem = items.find((it) => it.user.id === userId);
+    if (draft.status === 'PAID' && !targetItem?.salary?.sheetUploaded) {
+      toastError('Please upload the punching sheet before marking salary as PAID.');
+      return;
+    }
+
     try {
       setSavingUserId(userId);
       const calc = computeSalary(draft, month, year);
@@ -960,15 +966,81 @@ export default function SalaryPage() {
 
             {/* Salary History */}
             {history.length > 0 && (
-              <Card className="p-5 sm:p-6 space-y-4">
-                <div className="flex items-center justify-between gap-2">
+              <Card className="p-4 sm:p-6 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2">
                   <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-brand-500" />
-                    Monthly Salary History
+                    <Calendar className="w-4 h-4 text-brand-500 shrink-0" />
+                    <span>Monthly Salary History</span>
                   </h2>
                   <span className="text-[11px] text-slate-400">Click any month to view full breakdown</span>
                 </div>
-                <div className="overflow-x-auto">
+
+                {/* Mobile Card View */}
+                <div className="md:hidden space-y-3">
+                  {history.map((h: any) => (
+                    <div
+                      key={h.id}
+                      onClick={() => {
+                        setMonth(Number(h.month));
+                        setYear(Number(h.year));
+                      }}
+                      className="p-3.5 rounded-xl bg-slate-900/50 border border-slate-800/80 hover:border-brand-500/40 cursor-pointer transition space-y-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-white">
+                          {MONTHS[(h.month || 1) - 1]} {h.year}
+                        </span>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 ${
+                            h.status === 'PAID'
+                              ? 'bg-emerald-500/15 text-emerald-500'
+                              : 'bg-amber-500/15 text-amber-500'
+                          }`}
+                        >
+                          {h.status}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5 pt-2.5 border-t border-slate-800/60 text-xs">
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                            Basic
+                          </p>
+                          <p className="font-semibold text-slate-200 mt-0.5">
+                            {formatCurrency(h.basicSalary)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                            Overtime
+                          </p>
+                          <p className="font-semibold text-emerald-500 mt-0.5">
+                            +{formatCurrency(h.overtimePay)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                            Cutoff
+                          </p>
+                          <p className="font-semibold text-rose-500 mt-0.5">
+                            -{formatCurrency(h.totalDeduction)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                            Net Salary
+                          </p>
+                          <p className="font-extrabold text-white mt-0.5">
+                            {formatCurrency(h.netSalary)}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table View */}
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left text-xs min-w-[650px]">
                     <thead className="border-b border-slate-800 text-slate-400 uppercase">
                       <tr>
@@ -1359,17 +1431,29 @@ export default function SalaryPage() {
                           {/* Status & Actions */}
                           <td className="py-3.5 px-4 align-middle whitespace-nowrap text-center">
                             <div className="inline-flex items-center justify-center gap-1.5">
-                              <div className="w-28">
+                              <div
+                                className="w-28"
+                                title={
+                                  !it.salary?.sheetUploaded && d.status !== 'PAID'
+                                    ? 'Upload punching sheet first to mark as PAID'
+                                    : undefined
+                                }
+                              >
                                 <Select
                                   size="sm"
+                                  disabled={!it.salary?.sheetUploaded && d.status !== 'PAID'}
                                   value={d.status}
                                   onChange={(e) =>
                                     updateDraftField(u.id, 'status', e.target.value as 'PENDING' | 'PAID')
                                   }
-                                  options={[
-                                    { label: 'PENDING', value: 'PENDING' },
-                                    { label: 'PAID', value: 'PAID' },
-                                  ]}
+                                  options={
+                                    it.salary?.sheetUploaded || d.status === 'PAID'
+                                      ? [
+                                          { label: 'PENDING', value: 'PENDING' },
+                                          { label: 'PAID', value: 'PAID' },
+                                        ]
+                                      : [{ label: 'PENDING', value: 'PENDING' }]
+                                  }
                                 />
                               </div>
 
