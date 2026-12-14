@@ -56,6 +56,115 @@ interface LeaveRequestItem {
 
 const LEAVE_TYPE_PRESETS = ['Holiday', 'Casual Leave', 'Sick Leave', 'Half Day', 'Personal'];
 
+function enumerateUtcDates(startInput: string | Date, endInput: string | Date): string[] {
+  const s = new Date(startInput);
+  const e = new Date(endInput);
+  const cur = new Date(Date.UTC(s.getUTCFullYear(), s.getUTCMonth(), s.getUTCDate()));
+  const end = new Date(Date.UTC(e.getUTCFullYear(), e.getUTCMonth(), e.getUTCDate()));
+  const out: string[] = [];
+  while (cur <= end) {
+    out.push(cur.toISOString().slice(0, 10));
+    cur.setUTCDate(cur.getUTCDate() + 1);
+  }
+  return out;
+}
+
+function mergeSplitLeaves(rawLeaves: LeaveRequestItem[]): LeaveRequestItem[] {
+  const groups = new Map<string, LeaveRequestItem[]>();
+  const passthrough: LeaveRequestItem[] = [];
+
+  for (const item of rawLeaves) {
+    const isCancelled = Boolean(item.rejectionReason?.startsWith('[CANCELLED]'));
+    if (item.status === 'APPROVED' || isCancelled) {
+      const key = `${item.userId}|${item.leaveType}|${item.reason}`;
+      const list = groups.get(key) || [];
+      list.push(item);
+      groups.set(key, list);
+    } else {
+      passthrough.push(item);
+    }
+  }
+
+  const merged: LeaveRequestItem[] = [...passthrough];
+
+  for (const list of groups.values()) {
+    if (list.length <= 1) {
+      merged.push(...list);
+      continue;
+    }
+
+    const sorted = [...list].sort(
+      (a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
+    );
+
+    let cluster: LeaveRequestItem[] = [sorted[0]];
+
+    const flushCluster = (items: LeaveRequestItem[]) => {
+      const hasApproved = items.some((x) => x.status === 'APPROVED');
+      const hasCancelled = items.some((x) => x.rejectionReason?.startsWith('[CANCELLED]'));
+      if (items.length === 1 || !hasApproved || !hasCancelled) {
+        merged.push(...items);
+        return;
+      }
+
+      const primary = items.find((x) => x.status === 'APPROVED') || items[0];
+      const cancelledDates = new Set<string>();
+      let cancelReason = '';
+
+      for (const it of items) {
+        if (it.rejectionReason?.startsWith('[CANCELLED]')) {
+          enumerateUtcDates(it.startDate, it.endDate).forEach((d) => cancelledDates.add(d));
+          if (!cancelReason) {
+            cancelReason = it.rejectionReason.replace(/^\[CANCELLED\]\s*/, '').trim();
+          }
+        } else {
+          const pc = parsePartialCancelled(it.rejectionReason);
+          if (pc) {
+            pc.dates.forEach((d) => cancelledDates.add(d));
+            if (!cancelReason && pc.reason) cancelReason = pc.reason;
+          }
+        }
+      }
+
+      const sortedDates = Array.from(cancelledDates).sort();
+      merged.push({
+        ...primary,
+        startDate: items[0].startDate,
+        endDate: items[items.length - 1].endDate,
+        status: 'APPROVED',
+        rejectionReason: `[PARTIAL_CANCELLED:${sortedDates.join(',')}] ${cancelReason}`,
+      });
+    };
+
+    for (let i = 1; i < sorted.length; i++) {
+      const prevEnd = new Date(cluster[cluster.length - 1].endDate);
+      const currStart = new Date(sorted[i].startDate);
+      const prevUtc = Date.UTC(prevEnd.getUTCFullYear(), prevEnd.getUTCMonth(), prevEnd.getUTCDate());
+      const currUtc = Date.UTC(currStart.getUTCFullYear(), currStart.getUTCMonth(), currStart.getUTCDate());
+      const dayDiff = Math.round((currUtc - prevUtc) / (1000 * 60 * 60 * 24));
+      if (dayDiff <= 1) {
+        cluster.push(sorted[i]);
+      } else {
+        flushCluster(cluster);
+        cluster = [sorted[i]];
+      }
+    }
+    flushCluster(cluster);
+  }
+
+  return merged.sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
+}
+
+function parsePartialCancelled(raw?: string | null): { dates: string[]; reason: string } | null {
+  if (!raw) return null;
+  const m = raw.match(/^\[PARTIAL_CANCELLED:([^\]]+)\]\s*(.*)$/);
+  if (!m) return null;
+  const dates = m[1].split(',').map((d) => d.trim()).filter(Boolean);
+  return { dates, reason: (m[2] || '').trim() };
+}
+
 function formatShortDate(dateInput: string | Date): string {
   return new Date(dateInput).toLocaleDateString('en-IN', {
     timeZone: 'Asia/Kolkata',
@@ -123,7 +232,11 @@ export default function LeavesPage() {
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [selectedLeaveToCancel, setSelectedLeaveToCancel] = useState<LeaveRequestItem | null>(null);
   const [cancelReason, setCancelReason] = useState('');
+  const [selectedCancelDates, setSelectedCancelDates] = useState<string[]>([]);
   const [cancelling, setCancelling] = useState(false);
+
+  // Official holidays (cannot apply for leave on official holidays)
+  const [holidays, setHolidays] = useState<Array<{ id: string; holidayDate: string; reason: string; isPaid: boolean }>>([]);
 
   useEffect(() => {
     if (user?.fullName && !applicantName) {
@@ -138,7 +251,7 @@ export default function LeavesPage() {
         const res = await api.leaves.list({
           myOnly: !isAdmin && !isSuperAdmin,
         });
-        setLeaves(res.leaves || []);
+        setLeaves(mergeSplitLeaves(res.leaves || []));
       } catch (err: any) {
         toastError(err.message || 'Failed to load leave requests');
       } finally {
@@ -150,7 +263,46 @@ export default function LeavesPage() {
 
   useEffect(() => {
     fetchLeaves(true);
+    api.holidays
+      .list()
+      .then((res) => setHolidays(res.holidays || []))
+      .catch(() => {});
   }, [fetchLeaves]);
+
+  const holidayDateMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const h of holidays) {
+      map[h.holidayDate] = `Official Holiday: ${h.reason}`;
+    }
+    return map;
+  }, [holidays]);
+
+  const conflictingHolidayInSelection = useMemo(() => {
+    if (!startDate) return null;
+    const isHalfDay = leaveType.trim().toLowerCase() === 'half day';
+    const end = isHalfDay ? startDate : endDate || startDate;
+    const [s, e] = startDate <= end ? [startDate, end] : [end, startDate];
+    return holidays.find((h) => h.holidayDate >= s && h.holidayDate <= e) || null;
+  }, [startDate, endDate, leaveType, holidays]);
+
+  const cancelableDatesForSelectedLeave = useMemo(() => {
+    if (!selectedLeaveToCancel) return [];
+    const s = new Date(selectedLeaveToCancel.startDate);
+    const e = new Date(selectedLeaveToCancel.endDate);
+    const startUtc = new Date(Date.UTC(s.getUTCFullYear(), s.getUTCMonth(), s.getUTCDate()));
+    const endUtc = new Date(Date.UTC(e.getUTCFullYear(), e.getUTCMonth(), e.getUTCDate()));
+    const prevCancelled = new Set(parsePartialCancelled(selectedLeaveToCancel.rejectionReason)?.dates || []);
+    const dates: string[] = [];
+    const cursor = new Date(startUtc);
+    while (cursor <= endUtc) {
+      const iso = cursor.toISOString().slice(0, 10);
+      if (!prevCancelled.has(iso)) {
+        dates.push(iso);
+      }
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+    }
+    return dates;
+  }, [selectedLeaveToCancel]);
 
   useEffect(() => {
     if (!socket) return;
@@ -268,6 +420,12 @@ export default function LeavesPage() {
       toastError('Please provide a reason for your leave request');
       return;
     }
+    if (conflictingHolidayInSelection) {
+      toastError(
+        `${conflictingHolidayInSelection.holidayDate} is an official holiday (${conflictingHolidayInSelection.reason}). You cannot apply for leave on this date.`
+      );
+      return;
+    }
 
     const isHalfDay = leaveType.trim().toLowerCase() === 'half day';
 
@@ -349,6 +507,22 @@ export default function LeavesPage() {
   const handleOpenCancelModal = (leave: LeaveRequestItem) => {
     setSelectedLeaveToCancel(leave);
     setCancelReason('');
+    const s = new Date(leave.startDate);
+    const e = new Date(leave.endDate);
+    const startUtc = new Date(Date.UTC(s.getUTCFullYear(), s.getUTCMonth(), s.getUTCDate()));
+    const endUtc = new Date(Date.UTC(e.getUTCFullYear(), e.getUTCMonth(), e.getUTCDate()));
+    const prevCancelled = new Set(parsePartialCancelled(leave.rejectionReason)?.dates || []);
+    const allDates: string[] = [];
+    const cursor = new Date(startUtc);
+    while (cursor <= endUtc) {
+      const iso = cursor.toISOString().slice(0, 10);
+      if (!prevCancelled.has(iso)) {
+        allDates.push(iso);
+      }
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+    }
+    // If single day, preselect it; if multi-day, let user pick which dates to cancel
+    setSelectedCancelDates(allDates.length === 1 ? allDates : []);
     setDetailLeave(null);
     setIsCancelModalOpen(true);
   };
@@ -356,16 +530,25 @@ export default function LeavesPage() {
   const handleConfirmCancelRequest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedLeaveToCancel) return;
+    if (cancelableDatesForSelectedLeave.length > 1 && selectedCancelDates.length === 0) {
+      toastError('Please select at least one date to cancel.');
+      return;
+    }
     if (!cancelReason.trim() || cancelReason.trim().length < 3) {
       toastError('Please enter a reason for cancelling this leave.');
       return;
     }
     try {
       setCancelling(true);
-      await api.leaves.requestCancel(selectedLeaveToCancel.id, cancelReason.trim());
+      await api.leaves.requestCancel(
+        selectedLeaveToCancel.id,
+        cancelReason.trim(),
+        selectedCancelDates
+      );
       success('Leave cancellation request sent to Admin for approval.');
       setIsCancelModalOpen(false);
       setSelectedLeaveToCancel(null);
+      setSelectedCancelDates([]);
       fetchLeaves();
     } catch (err: any) {
       toastError(err.message || 'Failed to submit leave cancellation request');
@@ -670,9 +853,15 @@ export default function LeavesPage() {
                     const isCancelled = isLeaveCancelled(leave);
                     const isRejected = leave.status === 'REJECTED' && !isCancelled;
                     const isCancelRequested =
-                      isApproved && Boolean(leave.rejectionReason?.startsWith('[CANCEL_REQUEST]'));
+                      isApproved &&
+                      Boolean(
+                        leave.rejectionReason?.startsWith('[CANCEL_REQUEST]') ||
+                          leave.rejectionReason?.startsWith('[CANCEL_REQUEST_DATES:')
+                      );
                     const cancelNote = isCancelRequested
-                      ? leave.rejectionReason!.replace(/^\[CANCEL_REQUEST\]\s*/, '')
+                      ? leave.rejectionReason!
+                          .replace(/^\[CANCEL_REQUEST_DATES:([^\]]+)\]\s*/, 'Dates: $1 — ')
+                          .replace(/^\[CANCEL_REQUEST\]\s*/, '')
                       : '';
                     const isMyLeave = leave.userId === user?.id;
                     const canAdminReview = (isAdmin || isSuperAdmin) && !isMyLeave && isPending;
@@ -690,6 +879,8 @@ export default function LeavesPage() {
 
                     const diffTime = Math.abs(new Date(leave.endDate).getTime() - new Date(leave.startDate).getTime());
                     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+                    const partialCancelled = parsePartialCancelled(leave.rejectionReason);
+                    const activeDays = Math.max(0, diffDays - (partialCancelled?.dates.length || 0));
 
                     return (
                       <tr
@@ -736,7 +927,12 @@ export default function LeavesPage() {
 
                         {/* Duration */}
                         <td className="py-3.5 px-4 whitespace-nowrap text-xs font-bold text-[#0F172A] dark:text-slate-200">
-                          {diffDays} {diffDays === 1 ? 'Day' : 'Days'}
+                          <span>{activeDays} {activeDays === 1 ? 'Day' : 'Days'}</span>
+                          {partialCancelled && partialCancelled.dates.length > 0 && (
+                            <span className="block text-[10px] font-semibold text-amber-600 dark:text-amber-400">
+                              ({partialCancelled.dates.length} cancelled)
+                            </span>
+                          )}
                         </td>
 
                         {/* Applied On */}
@@ -957,6 +1153,7 @@ export default function LeavesPage() {
               <DatePicker
                 label="Date *"
                 required
+                disabledDates={holidayDateMap}
                 value={startDate}
                 onChange={(val) => {
                   setStartDate(val);
@@ -981,6 +1178,7 @@ export default function LeavesPage() {
               <DatePicker
                 label="Start Date *"
                 required
+                disabledDates={holidayDateMap}
                 value={startDate}
                 onChange={(val) => {
                   setStartDate(val);
@@ -993,6 +1191,7 @@ export default function LeavesPage() {
               <DatePicker
                 label="End Date (Optional for single day)"
                 min={startDate}
+                disabledDates={holidayDateMap}
                 value={endDate}
                 onChange={(val) => setEndDate(val)}
               />
@@ -1009,6 +1208,16 @@ export default function LeavesPage() {
                     ? `0.5 Day (${halfDaySession})`
                     : `${selectedDaysCount} ${selectedDaysCount === 1 ? 'Day' : 'Days'}`}
                 </strong>
+              </span>
+            </div>
+          )}
+
+          {conflictingHolidayInSelection && (
+            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-600 dark:text-rose-300 flex items-start gap-2 font-semibold">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>
+                {conflictingHolidayInSelection.holidayDate} is an official holiday (
+                {conflictingHolidayInSelection.reason}). You cannot apply for leave on this date.
               </span>
             </div>
           )}
@@ -1039,7 +1248,12 @@ export default function LeavesPage() {
             >
               Cancel
             </Button>
-            <Button type="submit" variant="primary" isLoading={submitting}>
+            <Button
+              type="submit"
+              variant="primary"
+              isLoading={submitting}
+              disabled={submitting || Boolean(conflictingHolidayInSelection)}
+            >
               Submit Request
             </Button>
           </div>
@@ -1153,6 +1367,33 @@ export default function LeavesPage() {
               <p className="text-sm text-slate-200 leading-relaxed">{detailLeave.reason}</p>
             </div>
 
+            {(() => {
+              const partialInfo = parsePartialCancelled(detailLeave.rejectionReason);
+              if (!partialInfo) return null;
+              return (
+                <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2">
+                  <p className="text-[11px] text-amber-400 font-bold uppercase tracking-wider">
+                    Cancelled Leave Dates ({partialInfo.dates.length})
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {partialInfo.dates.map((d) => (
+                      <span
+                        key={d}
+                        className="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30 line-through"
+                      >
+                        {formatShortDate(d)}
+                      </span>
+                    ))}
+                  </div>
+                  {partialInfo.reason && (
+                    <p className="text-xs text-slate-200 italic">
+                      Reason: “{partialInfo.reason}”
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
+
             {detailLeave.reviewedBy && (
               <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800">
                 <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider mb-1">
@@ -1162,10 +1403,12 @@ export default function LeavesPage() {
                   Reviewed by <strong>{detailLeave.reviewedBy}</strong>
                   {detailLeave.reviewedAt ? ` on ${formatLongDateTime(detailLeave.reviewedAt)}` : ''}.
                 </p>
-                {detailLeave.rejectionReason && (
+                {detailLeave.rejectionReason &&
+                  !detailLeave.rejectionReason.startsWith('[PARTIAL_CANCELLED:') && (
                   <p className="mt-1.5 text-rose-400 italic">
                     “{detailLeave.rejectionReason
-                      .replace(/^\[CANCEL_REQUEST\]\s*/, 'Cancellation Request: ')
+                      .replace(/^\[CANCEL_REQUEST_DATES:([^\]]+)\]\s*/, 'Cancellation Request (Dates: $1): ')
+                      .replace(/^\[CANCEL_REQUEST(?:\|PREV_CANCELLED:[^\]]+)?\]\s*/, 'Cancellation Request: ')
                       .replace(/^\[CANCELLED\]\s*/, 'Cancelled: ')}”
                   </p>
                 )}
@@ -1198,7 +1441,8 @@ export default function LeavesPage() {
                 )}
               {(isAdmin || isSuperAdmin) &&
                 detailLeave.status === 'APPROVED' &&
-                detailLeave.rejectionReason?.startsWith('[CANCEL_REQUEST]') && (
+                (detailLeave.rejectionReason?.startsWith('[CANCEL_REQUEST]') ||
+                  detailLeave.rejectionReason?.startsWith('[CANCEL_REQUEST_DATES:')) && (
                   <>
                     <Button
                       variant="primary"
@@ -1237,10 +1481,61 @@ export default function LeavesPage() {
       >
         <form onSubmit={handleConfirmCancelRequest} className="space-y-4 pt-1">
           {selectedLeaveToCancel && (
-            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-700 dark:text-amber-200">
               <p className="font-bold">{selectedLeaveToCancel.leaveType}</p>
               <p className="opacity-80 mt-0.5">
                 {formatShortDate(selectedLeaveToCancel.startDate)} – {formatShortDate(selectedLeaveToCancel.endDate)}
+              </p>
+            </div>
+          )}
+
+          {cancelableDatesForSelectedLeave.length > 1 && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-100 dark:text-slate-200">
+                  Select Dates to Cancel *
+                </label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectedCancelDates((prev) =>
+                      prev.length === cancelableDatesForSelectedLeave.length
+                        ? []
+                        : [...cancelableDatesForSelectedLeave]
+                    )
+                  }
+                  className="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline cursor-pointer"
+                >
+                  {selectedCancelDates.length === cancelableDatesForSelectedLeave.length
+                    ? 'Clear All'
+                    : 'Select All'}
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {cancelableDatesForSelectedLeave.map((d) => {
+                  const isPicked = selectedCancelDates.includes(d);
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() =>
+                        setSelectedCancelDates((prev) =>
+                          prev.includes(d) ? prev.filter((item) => item !== d) : [...prev, d]
+                        )
+                      }
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${
+                        isPicked
+                          ? 'border-amber-500 bg-amber-500/20 text-amber-700 dark:text-amber-300 ring-1 ring-amber-500'
+                          : 'border-slate-700 bg-white dark:bg-slate-900 text-slate-100 dark:text-slate-300 hover:border-amber-500/50'
+                      }`}
+                    >
+                      {formatShortDate(d)}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Only the selected dates will be cancelled upon Admin approval; remaining dates stay approved.
               </p>
             </div>
           )}

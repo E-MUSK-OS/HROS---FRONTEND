@@ -23,6 +23,7 @@ export interface SelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectE
   size?: 'sm' | 'md' | 'lg';
   placeholder?: string;
   menuMaxHeightClass?: string;
+  menuPlacement?: 'auto' | 'top' | 'bottom';
 }
 
 interface OptionTone {
@@ -88,6 +89,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       size = 'md',
       placeholder = 'Select an option...',
       menuMaxHeightClass,
+      menuPlacement = 'auto',
       id,
       value,
       defaultValue,
@@ -167,23 +169,34 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         : { top: 0, bottom: window.innerHeight, left: 0, right: window.innerWidth };
       const spaceBelow = Math.min(window.innerHeight, bounds.bottom) - rect.bottom - 12;
       const spaceAbove = rect.top - Math.max(0, bounds.top) - 12;
-      const shouldOpenUp = spaceBelow < 220 && spaceAbove > spaceBelow;
+      const shouldOpenUp =
+        menuPlacement === 'top'
+          ? spaceAbove >= 100 || spaceAbove >= spaceBelow
+          : menuPlacement === 'bottom'
+          ? false
+          : spaceBelow < 220 && spaceAbove > spaceBelow;
       const available = shouldOpenUp ? spaceAbove : spaceBelow;
       const searchHeight = shouldShowSearch ? 48 : 0;
       const minHeight = dialogEl ? 110 : 140;
       const viewportCap = Math.min(480, Math.floor(window.innerHeight * 0.7));
       const maxListHeight = Math.max(minHeight, Math.min(viewportCap, available - searchHeight - 16));
 
-      const menuWidth = Math.min(Math.max(rect.width, 160), window.innerWidth - 16);
+      const menuWidth = Math.min(Math.max(rect.width, 140), window.innerWidth - 16);
+      const cardEl = triggerRef.current.closest('.rounded-2xl, .rounded-xl') as HTMLElement | null;
+      const rightLimit = cardEl ? Math.min(window.innerWidth, cardEl.getBoundingClientRect().right) : window.innerWidth;
+      const alignedLeft =
+        rect.left + menuWidth > rightLimit - 8
+          ? Math.max(8, rect.right - menuWidth)
+          : rect.left;
       setMenuCoords({
         top: shouldOpenUp ? undefined : rect.bottom + 6,
         bottom: shouldOpenUp ? window.innerHeight - rect.top + 6 : undefined,
-        left: Math.max(8, Math.min(rect.left, window.innerWidth - menuWidth - 8)),
+        left: Math.max(8, Math.min(alignedLeft, window.innerWidth - menuWidth - 8)),
         width: menuWidth,
         maxListHeight,
         openUpward: shouldOpenUp,
       });
-    }, [shouldShowSearch]);
+    }, [shouldShowSearch, menuPlacement]);
 
     useEffect(() => {
       if (!isOpen) {

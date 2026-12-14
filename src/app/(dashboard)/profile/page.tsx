@@ -369,7 +369,7 @@ export default function ProfilePage() {
 
           {/* Card 2: Team User Code Configuration (Admin Only) */}
           {user?.role === 'ADMIN' && !user?.isSuperAdmin && (
-            <Card className="space-y-4">
+            <Card className="flex-1 flex flex-col space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -425,6 +425,18 @@ export default function ProfilePage() {
                   </div>
                 )}
               </form>
+
+              <div className="flex-1 flex flex-col justify-end pt-1">
+                <div className="p-3.5 rounded-xl bg-[#F0F8FF] dark:bg-slate-850/70 border border-[#C1E8FF]/80 dark:border-slate-800 text-xs space-y-1.5">
+                  <p className="font-bold text-[#052659] dark:text-white flex items-center gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                    <span>Code Assignment &amp; Lock Policy</span>
+                  </p>
+                  <p className="text-[11px] text-[#1E4D7B] dark:text-slate-400 leading-relaxed">
+                    Every team member invited or approved under your workspace automatically receives a unique sequential employee ID (<span className="font-mono font-semibold text-[#052659] dark:text-slate-200">{(userCodePrefix || 'PREFIX').toUpperCase()}-002, -003...</span>) used across tasks, attendance, and payroll.
+                  </p>
+                </div>
+              </div>
             </Card>
           )}
 

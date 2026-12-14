@@ -41,6 +41,7 @@ const MONTHS = [
 interface SalaryDraft {
   basicSalary: string | number;
   dailyHours: string | number;
+  monthlyHours?: number | null;
   workedHours: string | number;
   overtimeHours: string | number;
   fullLeaveDays: string | number;
@@ -62,7 +63,11 @@ function computeSalary(draft: SalaryDraft, month: number, year: number) {
   const daysInMonth = new Date(year, month, 0).getDate() || 30;
   const basicSalary = Math.max(0, Number(draft.basicSalary) || 0);
   const dailyHours = Math.max(0.5, Number(draft.dailyHours) || 8);
-  const monthlyHours = round2(dailyHours * daysInMonth);
+  const baseMonthlyHours = round2(dailyHours * daysInMonth);
+  const monthlyHours =
+    draft.monthlyHours !== undefined && draft.monthlyHours !== null
+      ? round2(Math.max(0, Number(draft.monthlyHours) || 0))
+      : baseMonthlyHours;
   const hasWorkedHours =
     draft.workedHours !== '' && draft.workedHours !== undefined && draft.workedHours !== null;
   const workedHours = hasWorkedHours ? Math.max(0, Number(draft.workedHours) || 0) : monthlyHours;
@@ -76,7 +81,7 @@ function computeSalary(draft: SalaryDraft, month: number, year: number) {
   const otherDeduction = Math.max(0, Number(draft.otherDeduction) || 0);
   const bonus = Math.max(0, Number(draft.bonus) || 0);
 
-  const perHourRate = round2(basicSalary / monthlyHours);
+  const perHourRate = round2(basicSalary / baseMonthlyHours);
   const overtimePay = round2(overtimeHours * perHourRate);
   const leaveDeduction = round2(fullLeaveDays * dailyHours * perHourRate);
   const halfDayDeduction = round2(halfDays * (dailyHours / 2) * perHourRate);
@@ -504,6 +509,10 @@ export default function SalaryPage() {
         nextDrafts[it.user.id] = {
           basicSalary: Number(s.basicSalary) > 0 ? Number(s.basicSalary) : '',
           dailyHours: dHours,
+          monthlyHours:
+            s.monthlyHours !== undefined && s.monthlyHours !== null
+              ? Number(s.monthlyHours)
+              : null,
           workedHours:
             s.workedHours !== undefined && s.workedHours !== null ? Number(s.workedHours) : '',
           overtimeHours: Number(s.overtimeHours) > 0 ? Number(s.overtimeHours) : '',
@@ -561,6 +570,10 @@ export default function SalaryPage() {
     if (!draft) return;
 
     const targetItem = items.find((it) => it.user.id === userId);
+    if (targetItem?.salary?.isSaved && targetItem?.salary?.status === 'PAID') {
+      toastError('Salary has already been marked as PAID and cannot be changed.');
+      return;
+    }
     if (draft.status === 'PAID' && !targetItem?.salary?.sheetUploaded) {
       toastError('Please upload the punching sheet before marking salary as PAID.');
       return;
@@ -867,35 +880,41 @@ export default function SalaryPage() {
           </Card>
         ) : (
           <>
-            {/* User KPI Cards */}
+            {/* User KPI Cards (values hidden as — until status is PAID) */}
+            {(() => {
+              const isPaid = s.status === 'PAID';
+              return (
+                <>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
               <Card className="p-4 sm:p-5">
                 <p className="text-xs font-bold text-slate-400">Basic Salary</p>
                 <p className="text-xl sm:text-2xl font-black text-white mt-1.5 tabular-nums">
-                  {formatCurrency(s.basicSalary)}
+                  {isPaid ? formatCurrency(s.basicSalary) : '—'}
                 </p>
                 <p className="text-[11px] text-slate-400 mt-1">
-                  {calc.dailyHours} hrs/day • {calc.monthlyHours} hrs/mo ({formatCurrency(calc.perHourRate)}/hr)
+                  {isPaid
+                    ? `${calc.dailyHours} hrs/day • ${calc.monthlyHours} hrs/mo (${formatCurrency(calc.perHourRate)}/hr)`
+                    : 'Pending admin payment'}
                 </p>
               </Card>
 
               <Card className="p-4 sm:p-5">
                 <p className="text-xs font-bold text-emerald-500">Overtime Pay</p>
                 <p className="text-xl sm:text-2xl font-black text-emerald-500 mt-1.5 tabular-nums">
-                  +{formatCurrency(calc.overtimePay)}
+                  {isPaid ? `+${formatCurrency(calc.overtimePay)}` : '—'}
                 </p>
                 <p className="text-[11px] text-slate-400 mt-1">
-                  {s.overtimeHours} overtime hrs
+                  {isPaid ? `${s.overtimeHours} overtime hrs` : '—'}
                 </p>
               </Card>
 
               <Card className="p-4 sm:p-5">
                 <p className="text-xs font-bold text-rose-500">Total Cutoff</p>
                 <p className="text-xl sm:text-2xl font-black text-rose-500 mt-1.5 tabular-nums">
-                  -{formatCurrency(calc.totalDeduction)}
+                  {isPaid ? `-${formatCurrency(calc.totalDeduction)}` : '—'}
                 </p>
                 <p className="text-[11px] text-slate-400 mt-1">
-                  Short hours &amp; other deductions
+                  {isPaid ? 'Short hours & other deductions' : '—'}
                 </p>
               </Card>
 
@@ -904,7 +923,7 @@ export default function SalaryPage() {
                   <p className="text-xs font-bold text-brand-400">Net Payable</p>
                   <span
                     className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                      s.status === 'PAID'
+                      isPaid
                         ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
                         : 'bg-amber-500/15 text-amber-500 border border-amber-500/30'
                     }`}
@@ -913,7 +932,7 @@ export default function SalaryPage() {
                   </span>
                 </div>
                 <p className="text-xl sm:text-2xl font-black text-white mt-1.5 tabular-nums">
-                  {formatCurrency(calc.netSalary)}
+                  {isPaid ? formatCurrency(calc.netSalary) : '—'}
                 </p>
                 <p className="text-[11px] text-slate-400 mt-1">
                   {MONTHS[month - 1]} {year}
@@ -930,39 +949,56 @@ export default function SalaryPage() {
                 <div className="p-3.5 rounded-xl bg-slate-850 border border-slate-800 flex justify-between items-center">
                   <span className="text-slate-400">Total Worked Hours</span>
                   <span className="font-bold text-white tabular-nums">
-                    {calc.hasWorkedHours ? `${calc.workedHours}h / ${calc.monthlyHours}h` : `— / ${calc.monthlyHours}h`}
+                    {isPaid
+                      ? calc.hasWorkedHours
+                        ? `${calc.workedHours}h / ${calc.monthlyHours}h`
+                        : `— / ${calc.monthlyHours}h`
+                      : '—'}
                   </span>
                 </div>
                 <div className="p-3.5 rounded-xl bg-slate-850 border border-slate-800 flex justify-between items-center">
-                  <span className="text-slate-400">Short Hours ({calc.shortHours}h)</span>
-                  <span className="font-bold text-rose-500">-{formatCurrency(calc.lessHoursDeduction)}</span>
+                  <span className="text-slate-400">
+                    {isPaid ? `Short Hours (${calc.shortHours}h)` : 'Short Hours'}
+                  </span>
+                  <span className="font-bold text-rose-500">
+                    {isPaid ? `-${formatCurrency(calc.lessHoursDeduction)}` : '—'}
+                  </span>
                 </div>
                 <div className="p-3.5 rounded-xl bg-slate-850 border border-slate-800 flex justify-between items-center">
                   <span className="text-slate-400">Other Deduction</span>
-                  <span className="font-bold text-rose-500">-{formatCurrency(s.otherDeduction)}</span>
+                  <span className="font-bold text-rose-500">
+                    {isPaid ? `-${formatCurrency(s.otherDeduction)}` : '—'}
+                  </span>
                 </div>
                 <div className="p-3.5 rounded-xl bg-slate-850 border border-slate-800 flex justify-between items-center">
                   <span className="text-slate-400">Bonus / Allowance</span>
-                  <span className="font-bold text-emerald-500">+{formatCurrency(s.bonus)}</span>
+                  <span className="font-bold text-emerald-500">
+                    {isPaid ? `+${formatCurrency(s.bonus)}` : '—'}
+                  </span>
                 </div>
                 <div className="p-3.5 rounded-xl bg-slate-850 border border-slate-800 flex justify-between items-center">
                   <span className="text-slate-400">Per Hour Rate</span>
-                  <span className="font-bold text-white">{formatCurrency(calc.perHourRate)} / hr</span>
+                  <span className="font-bold text-white">
+                    {isPaid ? `${formatCurrency(calc.perHourRate)} / hr` : '—'}
+                  </span>
                 </div>
                 <div className="p-3.5 rounded-xl bg-slate-850 border border-slate-800 flex justify-between items-center">
                   <span className="text-slate-400">Overtime Hours (OS Hrs)</span>
                   <span className="font-bold text-emerald-500 tabular-nums">
-                    {s.overtimeHours || 0}h (+{formatCurrency(calc.overtimePay)})
+                    {isPaid ? `${s.overtimeHours || 0}h (+${formatCurrency(calc.overtimePay)})` : '—'}
                   </span>
                 </div>
               </div>
-              {s.remarks && (
+              {isPaid && s.remarks && (
                 <div className="p-3.5 rounded-xl bg-slate-850 border border-slate-800 text-xs">
                   <span className="text-slate-400 font-semibold block mb-1">Admin Remarks:</span>
                   <p className="text-white">{s.remarks}</p>
                 </div>
               )}
             </Card>
+                </>
+              );
+            })()}
 
             {/* Salary History */}
             {history.length > 0 && (
@@ -1007,7 +1043,7 @@ export default function SalaryPage() {
                             Basic
                           </p>
                           <p className="font-semibold text-slate-200 mt-0.5">
-                            {formatCurrency(h.basicSalary)}
+                            {h.status === 'PAID' ? formatCurrency(h.basicSalary) : '—'}
                           </p>
                         </div>
                         <div>
@@ -1015,7 +1051,7 @@ export default function SalaryPage() {
                             Overtime
                           </p>
                           <p className="font-semibold text-emerald-500 mt-0.5">
-                            +{formatCurrency(h.overtimePay)}
+                            {h.status === 'PAID' ? `+${formatCurrency(h.overtimePay)}` : '—'}
                           </p>
                         </div>
                         <div>
@@ -1023,7 +1059,7 @@ export default function SalaryPage() {
                             Cutoff
                           </p>
                           <p className="font-semibold text-rose-500 mt-0.5">
-                            -{formatCurrency(h.totalDeduction)}
+                            {h.status === 'PAID' ? `-${formatCurrency(h.totalDeduction)}` : '—'}
                           </p>
                         </div>
                         <div>
@@ -1031,7 +1067,7 @@ export default function SalaryPage() {
                             Net Salary
                           </p>
                           <p className="font-extrabold text-white mt-0.5">
-                            {formatCurrency(h.netSalary)}
+                            {h.status === 'PAID' ? formatCurrency(h.netSalary) : '—'}
                           </p>
                         </div>
                       </div>
@@ -1065,10 +1101,18 @@ export default function SalaryPage() {
                           <td className="py-3 px-3 font-bold text-white">
                             {MONTHS[(h.month || 1) - 1]} {h.year}
                           </td>
-                          <td className="py-3 px-3 text-slate-300">{formatCurrency(h.basicSalary)}</td>
-                          <td className="py-3 px-3 text-emerald-500">+{formatCurrency(h.overtimePay)}</td>
-                          <td className="py-3 px-3 text-rose-500">-{formatCurrency(h.totalDeduction)}</td>
-                          <td className="py-3 px-3 font-extrabold text-white">{formatCurrency(h.netSalary)}</td>
+                          <td className="py-3 px-3 text-slate-300">
+                            {h.status === 'PAID' ? formatCurrency(h.basicSalary) : '—'}
+                          </td>
+                          <td className="py-3 px-3 text-emerald-500">
+                            {h.status === 'PAID' ? `+${formatCurrency(h.overtimePay)}` : '—'}
+                          </td>
+                          <td className="py-3 px-3 text-rose-500">
+                            {h.status === 'PAID' ? `-${formatCurrency(h.totalDeduction)}` : '—'}
+                          </td>
+                          <td className="py-3 px-3 font-extrabold text-white">
+                            {h.status === 'PAID' ? formatCurrency(h.netSalary) : '—'}
+                          </td>
                           <td className="py-3 px-3">
                             <span
                               className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
@@ -1170,14 +1214,6 @@ export default function SalaryPage() {
                 {MONTHS[month - 1]?.slice(0, 3)} {year}
               </span>
             </span>
-            {activeMonthBatches[0]?.fileName && (
-              <span
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-medium max-w-[260px] truncate"
-                title={activeMonthBatches[0].fileName}
-              >
-                <span className="truncate">{activeMonthBatches[0].fileName}</span>
-              </span>
-            )}
           </div>
 
           <Button
@@ -1430,54 +1466,71 @@ export default function SalaryPage() {
 
                           {/* Status & Actions */}
                           <td className="py-3.5 px-4 align-middle whitespace-nowrap text-center">
-                            <div className="inline-flex items-center justify-center gap-1.5">
-                              <div
-                                className="w-28"
-                                title={
-                                  !it.salary?.sheetUploaded && d.status !== 'PAID'
-                                    ? 'Upload punching sheet first to mark as PAID'
-                                    : undefined
-                                }
-                              >
-                                <Select
-                                  size="sm"
-                                  disabled={!it.salary?.sheetUploaded && d.status !== 'PAID'}
-                                  value={d.status}
-                                  onChange={(e) =>
-                                    updateDraftField(u.id, 'status', e.target.value as 'PENDING' | 'PAID')
-                                  }
-                                  options={
-                                    it.salary?.sheetUploaded || d.status === 'PAID'
-                                      ? [
-                                          { label: 'PENDING', value: 'PENDING' },
-                                          { label: 'PAID', value: 'PAID' },
-                                        ]
-                                      : [{ label: 'PENDING', value: 'PENDING' }]
-                                  }
-                                />
-                              </div>
+                            {(() => {
+                              const isLockedPaid = Boolean(it.salary?.isSaved && it.salary?.status === 'PAID');
+                              return (
+                                <div className="inline-flex items-center justify-center gap-1.5">
+                                  <div
+                                    className="w-28"
+                                    title={
+                                      isLockedPaid
+                                        ? 'Salary is PAID and locked'
+                                        : !it.salary?.sheetUploaded && d.status !== 'PAID'
+                                        ? 'Upload punching sheet first to mark as PAID'
+                                        : undefined
+                                    }
+                                  >
+                                    <Select
+                                      size="sm"
+                                      disabled={isLockedPaid || (!it.salary?.sheetUploaded && d.status !== 'PAID')}
+                                      value={d.status}
+                                      onChange={(e) =>
+                                        updateDraftField(u.id, 'status', e.target.value as 'PENDING' | 'PAID')
+                                      }
+                                      options={
+                                        it.salary?.sheetUploaded || d.status === 'PAID'
+                                          ? [
+                                              { label: 'PENDING', value: 'PENDING' },
+                                              { label: 'PAID', value: 'PAID' },
+                                            ]
+                                          : [{ label: 'PENDING', value: 'PENDING' }]
+                                      }
+                                    />
+                                  </div>
 
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="h-8 px-3 !text-xs"
-                                onClick={() => setDetailItem(it)}
-                                icon={<Eye className="w-3.5 h-3.5" />}
-                              >
-                                Details
-                              </Button>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-8 px-3 !text-xs"
+                                    onClick={() => setDetailItem(it)}
+                                    icon={<Eye className="w-3.5 h-3.5" />}
+                                  >
+                                    Details
+                                  </Button>
 
-                              <Button
-                                variant={d.isDirty ? 'primary' : 'outline'}
-                                size="sm"
-                                className="h-8 px-3 !text-xs"
-                                isLoading={savingUserId === u.id}
-                                onClick={() => handleSaveRow(u.id, u.fullName)}
-                                icon={<Save className="w-3.5 h-3.5" />}
-                              >
-                                {d.isDirty ? 'Save' : d.isSaved ? 'Saved' : 'Save'}
-                              </Button>
-                            </div>
+                                  {isLockedPaid ? (
+                                    <span
+                                      title="Paid salary cannot be changed"
+                                      className="inline-flex items-center gap-1 h-8 px-3 rounded-xl text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 select-none"
+                                    >
+                                      <Lock className="w-3.5 h-3.5" />
+                                      Locked
+                                    </span>
+                                  ) : (
+                                    <Button
+                                      variant={d.isDirty ? 'primary' : 'outline'}
+                                      size="sm"
+                                      className="h-8 px-3 !text-xs"
+                                      isLoading={savingUserId === u.id}
+                                      onClick={() => handleSaveRow(u.id, u.fullName)}
+                                      icon={<Save className="w-3.5 h-3.5" />}
+                                    >
+                                      {d.isDirty ? 'Save' : d.isSaved ? 'Saved' : 'Save'}
+                                    </Button>
+                                  )}
+                                </div>
+                              );
+                            })()}
                           </td>
                         </tr>
                       );
@@ -1503,19 +1556,27 @@ export default function SalaryPage() {
           const u = detailItem.user;
           const d = modalDraft;
           const calc = computeSalary(d, month, year);
+          const isLockedPaid = Boolean(detailItem.salary?.isSaved && detailItem.salary?.status === 'PAID');
 
           return (
             <div className="space-y-4">
+              {isLockedPaid && (
+                <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-400 flex items-center gap-2 font-semibold">
+                  <Lock className="w-3.5 h-3.5 shrink-0" />
+                  <span>This salary is marked as PAID and cannot be modified.</span>
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
                   <label className="text-slate-400 font-semibold block mb-1">Bonus / Allowance</label>
                   <input
                     type="number"
                     min={0}
+                    disabled={isLockedPaid}
                     placeholder="0"
                     value={d.bonus}
                     onChange={(e) => setModalDraft((prev) => (prev ? { ...prev, bonus: e.target.value } : prev))}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white disabled:opacity-60 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   />
                 </div>
                 <div>
@@ -1523,10 +1584,11 @@ export default function SalaryPage() {
                   <input
                     type="number"
                     min={0}
+                    disabled={isLockedPaid}
                     placeholder="0"
                     value={d.otherDeduction}
                     onChange={(e) => setModalDraft((prev) => (prev ? { ...prev, otherDeduction: e.target.value } : prev))}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white disabled:opacity-60 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   />
                 </div>
               </div>
@@ -1535,10 +1597,11 @@ export default function SalaryPage() {
                 <label className="text-xs text-slate-400 font-semibold block mb-1">Remarks / Notes</label>
                 <textarea
                   rows={2}
+                  disabled={isLockedPaid}
                   value={d.remarks}
                   onChange={(e) => setModalDraft((prev) => (prev ? { ...prev, remarks: e.target.value } : prev))}
                   placeholder="Optional note for employee..."
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white disabled:opacity-60"
                 />
               </div>
 
@@ -1585,18 +1648,20 @@ export default function SalaryPage() {
                 >
                   Close
                 </Button>
-                <Button
-                  variant="primary"
-                  isLoading={savingUserId === u.id}
-                  onClick={async () => {
-                    await handleSaveRow(u.id, u.fullName, d);
-                    setDetailItem(null);
-                    setModalDraft(null);
-                  }}
-                  icon={<Save className="w-4 h-4" />}
-                >
-                  Save Salary
-                </Button>
+                {!isLockedPaid && (
+                  <Button
+                    variant="primary"
+                    isLoading={savingUserId === u.id}
+                    onClick={async () => {
+                      await handleSaveRow(u.id, u.fullName, d);
+                      setDetailItem(null);
+                      setModalDraft(null);
+                    }}
+                    icon={<Save className="w-4 h-4" />}
+                  >
+                    Save Salary
+                  </Button>
+                )}
               </div>
             </div>
           );

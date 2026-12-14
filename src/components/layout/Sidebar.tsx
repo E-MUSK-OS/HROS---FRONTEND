@@ -243,7 +243,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
                     key={item.name}
                     href={item.href}
                     onClick={() => onClose?.()}
-                    className={`relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-150 ${active
+                    className={`sidebar-liquid-item relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] hover:-translate-y-0.5 ${active
                         ? 'bg-[#C1E8FF]/85 dark:bg-[#2563EB]/25 text-[#021024] dark:text-white border border-[#5483B3]/60 dark:border-[#7DA0CA]/45 backdrop-blur-md font-bold shadow-[0_6px_18px_-6px_rgba(37,99,235,0.35)]'
                         : 'text-[#1E4D7B] dark:text-[#7DA0CA] font-medium hover:text-[#021024] dark:hover:text-white hover:bg-[#C1E8FF]/45 dark:hover:bg-white/10 hover:border-[#7DA0CA]/35 dark:hover:border-white/15 border border-transparent'
                       } ${collapsed ? 'justify-center' : ''}`}
@@ -279,7 +279,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
                       key={item.name}
                       href={item.href}
                       onClick={() => onClose?.()}
-                      className={`relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-150 ${active
+                      className={`sidebar-liquid-item relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] hover:-translate-y-0.5 ${active
                           ? 'bg-[#C1E8FF]/85 dark:bg-[#2563EB]/25 text-[#021024] dark:text-white border border-[#5483B3]/60 dark:border-[#7DA0CA]/45 backdrop-blur-md font-bold shadow-[0_6px_18px_-6px_rgba(37,99,235,0.35)]'
                           : 'text-[#1E4D7B] dark:text-[#7DA0CA] font-medium hover:text-[#021024] dark:hover:text-white hover:bg-[#C1E8FF]/45 dark:hover:bg-white/10 hover:border-[#7DA0CA]/35 dark:hover:border-white/15 border border-transparent'
                         } ${collapsed ? 'justify-center' : ''}`}
@@ -302,8 +302,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
             {isAdmin && (
               <div>
                 {!collapsed && (
-                  <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-brand-300 mb-2 flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-brand-400"></span>
+                  <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-brand-300 mb-2">
                     Administration
                   </p>
                 )}
@@ -316,7 +315,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
                         key={item.name}
                         href={item.href}
                         onClick={() => onClose?.()}
-                        className={`relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-150 ${active
+                        className={`sidebar-liquid-item relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] hover:-translate-y-0.5 ${active
                             ? 'bg-[#C1E8FF]/85 dark:bg-[#2563EB]/25 text-[#021024] dark:text-white border border-[#5483B3]/60 dark:border-[#7DA0CA]/45 backdrop-blur-md font-bold shadow-[0_6px_18px_-6px_rgba(37,99,235,0.35)]'
                             : 'text-[#1E4D7B] dark:text-[#7DA0CA] font-medium hover:text-[#021024] dark:hover:text-white hover:bg-[#C1E8FF]/45 dark:hover:bg-white/10 hover:border-[#7DA0CA]/35 dark:hover:border-white/15 border border-transparent'
                           } ${collapsed ? 'justify-center' : ''}`}

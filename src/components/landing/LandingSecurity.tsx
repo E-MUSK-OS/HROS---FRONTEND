@@ -290,13 +290,13 @@ export function LandingSecurity() {
         {/* Interactive Security Architecture Composition */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
           {/* Left: Interactive Layer Selector (Desktop) + Inline Accordion (Mobile) */}
-          <div className="lg:col-span-6 space-y-3">
+          <div className="lg:col-span-6 flex flex-col justify-between gap-3 h-full">
             {SECURITY_LAYERS.map((layer) => {
               const Icon = layer.icon;
               const isSelected = layer.id === selectedId;
               const isMobileOpen = layer.id === mobileOpenId;
               return (
-                <div key={layer.id} className="space-y-2">
+                <div key={layer.id} className="space-y-2 lg:flex-1 flex flex-col">
                   <button
                     type="button"
                     onMouseEnter={() => setSelectedId(layer.id)}
@@ -306,7 +306,7 @@ export function LandingSecurity() {
                       setMobileOpenId((prev) => (prev === layer.id ? null : layer.id));
                     }}
                     aria-expanded={isMobileOpen}
-                    className={`w-full text-left p-4 sm:p-5 rounded-2xl transition-all cursor-pointer flex items-start gap-3.5 sm:gap-4 ${
+                    className={`w-full lg:flex-1 text-left p-4 sm:p-5 rounded-2xl transition-all cursor-pointer flex items-start gap-3.5 sm:gap-4 ${
                       isSelected || isMobileOpen
                         ? `${styles.glassPanelStrong} border-[#2563EB]/50 dark:border-[#C1E8FF]/40`
                         : `${styles.glassPanel} opacity-85 hover:opacity-100`

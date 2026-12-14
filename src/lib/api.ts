@@ -458,6 +458,54 @@ export const api = {
       }),
   },
 
+  // Company Holidays (GET all roles, POST/PUT/DELETE admin only)
+  holidays: {
+    list: (params?: { month?: number; year?: number }) =>
+      fetcher<{
+        holidays: Array<{
+          id: string;
+          holidayDate: string;
+          reason: string;
+          isPaid: boolean;
+          createdBy?: string | null;
+          createdAt?: string;
+        }>;
+      }>(`/holidays${buildQueryString(params)}`),
+    create: (data: { date?: string; dates?: string[]; reason: string; isPaid: boolean }) =>
+      fetcher<{
+        holidays: Array<{
+          id: string;
+          holidayDate: string;
+          reason: string;
+          isPaid: boolean;
+        }>;
+        recalculatedCount: number;
+      }>('/holidays', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    update: (
+      id: string,
+      data: { holidayDate?: string; reason?: string; isPaid?: boolean }
+    ) =>
+      fetcher<{
+        holiday: {
+          id: string;
+          holidayDate: string;
+          reason: string;
+          isPaid: boolean;
+        };
+        recalculatedCount: number;
+      }>(`/holidays/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
+    delete: (id: string) =>
+      fetcher<{ message: string; recalculatedCount: number }>(`/holidays/${id}`, {
+        method: 'DELETE',
+      }),
+  },
+
   // Leave & Holiday Permissions
   leaves: {
     list: (params?: { status?: string; myOnly?: boolean }) =>
@@ -482,10 +530,10 @@ export const api = {
         method: 'PATCH',
         body: JSON.stringify({ rejectionReason }),
       }),
-    requestCancel: (id: string, cancelReason: string) =>
+    requestCancel: (id: string, cancelReason: string, cancelDates?: string[]) =>
       fetcher<{ leave: any }>(`/leaves/${id}/cancel-request`, {
         method: 'POST',
-        body: JSON.stringify({ cancelReason }),
+        body: JSON.stringify({ cancelReason, ...(cancelDates && cancelDates.length > 0 ? { cancelDates } : {}) }),
       }),
     approveCancel: (id: string) =>
       fetcher<{ message: string }>(`/leaves/${id}/approve-cancel`, {

@@ -451,8 +451,8 @@ export default function TaskDetailsPage() {
             </Button>
           )}
 
-          {/* Submit Progress Report (Employees only) */}
-          {!isAdmin && (
+          {/* Submit Progress Report (Assignee only, hidden when completed) */}
+          {!isAdmin && isAssignee && !isTaskCompleted && (
             <Button
               variant="outline"
               size="sm"
@@ -479,8 +479,8 @@ export default function TaskDetailsPage() {
             </Button>
           )}
 
-          {/* Delete Task - Visible ONLY to the creator of the task */}
-          {isCreator && (
+          {/* Delete Task - Visible ONLY to the creator when task is not completed */}
+          {isCreator && !isTaskCompleted && (
             <Button
               variant="outline"
               size="sm"

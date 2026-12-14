@@ -81,28 +81,24 @@ export function PriorityBadge({ priority }: { priority: string }) {
     case 'URGENT':
       return (
         <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-500/15 border border-amber-500/35 px-2.5 py-0.5 rounded-md whitespace-nowrap shrink-0">
-          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
           URGENT
         </span>
       );
     case 'HIGH':
       return (
         <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-500/15 border border-rose-500/35 px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
-          <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0"></span>
           HIGH
         </span>
       );
     case 'MEDIUM':
       return (
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 dark:text-blue-300 bg-blue-500/15 border border-blue-500/35 px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
-          <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0"></span>
           MEDIUM
         </span>
       );
     case 'LOW':
       return (
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1E4D7B] dark:text-[#7DA0CA] bg-slate-500/10 border border-slate-500/25 px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#5483B3] shrink-0"></span>
           LOW
         </span>
       );

@@ -126,10 +126,10 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
           {onMobileMenuToggle && (
             <button
               onClick={onMobileMenuToggle}
-              className="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center p-2 text-[#052659] dark:text-[#C1E8FF] hover:bg-[#C1E8FF]/40 dark:hover:bg-white/10 rounded-xl border border-[#7DA0CA]/40 dark:border-white/15 shrink-0 transition-colors touch-manipulation"
+              className="lg:hidden w-9 h-9 flex items-center justify-center text-[#052659] dark:text-[#C1E8FF] hover:bg-[#C1E8FF]/40 dark:hover:bg-white/10 rounded-xl border border-[#7DA0CA]/40 dark:border-white/15 shrink-0 transition-colors touch-manipulation"
               aria-label="Open mobile navigation menu"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-4 h-4" />
             </button>
           )}
 
@@ -159,11 +159,11 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
               setIsNotifOpen(true);
               setUnreadCount(0);
             }}
-            className="relative min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 sm:p-2.5 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-800 transition shadow-sm shrink-0 touch-manipulation"
+            className="relative w-9 h-9 sm:w-auto sm:h-auto sm:p-2.5 flex items-center justify-center text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-800 transition shadow-sm shrink-0 touch-manipulation"
             title="Notifications"
             aria-label="Notifications"
           >
-            <Bell className="w-5 h-5" />
+            <Bell className="w-4 h-4 sm:w-5 sm:h-5" />
             {unreadCount > 0 && (
               <span
                 className="notif-badge absolute -top-1 -right-1 min-w-[19px] h-[19px] px-1 bg-red-500 text-white text-[10px] font-extrabold rounded-full flex items-center justify-center ring-2 ring-white dark:ring-slate-900 shadow-sm pointer-events-none"
@@ -191,11 +191,11 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
                   <img
                     src={user.avatarUrl}
                     alt={user.fullName}
-                    className="w-8 h-8 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shadow-xs"
+                    className="w-9 h-9 sm:w-8 sm:h-8 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shadow-xs"
                   />
                 ) : (
                   <div
-                    className="top-nav-avatar-box avatar-badge w-8 h-8 rounded-xl bg-[#052659] dark:bg-blue-600 flex items-center justify-center text-xs font-black shadow-xs tracking-wider !text-white text-white"
+                    className="top-nav-avatar-box avatar-badge w-9 h-9 sm:w-8 sm:h-8 rounded-xl bg-[#052659] dark:bg-blue-600 flex items-center justify-center text-xs font-black shadow-xs tracking-wider !text-white text-white"
                     style={{ color: '#FFFFFF' }}
                   >
                     <span className="top-nav-avatar-initials !text-white text-white font-black" style={{ color: '#FFFFFF' }}>

@@ -2,6 +2,38 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Liquid animated hover effect for Sidebar navigation links */
+.sidebar-liquid-item {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.sidebar-liquid-item::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(
+    120% 140% at 15% 50%,
+    rgba(37, 99, 235, 0.22) 0%,
+    rgba(193, 232, 255, 0.28) 45%,
+    transparent 80%
+  );
+  transform: translateX(-105%) scale(0.92);
+  opacity: 0;
+  transition:
+    transform 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 320ms ease;
+  pointer-events: none;
+}
+
+.sidebar-liquid-item:hover::after {
+  transform: translateX(0%) scale(1.04);
+  opacity: 1;
+}
+
 :root {
   /* ==========================================================================
      LIGHT MODE (Arctic Ice & Diamond White Canvas + Sapphire & Midnight Text)

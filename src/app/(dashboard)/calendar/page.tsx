@@ -12,8 +12,10 @@ import { DatePicker } from '@/components/ui/DatePicker';
 import { TimePicker } from '@/components/ui/TimePicker';
 import { useToast } from '@/components/ui/Toast';
 import { showDesktopNotification, playNotificationChime } from '@/lib/pushManager';
+import { HolidayPanel, HolidayItem } from '@/components/calendar/HolidayPanel';
 import {
   Calendar as CalendarIcon,
+  CalendarDays,
   Clock,
   Plus,
   Phone,
@@ -122,7 +124,7 @@ const deduplicateEvents = (list: CalendarEvent[]): CalendarEvent[] => {
 };
 
 export default function CalendarPage() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const { socket } = useSocket();
   const { success, error: toastError, info } = useToast();
 
@@ -130,6 +132,13 @@ export default function CalendarPage() {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Holiday Management & Visibility State
+  const [holidays, setHolidays] = useState<HolidayItem[]>([]);
+  const [holidaysLoading, setHolidaysLoading] = useState(true);
+  const [rightPanelMode, setRightPanelMode] = useState<'REMINDERS' | 'HOLIDAY'>('REMINDERS');
+  const [selectedHolidayDates, setSelectedHolidayDates] = useState<string[]>([]);
+  const [savingHoliday, setSavingHoliday] = useState(false);
 
   // Filter
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
@@ -172,6 +181,87 @@ export default function CalendarPage() {
   useEffect(() => {
     fetchMonthEvents();
   }, [fetchMonthEvents]);
+
+  // Fetch all holidays for the current month (all roles)
+  const fetchMonthHolidays = useCallback(async () => {
+    try {
+      setHolidaysLoading(true);
+      const res = await api.holidays.list({
+        month: currentMonth + 1,
+        year: currentYear,
+      });
+      setHolidays(res.holidays || []);
+    } catch (err: any) {
+      toastError(err.message || 'Failed to load holidays');
+    } finally {
+      setHolidaysLoading(false);
+    }
+  }, [currentMonth, currentYear, toastError]);
+
+  useEffect(() => {
+    fetchMonthHolidays();
+  }, [fetchMonthHolidays]);
+
+  const toggleHolidayDateSelection = (dateKey: string) => {
+    setSelectedHolidayDates((prev) =>
+      prev.includes(dateKey) ? prev.filter((d) => d !== dateKey) : [...prev, dateKey]
+    );
+  };
+
+  const handleSaveHolidays = async (payload: {
+    editingId: string | null;
+    dates: string[];
+    reason: string;
+    isPaid: boolean;
+  }) => {
+    try {
+      setSavingHoliday(true);
+      if (payload.editingId) {
+        const res = await api.holidays.update(payload.editingId, {
+          holidayDate: payload.dates[0],
+          reason: payload.reason,
+          isPaid: payload.isPaid,
+        });
+        success(
+          res.recalculatedCount > 0
+            ? `Holiday updated and ${res.recalculatedCount} salary record(s) recalculated.`
+            : 'Holiday updated.'
+        );
+      } else {
+        const res = await api.holidays.create({
+          dates: payload.dates,
+          reason: payload.reason,
+          isPaid: payload.isPaid,
+        });
+        setSelectedHolidayDates([]);
+        success(
+          res.recalculatedCount > 0
+            ? `Holiday saved and ${res.recalculatedCount} salary record(s) recalculated.`
+            : 'Holiday saved.'
+        );
+      }
+      await fetchMonthHolidays();
+    } catch (err: any) {
+      toastError(err.message || 'Failed to save holiday');
+    } finally {
+      setSavingHoliday(false);
+    }
+  };
+
+  const handleDeleteHoliday = async (holiday: HolidayItem) => {
+    if (!confirm(`Delete holiday "${holiday.reason}" on ${holiday.holidayDate}?`)) return;
+    try {
+      const res = await api.holidays.delete(holiday.id);
+      success(
+        res.recalculatedCount > 0
+          ? `Holiday deleted and ${res.recalculatedCount} salary record(s) recalculated.`
+          : 'Holiday deleted.'
+      );
+      await fetchMonthHolidays();
+    } catch (err: any) {
+      toastError(err.message || 'Failed to delete holiday');
+    }
+  };
 
   // Real-time Socket.IO listeners
   useEffect(() => {
@@ -283,6 +373,17 @@ export default function CalendarPage() {
 
     return days;
   }, [currentYear, currentMonth]);
+
+  // Group holidays by YYYY-MM-DD
+  const holidaysByDate = useMemo(() => {
+    const map: Record<string, HolidayItem> = {};
+    for (const h of holidays) {
+      map[h.holidayDate] = h;
+    }
+    return map;
+  }, [holidays]);
+
+  const selectedDayHoliday = holidaysByDate[selectedDateKey] || null;
 
   // Group events by local dateKey (YYYY-MM-DD)
   const eventsByDate = useMemo(() => {
@@ -497,6 +598,21 @@ export default function CalendarPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            {isAdmin && (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() =>
+                  setRightPanelMode((prev) => (prev === 'HOLIDAY' ? 'REMINDERS' : 'HOLIDAY'))
+                }
+                icon={<CalendarDays className="w-4 h-4 text-white" />}
+                className={`shadow-sm ${
+                  rightPanelMode === 'HOLIDAY' ? 'ring-2 ring-brand-400 ring-offset-2 ring-offset-slate-900' : ''
+                }`}
+              >
+                Holiday
+              </Button>
+            )}
             <Button
               variant="primary"
               size="sm"
@@ -565,6 +681,9 @@ export default function CalendarPage() {
             <div className="grid grid-cols-7 gap-1 sm:gap-2">
               {calendarGrid.map((item, idx) => {
                 const isSelected = item.dateKey === selectedDateKey;
+                const isHolidaySelected =
+                  isAdmin && rightPanelMode === 'HOLIDAY' && selectedHolidayDates.includes(item.dateKey);
+                const dayHoliday = holidaysByDate[item.dateKey];
                 const isToday = item.dateKey === todayKey;
                 const isPast = item.dateKey < todayKey;
                 const dayEvents = eventsByDate[item.dateKey] || [];
@@ -573,10 +692,18 @@ export default function CalendarPage() {
                 return (
                   <div
                     key={idx}
-                    onClick={() => setSelectedDate(item.date)}
+                    onClick={() => {
+                      if (isAdmin && rightPanelMode === 'HOLIDAY') {
+                        toggleHolidayDateSelection(item.dateKey);
+                      }
+                      setSelectedDate(item.date);
+                    }}
                     onDoubleClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
+                      if (isAdmin && rightPanelMode === 'HOLIDAY') {
+                        return;
+                      }
                       setSelectedDate(item.date);
                       if (item.date.getMonth() !== currentMonth) {
                         setCurrentDate(new Date(item.date.getFullYear(), item.date.getMonth(), 1));
@@ -588,15 +715,25 @@ export default function CalendarPage() {
                       handleOpenCreateModal(item.date);
                     }}
                     title={
-                      isPast
+                      isAdmin && rightPanelMode === 'HOLIDAY'
+                        ? `Click to ${isHolidaySelected ? 'unselect' : 'select'} ${item.dateKey} for holiday`
+                        : dayHoliday
+                        ? `${dayHoliday.isPaid ? 'Paid Holiday' : 'Unpaid Holiday'}: ${dayHoliday.reason}`
+                        : isPast
                         ? 'Past date (view only)'
                         : isToday
                         ? 'Today • Double-click to schedule reminder'
                         : 'Double-click to schedule reminder'
                     }
                     className={`h-11 sm:h-auto sm:min-h-[82px] p-0.5 sm:p-2 rounded-xl sm:rounded-2xl border transition-all flex flex-col items-center justify-center sm:items-stretch sm:justify-between relative group cursor-pointer select-none ${
-                      isSelected
+                      isHolidaySelected
+                        ? 'border-2 border-amber-500 bg-amber-500/15 dark:bg-amber-500/20 shadow-md ring-2 ring-amber-500/40'
+                        : isSelected
                         ? 'border-2 border-brand-600 dark:border-brand-400 bg-brand-500/10 dark:bg-brand-500/20 shadow-md ring-2 ring-brand-500/40'
+                        : dayHoliday
+                        ? dayHoliday.isPaid
+                          ? 'border-emerald-500/50 bg-emerald-500/5 dark:bg-emerald-500/10 hover:border-emerald-500'
+                          : 'border-rose-500/50 bg-rose-500/5 dark:bg-rose-500/10 hover:border-rose-500'
                         : isToday
                         ? 'border-2 border-brand-500/70 bg-white dark:bg-slate-850 shadow-xs'
                         : isPast
@@ -630,9 +767,22 @@ export default function CalendarPage() {
                       )}
                     </div>
 
-                    {/* Desktop Event Preview Pills */}
+                    {/* Desktop Event & Holiday Preview Pills */}
                     <div className="hidden sm:block space-y-1 mt-1 overflow-hidden">
-                      {dayEvents.slice(0, 2).map((ev) => {
+                      {dayHoliday && (
+                        <div
+                          title={`${dayHoliday.isPaid ? 'Paid Holiday' : 'Unpaid Holiday'}: ${dayHoliday.reason}`}
+                          className={`calendar-event-pill text-[10px] font-bold flex items-center gap-1 px-1.5 py-0.5 rounded-md truncate ${
+                            dayHoliday.isPaid
+                              ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+                              : 'bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/30'
+                          }`}
+                        >
+                          <CalendarDays className="w-2.5 h-2.5 shrink-0" />
+                          <span className="truncate">{dayHoliday.reason}</span>
+                        </div>
+                      )}
+                      {dayEvents.slice(0, dayHoliday ? 1 : 2).map((ev) => {
                         const catKey = ((ev.category || 'GENERAL').toUpperCase()) as keyof typeof CATEGORY_CONFIG;
                         const cfg = CATEGORY_CONFIG[catKey] || CATEGORY_CONFIG.GENERAL;
                         const Icon = cfg.icon || Clock;
@@ -661,9 +811,16 @@ export default function CalendarPage() {
                       })}
                     </div>
 
-                    {/* Mobile Event Dots (Clean, Compact, Native) */}
-                    {hasEvents && (
+                    {/* Mobile Event & Holiday Dots (Clean, Compact, Native) */}
+                    {(hasEvents || dayHoliday) && (
                       <div className="flex sm:hidden items-center justify-center gap-1 mt-0.5">
+                        {dayHoliday && (
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                              dayHoliday.isPaid ? 'bg-emerald-500' : 'bg-rose-500'
+                            }`}
+                          />
+                        )}
                         {dayEvents.slice(0, 3).map((ev, i) => (
                           <span
                             key={i}
@@ -680,9 +837,56 @@ export default function CalendarPage() {
           </Card>
         </div>
 
-        {/* Right Column: Selected Day Schedule & Timeline (5 cols) */}
+        {/* Right Column: Selected Day Schedule & Timeline / Holiday Panel (5 cols) */}
         <div className="lg:col-span-5 flex flex-col">
           <Card className="p-2.5 sm:p-6 space-y-3 sm:space-y-5 h-full flex flex-col">
+            {/* Admin Panel Mode Toggle: Reminders vs Holiday */}
+            {isAdmin && (
+              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-850 dark:bg-slate-950/60 border border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setRightPanelMode('REMINDERS')}
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-bold transition cursor-pointer ${
+                    rightPanelMode === 'REMINDERS'
+                      ? 'bg-white dark:bg-slate-800 text-brand-600 dark:text-white shadow-xs'
+                      : 'text-slate-300 dark:text-slate-400 hover:text-slate-50 dark:hover:text-white'
+                  }`}
+                >
+                  <Bell className="w-3.5 h-3.5" />
+                  <span>Reminders</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRightPanelMode('HOLIDAY')}
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-bold transition cursor-pointer ${
+                    rightPanelMode === 'HOLIDAY'
+                      ? 'bg-white dark:bg-slate-800 text-brand-600 dark:text-white shadow-xs'
+                      : 'text-slate-300 dark:text-slate-400 hover:text-slate-50 dark:hover:text-white'
+                  }`}
+                >
+                  <CalendarDays className="w-3.5 h-3.5" />
+                  <span>Holiday</span>
+                </button>
+              </div>
+            )}
+
+            {isAdmin && rightPanelMode === 'HOLIDAY' ? (
+              <HolidayPanel
+                monthLabel={monthNames[currentMonth]}
+                year={currentYear}
+                holidays={holidays}
+                selectedDates={selectedHolidayDates}
+                onRemoveSelectedDate={(d) =>
+                  setSelectedHolidayDates((prev) => prev.filter((item) => item !== d))
+                }
+                onClearSelectedDates={() => setSelectedHolidayDates([])}
+                onSaveHolidays={handleSaveHolidays}
+                onDeleteHoliday={handleDeleteHoliday}
+                saving={savingHoliday}
+                loading={holidaysLoading}
+              />
+            ) : (
+              <>
             {/* Selected Date Header */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
               <div>
@@ -714,6 +918,36 @@ export default function CalendarPage() {
                 </Button>
               )}
             </div>
+
+            {/* Read-only Holiday Banner for Selected Date (Visible to All Roles) */}
+            {selectedDayHoliday && (
+              <div
+                className={`p-3 rounded-xl border flex items-center justify-between gap-2 ${
+                  selectedDayHoliday.isPaid
+                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+                    : 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300'
+                }`}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <CalendarDays className="w-4 h-4 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold truncate">{selectedDayHoliday.reason}</p>
+                    <p className="text-[11px] opacity-85">
+                      {selectedDayHoliday.isPaid ? 'Paid Holiday' : 'Unpaid Holiday'}
+                    </p>
+                  </div>
+                </div>
+                <span
+                  className={`text-[10px] px-2 py-0.5 rounded-full font-bold shrink-0 ${
+                    selectedDayHoliday.isPaid
+                      ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-200'
+                      : 'bg-rose-500/20 text-rose-700 dark:text-rose-200'
+                  }`}
+                >
+                  {selectedDayHoliday.isPaid ? 'Paid' : 'Unpaid'}
+                </span>
+              </div>
+            )}
 
             {/* Category Filter Pills */}
             <div className="flex flex-wrap items-center gap-1.5">
@@ -927,6 +1161,8 @@ export default function CalendarPage() {
                   })}
                 </div>
               </div>
+            )}
+              </>
             )}
           </Card>
         </div>

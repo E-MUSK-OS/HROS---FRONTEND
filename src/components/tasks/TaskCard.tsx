@@ -182,7 +182,7 @@ export function TaskCard({
               <Forward className="w-2.5 h-2.5" /> Forward
             </button>
           )}
-          {isCreator && onDelete && (
+          {isCreator && t.status !== 'COMPLETED' && onDelete && (
             <button
               type="button"
               onClick={(e) => {
@@ -215,6 +215,7 @@ export function TaskCard({
           >
             <Select
               size="sm"
+              menuPlacement="top"
               value={t.status}
               onChange={(e) => onStatusChange(t.id, e.target.value)}
               options={[

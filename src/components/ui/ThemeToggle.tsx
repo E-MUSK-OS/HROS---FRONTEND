@@ -19,7 +19,8 @@ export function ThemeToggle({
       type="button"
       onClick={toggleTheme}
       className={cn(
-        'relative inline-flex items-center gap-2 p-2 rounded-xl transition-all duration-200',
+        'relative inline-flex items-center justify-center gap-2 rounded-xl transition-all duration-200',
+        showLabel ? 'px-3 py-2' : 'w-9 h-9 sm:w-auto sm:h-auto sm:p-2',
         'bg-slate-900 border border-slate-750 text-slate-300 hover:text-slate-100 hover:border-slate-600',
         'focus:outline-none focus:ring-2 focus:ring-brand-500/50 shadow-sm active:scale-95 select-none',
         className

@@ -54,6 +54,7 @@ export default function TasksPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('');
   const [projectIdFilter, setProjectIdFilter] = useState('');
+  const [dateFilter, setDateFilter] = useState('');
 
   // Dropdown reference data
   const [projectsList, setProjectsList] = useState<any[]>([]);
@@ -332,6 +333,22 @@ export default function TasksPage() {
     }
   };
 
+  const toLocalDateKey = (raw?: string | null): string => {
+    if (!raw) return '';
+    const d = new Date(raw);
+    if (Number.isNaN(d.getTime())) return '';
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+
+  const displayedTasks = dateFilter
+    ? tasks.filter(
+        (t) =>
+          toLocalDateKey(t.dueDate) === dateFilter ||
+          toLocalDateKey(t.startedAt) === dateFilter ||
+          toLocalDateKey(t.createdAt) === dateFilter
+      )
+    : tasks;
+
   const KANBAN_PREVIEW_LIMIT = 3;
 
   const KANBAN_COLUMNS = [
@@ -402,7 +419,7 @@ export default function TasksPage() {
           />
         </form>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
           <Select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -435,6 +452,14 @@ export default function TasksPage() {
               ...projectsList.map((p) => ({ label: p.name, value: p.id })),
             ]}
           />
+
+          <DatePicker
+            size="sm"
+            clearable
+            placeholder="Filter by date..."
+            value={dateFilter}
+            onChange={setDateFilter}
+          />
         </div>
       </div>
 
@@ -447,9 +472,9 @@ export default function TasksPage() {
         </div>
       ) : viewMode === 'kanban' ? (
         /* Kanban Board View */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch lg:h-[calc(100vh-225px)]">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
           {KANBAN_COLUMNS.map((col) => {
-            const rawColTasks = tasks.filter((t) => t.status === col.key);
+            const rawColTasks = displayedTasks.filter((t) => t.status === col.key);
             const colTasks = [...rawColTasks].sort((a, b) => {
               const aTime = new Date(
                 col.key === 'COMPLETED'
@@ -495,15 +520,14 @@ export default function TasksPage() {
                     }
                   }
                 }}
-                className={`bg-slate-900/60 border rounded-2xl p-3 sm:p-4 flex flex-col min-h-[240px] lg:h-full lg:overflow-hidden transition-all duration-150 ${
+                className={`h-full bg-slate-900/60 border rounded-2xl p-3 sm:p-4 flex flex-col transition-all duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] ${
                   isDropTarget
                     ? 'border-brand-500 ring-2 ring-brand-500/40 bg-brand-500/5'
                     : 'border-slate-800'
                 }`}
               >
                 <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-brand-400"></span>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
                     {col.label}
                   </h3>
                   <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">
@@ -511,9 +535,9 @@ export default function TasksPage() {
                   </span>
                 </div>
 
-                <div className="space-y-2 flex-1 min-h-0 overflow-y-auto pr-0.5">
+                <div className="space-y-2 pr-0.5 flex-1 flex flex-col">
                   {visibleColTasks.length === 0 ? (
-                    <div className="text-center py-8 text-xs text-slate-600">
+                    <div className="flex-1 flex items-center justify-center text-center py-8 text-xs text-slate-600">
                       No tasks in this stage
                     </div>
                   ) : (
@@ -555,7 +579,7 @@ export default function TasksPage() {
                   )}
                 </div>
 
-                <div className="mt-2 pt-2.5 border-t border-slate-200/80 dark:border-slate-800/60 shrink-0">
+                <div className="mt-auto pt-2.5 border-t border-slate-200/80 dark:border-slate-800/60 shrink-0">
                   <Link
                     href={`/tasks/stage/${col.slug}`}
                     className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold !text-[#052659] dark:!text-slate-300 hover:!text-[#021024] dark:hover:!text-white bg-[#EAF4FC]/70 hover:bg-[#D4E8FF] dark:bg-slate-800/50 dark:hover:bg-slate-800 border border-[#7DA0CA]/40 dark:border-slate-700/60 hover:border-brand-500/50 transition"
@@ -585,14 +609,14 @@ export default function TasksPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
-                {tasks.length === 0 ? (
+                {displayedTasks.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="text-center py-8 text-slate-500">
                       No tasks found
                     </td>
                   </tr>
                 ) : (
-                  [...tasks]
+                  [...displayedTasks]
                     .sort(
                       (a, b) =>
                         new Date(b.createdAt || b.updatedAt).getTime() -
@@ -702,7 +726,7 @@ export default function TasksPage() {
                                 <Forward className="w-3 h-3" /> Forward
                               </button>
                             )}
-                            {isCreator && (
+                            {isCreator && task.status !== 'COMPLETED' && (
                               <button
                                 type="button"
                                 onClick={(e) => {

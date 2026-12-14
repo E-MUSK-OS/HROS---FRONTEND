@@ -29,6 +29,7 @@ export interface DatePickerProps {
   name?: string;
   clearable?: boolean;
   size?: 'sm' | 'md' | 'lg';
+  disabledDates?: Record<string, string>; // YYYY-MM-DD -> reason
 }
 
 const MONTH_NAMES = [
@@ -94,6 +95,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   name,
   clearable = true,
   size = 'md',
+  disabledDates,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -284,7 +286,9 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     for (let i = firstDayOfWeek - 1; i >= 0; i--) {
       const dayNum = daysInPrevMonth - i;
       const dateStr = `${prevMonthYear}-${padZero(prevMonthIndex + 1)}-${padZero(dayNum)}`;
-      const isDisabled = Boolean((min && dateStr < min) || (max && dateStr > max));
+      const isDisabled = Boolean(
+        (min && dateStr < min) || (max && dateStr > max) || disabledDates?.[dateStr]
+      );
       days.push({
         dateString: dateStr,
         dayNumber: dayNum,
@@ -298,7 +302,9 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     // Current month days
     for (let d = 1; d <= daysInMonth; d++) {
       const dateStr = `${viewYear}-${padZero(viewMonth + 1)}-${padZero(d)}`;
-      const isDisabled = Boolean((min && dateStr < min) || (max && dateStr > max));
+      const isDisabled = Boolean(
+        (min && dateStr < min) || (max && dateStr > max) || disabledDates?.[dateStr]
+      );
       days.push({
         dateString: dateStr,
         dayNumber: d,
@@ -313,7 +319,9 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     const remaining = (7 - (days.length % 7)) % 7;
     for (let d = 1; d <= remaining; d++) {
       const dateStr = `${nextMonthYear}-${padZero(nextMonthIndex + 1)}-${padZero(d)}`;
-      const isDisabled = Boolean((min && dateStr < min) || (max && dateStr > max));
+      const isDisabled = Boolean(
+        (min && dateStr < min) || (max && dateStr > max) || disabledDates?.[dateStr]
+      );
       days.push({
         dateString: dateStr,
         dayNumber: d,
@@ -545,6 +553,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                       key={idx}
                       type="button"
                       disabled={d.isDisabled}
+                      title={disabledDates?.[d.dateString] || undefined}
                       onClick={() => handleSelectDate(d.dateString)}
                       className={cn(
                         'h-7 text-xs font-semibold rounded-lg flex items-center justify-center transition-all relative',

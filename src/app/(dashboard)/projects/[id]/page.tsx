@@ -18,7 +18,6 @@ import {
   Calendar,
   CheckSquare,
   Users,
-  MessageSquare,
   ArrowLeft,
   Plus,
   UserCheck,
@@ -154,11 +153,6 @@ export default function ProjectDetailsPage() {
     <div className="space-y-6">
       {/* Top Actions */}
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <Link href="/chat">
-          <Button variant="outline" size="sm" icon={<MessageSquare className="w-4 h-4" />}>
-            Open Project Chat
-          </Button>
-        </Link>
         {(isAdmin || (isSupervisor && (project.creatorId === user?.id || project.ownerId === user?.id))) && (
           <div className="w-40">
             <Select
