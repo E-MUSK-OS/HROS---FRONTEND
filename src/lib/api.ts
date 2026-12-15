@@ -47,7 +47,6 @@ function shouldCacheGet(endpoint: string): boolean {
 }
 
 async function fetcher<T = any>(endpoint: string, options: RequestInit = {}): Promise<T> {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('hros_token') : null;
   const method = (options.method || 'GET').toUpperCase();
 
   // Invalidate cached GET data on any mutation
@@ -56,7 +55,7 @@ async function fetcher<T = any>(endpoint: string, options: RequestInit = {}): Pr
     badgesCache = null;
   }
 
-  const cacheKey = `${token || 'anon'}:${endpoint}`;
+  const cacheKey = `session:${endpoint}`;
   if (method === 'GET' && shouldCacheGet(endpoint)) {
     const cached = getCache.get(cacheKey);
     if (cached && Date.now() - cached.fetchedAt < GET_CACHE_TTL_MS) {
@@ -70,7 +69,6 @@ async function fetcher<T = any>(endpoint: string, options: RequestInit = {}): Pr
 
   const headers: HeadersInit = {
     'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers || {}),
   };
 
@@ -470,6 +468,7 @@ export const api = {
           createdBy?: string | null;
           createdAt?: string;
         }>;
+        isMonthLocked?: boolean;
       }>(`/holidays${buildQueryString(params)}`),
     create: (data: { date?: string; dates?: string[]; reason: string; isPaid: boolean }) =>
       fetcher<{

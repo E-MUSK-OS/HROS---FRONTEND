@@ -143,7 +143,7 @@ export function TaskCard({
         </div>
 
       {/* Quick Actions (Start, Undo Start, Forward, Delete) */}
-      {(canStart || canUndoStart || canFwd || isCreator) && (
+      {(canStart || canUndoStart || canFwd || (isCreator && t.status !== 'COMPLETED' && Boolean(onDelete))) && (
         <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/80 dark:border-slate-800/50">
           {canStart && onStart && (
             <button

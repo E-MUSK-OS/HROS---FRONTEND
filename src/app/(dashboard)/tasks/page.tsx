@@ -535,7 +535,7 @@ export default function TasksPage() {
                   </span>
                 </div>
 
-                <div className="space-y-2 pr-0.5 flex-1 flex flex-col">
+                <div className="space-y-3 pr-0.5 flex-1 flex flex-col pb-1">
                   {visibleColTasks.length === 0 ? (
                     <div className="flex-1 flex items-center justify-center text-center py-8 text-xs text-slate-600">
                       No tasks in this stage
@@ -579,7 +579,8 @@ export default function TasksPage() {
                   )}
                 </div>
 
-                <div className="mt-auto pt-2.5 border-t border-slate-200/80 dark:border-slate-800/60 shrink-0">
+                <div className="mt-auto pt-3">
+                  <div className="pt-3 border-t border-slate-200/80 dark:border-slate-800/60 shrink-0">
                   <Link
                     href={`/tasks/stage/${col.slug}`}
                     className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold !text-[#052659] dark:!text-slate-300 hover:!text-[#021024] dark:hover:!text-white bg-[#EAF4FC]/70 hover:bg-[#D4E8FF] dark:bg-slate-800/50 dark:hover:bg-slate-800 border border-[#7DA0CA]/40 dark:border-slate-700/60 hover:border-brand-500/50 transition"
@@ -587,6 +588,7 @@ export default function TasksPage() {
                     <span>View More</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
+                  </div>
                 </div>
               </div>
             );

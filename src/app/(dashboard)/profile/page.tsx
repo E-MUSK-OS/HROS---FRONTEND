@@ -10,6 +10,7 @@ import { useToast } from '@/components/ui/Toast';
 import { getInitials, cn } from '@/lib/utils';
 import {
   User,
+  Trash2,
   Mail,
   Phone,
   Building,
@@ -98,7 +99,7 @@ export default function ProfilePage() {
         fullName,
         phone: cleanPhone || null,
         ...(isAdmin && { department, jobTitle }),
-        avatarUrl,
+        avatarUrl: avatarUrl || null,
       });
       await refreshUser();
       success('Personal details updated successfully!');
@@ -110,6 +111,20 @@ export default function ProfilePage() {
   };
 
   const isPrefixLocked = Boolean(user?.userCode && user?.userCodePrefix);
+
+  const handleRemoveAvatar = async () => {
+    try {
+      setSavingProfile(true);
+      await api.users.updateProfile({ avatarUrl: null });
+      setAvatarUrl('');
+      await refreshUser();
+      success('Profile photo removed.');
+    } catch (err: any) {
+      toastError(err.message || 'Failed to remove profile photo');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
 
   const handleUpdateUserCodePrefix = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -235,6 +250,18 @@ export default function ProfilePage() {
             className="hidden"
           />
         </div>
+
+        {avatarUrl && (
+          <button
+            type="button"
+            disabled={savingProfile}
+            onClick={handleRemoveAvatar}
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 transition cursor-pointer disabled:opacity-50"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Remove Photo</span>
+          </button>
+        )}
 
         <div className="text-center space-y-1">
           <div className="flex flex-wrap items-center justify-center gap-2">

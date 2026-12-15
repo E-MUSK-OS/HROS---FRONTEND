@@ -383,7 +383,13 @@ export default function NotificationsPage() {
                           {n.title}
                         </h4>
                         {n.priority === 'URGENT' && (
-                          <span className="text-[10px] px-2 py-0.5 rounded-full font-black uppercase tracking-wider bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40">
+                          <span
+                            className={`text-[10px] px-2 py-0.5 rounded-full font-black uppercase tracking-wider border ${
+                              isSuperAdmin
+                                ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/30'
+                                : 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 border-amber-300 dark:border-amber-500/40'
+                            }`}
+                          >
                             Urgent
                           </span>
                         )}

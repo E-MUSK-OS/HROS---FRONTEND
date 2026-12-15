@@ -67,10 +67,6 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    const token = typeof window !== 'undefined' ? localStorage.getItem('hros_token') : null;
-    if (token) {
-      syncAuthTokenToIndexedDB(token).catch(() => {});
-    }
     const rawApiUrl = process.env.NEXT_PUBLIC_API_URL || '';
     const deducedWsUrl = rawApiUrl ? rawApiUrl.replace(/\/api\/v1\/?$/, '') : '';
 
@@ -126,7 +122,6 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       if (cancelled) return;
 
       const newSocket = io(wsUrl, {
-        auth: { token },
         withCredentials: true,
         transports: ['websocket', 'polling'],
         upgrade: true,

@@ -110,6 +110,9 @@ export function NotificationSettingsModal({ isOpen, onClose }: NotificationSetti
           await api.notifications.unsubscribePush(sub.endpoint);
         }
         await unsubscribeFromPush();
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('hros_push_enabled');
+        }
         setHasSubscription(false);
         success('Push notifications disabled for this device.');
       } catch (err: any) {
@@ -141,6 +144,10 @@ export function NotificationSettingsModal({ isOpen, onClose }: NotificationSetti
             });
             setHasSubscription(true);
             setSupportStatus(getPushSupportStatus());
+            if (typeof window !== 'undefined') {
+              localStorage.setItem('hros_push_enabled', 'true');
+              localStorage.removeItem('hros_prompt_push_on_login');
+            }
             success('Push notifications enabled successfully! You will now receive background alerts.');
           }
         }
@@ -326,67 +333,6 @@ export function NotificationSettingsModal({ isOpen, onClose }: NotificationSetti
                 }`}
               />
             </button>
-          </div>
-
-          {/* Section 3: Notification Categories */}
-          <div className="space-y-3">
-            <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-              Notification Categories
-            </h4>
-
-            <div className="space-y-2">
-              {[
-                {
-                  id: 'taskUpdates',
-                  title: 'Task Assignments & Updates',
-                  desc: 'When tasks are assigned, reassigned, started, or nearing deadline',
-                },
-                {
-                  id: 'reportUpdates',
-                  title: 'Progress Reports & Reviews',
-                  desc: 'When reports are submitted, approved, rejected, or feedback provided',
-                },
-                {
-                  id: 'announcements',
-                  title: 'Company Announcements',
-                  desc: 'Company-wide updates and leadership bulletins',
-                },
-                {
-                  id: 'chatMessages',
-                  title: 'Chat & Collaboration Messages',
-                  desc: 'Direct messages and team channel mentions',
-                },
-                {
-                  id: 'systemAlerts',
-                  title: 'Governance & Security Alerts',
-                  desc: 'Master admin notifications, role updates, and approvals',
-                },
-              ].map((cat) => {
-                const isChecked = (prefs as any)[cat.id] !== false;
-                return (
-                  <label
-                    key={cat.id}
-                    className="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-800/80 bg-white dark:bg-slate-900/60 hover:bg-[#F0F8FF] dark:hover:bg-slate-800/40 cursor-pointer transition"
-                  >
-                    <div className="pr-3">
-                      <p className="text-xs font-bold text-slate-900 dark:text-slate-100">{cat.title}</p>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">{cat.desc}</p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={isChecked}
-                      onChange={(e) =>
-                        setPrefs((prev) => ({
-                          ...prev,
-                          [cat.id]: e.target.checked,
-                        }))
-                      }
-                      className="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300 dark:border-slate-700"
-                    />
-                  </label>
-                );
-              })}
-            </div>
           </div>
         </div>
 

@@ -628,7 +628,9 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                 zIndex: isSignUp ? 0 : 20,
                 pointerEvents: isSignUp ? 'none' : 'auto',
               }}
-              className="col-start-1 row-start-1 w-full bg-white dark:bg-[#0a0f1c] grid grid-cols-1 min-[760px]:grid-cols-12 min-h-0 md:min-h-[620px]"
+              className={`col-start-1 row-start-1 w-full bg-white dark:bg-[#0a0f1c] grid-cols-1 min-[760px]:grid-cols-12 min-h-0 md:min-h-[620px] ${
+                isSignUp ? 'hidden min-[760px]:grid' : 'grid'
+              }`}
             >
               {/* Left Column: Sign In Form (Clean Reference Spacing) */}
               <div className="min-[760px]:col-span-7 px-4 pt-5 pb-6 sm:px-8 sm:py-8 md:px-10 lg:px-12 flex flex-col justify-start min-[760px]:justify-center">
@@ -1122,7 +1124,9 @@ export function AuthSlider({ initialMode = 'login' }: AuthSliderProps) {
                 zIndex: !isSignUp ? 0 : 20,
                 pointerEvents: !isSignUp ? 'none' : 'auto',
               }}
-              className="col-start-1 row-start-1 w-full bg-white dark:bg-[#0a0f1c] grid grid-cols-1 min-[760px]:grid-cols-12 min-h-0 md:min-h-[620px]"
+              className={`col-start-1 row-start-1 w-full bg-white dark:bg-[#0a0f1c] grid-cols-1 min-[760px]:grid-cols-12 min-h-0 md:min-h-[620px] ${
+                !isSignUp ? 'hidden min-[760px]:grid' : 'grid'
+              }`}
             >
               {/* Right Column: Sign Up Form (Alternating Opposite Side) */}
               <div className="min-[760px]:col-span-7 min-[760px]:order-2 px-4 pt-5 pb-6 sm:px-8 sm:py-8 md:px-10 lg:px-12 flex flex-col justify-start min-[760px]:justify-center">

@@ -255,12 +255,12 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
               <div className="p-2 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
                 <Bell className="w-4 h-4" />
               </div>
-              <div>
-                <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  Notification Center
+              <div className="min-w-0">
+                <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 flex flex-wrap items-center gap-1.5 sm:gap-2">
+                  <span>Notification Center</span>
                   {unreadCount > 0 && (
                     <span
-                      className="text-[10px] px-2 py-0.5 rounded-full font-extrabold shadow-sm"
+                      className="text-[10px] px-2 py-0.5 rounded-full font-extrabold shadow-sm whitespace-nowrap shrink-0 leading-none"
                       style={{ backgroundColor: '#EF4444', color: '#FFFFFF' }}
                     >
                       {unreadCount} new

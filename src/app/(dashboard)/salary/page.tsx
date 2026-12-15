@@ -1138,6 +1138,15 @@ export default function SalaryPage() {
   }
 
   // Sub Admin (Company Admin) Editable Payroll Panel
+  const isSelectedMonthOver = (() => {
+    const now = new Date();
+    return year < now.getFullYear() || (year === now.getFullYear() && month < now.getMonth() + 1);
+  })();
+  const isMonthPaidLocked =
+    isSelectedMonthOver &&
+    items.length > 0 &&
+    items.every((it) => Boolean(it.salary?.isSaved && it.salary?.status === 'PAID'));
+
   return (
     <div className="w-full space-y-6">
       {/* Header */}
@@ -1168,6 +1177,8 @@ export default function SalaryPage() {
             variant="primary"
             size="sm"
             isLoading={uploadingSheet}
+            disabled={isMonthPaidLocked}
+            title={isMonthPaidLocked ? 'This month is over and all salaries are PAID' : undefined}
             onClick={() => sheetInputRef.current?.click()}
             icon={<Upload className="w-3.5 h-3.5" />}
             className="shrink-0 whitespace-nowrap"
@@ -1205,8 +1216,8 @@ export default function SalaryPage() {
 
       {/* Uploaded Sheets Bar (only shown for the currently selected month/year) */}
       {hasUploadedSheetForPeriod && (
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-slate-900/70 border border-slate-800 text-xs">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-2xl bg-slate-900/70 border border-slate-800 text-xs">
+          <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2 w-full sm:w-auto">
             <span className="text-slate-400 font-semibold">Uploaded Sheet:</span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-semibold border bg-emerald-500/15 text-emerald-400 border-emerald-500/40">
               <CheckCircle2 className="w-3 h-3 shrink-0" />
@@ -1216,15 +1227,17 @@ export default function SalaryPage() {
             </span>
           </div>
 
-          <Button
-            variant="danger"
-            size="sm"
-            onClick={() => setIsRemoveSheetModalOpen(true)}
-            icon={<Trash2 className="w-3.5 h-3.5" />}
-            className="ml-auto"
-          >
-            Remove Sheet
-          </Button>
+          {!isMonthPaidLocked && (
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={() => setIsRemoveSheetModalOpen(true)}
+              icon={<Trash2 className="w-3.5 h-3.5" />}
+              className="w-full sm:w-auto sm:ml-auto justify-center"
+            >
+              Remove Sheet
+            </Button>
+          )}
         </div>
       )}
 

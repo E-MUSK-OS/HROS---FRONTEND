@@ -136,6 +136,7 @@ export default function CalendarPage() {
   // Holiday Management & Visibility State
   const [holidays, setHolidays] = useState<HolidayItem[]>([]);
   const [holidaysLoading, setHolidaysLoading] = useState(true);
+  const [isHolidayMonthLocked, setIsHolidayMonthLocked] = useState(false);
   const [rightPanelMode, setRightPanelMode] = useState<'REMINDERS' | 'HOLIDAY'>('REMINDERS');
   const [selectedHolidayDates, setSelectedHolidayDates] = useState<string[]>([]);
   const [savingHoliday, setSavingHoliday] = useState(false);
@@ -191,6 +192,7 @@ export default function CalendarPage() {
         year: currentYear,
       });
       setHolidays(res.holidays || []);
+      setIsHolidayMonthLocked(Boolean(res.isMonthLocked));
     } catch (err: any) {
       toastError(err.message || 'Failed to load holidays');
     } finally {
@@ -876,6 +878,7 @@ export default function CalendarPage() {
                 year={currentYear}
                 holidays={holidays}
                 selectedDates={selectedHolidayDates}
+                isMonthLocked={isHolidayMonthLocked}
                 onRemoveSelectedDate={(d) =>
                   setSelectedHolidayDates((prev) => prev.filter((item) => item !== d))
                 }

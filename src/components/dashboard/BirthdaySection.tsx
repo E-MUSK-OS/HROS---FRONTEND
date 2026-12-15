@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Card } from '@/components/ui/Card';
 import { getInitials } from '@/lib/utils';
-import { Cake, Calendar, Sparkles, MessageSquare, PartyPopper, ChevronRight } from 'lucide-react';
+import { Cake, Calendar, Sparkles, MessageSquare, PartyPopper } from 'lucide-react';
 
 export interface BirthdayEmployee {
   id: string;
@@ -64,14 +64,6 @@ export function BirthdaySection({ birthdays, className = '' }: BirthdaySectionPr
             </p>
           </div>
         </div>
-
-        <Link
-          href="/chat"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:text-[#052659] dark:hover:text-white transition self-start sm:self-center"
-        >
-          <span>Open Team Chat</span>
-          <ChevronRight className="w-3.5 h-3.5" />
-        </Link>
       </div>
 
       <div className="pt-4 space-y-6">

@@ -2523,7 +2523,7 @@ function MasterAdminContent() {
                     onChange={(e) => setBroadcastPriority(e.target.value as any)}
                     options={[
                       { label: 'Normal Priority', value: 'NORMAL' },
-                      { label: 'Urgent Priority (Alerts All Users)', value: 'URGENT' },
+                      { label: 'Urgent Priority (Alerts All Users)', value: 'URGENT', tone: 'danger' },
                     ]}
                   />
 

@@ -3,7 +3,11 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
 import { useRouter, usePathname } from 'next/navigation';
-import { syncAuthTokenToIndexedDB, syncExistingPushSubscriptionToBackend } from '@/lib/pushManager';
+import {
+  syncAuthTokenToIndexedDB,
+  syncExistingPushSubscriptionToBackend,
+  unsubscribeFromPush,
+} from '@/lib/pushManager';
 
 export interface User {
   id: string;
@@ -73,8 +77,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   const refreshUser = useCallback(async () => {
-    // If no token exists, do not send unauthenticated request to sleeping backend
-    if (typeof window !== 'undefined' && !localStorage.getItem('hros_token')) {
+    // If no active session flag or cached user exists, skip unauthenticated request to sleeping backend
+    if (
+      typeof window !== 'undefined' &&
+      localStorage.getItem('hros_logged_in') !== '1' &&
+      !localStorage.getItem('hros_cached_user')
+    ) {
       setUser(null);
       setLoading(false);
       return;
@@ -84,6 +92,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const data = await api.auth.me();
       setUser(data.user);
       if (typeof window !== 'undefined' && data.user) {
+        localStorage.setItem('hros_logged_in', '1');
         localStorage.setItem('hros_cached_user', JSON.stringify(data.user));
       }
       if (data.workspace) {
@@ -92,9 +101,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           localStorage.setItem('hros_cached_workspace', JSON.stringify(data.workspace));
         }
       }
-      if (data.token && typeof window !== 'undefined') {
-        localStorage.setItem('hros_token', data.token);
-        syncAuthTokenToIndexedDB(data.token).catch(() => {});
+      if (typeof window !== 'undefined' && data.user) {
         const lastPushSync = sessionStorage.getItem('hros_push_synced');
         if (!lastPushSync) {
           sessionStorage.setItem('hros_push_synced', '1');
@@ -104,11 +111,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       setUser(null);
       if (typeof window !== 'undefined') {
-        localStorage.removeItem('hros_token');
+        localStorage.removeItem('hros_logged_in');
         localStorage.removeItem('hros_cached_user');
         localStorage.removeItem('hros_cached_workspace');
+        localStorage.removeItem('hros_push_enabled');
+        localStorage.removeItem('hros_notif_prompt_dismissed');
+        localStorage.setItem('hros_prompt_push_on_login', 'true');
         document.cookie = 'token=; path=/; max-age=0; SameSite=Lax';
         syncAuthTokenToIndexedDB(null).catch(() => {});
+        unsubscribeFromPush().catch(() => {});
       }
     } finally {
       setLoading(false);
@@ -118,18 +129,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (typeof window !== 'undefined') {
       try {
-        const storedToken = localStorage.getItem('hros_token');
+        const isLoggedIn = localStorage.getItem('hros_logged_in') === '1';
         const cachedUser = localStorage.getItem('hros_cached_user');
         const cachedWorkspace = localStorage.getItem('hros_cached_workspace');
-        if (storedToken && cachedUser) {
+        if (isLoggedIn && cachedUser) {
           setUser(JSON.parse(cachedUser));
           setLoading(false);
         }
         if (cachedWorkspace) {
           setWorkspace(JSON.parse(cachedWorkspace));
-        }
-        if (storedToken) {
-          syncAuthTokenToIndexedDB(storedToken).catch(() => {});
         }
       } catch {
         // ignore parse error
@@ -143,13 +151,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (res.requiresOtp && !res.token) {
       return { requiresOtp: true, message: res.message };
     }
-    if (res.token && typeof window !== 'undefined') {
-      localStorage.setItem('hros_token', res.token);
-      syncAuthTokenToIndexedDB(res.token).catch(() => {});
-      syncExistingPushSubscriptionToBackend().catch(() => {});
-    }
     if (res.user && typeof window !== 'undefined') {
+      localStorage.setItem('hros_logged_in', '1');
       localStorage.setItem('hros_cached_user', JSON.stringify(res.user));
+      syncExistingPushSubscriptionToBackend().catch(() => {});
     }
     setUser(res.user);
     if (res.user?.isSuperAdmin) {
@@ -169,14 +174,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     jobTitle?: string;
   }) => {
     const res = await api.auth.register(data);
-    if (!res.requiresApproval && res.token) {
+    if (!res.requiresApproval && res.user) {
       if (typeof window !== 'undefined') {
-        localStorage.setItem('hros_token', res.token);
-        syncAuthTokenToIndexedDB(res.token).catch(() => {});
-        syncExistingPushSubscriptionToBackend().catch(() => {});
-      }
-      if (res.user && typeof window !== 'undefined') {
+        localStorage.setItem('hros_logged_in', '1');
         localStorage.setItem('hros_cached_user', JSON.stringify(res.user));
+        syncExistingPushSubscriptionToBackend().catch(() => {});
       }
       setUser(res.user);
       if (res.user?.isSuperAdmin) {
@@ -193,11 +195,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await api.auth.logout();
     } finally {
       if (typeof window !== 'undefined') {
-        localStorage.removeItem('hros_token');
+        localStorage.removeItem('hros_logged_in');
         localStorage.removeItem('hros_cached_user');
         localStorage.removeItem('hros_cached_workspace');
+        localStorage.removeItem('hros_push_enabled');
+        localStorage.removeItem('hros_notif_prompt_dismissed');
+        localStorage.setItem('hros_prompt_push_on_login', 'true');
         document.cookie = 'token=; path=/; max-age=0; SameSite=Lax';
         syncAuthTokenToIndexedDB(null).catch(() => {});
+        unsubscribeFromPush().catch(() => {});
       }
       setUser(null);
       router.push('/login');

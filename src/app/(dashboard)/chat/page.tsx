@@ -1353,7 +1353,7 @@ export default function ChatPage() {
   });
 
   return (
-    <div className="flex-1 flex flex-col space-y-2 sm:space-y-3 min-h-0 h-full overflow-hidden pb-2 sm:pb-0">
+    <div className="flex-1 flex flex-col space-y-2 sm:space-y-3 min-h-0 h-full overflow-hidden">
       {/* WhatsApp Chat Scoped High-Contrast Styles (App Brand Theme) */}
       <style>{`
         .chat-reply-quote-me {

@@ -11,6 +11,7 @@ export interface SelectOption {
   description?: string;
   icon?: React.ReactNode;
   badge?: React.ReactNode;
+  tone?: 'danger' | 'warning' | 'info' | 'default';
 }
 
 export interface SelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>, 'size'> {
@@ -34,7 +35,16 @@ interface OptionTone {
   checkBg: string;
 }
 
-function getOptionTone(val: string): OptionTone | null {
+function getOptionTone(val: string, explicitTone?: SelectOption['tone']): OptionTone | null {
+  if (explicitTone === 'danger') {
+    return {
+      text: 'text-rose-600 dark:text-rose-400',
+      hover: 'hover:bg-rose-500/15 hover:text-rose-700 dark:hover:bg-rose-500/25 dark:hover:text-rose-200',
+      highlighted: 'bg-rose-500/15 dark:bg-rose-500/25 text-rose-700 dark:text-rose-200',
+      selected: 'bg-rose-500/15 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 font-bold ring-1 ring-inset ring-rose-500/35',
+      checkBg: 'bg-rose-500',
+    };
+  }
   if (!val) return null;
   const upper = String(val).toUpperCase();
   if (upper === 'URGENT') {
@@ -260,7 +270,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       : options;
 
     const selectedOption = options.find((opt) => String(opt.value) === String(selectedValue));
-    const currentTone = selectedOption ? getOptionTone(selectedOption.value) : null;
+    const currentTone = selectedOption ? getOptionTone(selectedOption.value, selectedOption.tone) : null;
 
     const handleSelect = (optionValue: string) => {
       setSelectedValue(optionValue);
@@ -489,7 +499,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
                     filteredOptions.map((opt, idx) => {
                       const isSelected = String(opt.value) === String(selectedValue);
                       const isHighlighted = idx === highlightedIndex;
-                      const optTone = getOptionTone(opt.value);
+                      const optTone = getOptionTone(opt.value, opt.tone);
 
                       return (
                         <button

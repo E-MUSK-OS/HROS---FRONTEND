@@ -178,12 +178,22 @@ export async function syncExistingPushSubscriptionToBackend(): Promise<void> {
   if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') {
     return;
   }
+  // If user explicitly logged out, wait for them to re-enable via the login popup
+  if (localStorage.getItem('hros_prompt_push_on_login') === 'true') {
+    return;
+  }
   try {
-    const sub = await getCurrentPushSubscription();
+    const { api } = await import('@/lib/api');
+    let sub = await getCurrentPushSubscription();
+    if (!sub && localStorage.getItem('hros_push_enabled') === 'true') {
+      const { publicKey } = await api.notifications.getVapidPublicKey();
+      if (publicKey) {
+        sub = await subscribeToPush(publicKey);
+      }
+    }
     if (sub) {
       const subJson = sub.toJSON();
       if (subJson.endpoint && subJson.keys?.p256dh && subJson.keys?.auth) {
-        const { api } = await import('@/lib/api');
         await api.notifications.subscribePush({
           endpoint: subJson.endpoint,
           keys: {
@@ -193,6 +203,7 @@ export async function syncExistingPushSubscriptionToBackend(): Promise<void> {
           userAgent: navigator.userAgent,
           deviceType: detectDeviceType(),
         });
+        localStorage.setItem('hros_push_enabled', 'true');
         console.log('[HROS Push] Existing push subscription seamlessly synchronized for authenticated user.');
       }
     }
@@ -283,7 +294,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5002/a
 export async function syncAuthTokenToIndexedDB(token: string | null): Promise<void> {
   if (typeof window === 'undefined') return;
 
-  const resolvedToken = token || localStorage.getItem('hros_token') || null;
+  const resolvedToken = token || null;
 
   // 1. Post to active service worker controller immediately
   if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
@@ -382,7 +393,6 @@ export async function showDesktopNotification(
 
   const isChat = options?.isChat || Boolean(options?.conversationId);
   const targetUrl = options?.url || (options?.conversationId ? `/chat?c=${options.conversationId}` : '/notifications');
-  const localToken = typeof window !== 'undefined' ? localStorage.getItem('hros_token') : null;
   const tag = options?.tag || (options?.conversationId ? `chat-${options.conversationId}` : `hros-${Date.now()}`);
   const notifData = {
     url: targetUrl,
@@ -391,7 +401,6 @@ export async function showDesktopNotification(
     senderAvatarUrl: options?.senderAvatarUrl,
     type: isChat ? 'CHAT_MESSAGE' : 'GENERAL',
     apiBaseUrl: API_BASE_URL,
-    token: localToken || undefined,
   };
 
   const isHidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';

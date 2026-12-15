@@ -196,10 +196,13 @@ export default function ProjectDetailsPage() {
             </p>
           </div>
 
-          <div className="flex sm:flex-col items-end gap-2 text-xs text-slate-400">
+          <div className="flex flex-wrap sm:flex-col items-start sm:items-end gap-x-4 gap-y-1.5 text-xs text-[#1E4D7B] dark:text-slate-400">
             <span className="flex items-center gap-1.5">
-              <Calendar className="w-4 h-4 text-slate-500" />
-              Deadline: <strong className="text-white">{formatDate(project.targetEndDate)}</strong>
+              <Calendar className="w-4 h-4 text-[#5483B3] dark:text-slate-500 shrink-0" />
+              <span>Deadline:</span>
+              <strong className="text-[#021024] dark:text-white font-bold">
+                {project.targetEndDate ? formatDate(project.targetEndDate) : 'Not set'}
+              </strong>
             </span>
             <span>Started: {formatDate(project.startDate)}</span>
           </div>
@@ -234,25 +237,25 @@ export default function ProjectDetailsPage() {
                   key={task.id}
                   hoverEffect
                   onClick={() => router.push(`/tasks/${task.id}`)}
-                  className="p-4 flex items-center justify-between gap-4 cursor-pointer hover:border-brand-500/50 transition"
+                  className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer hover:border-brand-500/50 transition"
                 >
                   <div className="flex-1 min-w-0">
                     <Link
                       href={`/tasks/${task.id}`}
-                      className="text-sm font-semibold text-white hover:text-brand-300 transition truncate block"
+                      className="text-sm font-semibold text-[#021024] dark:text-white hover:text-brand-500 dark:hover:text-brand-300 transition truncate block"
                     >
                       {task.title}
                     </Link>
-                    <div className="flex items-center gap-3 mt-1.5 text-xs text-slate-400">
-                      <span>Due {formatDate(task.dueDate)}</span>
-                      <span>•</span>
-                      <span>
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1.5 text-xs text-[#1E4D7B] dark:text-slate-400">
+                      <span className="whitespace-nowrap">Due: {formatDate(task.dueDate)}</span>
+                      <span className="hidden sm:inline">•</span>
+                      <span className="whitespace-nowrap">
                         Assignee: {task.assignee?.fullName || 'Unassigned'}
                         {task.assignee?.userCode ? ` (${task.assignee.userCode})` : ''}
                       </span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0 flex-wrap">
                     <PriorityBadge priority={task.priority} />
                     <StatusBadge status={task.status} />
                   </div>

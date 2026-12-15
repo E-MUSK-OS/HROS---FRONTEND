@@ -8,12 +8,16 @@ import {
   requestDesktopNotificationPermission,
   showDesktopNotification,
   playNotificationChime,
+  subscribeToPush,
+  detectDeviceType,
 } from '@/lib/pushManager';
+import { api } from '@/lib/api';
 
 export function DesktopNotificationPrompt() {
   const { success, error: toastError, info } = useToast();
   const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>('unsupported');
   const [dismissed, setDismissed] = useState(false);
+  const [forcePromptAfterLogin, setForcePromptAfterLogin] = useState(false);
   const [enabling, setEnabling] = useState(false);
 
   useEffect(() => {
@@ -24,8 +28,15 @@ export function DesktopNotificationPrompt() {
 
     setPermission(Notification.permission);
 
-    const isSessionDismissed = sessionStorage.getItem('hros_notif_prompt_dismissed') === 'true';
-    if (isSessionDismissed) {
+    const shouldPromptLogin = localStorage.getItem('hros_prompt_push_on_login') === 'true';
+    if (shouldPromptLogin) {
+      setForcePromptAfterLogin(true);
+      setDismissed(false);
+      return;
+    }
+
+    const isDismissed = localStorage.getItem('hros_notif_prompt_dismissed') === 'true';
+    if (isDismissed) {
       setDismissed(true);
     }
   }, []);
@@ -39,6 +50,34 @@ export function DesktopNotificationPrompt() {
       }
 
       if (granted) {
+        try {
+          const { publicKey } = await api.notifications.getVapidPublicKey();
+          if (publicKey) {
+            const sub = await subscribeToPush(publicKey);
+            if (sub) {
+              const subJson = sub.toJSON();
+              if (subJson.endpoint && subJson.keys?.p256dh && subJson.keys?.auth) {
+                await api.notifications.subscribePush({
+                  endpoint: subJson.endpoint,
+                  keys: {
+                    p256dh: subJson.keys.p256dh,
+                    auth: subJson.keys.auth,
+                  },
+                  userAgent: navigator.userAgent,
+                  deviceType: detectDeviceType(),
+                });
+              }
+            }
+          }
+        } catch {
+          // Desktop notification still works even if VAPID push subscription fails
+        }
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('hros_push_enabled', 'true');
+          localStorage.removeItem('hros_prompt_push_on_login');
+          localStorage.removeItem('hros_notif_prompt_dismissed');
+        }
+        setForcePromptAfterLogin(false);
         success('Desktop notifications enabled! Check the bottom-right of your screen for the test alert.');
         setDismissed(true);
       } else {
@@ -55,8 +94,10 @@ export function DesktopNotificationPrompt() {
 
   const handleDismiss = () => {
     setDismissed(true);
+    setForcePromptAfterLogin(false);
     if (typeof window !== 'undefined') {
-      sessionStorage.setItem('hros_notif_prompt_dismissed', 'true');
+      localStorage.removeItem('hros_prompt_push_on_login');
+      localStorage.setItem('hros_notif_prompt_dismissed', 'true');
     }
   };
 
@@ -74,8 +115,8 @@ export function DesktopNotificationPrompt() {
     return null;
   }
 
-  // Only show the prominent banner if permission is still 'default' (not yet asked)
-  if (permission === 'default') {
+  // Show the prominent banner if permission is 'default' OR user logged out and just logged back in
+  if (permission === 'default' || (permission === 'granted' && forcePromptAfterLogin)) {
     return (
       <div className="relative overflow-hidden rounded-2xl bg-slate-900 dark:bg-gradient-to-r dark:from-blue-900/40 dark:via-indigo-900/30 dark:to-slate-900 border border-slate-800 dark:border-blue-500/30 p-4 shadow-sm dark:shadow-lg animate-in fade-in slide-in-from-top-2 duration-300">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
