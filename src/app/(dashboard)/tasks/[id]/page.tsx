@@ -65,6 +65,7 @@ export default function TaskDetailsPage() {
   // Start Task state
   const [startingTask, setStartingTask] = useState(false);
   const [undoingStart, setUndoingStart] = useState(false);
+  const [reassigningTask, setReassigningTask] = useState(false);
 
   // Forward Task Modal state
   const [isForwardModalOpen, setIsForwardModalOpen] = useState(false);
@@ -129,6 +130,8 @@ export default function TaskDetailsPage() {
       : task?.progress || 0;
 
   const isTaskCompleted = task?.status === 'COMPLETED';
+  const isTaskInReview = task?.status === 'IN_REVIEW';
+  const isTaskLocked = isTaskCompleted || isTaskInReview;
   const isTaskStarted = Boolean(task?.startedAt) || Boolean(task?.status && task.status !== 'TODO');
 
   const handleToggleChecklist = async (itemId: string, currentState: boolean) => {
@@ -263,6 +266,19 @@ export default function TaskDetailsPage() {
     }
   };
 
+  const handleReassignTask = async () => {
+    try {
+      setReassigningTask(true);
+      await api.tasks.reassign(id);
+      success('Task reassigned back to In Progress!');
+      fetchTask();
+    } catch (err: any) {
+      toastError(err.message || 'Failed to reassign task');
+    } finally {
+      setReassigningTask(false);
+    }
+  };
+
   // Start Task
   const handleStartTask = async () => {
     try {
@@ -382,18 +398,18 @@ export default function TaskDetailsPage() {
   const canStartTask =
     !isAdmin &&
     isAssignee &&
-    task.status !== 'COMPLETED' &&
+    !isTaskLocked &&
     task.status !== 'CANCELLED' &&
     (!task.startedAt || task.status === 'TODO');
   const canUndoStart =
     !isAdmin &&
     isAssignee &&
-    task.status !== 'COMPLETED' &&
+    !isTaskLocked &&
     task.status !== 'CANCELLED' &&
     (task.status === 'IN_PROGRESS' || Boolean(task.startedAt));
   const canForwardTask =
     (isAssignee || isAdmin) &&
-    task.status !== 'COMPLETED' &&
+    !isTaskLocked &&
     task.status !== 'CANCELLED';
 
   const forwardHistoryList = Array.isArray(task.forwardHistory)
@@ -451,8 +467,8 @@ export default function TaskDetailsPage() {
             </Button>
           )}
 
-          {/* Submit Progress Report (Assignee only, hidden when completed) */}
-          {!isAdmin && isAssignee && !isTaskCompleted && (
+          {/* Submit Progress Report (Assignee only, hidden when in review or completed) */}
+          {!isAdmin && isAssignee && !isTaskLocked && (
             <Button
               variant="outline"
               size="sm"
@@ -465,8 +481,22 @@ export default function TaskDetailsPage() {
             </Button>
           )}
 
+          {/* Task Assignor Reassign (moves task from IN_REVIEW back to IN_PROGRESS) */}
+          {isCreator && isTaskInReview && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleReassignTask}
+              isLoading={reassigningTask}
+              icon={<RotateCcw className="w-3.5 h-3.5 text-amber-400" />}
+              className="border-amber-600/60 text-amber-300 hover:bg-amber-950/50"
+            >
+              Reassign
+            </Button>
+          )}
+
           {/* Task Assignor Approve & Complete */}
-          {isCreator && task.status !== 'COMPLETED' && (
+          {isCreator && !isTaskCompleted && (
             <Button
               variant="success"
               size="sm"
@@ -479,8 +509,8 @@ export default function TaskDetailsPage() {
             </Button>
           )}
 
-          {/* Delete Task - Visible ONLY to the creator when task is not completed */}
-          {isCreator && !isTaskCompleted && (
+          {/* Delete Task - Visible ONLY to the creator when task is not in review or completed */}
+          {isCreator && !isTaskLocked && (
             <Button
               variant="outline"
               size="sm"
@@ -536,8 +566,8 @@ export default function TaskDetailsPage() {
               )}
 
               {task.project && (
-                <span className="text-xs font-semibold text-slate-400 ml-1">
-                  Project: <strong className="text-white">{task.project.name}</strong>
+                <span className="text-xs font-semibold text-[#1E4D7B] dark:text-slate-400 ml-1">
+                  Project: <strong className="text-[#021024] dark:text-white">{task.project.name}</strong>
                 </span>
               )}
             </div>
@@ -677,7 +707,7 @@ export default function TaskDetailsPage() {
                 )}
               </div>
 
-              {totalChecklists > 0 && !isTaskCompleted && (
+              {totalChecklists > 0 && !isTaskLocked && (
                 <button
                   type="button"
                   disabled={!isTaskStarted}
@@ -729,9 +759,9 @@ export default function TaskDetailsPage() {
                 {task.checklists.map((item: any) => (
                   <div
                     key={item.id}
-                    onClick={() => isTaskStarted && !isTaskCompleted && handleToggleChecklist(item.id, item.isCompleted)}
+                    onClick={() => isTaskStarted && !isTaskLocked && handleToggleChecklist(item.id, item.isCompleted)}
                     className={`flex items-center gap-3 p-3.5 rounded-xl border select-none transition ${
-                      !isTaskStarted || isTaskCompleted
+                      !isTaskStarted || isTaskLocked
                         ? 'opacity-75 cursor-not-allowed bg-slate-950/40 border-slate-800/70'
                         : item.isCompleted
                         ? 'cursor-pointer bg-emerald-950/20 border-emerald-900/40 hover:border-emerald-800/60'
@@ -741,7 +771,7 @@ export default function TaskDetailsPage() {
                     <input
                       type="checkbox"
                       checked={item.isCompleted}
-                      disabled={!isTaskStarted || isTaskCompleted}
+                      disabled={!isTaskStarted || isTaskLocked}
                       readOnly
                       className="w-4 h-4 rounded border-slate-700 text-brand-600 focus:ring-brand-500 cursor-pointer pointer-events-none accent-brand-500"
                     />
@@ -759,7 +789,7 @@ export default function TaskDetailsPage() {
           </Card>
 
         {/* Row 1 Right: Task Assignee */}
-        <Card className="lg:col-span-1 flex flex-col gap-3 h-full">
+        <Card className="lg:col-span-1 lg:self-start flex flex-col gap-3.5">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Task Assignee</h3>
             {canForwardTask && (
@@ -774,9 +804,9 @@ export default function TaskDetailsPage() {
           </div>
 
           {task.assignee ? (
-            <div className="space-y-2 my-auto">
+            <div className="space-y-3">
               <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-950/50 border border-slate-800">
-                <div className="w-9 h-9 rounded-xl bg-brand-600 flex items-center justify-center font-bold text-brand-text text-xs shadow-sm">
+                <div className="w-9 h-9 rounded-xl bg-brand-600 flex items-center justify-center font-bold text-brand-text text-xs shadow-sm shrink-0">
                   {getInitials(task.assignee.fullName)}
                 </div>
                 <div className="min-w-0">
@@ -804,6 +834,34 @@ export default function TaskDetailsPage() {
                   <strong className="text-slate-300">{task.initialAssignee.fullName}</strong>
                 </p>
               )}
+
+              {/* Compact task metadata */}
+              <div className="space-y-1.5 pt-2.5 border-t border-slate-800/70 text-[11px]">
+                {task.assigner?.fullName && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-400">Assigned By</span>
+                    <span className="font-semibold text-slate-200 truncate">{task.assigner.fullName}</span>
+                  </div>
+                )}
+                {task.project?.name && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-400">Project</span>
+                    <span className="font-semibold text-slate-200 truncate">{task.project.name}</span>
+                  </div>
+                )}
+                {task.dueDate && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-400">Due Date</span>
+                    <span className="font-semibold text-slate-200">{formatDate(task.dueDate)}</span>
+                  </div>
+                )}
+                {task.startedAt && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-400">Started</span>
+                    <span className="font-semibold text-slate-200">{formatDate(task.startedAt)}</span>
+                  </div>
+                )}
+              </div>
             </div>
           ) : (
             <p className="text-xs text-slate-500 py-2">No team member currently assigned</p>

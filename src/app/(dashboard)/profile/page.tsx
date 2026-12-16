@@ -32,7 +32,7 @@ import { NotificationSettingsModal } from '@/components/notifications/Notificati
 import { ProfileForgotPasswordModal } from '@/components/auth/ProfileForgotPasswordModal';
 
 export default function ProfilePage() {
-  const { user, isAdmin, refreshUser } = useAuth();
+  const { user, isAdmin, refreshUser, setUser } = useAuth();
   const { success, error: toastError } = useToast();
 
   const [fullName, setFullName] = useState('');
@@ -95,13 +95,22 @@ export default function ProfilePage() {
 
     try {
       setSavingProfile(true);
-      await api.users.updateProfile({
+      const res = await api.users.updateProfile({
         fullName,
         phone: cleanPhone || null,
         ...(isAdmin && { department, jobTitle }),
         avatarUrl: avatarUrl || null,
       });
-      await refreshUser();
+      if (res?.user) {
+        setUser((prev) => {
+          const merged = prev ? { ...prev, ...res.user } : res.user;
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('hros_cached_user', JSON.stringify(merged));
+          }
+          return merged;
+        });
+      }
+      refreshUser().catch(() => {});
       success('Personal details updated successfully!');
     } catch (err: any) {
       toastError(err.message || 'Failed to update personal details');

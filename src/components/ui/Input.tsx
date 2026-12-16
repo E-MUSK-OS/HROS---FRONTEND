@@ -11,7 +11,7 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, label, labelRight, error, helperText, icon, rightElement, id, ...props }, ref) => {
+  ({ className, label, labelRight, error, helperText, icon, rightElement, id, autoComplete, ...props }, ref) => {
     const generatedId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
 
     return (
@@ -35,6 +35,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <input
             id={generatedId}
             ref={ref}
+            autoComplete={autoComplete ?? 'off'}
             className={cn(
               'w-full bg-white/80 dark:bg-[#021024]/60 backdrop-blur-md border border-[#7DA0CA]/50 dark:border-[#C1E8FF]/15 rounded-xl px-4 py-2.5 text-sm text-[#021024] dark:text-white placeholder-[#5483B3] dark:placeholder-[#7DA0CA]/60 transition-all duration-200',
               'focus:outline-none focus:border-[#2563EB] dark:focus:border-[#C1E8FF]/50 focus:ring-2 focus:ring-[#2563EB]/15 focus:bg-white dark:focus:bg-[#021024]/80',
@@ -67,7 +68,7 @@ export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextArea
 }
 
 export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
-  ({ className, label, error, helperText, id, ...props }, ref) => {
+  ({ className, label, error, helperText, id, autoComplete, ...props }, ref) => {
     const generatedId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
 
     return (
@@ -80,6 +81,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         <textarea
           id={generatedId}
           ref={ref}
+          autoComplete={autoComplete ?? 'off'}
           className={cn(
             'w-full bg-white/80 dark:bg-[#021024]/60 backdrop-blur-md border border-[#7DA0CA]/50 dark:border-[#C1E8FF]/15 rounded-xl px-4 py-2.5 text-sm text-[#021024] dark:text-white placeholder-[#5483B3] dark:placeholder-[#7DA0CA]/60 transition-all duration-200',
             'focus:outline-none focus:border-[#2563EB] dark:focus:border-[#C1E8FF]/50 focus:ring-2 focus:ring-[#2563EB]/15 focus:bg-white dark:focus:bg-[#021024]/80',

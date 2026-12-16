@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useSocket } from '@/context/SocketContext';
 import { useToast } from '@/components/ui/Toast';
+import { useConfirm } from '@/components/ui/ConfirmModal';
 import { api } from '@/lib/api';
 import { Card, StatCard } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -83,6 +84,7 @@ function MasterAdminContent() {
   const { user, isSuperAdmin, loading: authLoading } = useAuth();
   const { socket } = useSocket();
   const { success, error: toastError, info } = useToast();
+  const confirmDialog = useConfirm();
 
   const [activeTab, setActiveTab] = useState<'admins' | 'users' | 'approvals' | 'broadcast' | 'transfer'>(
     tabParam && ['admins', 'users', 'approvals', 'broadcast', 'transfer'].includes(tabParam)
@@ -432,7 +434,14 @@ function MasterAdminContent() {
 
   // 5. Reject Candidate Request
   const handleRejectCandidate = async (candidateId: string, candidateName: string) => {
-    if (!confirm(`Are you sure you want to reject the registration request from ${candidateName}?`)) return;
+    const confirmed = await confirmDialog({
+      title: 'Reject Registration Request',
+      description: `Are you sure you want to reject the registration request from ${candidateName}?`,
+      message: 'The applicant will be notified that their registration request was declined.',
+      confirmText: 'Reject Request',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
     setProcessingId(candidateId);
     try {
       const res = await api.masterAdmin.rejectRequest(candidateId);
@@ -477,7 +486,17 @@ function MasterAdminContent() {
     const newStatus = currentStatus === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
     const actionLabel = newStatus === 'ACTIVE' ? 'activate' : 'suspend';
 
-    if (!confirm(`Are you sure you want to ${actionLabel} Administrator ${adminName}?`)) return;
+    const confirmed = await confirmDialog({
+      title: newStatus === 'ACTIVE' ? 'Activate Administrator' : 'Suspend Administrator',
+      description: `Are you sure you want to ${actionLabel} Administrator ${adminName}?`,
+      message:
+        newStatus === 'ACTIVE'
+          ? 'This administrator will regain access to their workspace and team management tools.'
+          : 'This administrator will be prevented from signing in until reactivated.',
+      confirmText: newStatus === 'ACTIVE' ? 'Activate' : 'Suspend',
+      variant: newStatus === 'ACTIVE' ? 'primary' : 'danger',
+    });
+    if (!confirmed) return;
 
     setProcessingId(adminId);
     try {
@@ -1477,12 +1496,12 @@ function MasterAdminContent() {
             </div>
 
             <div className="group">
-              <Card className="flex flex-col justify-between h-full border-brand-500/30">
+              <Card hoverEffect className="flex flex-col justify-between h-full border-brand-500/30 group-hover:border-blue-400/50">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
                     Supervised Projects &amp; Tasks
                   </span>
-                  <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60 text-blue-400">
+                  <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60 text-blue-400 group-hover:scale-110 transition-transform">
                     <Eye className="w-5 h-5" />
                   </div>
                 </div>
@@ -3078,16 +3097,18 @@ function MasterAdminContent() {
                   Assign Workspace Role
                 </label>
                 <div
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold shadow-sm"
-                  style={{
-                    backgroundColor: approveRole === 'USER' ? '#EFF6FF' : '#EEF2FF',
-                    border: `1px solid ${approveRole === 'USER' ? '#BFDBFE' : '#C7D2FE'}`,
-                    color: approveRole === 'USER' ? '#1D4ED8' : '#4338CA',
-                  }}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold shadow-sm border',
+                    approveRole === 'USER'
+                      ? 'bg-blue-50 border-blue-200 text-blue-700 dark:bg-blue-500/15 dark:border-blue-500/30 dark:text-blue-300'
+                      : 'bg-indigo-50 border-indigo-200 text-indigo-700 dark:bg-indigo-500/15 dark:border-indigo-500/30 dark:text-indigo-300'
+                  )}
                 >
                   <span
-                    className="w-2 h-2 rounded-full animate-pulse"
-                    style={{ backgroundColor: approveRole === 'USER' ? '#2563EB' : '#4F46E5' }}
+                    className={cn(
+                      'w-2 h-2 rounded-full animate-pulse',
+                      approveRole === 'USER' ? 'bg-blue-600 dark:bg-blue-400' : 'bg-indigo-600 dark:bg-indigo-400'
+                    )}
                   />
                   <span>
                     Selected: <strong className="font-extrabold">{approveRole === 'USER' ? 'Workspace Member' : 'Administrator'}</strong>
@@ -3106,29 +3127,29 @@ function MasterAdminContent() {
                     'relative p-3.5 rounded-xl border-2 text-left cursor-pointer transition-all duration-200 group',
                     'hover:-translate-y-0.5 hover:shadow-md',
                     approveRole === 'USER'
-                      ? 'border-blue-600 dark:border-blue-400 shadow-sm ring-2 ring-blue-500/20'
-                      : 'border-slate-200 dark:border-slate-800 hover:border-blue-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-850'
+                      ? 'bg-blue-50/90 dark:bg-blue-950/45 border-blue-600 dark:border-blue-400 shadow-sm ring-2 ring-blue-500/20'
+                      : 'bg-white dark:bg-slate-900/70 border-slate-200 dark:border-slate-700 hover:border-blue-300 dark:hover:border-blue-500/50 hover:bg-slate-50 dark:hover:bg-slate-800/80'
                   )}
-                  style={{
-                    backgroundColor: approveRole === 'USER' ? 'rgba(219, 234, 254, 0.45)' : undefined,
-                    borderColor: approveRole === 'USER' ? '#2563EB' : undefined,
-                  }}
                 >
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div className="flex items-center gap-2.5">
                       <div
-                        className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-all shadow-xs"
-                        style={
+                        className={cn(
+                          'w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-all shadow-xs border',
                           approveRole === 'USER'
-                            ? { backgroundColor: '#DBEAFE', border: '1px solid #BFDBFE', color: '#1D4ED8' }
-                            : { backgroundColor: '#F1F5F9', border: '1px solid #E2E8F0', color: '#4B5563' }
-                        }
+                            ? 'bg-blue-100 border-blue-200 text-blue-700 dark:bg-blue-500/20 dark:border-blue-500/40 dark:text-blue-300'
+                            : 'bg-slate-100 border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300'
+                        )}
                       >
                         <User className="w-4 h-4" style={{ strokeWidth: 2.2 }} />
                       </div>
                       <p
-                        className="font-bold text-xs"
-                        style={{ color: approveRole === 'USER' ? '#052659' : '#334155' }}
+                        className={cn(
+                          'font-bold text-xs',
+                          approveRole === 'USER'
+                            ? 'text-[#052659] dark:text-blue-200'
+                            : 'text-slate-700 dark:text-slate-200'
+                        )}
                       >
                         Workspace Member
                       </p>
@@ -3137,17 +3158,16 @@ function MasterAdminContent() {
                     {/* Radio / Selection Circle */}
                     {approveRole === 'USER' ? (
                       <div
-                        className="w-4 h-4 rounded-full flex items-center justify-center shrink-0 mt-0.5 shadow-sm"
-                        style={{ backgroundColor: '#2563EB' }}
+                        className="w-4 h-4 rounded-full flex items-center justify-center shrink-0 mt-0.5 shadow-sm bg-blue-600 dark:bg-blue-500"
                       >
-                        <Check className="w-2.5 h-2.5" style={{ stroke: '#FFFFFF', color: '#FFFFFF', strokeWidth: 3.5 }} />
+                        <Check className="w-2.5 h-2.5 text-white" style={{ strokeWidth: 3.5 }} />
                       </div>
                     ) : (
                       <div className="w-4 h-4 rounded-full border-2 border-slate-300 dark:border-slate-600 group-hover:border-slate-400 shrink-0 mt-0.5" />
                     )}
                   </div>
 
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
                     Works under an assigned administrator
                   </p>
                 </button>
@@ -3162,29 +3182,29 @@ function MasterAdminContent() {
                     'relative p-3.5 rounded-xl border-2 text-left cursor-pointer transition-all duration-200 group',
                     'hover:-translate-y-0.5 hover:shadow-md',
                     approveRole === 'ADMIN'
-                      ? 'border-indigo-600 dark:border-indigo-400 shadow-sm ring-2 ring-indigo-500/20'
-                      : 'border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-850'
+                      ? 'bg-indigo-50/90 dark:bg-indigo-950/45 border-indigo-600 dark:border-indigo-400 shadow-sm ring-2 ring-indigo-500/20'
+                      : 'bg-white dark:bg-slate-900/70 border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-500/50 hover:bg-slate-50 dark:hover:bg-slate-800/80'
                   )}
-                  style={{
-                    backgroundColor: approveRole === 'ADMIN' ? 'rgba(224, 231, 255, 0.45)' : undefined,
-                    borderColor: approveRole === 'ADMIN' ? '#4F46E5' : undefined,
-                  }}
                 >
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div className="flex items-center gap-2.5">
                       <div
-                        className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-all shadow-xs"
-                        style={
+                        className={cn(
+                          'w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-all shadow-xs border',
                           approveRole === 'ADMIN'
-                            ? { backgroundColor: '#E0E7FF', border: '1px solid #C7D2FE', color: '#4338CA' }
-                            : { backgroundColor: '#F1F5F9', border: '1px solid #E2E8F0', color: '#4B5563' }
-                        }
+                            ? 'bg-indigo-100 border-indigo-200 text-indigo-700 dark:bg-indigo-500/20 dark:border-indigo-500/40 dark:text-indigo-300'
+                            : 'bg-slate-100 border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300'
+                        )}
                       >
                         <ShieldCheck className="w-4 h-4" style={{ strokeWidth: 2.2 }} />
                       </div>
                       <p
-                        className="font-bold text-xs"
-                        style={{ color: approveRole === 'ADMIN' ? '#1E1B4B' : '#334155' }}
+                        className={cn(
+                          'font-bold text-xs',
+                          approveRole === 'ADMIN'
+                            ? 'text-[#1E1B4B] dark:text-indigo-200'
+                            : 'text-slate-700 dark:text-slate-200'
+                        )}
                       >
                         Administrator
                       </p>
@@ -3193,17 +3213,16 @@ function MasterAdminContent() {
                     {/* Radio / Selection Circle */}
                     {approveRole === 'ADMIN' ? (
                       <div
-                        className="w-4 h-4 rounded-full flex items-center justify-center shrink-0 mt-0.5 shadow-sm"
-                        style={{ backgroundColor: '#4F46E5' }}
+                        className="w-4 h-4 rounded-full flex items-center justify-center shrink-0 mt-0.5 shadow-sm bg-indigo-600 dark:bg-indigo-500"
                       >
-                        <Check className="w-2.5 h-2.5" style={{ stroke: '#FFFFFF', color: '#FFFFFF', strokeWidth: 3.5 }} />
+                        <Check className="w-2.5 h-2.5 text-white" style={{ strokeWidth: 3.5 }} />
                       </div>
                     ) : (
                       <div className="w-4 h-4 rounded-full border-2 border-slate-300 dark:border-slate-600 group-hover:border-slate-400 shrink-0 mt-0.5" />
                     )}
                   </div>
 
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
                     Can manage team members & projects
                   </p>
                 </button>

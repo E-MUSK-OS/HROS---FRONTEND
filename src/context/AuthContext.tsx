@@ -6,7 +6,6 @@ import { useRouter, usePathname } from 'next/navigation';
 import {
   syncAuthTokenToIndexedDB,
   syncExistingPushSubscriptionToBackend,
-  unsubscribeFromPush,
 } from '@/lib/pushManager';
 
 export interface User {
@@ -24,6 +23,7 @@ export interface User {
   notificationPreferences?: any;
   isSuperAdmin?: boolean;
   isSupervisor?: boolean;
+  permissions?: string[];
   departmentSupervisor?: {
     id: string;
     fullName: string;
@@ -51,6 +51,7 @@ interface AuthContextType {
   isAdmin: boolean;
   isSuperAdmin: boolean;
   isSupervisor: boolean;
+  hasPermission: (permission: string) => boolean;
   login: (credentials: { email: string; password: string; otp?: string }) => Promise<{ requiresOtp?: boolean; message?: string } | void>;
   register: (data: {
     fullName: string;
@@ -108,18 +109,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           syncExistingPushSubscriptionToBackend().catch(() => {});
         }
       }
-    } catch {
-      setUser(null);
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('hros_logged_in');
-        localStorage.removeItem('hros_cached_user');
-        localStorage.removeItem('hros_cached_workspace');
-        localStorage.removeItem('hros_push_enabled');
-        localStorage.removeItem('hros_notif_prompt_dismissed');
-        localStorage.setItem('hros_prompt_push_on_login', 'true');
-        document.cookie = 'token=; path=/; max-age=0; SameSite=Lax';
-        syncAuthTokenToIndexedDB(null).catch(() => {});
-        unsubscribeFromPush().catch(() => {});
+    } catch (err: any) {
+      const status = err?.status;
+      if (status === 401 || status === 403) {
+        setUser(null);
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('hros_logged_in');
+          localStorage.removeItem('hros_cached_user');
+          localStorage.removeItem('hros_cached_workspace');
+          document.cookie = 'token=; path=/; max-age=0; SameSite=Lax';
+          syncAuthTokenToIndexedDB(null).catch(() => {});
+        }
       }
     } finally {
       setLoading(false);
@@ -198,12 +198,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         localStorage.removeItem('hros_logged_in');
         localStorage.removeItem('hros_cached_user');
         localStorage.removeItem('hros_cached_workspace');
-        localStorage.removeItem('hros_push_enabled');
-        localStorage.removeItem('hros_notif_prompt_dismissed');
-        localStorage.setItem('hros_prompt_push_on_login', 'true');
+        localStorage.removeItem('hros_prompt_push_on_login');
         document.cookie = 'token=; path=/; max-age=0; SameSite=Lax';
         syncAuthTokenToIndexedDB(null).catch(() => {});
-        unsubscribeFromPush().catch(() => {});
       }
       setUser(null);
       router.push('/login');
@@ -213,6 +210,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isAdmin = user?.role === 'ADMIN';
   const isSuperAdmin = Boolean(user?.isSuperAdmin || user?.email === 'netutechno@gmail.com');
   const isSupervisor = Boolean(user?.isSupervisor);
+  const hasPermission = useCallback(
+    (permission: string) =>
+      isAdmin || isSuperAdmin || (Array.isArray(user?.permissions) && user.permissions.includes(permission)),
+    [isAdmin, isSuperAdmin, user?.permissions]
+  );
 
   return (
     <AuthContext.Provider
@@ -223,6 +225,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isAdmin,
         isSuperAdmin,
         isSupervisor,
+        hasPermission,
         login,
         register,
         logout,

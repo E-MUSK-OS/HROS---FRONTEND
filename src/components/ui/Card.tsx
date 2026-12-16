@@ -11,7 +11,7 @@ export function Card({ className, children, hoverEffect = false, ...props }: Car
       className={cn(
         'hros-glass-panel rounded-2xl p-4 sm:p-6',
         hoverEffect &&
-          'transition-all duration-200 hover:border-[#7DA0CA]/60 dark:hover:border-[#C1E8FF]/30 hover:-translate-y-0.5',
+          'hros-glass-card-hover transition-all duration-200 hover:-translate-y-0.5',
         className
       )}
       {...props}

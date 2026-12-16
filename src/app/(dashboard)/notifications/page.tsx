@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
+import { useConfirm } from '@/components/ui/ConfirmModal';
 import { useRouter } from 'next/navigation';
 import { formatDateTime } from '@/lib/utils';
 import {
@@ -42,6 +43,7 @@ export default function NotificationsPage() {
   const router = useRouter();
   const { isSuperAdmin } = useAuth();
   const { success, error: toastError, info } = useToast();
+  const confirmDialog = useConfirm();
   const { socket } = useSocket();
 
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -205,7 +207,14 @@ export default function NotificationsPage() {
   };
 
   const handleClearAllRead = async () => {
-    if (!confirm('Are you sure you want to clear all read notifications?')) return;
+    const confirmed = await confirmDialog({
+      title: 'Clear Read Notifications',
+      description: 'Are you sure you want to clear all read notifications?',
+      message: 'All notifications you have already read will be permanently removed from your history.',
+      confirmText: 'Clear All',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
     try {
       await api.notifications.clearAll();
       setNotifications((prev) => prev.filter((n) => !n.isRead));

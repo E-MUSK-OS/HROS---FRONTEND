@@ -25,7 +25,8 @@ import {
 } from 'lucide-react';
 
 export default function ProjectsPage() {
-  const { isAdmin, isSupervisor } = useAuth();
+  const { isAdmin: rawIsAdmin, isSupervisor, hasPermission } = useAuth();
+  const isAdmin = rawIsAdmin || hasPermission('manage_projects');
   const { socket } = useSocket();
   const { success, error: toastError } = useToast();
 

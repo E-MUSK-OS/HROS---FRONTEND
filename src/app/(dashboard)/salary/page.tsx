@@ -438,7 +438,8 @@ function CustomSelect<T extends string | number>({
 }
 
 export default function SalaryPage() {
-  const { isAdmin, isSuperAdmin } = useAuth();
+  const { isAdmin: rawIsAdmin, isSuperAdmin, hasPermission } = useAuth();
+  const isAdmin = rawIsAdmin || hasPermission('manage_salary');
   const { success, error: toastError } = useToast();
   const canEdit = isAdmin || isSuperAdmin;
 

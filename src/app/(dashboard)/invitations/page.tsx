@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { Card } from '@/components/ui/Card';
@@ -9,6 +9,7 @@ import { Input, Select } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { StatusBadge } from '@/components/ui/Badge';
 import { useToast } from '@/components/ui/Toast';
+import { useConfirm } from '@/components/ui/ConfirmModal';
 import { formatDateTime } from '@/lib/utils';
 import { TeamUserCodeModal } from '@/components/auth/TeamUserCodeModal';
 import {
@@ -24,12 +25,15 @@ import {
   Briefcase,
   Hash,
   Trash2,
+  Upload,
+  Download,
 } from 'lucide-react';
 
 export default function InvitationsPage() {
   const { user, isAdmin, isSupervisor } = useAuth();
   const isDepartmentSupervisor = !isAdmin && isSupervisor;
   const { success, error: toastError, info } = useToast();
+  const confirmDialog = useConfirm();
 
   const [invitations, setInvitations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -48,6 +52,9 @@ export default function InvitationsPage() {
   const [loadingDepartments, setLoadingDepartments] = useState(false);
   const [jobTitle, setJobTitle] = useState('');
   const [sending, setSending] = useState(false);
+  const [uploadingExcel, setUploadingExcel] = useState(false);
+  const [downloadingSample, setDownloadingSample] = useState(false);
+  const excelInputRef = useRef<HTMLInputElement | null>(null);
 
   const fetchDepartments = async () => {
     try {
@@ -195,7 +202,14 @@ export default function InvitationsPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const handleDelete = async (id: string, targetEmail: string) => {
-    if (!window.confirm(`Are you sure you want to permanently delete the invitation for ${targetEmail}?`)) {
+    const confirmed = await confirmDialog({
+      title: 'Delete Invitation',
+      description: `Are you sure you want to permanently delete the invitation for ${targetEmail}?`,
+      message: 'The invitee will no longer be able to use this invitation link to register.',
+      confirmText: 'Delete Invitation',
+      variant: 'danger',
+    });
+    if (!confirmed) {
       return;
     }
     try {
@@ -207,6 +221,48 @@ export default function InvitationsPage() {
       toastError(err.message || 'Failed to delete invitation');
     } finally {
       setDeletingId(null);
+    }
+  };
+
+  const handleDownloadSampleExcel = async () => {
+    try {
+      setDownloadingSample(true);
+      const blob = await api.invitations.downloadSampleExcel();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'invitation-sample.xlsx';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err: any) {
+      toastError(err.message || 'Failed to download sample Excel');
+    } finally {
+      setDownloadingSample(false);
+    }
+  };
+
+  const handleExcelUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    const lower = file.name.toLowerCase();
+    if (!lower.endsWith('.xlsx') && !lower.endsWith('.xls')) {
+      toastError('Only Excel files (.xlsx or .xls) are allowed.');
+      return;
+    }
+
+    try {
+      setUploadingExcel(true);
+      const res = await api.invitations.bulkUpload(file);
+      success(`Successfully sent ${res.createdCount} invitation(s) from Excel.`);
+      fetchInvitations();
+    } catch (err: any) {
+      toastError(err.message || 'Failed to upload invitation Excel sheet');
+    } finally {
+      setUploadingExcel(false);
     }
   };
 
@@ -224,13 +280,40 @@ export default function InvitationsPage() {
           </p>
         </div>
 
-        <Button
-          variant="primary"
-          onClick={handleOpenModal}
-          icon={<Send className="w-4 h-4" />}
-        >
-          Send Workspace Invitation
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={excelInputRef}
+            type="file"
+            accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+            onChange={handleExcelUpload}
+            className="hidden"
+          />
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={handleDownloadSampleExcel}
+            isLoading={downloadingSample}
+            icon={<Download className="w-4 h-4" />}
+          >
+            Sample Excel
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => excelInputRef.current?.click()}
+            isLoading={uploadingExcel}
+            icon={<Upload className="w-4 h-4" />}
+          >
+            Upload Excel
+          </Button>
+          <Button
+            variant="primary"
+            onClick={handleOpenModal}
+            icon={<Send className="w-4 h-4" />}
+          >
+            Send Workspace Invitation
+          </Button>
+        </div>
       </div>
 
       {/* Filter */}

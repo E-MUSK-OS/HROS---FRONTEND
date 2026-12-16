@@ -11,6 +11,7 @@ import { Modal } from '@/components/ui/Modal';
 import { DatePicker } from '@/components/ui/DatePicker';
 import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
+import { useConfirm } from '@/components/ui/ConfirmModal';
 import { formatDateTime, getInitials } from '@/lib/utils';
 import {
   CalendarClock,
@@ -188,9 +189,11 @@ function formatLongDateTime(dateInput: string | Date): string {
 
 export default function LeavesPage() {
   const router = useRouter();
-  const { user, isAdmin, isSuperAdmin } = useAuth();
+  const { user, isAdmin: rawIsAdmin, isSuperAdmin, hasPermission } = useAuth();
+  const isAdmin = rawIsAdmin || hasPermission('approve_leaves');
   const { socket } = useSocket();
   const { success, error: toastError } = useToast();
+  const confirmDialog = useConfirm();
 
   useEffect(() => {
     if (isSuperAdmin) {
@@ -493,7 +496,14 @@ export default function LeavesPage() {
   };
 
   const handleDeleteLeave = async (leaveId: string) => {
-    if (!confirm('Are you sure you want to withdraw/cancel this leave request?')) return;
+    const confirmed = await confirmDialog({
+      title: 'Withdraw Leave Request',
+      description: 'Are you sure you want to withdraw/cancel this leave request?',
+      message: 'This leave request will be removed and will no longer appear in pending approvals.',
+      confirmText: 'Withdraw Leave',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
     try {
       await api.leaves.delete(leaveId);
       success('Leave request cancelled.');

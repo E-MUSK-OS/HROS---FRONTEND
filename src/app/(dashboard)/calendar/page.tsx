@@ -11,6 +11,7 @@ import { Select } from '@/components/ui/Select';
 import { DatePicker } from '@/components/ui/DatePicker';
 import { TimePicker } from '@/components/ui/TimePicker';
 import { useToast } from '@/components/ui/Toast';
+import { useConfirm } from '@/components/ui/ConfirmModal';
 import { showDesktopNotification, playNotificationChime } from '@/lib/pushManager';
 import { HolidayPanel, HolidayItem } from '@/components/calendar/HolidayPanel';
 import {
@@ -124,9 +125,11 @@ const deduplicateEvents = (list: CalendarEvent[]): CalendarEvent[] => {
 };
 
 export default function CalendarPage() {
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin: rawIsAdmin, hasPermission } = useAuth();
+  const isAdmin = rawIsAdmin || hasPermission('manage_holidays');
   const { socket } = useSocket();
   const { success, error: toastError, info } = useToast();
+  const confirmDialog = useConfirm();
 
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
@@ -251,7 +254,14 @@ export default function CalendarPage() {
   };
 
   const handleDeleteHoliday = async (holiday: HolidayItem) => {
-    if (!confirm(`Delete holiday "${holiday.reason}" on ${holiday.holidayDate}?`)) return;
+    const confirmed = await confirmDialog({
+      title: 'Delete Holiday',
+      description: `Delete holiday "${holiday.reason}" on ${holiday.holidayDate}?`,
+      message: 'This holiday will be removed from the calendar and any affected salaries will be recalculated.',
+      confirmText: 'Delete Holiday',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
     try {
       const res = await api.holidays.delete(holiday.id);
       success(
@@ -563,7 +573,14 @@ export default function CalendarPage() {
       toastError('Previous date tasks are view-only and cannot be deleted.');
       return;
     }
-    if (!confirm('Are you sure you want to delete this reminder?')) return;
+    const confirmed = await confirmDialog({
+      title: 'Delete Reminder',
+      description: 'Are you sure you want to delete this reminder?',
+      message: 'This reminder will be permanently removed from your calendar.',
+      confirmText: 'Delete Reminder',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
 
     try {
       await api.calendar.delete(id);
@@ -844,29 +861,29 @@ export default function CalendarPage() {
           <Card className="p-2.5 sm:p-6 space-y-3 sm:space-y-5 h-full flex flex-col">
             {/* Admin Panel Mode Toggle: Reminders vs Holiday */}
             {isAdmin && (
-              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-850 dark:bg-slate-950/60 border border-slate-800">
+              <div className="view-toggle-container flex items-center rounded-xl p-1 gap-1 border">
                 <button
                   type="button"
                   onClick={() => setRightPanelMode('REMINDERS')}
-                  className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  className={`view-toggle-btn flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-bold transition-all duration-150 cursor-pointer ${
                     rightPanelMode === 'REMINDERS'
-                      ? 'bg-white dark:bg-slate-800 text-brand-600 dark:text-white shadow-xs'
-                      : 'text-slate-300 dark:text-slate-400 hover:text-slate-50 dark:hover:text-white'
+                      ? 'view-toggle-active'
+                      : 'view-toggle-inactive'
                   }`}
                 >
-                  <Bell className="w-3.5 h-3.5" />
+                  <Bell className="w-3.5 h-3.5 shrink-0" />
                   <span>Reminders</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setRightPanelMode('HOLIDAY')}
-                  className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  className={`view-toggle-btn flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-bold transition-all duration-150 cursor-pointer ${
                     rightPanelMode === 'HOLIDAY'
-                      ? 'bg-white dark:bg-slate-800 text-brand-600 dark:text-white shadow-xs'
-                      : 'text-slate-300 dark:text-slate-400 hover:text-slate-50 dark:hover:text-white'
+                      ? 'view-toggle-active'
+                      : 'view-toggle-inactive'
                   }`}
                 >
-                  <CalendarDays className="w-3.5 h-3.5" />
+                  <CalendarDays className="w-3.5 h-3.5 shrink-0" />
                   <span>Holiday</span>
                 </button>
               </div>

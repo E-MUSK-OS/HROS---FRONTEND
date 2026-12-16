@@ -8,6 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/components/ui/Toast';
 import { StatusBadge, PriorityBadge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
+import { DatePicker } from '@/components/ui/DatePicker';
 import { formatDate, formatDateTime, formatDueDate, getInitials } from '@/lib/utils';
 import {
   Chart as ChartJS,
@@ -42,6 +43,7 @@ import {
   Search,
   Download,
   Eye,
+  RotateCcw,
 } from 'lucide-react';
 
 ChartJS.register(
@@ -204,19 +206,20 @@ export default function UserReportDetailPage() {
   const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
   const [submissionSearch, setSubmissionSearch] = useState('');
   const [reviewingReportId, setReviewingReportId] = useState<string | null>(null);
+  const [selectedDate, setSelectedDate] = useState<string>('');
 
   const fetchDetail = useCallback(async (silent = false) => {
     if (!userId) return;
     try {
       if (!silent) setLoading(true);
-      const res = await api.reports.userDetail(userId);
+      const res = await api.reports.userDetail(userId, selectedDate || undefined);
       setData(res);
     } catch (err: any) {
       toastError(err.message || 'Failed to load user report');
     } finally {
       if (!silent) setLoading(false);
     }
-  }, [userId, toastError]);
+  }, [userId, selectedDate, toastError]);
 
   useEffect(() => {
     fetchDetail();
@@ -507,6 +510,13 @@ export default function UserReportDetailPage() {
       icon: AlertTriangle,
       iconClass: 'text-rose-500',
     },
+    {
+      label: 'Reassigned Tasks',
+      value: metrics.reassignedTasks ?? 0,
+      subtext: '',
+      icon: RotateCcw,
+      iconClass: 'text-indigo-500',
+    },
   ];
 
   return (
@@ -581,8 +591,28 @@ export default function UserReportDetailPage() {
         </div>
       </div>
 
+      {/* Date Calendar Filter */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="w-full sm:w-64">
+          <DatePicker
+            value={selectedDate}
+            onChange={(val) => setSelectedDate(val)}
+            placeholder="Select date..."
+          />
+        </div>
+        {selectedDate && (
+          <button
+            type="button"
+            onClick={() => setSelectedDate('')}
+            className="px-3 py-2 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[#052659] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+          >
+            All Dates
+          </button>
+        )}
+      </div>
+
       {/* KPI Summary Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
         {kpiCards.map((card) => {
           const Icon = card.icon;
           return (

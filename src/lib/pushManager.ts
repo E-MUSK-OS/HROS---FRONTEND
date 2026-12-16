@@ -178,10 +178,6 @@ export async function syncExistingPushSubscriptionToBackend(): Promise<void> {
   if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') {
     return;
   }
-  // If user explicitly logged out, wait for them to re-enable via the login popup
-  if (localStorage.getItem('hros_prompt_push_on_login') === 'true') {
-    return;
-  }
   try {
     const { api } = await import('@/lib/api');
     let sub = await getCurrentPushSubscription();
@@ -364,12 +360,22 @@ export async function showDesktopNotification(
     return;
   }
 
-  // Deduplicate identical desktop notifications fired within 10 seconds
+  // Deduplicate identical desktop notifications fired within 10 seconds (in-memory + cross-tab)
   const dedupeKey = options?.tag || `${title}::${options?.body || ''}`;
   const nowMs = Date.now();
   const prevMs = recentDesktopNotificationTags.get(dedupeKey);
   if (prevMs && nowMs - prevMs < 10000) {
     return;
+  }
+  try {
+    const lsKey = `hros_notif_dedupe_${dedupeKey}`;
+    const storedTs = Number(localStorage.getItem(lsKey) || '0');
+    if (storedTs && nowMs - storedTs < 10000) {
+      return;
+    }
+    localStorage.setItem(lsKey, String(nowMs));
+  } catch {
+    // ignore storage errors
   }
   recentDesktopNotificationTags.set(dedupeKey, nowMs);
   if (recentDesktopNotificationTags.size > 100) {

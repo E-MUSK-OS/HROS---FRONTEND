@@ -134,10 +134,10 @@ export function HolidayPanel({
         ) : !isFormOpen ? (
           <Button
             type="button"
-            variant="primary"
+            variant="secondary"
             size="sm"
             onClick={handleOpenAdd}
-            icon={<Plus className="w-3.5 h-3.5 text-white" />}
+            icon={<Plus className="w-3.5 h-3.5" />}
             className="text-xs font-bold"
           >
             Add

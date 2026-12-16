@@ -27,7 +27,8 @@ function formatDisplayTime(time24?: string): string {
 }
 
 export default function AnnouncementsPage() {
-  const { user, isAdmin, isSuperAdmin } = useAuth();
+  const { user, isAdmin: rawIsAdmin, isSuperAdmin, hasPermission } = useAuth();
+  const isAdmin = rawIsAdmin || hasPermission('post_announcements');
   const { socket } = useSocket();
   const { success, error: toastError } = useToast();
 

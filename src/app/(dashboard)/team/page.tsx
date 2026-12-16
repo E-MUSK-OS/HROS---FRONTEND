@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { useSocket } from '@/context/SocketContext';
@@ -28,6 +28,8 @@ import {
   Briefcase,
   Hash,
   Edit,
+  Download,
+  Upload,
 } from 'lucide-react';
 
 export default function TeamPage() {
@@ -41,6 +43,10 @@ export default function TeamPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [memberToDelete, setMemberToDelete] = useState<any | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
+  const [downloadingExcel, setDownloadingExcel] = useState(false);
+  const [uploadingExcel, setUploadingExcel] = useState(false);
+  const teamExcelInputRef = useRef<HTMLInputElement | null>(null);
 
   // Edit Employee modal state
   const [memberToEdit, setMemberToEdit] = useState<any | null>(null);
@@ -285,6 +291,78 @@ export default function TeamPage() {
     }
   };
 
+  const selectableMembers = members.filter(
+    (m) => m.id !== currentUser?.id && !m.isSuperAdmin
+  );
+  const allSelectableSelected =
+    selectableMembers.length > 0 &&
+    selectableMembers.every((m) => selectedMemberIds.includes(m.id));
+
+  const toggleSelectAll = () => {
+    if (allSelectableSelected) {
+      setSelectedMemberIds([]);
+    } else {
+      setSelectedMemberIds(selectableMembers.map((m) => m.id));
+    }
+  };
+
+  const toggleSelectMember = (id: string) => {
+    setSelectedMemberIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleDownloadSelectedExcel = async () => {
+    if (selectedMemberIds.length === 0) {
+      toastError('Please select at least one team member to download.');
+      return;
+    }
+    try {
+      setDownloadingExcel(true);
+      const blob = await api.users.exportExcel(selectedMemberIds);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'team-members-edit.xlsx';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err: any) {
+      toastError(err.message || 'Failed to download Excel');
+    } finally {
+      setDownloadingExcel(false);
+    }
+  };
+
+  const handleUploadTeamExcel = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    const lower = file.name.toLowerCase();
+    if (!lower.endsWith('.xlsx') && !lower.endsWith('.xls')) {
+      toastError('Only Excel files (.xlsx or .xls) are allowed.');
+      return;
+    }
+
+    try {
+      setUploadingExcel(true);
+      const orderedSelectedIds = members
+        .filter((m) => selectedMemberIds.includes(m.id))
+        .sort((a, b) => String(a.userCode || '').localeCompare(String(b.userCode || '')))
+        .map((m) => m.id);
+      const res = await api.users.bulkImport(file, orderedSelectedIds);
+      success(`Successfully updated ${res.updatedCount} team member(s) from Excel.`);
+      setSelectedMemberIds([]);
+      fetchMembers(true);
+    } catch (err: any) {
+      toastError(err.message || 'Failed to upload team edit Excel sheet');
+    } finally {
+      setUploadingExcel(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -297,13 +375,42 @@ export default function TeamPage() {
         </div>
 
         {isAdmin && (
-          <Button
-            variant="primary"
-            onClick={handleOpenInviteModal}
-            icon={<UserPlus className="w-4 h-4" />}
-          >
-            Invite New Employee
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              ref={teamExcelInputRef}
+              type="file"
+              accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+              onChange={handleUploadTeamExcel}
+              className="hidden"
+            />
+            {selectedMemberIds.length > 0 && (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={handleDownloadSelectedExcel}
+                isLoading={downloadingExcel}
+                icon={<Download className="w-4 h-4" />}
+              >
+                Download Excel ({selectedMemberIds.length})
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => teamExcelInputRef.current?.click()}
+              isLoading={uploadingExcel}
+              icon={<Upload className="w-4 h-4" />}
+            >
+              Upload Excel
+            </Button>
+            <Button
+              variant="primary"
+              onClick={handleOpenInviteModal}
+              icon={<UserPlus className="w-4 h-4" />}
+            >
+              Invite New Employee
+            </Button>
+          </div>
         )}
       </div>
 
@@ -350,6 +457,15 @@ export default function TeamPage() {
               {/* Top Row: User Avatar, Name, Email, and Status */}
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3 min-w-0 flex-1">
+                  {isAdmin && m.id !== currentUser?.id && !m.isSuperAdmin && (
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${m.fullName}`}
+                      checked={selectedMemberIds.includes(m.id)}
+                      onChange={() => toggleSelectMember(m.id)}
+                      className="w-4 h-4 mt-3 rounded border-slate-600 accent-brand-500 cursor-pointer shrink-0"
+                    />
+                  )}
                   {m.avatarUrl ? (
                     <img src={m.avatarUrl} alt={m.fullName} className="w-10 h-10 rounded-xl object-cover shrink-0 border border-slate-700" />
                   ) : (
@@ -502,6 +618,18 @@ export default function TeamPage() {
           <table className="w-full text-left text-xs min-w-[950px]">
             <thead className="bg-slate-950/60 border-b border-slate-800 text-slate-400">
               <tr>
+                {isAdmin && (
+                  <th className="py-3 pl-4 pr-2 w-10">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all team members"
+                      checked={allSelectableSelected}
+                      onChange={toggleSelectAll}
+                      disabled={selectableMembers.length === 0}
+                      className="w-4 h-4 rounded border-slate-600 accent-brand-500 cursor-pointer"
+                    />
+                  </th>
+                )}
                 <th className="py-3 px-4 font-semibold whitespace-nowrap">User Code</th>
                 <th className="py-3 px-4 font-semibold whitespace-nowrap">Member</th>
                 <th className="py-3 px-4 font-semibold whitespace-nowrap">Role</th>
@@ -515,19 +643,34 @@ export default function TeamPage() {
             <tbody className="divide-y divide-slate-800/60">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="text-center py-10 text-slate-500">
+                  <td colSpan={isAdmin ? 9 : 8} className="text-center py-10 text-slate-500">
                     Loading team members...
                   </td>
                 </tr>
               ) : members.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="text-center py-10 text-slate-500">
+                  <td colSpan={isAdmin ? 9 : 8} className="text-center py-10 text-slate-500">
                     No team members found
                   </td>
                 </tr>
               ) : (
                 members.map((m) => (
                   <tr key={m.id} className="hover:bg-slate-800/30">
+                    {isAdmin && (
+                      <td className="py-3.5 pl-4 pr-2 whitespace-nowrap">
+                        {m.id !== currentUser?.id && !m.isSuperAdmin ? (
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${m.fullName}`}
+                            checked={selectedMemberIds.includes(m.id)}
+                            onChange={() => toggleSelectMember(m.id)}
+                            className="w-4 h-4 rounded border-slate-600 accent-brand-500 cursor-pointer"
+                          />
+                        ) : (
+                          <span className="inline-block w-4 h-4" />
+                        )}
+                      </td>
+                    )}
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <div className="flex flex-col items-start gap-1">
                         <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-500/10 dark:bg-brand-500/15 border border-brand-500/25 text-brand-600 dark:text-brand-300 font-mono font-bold text-xs tracking-wider shadow-sm select-all whitespace-nowrap">

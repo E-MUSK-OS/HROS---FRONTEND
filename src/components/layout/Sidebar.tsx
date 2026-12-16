@@ -34,6 +34,7 @@ import {
   X,
   MessagesSquare,
   Wallet,
+  Settings,
 } from 'lucide-react';
 import { getInitials } from '@/lib/utils';
 import { api } from '@/lib/api';
@@ -48,7 +49,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const currentTab = searchParams.get('tab');
-  const { user, isAdmin, isSuperAdmin, isSupervisor, logout } = useAuth();
+  const { user, isAdmin, isSuperAdmin, isSupervisor, hasPermission, refreshUser, logout } = useAuth();
   const { socket } = useSocket();
   const [collapsed, setCollapsed] = useState(false);
   const [pendingApprovalsCount, setPendingApprovalsCount] = useState<number>(0);
@@ -110,6 +111,10 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
       fetchUnreadChat();
     };
 
+    const handlePermissionsUpdated = () => {
+      refreshUser().catch(() => {});
+    };
+
     if (isSuperAdmin) {
       socket.on('admin_approval_requested', handleUpdate);
       socket.on('signup_request:resolved', handleUpdate);
@@ -119,6 +124,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
     socket.on('new_announcement', handleAnnouncementsUpdate);
     socket.on('chat_notification', handleChatUpdate);
     socket.on('new_message', handleChatUpdate);
+    socket.on('permissions_updated', handlePermissionsUpdated);
 
     return () => {
       if (isSuperAdmin) {
@@ -130,6 +136,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
       socket.off('new_announcement', handleAnnouncementsUpdate);
       socket.off('chat_notification', handleChatUpdate);
       socket.off('new_message', handleChatUpdate);
+      socket.off('permissions_updated', handlePermissionsUpdated);
     };
   }, [socket, isSuperAdmin]);
 
@@ -155,7 +162,10 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
     { name: 'Chat', href: '/chat', icon: MessageSquare },
     { name: 'Announcements', href: '/announcements', icon: Megaphone },
     { name: 'Notifications', href: '/notifications', icon: Bell },
-    ...(!isAdmin && isSupervisor ? [{ name: 'Invitations', href: '/invitations', icon: UserPlus }] : []),
+    ...(!isAdmin && hasPermission('manage_team') ? [{ name: 'Team Members', href: '/team', icon: Users }] : []),
+    ...(!isAdmin && hasPermission('manage_departments') ? [{ name: 'Departments', href: '/departments', icon: Building }] : []),
+    ...(!isAdmin && (isSupervisor || hasPermission('manage_invitations')) ? [{ name: 'Invitations', href: '/invitations', icon: UserPlus }] : []),
+    ...(!isAdmin && hasPermission('view_analytics') ? [{ name: 'Analytics', href: '/analytics', icon: BarChart3 }] : []),
     { name: 'Profile', href: '/profile', icon: User },
   ];
 
@@ -165,12 +175,23 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
     { name: 'Invitations', href: '/invitations', icon: UserPlus },
     { name: 'Analytics', href: '/analytics', icon: BarChart3 },
     { name: 'User Chats', href: '/user-chats', icon: MessagesSquare },
+    { name: 'Settings', href: '/settings', icon: Settings },
   ];
 
   const isActive = (href: string) => {
     if (href === '/dashboard') return pathname === '/dashboard';
     return pathname.startsWith(href);
   };
+
+  const renderCollapsedTooltip = (label: string) =>
+    collapsed ? (
+      <span
+        role="tooltip"
+        className="pointer-events-none hidden lg:block absolute left-full top-1/2 -translate-y-1/2 ml-3 z-50 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap bg-[#021024] text-white dark:bg-[#C1E8FF] dark:text-[#021024] border border-[#5483B3]/40 dark:border-white/50 shadow-xl opacity-0 -translate-x-1 group-hover/nav:opacity-100 group-hover/nav:translate-x-0 transition-all duration-75"
+      >
+        {label}
+      </span>
+    ) : null;
 
   return (
     <aside
@@ -222,7 +243,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
       </div>
 
       {/* Nav List */}
-      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+      <div className={`flex-1 px-3 py-4 space-y-6 ${collapsed ? 'overflow-visible' : 'overflow-y-auto'}`}>
         {isSuperAdmin ? (
           <div>
             {!collapsed && (
@@ -239,25 +260,26 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
                   : pathname === item.href;
 
                 return (
-                  <Link
-                    key={item.name}
-                    href={item.href}
-                    onClick={() => onClose?.()}
-                    className={`sidebar-liquid-item relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] hover:-translate-y-0.5 ${active
-                        ? 'bg-[#C1E8FF]/85 dark:bg-[#2563EB]/25 text-[#021024] dark:text-white border border-[#5483B3]/60 dark:border-[#7DA0CA]/45 backdrop-blur-md font-bold shadow-[0_6px_18px_-6px_rgba(37,99,235,0.35)]'
-                        : 'text-[#1E4D7B] dark:text-[#7DA0CA] font-medium hover:text-[#021024] dark:hover:text-white hover:bg-[#C1E8FF]/45 dark:hover:bg-white/10 hover:border-[#7DA0CA]/35 dark:hover:border-white/15 border border-transparent'
-                      } ${collapsed ? 'justify-center' : ''}`}
-                    title={collapsed ? item.name : undefined}
-                  >
-                    {active && !collapsed && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-[#052659] dark:bg-[#C1E8FF]"
-                      />
-                    )}
-                    <Icon className={`w-5 h-5 shrink-0 ${active ? 'text-[#052659] dark:text-[#C1E8FF]' : ''}`} />
-                    {!collapsed && <span className="truncate">{item.name}</span>}
-                  </Link>
+                  <div key={item.name} className="relative group/nav">
+                    <Link
+                      href={item.href}
+                      onClick={() => onClose?.()}
+                      className={`sidebar-liquid-item relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] hover:-translate-y-0.5 ${active
+                          ? 'bg-[#C1E8FF]/85 dark:bg-[#2563EB]/25 text-[#021024] dark:text-white border border-[#5483B3]/60 dark:border-[#7DA0CA]/45 backdrop-blur-md font-bold shadow-[0_6px_18px_-6px_rgba(37,99,235,0.35)]'
+                          : 'text-[#1E4D7B] dark:text-[#7DA0CA] font-medium hover:text-[#021024] dark:hover:text-white hover:bg-[#C1E8FF]/45 dark:hover:bg-white/10 hover:border-[#7DA0CA]/35 dark:hover:border-white/15 border border-transparent'
+                        } ${collapsed ? 'justify-center' : ''}`}
+                    >
+                      {active && !collapsed && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-[#052659] dark:bg-[#C1E8FF]"
+                        />
+                      )}
+                      <Icon className={`w-5 h-5 shrink-0 ${active ? 'text-[#052659] dark:text-[#C1E8FF]' : ''}`} />
+                      {!collapsed && <span className="truncate">{item.name}</span>}
+                    </Link>
+                    {renderCollapsedTooltip(item.name)}
+                  </div>
                 );
               })}
             </nav>
@@ -275,25 +297,26 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
                   const Icon = item.icon;
                   const active = isActive(item.href);
                   return (
-                    <Link
-                      key={item.name}
-                      href={item.href}
-                      onClick={() => onClose?.()}
-                      className={`sidebar-liquid-item relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] hover:-translate-y-0.5 ${active
-                          ? 'bg-[#C1E8FF]/85 dark:bg-[#2563EB]/25 text-[#021024] dark:text-white border border-[#5483B3]/60 dark:border-[#7DA0CA]/45 backdrop-blur-md font-bold shadow-[0_6px_18px_-6px_rgba(37,99,235,0.35)]'
-                          : 'text-[#1E4D7B] dark:text-[#7DA0CA] font-medium hover:text-[#021024] dark:hover:text-white hover:bg-[#C1E8FF]/45 dark:hover:bg-white/10 hover:border-[#7DA0CA]/35 dark:hover:border-white/15 border border-transparent'
-                        } ${collapsed ? 'justify-center' : ''}`}
-                      title={collapsed ? item.name : undefined}
-                    >
-                      {active && !collapsed && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-[#052659] dark:bg-[#C1E8FF]"
-                        />
-                      )}
-                      <Icon className={`w-5 h-5 shrink-0 ${active ? 'text-[#052659] dark:text-[#C1E8FF]' : ''}`} />
-                      {!collapsed && <span>{item.name}</span>}
-                    </Link>
+                    <div key={item.name} className="relative group/nav">
+                      <Link
+                        href={item.href}
+                        onClick={() => onClose?.()}
+                        className={`sidebar-liquid-item relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] hover:-translate-y-0.5 ${active
+                            ? 'bg-[#C1E8FF]/85 dark:bg-[#2563EB]/25 text-[#021024] dark:text-white border border-[#5483B3]/60 dark:border-[#7DA0CA]/45 backdrop-blur-md font-bold shadow-[0_6px_18px_-6px_rgba(37,99,235,0.35)]'
+                            : 'text-[#1E4D7B] dark:text-[#7DA0CA] font-medium hover:text-[#021024] dark:hover:text-white hover:bg-[#C1E8FF]/45 dark:hover:bg-white/10 hover:border-[#7DA0CA]/35 dark:hover:border-white/15 border border-transparent'
+                          } ${collapsed ? 'justify-center' : ''}`}
+                      >
+                        {active && !collapsed && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-[#052659] dark:bg-[#C1E8FF]"
+                          />
+                        )}
+                        <Icon className={`w-5 h-5 shrink-0 ${active ? 'text-[#052659] dark:text-[#C1E8FF]' : ''}`} />
+                        {!collapsed && <span>{item.name}</span>}
+                      </Link>
+                      {renderCollapsedTooltip(item.name)}
+                    </div>
                   );
                 })}
               </nav>
@@ -311,25 +334,26 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
                     const Icon = item.icon;
                     const active = isActive(item.href);
                     return (
-                      <Link
-                        key={item.name}
-                        href={item.href}
-                        onClick={() => onClose?.()}
-                        className={`sidebar-liquid-item relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] hover:-translate-y-0.5 ${active
-                            ? 'bg-[#C1E8FF]/85 dark:bg-[#2563EB]/25 text-[#021024] dark:text-white border border-[#5483B3]/60 dark:border-[#7DA0CA]/45 backdrop-blur-md font-bold shadow-[0_6px_18px_-6px_rgba(37,99,235,0.35)]'
-                            : 'text-[#1E4D7B] dark:text-[#7DA0CA] font-medium hover:text-[#021024] dark:hover:text-white hover:bg-[#C1E8FF]/45 dark:hover:bg-white/10 hover:border-[#7DA0CA]/35 dark:hover:border-white/15 border border-transparent'
-                          } ${collapsed ? 'justify-center' : ''}`}
-                        title={collapsed ? item.name : undefined}
-                      >
-                        {active && !collapsed && (
-                          <span
-                            aria-hidden="true"
-                            className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-[#052659] dark:bg-[#C1E8FF]"
-                          />
-                        )}
-                        <Icon className={`w-5 h-5 shrink-0 ${active ? 'text-[#052659] dark:text-[#C1E8FF]' : ''}`} />
-                        {!collapsed && <span>{item.name}</span>}
-                      </Link>
+                      <div key={item.name} className="relative group/nav">
+                        <Link
+                          href={item.href}
+                          onClick={() => onClose?.()}
+                          className={`sidebar-liquid-item relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] hover:-translate-y-0.5 ${active
+                              ? 'bg-[#C1E8FF]/85 dark:bg-[#2563EB]/25 text-[#021024] dark:text-white border border-[#5483B3]/60 dark:border-[#7DA0CA]/45 backdrop-blur-md font-bold shadow-[0_6px_18px_-6px_rgba(37,99,235,0.35)]'
+                              : 'text-[#1E4D7B] dark:text-[#7DA0CA] font-medium hover:text-[#021024] dark:hover:text-white hover:bg-[#C1E8FF]/45 dark:hover:bg-white/10 hover:border-[#7DA0CA]/35 dark:hover:border-white/15 border border-transparent'
+                            } ${collapsed ? 'justify-center' : ''}`}
+                        >
+                          {active && !collapsed && (
+                            <span
+                              aria-hidden="true"
+                              className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-[#052659] dark:bg-[#C1E8FF]"
+                            />
+                          )}
+                          <Icon className={`w-5 h-5 shrink-0 ${active ? 'text-[#052659] dark:text-[#C1E8FF]' : ''}`} />
+                          {!collapsed && <span>{item.name}</span>}
+                        </Link>
+                        {renderCollapsedTooltip(item.name)}
+                      </div>
                     );
                   })}
                 </nav>

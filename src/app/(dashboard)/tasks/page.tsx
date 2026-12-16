@@ -830,6 +830,7 @@ export default function TasksPage() {
           <Input
             label="Task Title"
             required
+            autoComplete="off"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g. Implement Argon2 password hashing verification"

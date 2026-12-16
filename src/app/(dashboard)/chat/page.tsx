@@ -783,7 +783,8 @@ export default function ChatPage() {
             if (
               prev.length === incoming.length &&
               prev[prev.length - 1]?.id === incoming[incoming.length - 1]?.id &&
-              prev[prev.length - 1]?.updatedAt === incoming[incoming.length - 1]?.updatedAt
+              prev[prev.length - 1]?.updatedAt === incoming[incoming.length - 1]?.updatedAt &&
+              prev[prev.length - 1]?.isSeen === incoming[incoming.length - 1]?.isSeen
             ) {
               return prev;
             }
@@ -803,6 +804,34 @@ export default function ChatPage() {
       }
     };
   }, [activeConversation?.id, socket, isConnected]);
+
+  // Keep sidebar conversation last-message read tick synced with active chat messages
+  useEffect(() => {
+    if (!activeConversation?.id || messages.length === 0) return;
+    const latest = messages[messages.length - 1];
+    if (!latest) return;
+    setConversations((prev) => {
+      let changed = false;
+      const next = prev.map((c) => {
+        if (c.id !== activeConversation.id) return c;
+        const prevLatest = c.messages?.[0];
+        if (
+          prevLatest &&
+          prevLatest.id === latest.id &&
+          Boolean(prevLatest.isSeen) === Boolean(latest.isSeen) &&
+          prevLatest.content === latest.content
+        ) {
+          return c;
+        }
+        changed = true;
+        return {
+          ...c,
+          messages: [latest],
+        };
+      });
+      return changed ? next : prev;
+    });
+  }, [messages, activeConversation?.id]);
 
   // Listen for live messages and conversation updates from Socket.IO
   useEffect(() => {

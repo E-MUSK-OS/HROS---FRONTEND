@@ -35,6 +35,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const applyTheme = (t: Theme) => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
+    root.setAttribute('data-theme', t);
     if (t === 'dark') {
       root.classList.add('dark');
       root.classList.remove('light');

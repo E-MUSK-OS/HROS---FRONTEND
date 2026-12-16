@@ -183,6 +183,17 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         }
       };
 
+      const shouldShowForegroundDesktopNotif = () => {
+        if (typeof document === 'undefined') return true;
+        const isVisible = document.visibilityState === 'visible';
+        const isPushActive =
+          typeof navigator !== 'undefined' &&
+          'serviceWorker' in navigator &&
+          localStorage.getItem('hros_push_enabled') === 'true';
+        // When tab is hidden and Web Push is active, sw.js displays the OS notification
+        return isVisible || !isPushActive;
+      };
+
       // Real-time notification toasts, desktop pop-ups, and audio chime
       newSocket.on('notification', (notif: { id?: string; title: string; message: string; type?: string; link?: string }) => {
         // Chat messages are handled by dedicated chat_notification handler to avoid double alert
@@ -190,12 +201,14 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         info(`${notif.title}: ${notif.message}`);
         triggerAudio();
 
-        // Native desktop notification (Windows / macOS / Linux Action Center)
-        showDesktopNotification(notif.title, {
-          body: notif.message,
-          url: notif.link || '/notifications',
-          tag: `notif-${notif.id || Date.now()}`,
-        }).catch(() => {});
+        if (shouldShowForegroundDesktopNotif()) {
+          // Native desktop notification (Windows / macOS / Linux Action Center)
+          showDesktopNotification(notif.title, {
+            body: notif.message,
+            url: notif.link || '/notifications',
+            tag: `notif-${notif.id || Date.now()}`,
+          }).catch(() => {});
+        }
       });
 
       newSocket.on('chat_notification', (data: {
@@ -230,17 +243,19 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         info(`${notifTitle}: ${data.snippet}`);
         triggerAudio();
 
-        showDesktopNotification(notifTitle, {
-          body: data.snippet,
-          url: `/chat?c=${data.conversationId}`,
-          tag: data.messageId
-            ? `chat-${data.conversationId}-${data.messageId}`
-            : `chat-${data.conversationId}-${data.senderName}-${data.snippet.slice(0, 32)}`,
-          conversationId: data.conversationId,
-          senderName: data.senderName,
-          senderAvatarUrl: data.senderAvatarUrl,
-          isChat: true,
-        }).catch(() => {});
+        if (shouldShowForegroundDesktopNotif()) {
+          showDesktopNotification(notifTitle, {
+            body: data.snippet,
+            url: `/chat?c=${data.conversationId}`,
+            tag: data.messageId
+              ? `chat-${data.conversationId}-${data.messageId}`
+              : `chat-${data.conversationId}-${data.senderName}-${data.snippet.slice(0, 32)}`,
+            conversationId: data.conversationId,
+            senderName: data.senderName,
+            senderAvatarUrl: data.senderAvatarUrl,
+            isChat: true,
+          }).catch(() => {});
+        }
       });
 
       // Note: Announcement toast, chime, and desktop alert are already delivered via the 'notification' event
@@ -249,11 +264,13 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       newSocket.on('calendar:reminder_due', (rem: { id: string; title: string; minutesText: string }) => {
         info(`⏰ Reminder: ${rem.title} (${rem.minutesText})`);
         triggerAudio();
-        showDesktopNotification(`⏰ Reminder: ${rem.title}`, {
-          body: rem.minutesText,
-          url: '/calendar',
-          tag: `reminder-${rem.id}`,
-        }).catch(() => {});
+        if (shouldShowForegroundDesktopNotif()) {
+          showDesktopNotification(`⏰ Reminder: ${rem.title}`, {
+            body: rem.minutesText,
+            url: '/calendar',
+            tag: `reminder-${rem.id}`,
+          }).catch(() => {});
+        }
       });
 
       setSocket(newSocket);

@@ -9,7 +9,7 @@ import { Logo } from '@/components/ui/Logo';
 import { DesktopNotificationPrompt } from '@/components/notifications/DesktopNotificationPrompt';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { user, loading, isAdmin, isSuperAdmin, isSupervisor } = useAuth();
+  const { user, loading, isAdmin, isSuperAdmin, isSupervisor, hasPermission } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -54,9 +54,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           return;
         }
 
-        // 3. Employees (non-admins) cannot access Company Admin tools (/team, /analytics, and /invitations unless Supervisor)
+        // 3. Employees (non-admins) cannot access Company Admin tools unless granted permission
         if (!isAdmin) {
-          const adminOnlyPaths = isSupervisor ? ['/team', '/analytics'] : ['/team', '/invitations', '/analytics'];
+          const adminOnlyPaths: string[] = ['/settings', '/user-chats'];
+          if (!hasPermission('manage_team')) adminOnlyPaths.push('/team');
+          if (!hasPermission('manage_departments')) adminOnlyPaths.push('/departments');
+          if (!isSupervisor && !hasPermission('manage_invitations')) adminOnlyPaths.push('/invitations');
+          if (!hasPermission('view_analytics')) adminOnlyPaths.push('/analytics');
           const isTryingAdmin = adminOnlyPaths.some((p) => pathname === p || pathname.startsWith(p + '/'));
           if (isTryingAdmin) {
             router.replace('/dashboard');

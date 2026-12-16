@@ -27,11 +27,13 @@ export interface ApiResponse<T = any> {
 }
 
 class ApiError extends Error {
+  status?: number;
   details?: any[];
-  constructor(message: string, details?: any[]) {
+  constructor(message: string, details?: any[], status?: number) {
     super(message);
     this.name = 'ApiError';
     this.details = details;
+    this.status = status;
   }
 }
 
@@ -92,7 +94,7 @@ async function fetcher<T = any>(endpoint: string, options: RequestInit = {}): Pr
 
     if (!response.ok || !json.success) {
       const errorMsg = json.error?.message || `Error ${response.status}: Request failed`;
-      throw new ApiError(errorMsg, json.error?.details);
+      throw new ApiError(errorMsg, json.error?.details, response.status);
     }
 
     if (method === 'GET' && shouldCacheGet(endpoint)) {
@@ -202,6 +204,25 @@ export const api = {
         { method: 'POST', body: JSON.stringify({ token }) }
       ),
     accept: (data: any) => fetcher<{ user: any; token: string }>('/invitations/accept', { method: 'POST', body: JSON.stringify(data) }),
+    downloadSampleExcel: async (): Promise<Blob> => {
+      const response = await fetch(`${API_BASE_URL}/invitations/sample-excel`, {
+        method: 'GET',
+        credentials: 'include',
+      });
+      if (!response.ok) {
+        const json = await response.json().catch(() => null);
+        throw new Error(json?.error?.message || 'Failed to download sample Excel');
+      }
+      return response.blob();
+    },
+    bulkUpload: (file: File) => {
+      const formData = new FormData();
+      formData.append('file', file);
+      return fetcher<{ createdCount: number; invitations: any[] }>('/invitations/bulk-upload', {
+        method: 'POST',
+        body: formData,
+      });
+    },
   },
 
   // Users
@@ -227,6 +248,40 @@ export const api = {
     updateStatus: (id: string, status: string) =>
       fetcher<{ user: any }>(`/users/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
     delete: (id: string) => fetcher<{ message: string }>(`/users/${id}`, { method: 'DELETE' }),
+    exportExcel: async (userIds: string[]): Promise<Blob> => {
+      const response = await fetch(`${API_BASE_URL}/users/export-excel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ userIds }),
+      });
+      if (!response.ok) {
+        const json = await response.json().catch(() => null);
+        throw new Error(json?.error?.message || 'Failed to download team members Excel');
+      }
+      return response.blob();
+    },
+    bulkImport: (file: File, userIds?: string[]) => {
+      const formData = new FormData();
+      formData.append('file', file);
+      if (userIds && userIds.length > 0) {
+        formData.append('userIds', JSON.stringify(userIds));
+      }
+      return fetcher<{ updatedCount: number }>('/users/bulk-import', {
+        method: 'POST',
+        body: formData,
+      });
+    },
+    getPermissions: (id: string) =>
+      fetcher<{
+        member: any;
+        catalog: Array<{ key: string; label: string; description: string; category: string }>;
+      }>(`/users/${id}/permissions`),
+    updatePermissions: (id: string, permissions: string[]) =>
+      fetcher<{ permissions: string[]; newlyGranted: string[]; revoked: string[] }>(
+        `/users/${id}/permissions`,
+        { method: 'PUT', body: JSON.stringify({ permissions }) }
+      ),
   },
 
   // Departments (Sub Admin Management)
@@ -278,6 +333,7 @@ export const api = {
     undoStart: (id: string) => fetcher<{ task: any }>(`/tasks/${id}/undo-start`, { method: 'POST' }),
     forward: (id: string, data: { toUserId: string; reason?: string }) =>
       fetcher<{ task: any }>(`/tasks/${id}/forward`, { method: 'POST', body: JSON.stringify(data) }),
+    reassign: (id: string) => fetcher<{ task: any }>(`/tasks/${id}/reassign`, { method: 'POST' }),
   },
 
   // Reports
@@ -286,16 +342,17 @@ export const api = {
       fetcher<{ reports: any[] }>(`/reports${buildQueryString(params)}`),
     userSummaries: (params?: { search?: string; department?: string }) =>
       fetcher<{ users: any[]; departments: string[] }>(`/reports/user-summaries${buildQueryString(params)}`),
-    userDetail: (userId: string) =>
+    userDetail: (userId: string, date?: string) =>
       fetcher<{
         user: any;
         metrics: any;
+        availableDates?: string[];
         statusDistribution: Record<string, number>;
         priorityDistribution: Record<string, number>;
         monthlyTrend: Array<{ key: string; label: string; assigned: number; completed: number; overdue: number }>;
         tasks: any[];
         reports: any[];
-      }>(`/reports/user-summaries/${userId}`),
+      }>(`/reports/user-summaries/${userId}${date ? `?date=${encodeURIComponent(date)}` : ''}`),
     get: (id: string) => fetcher<{ report: any }>(`/reports/${id}`),
     submit: (data: any) => fetcher<{ report: any }>('/reports', { method: 'POST', body: JSON.stringify(data) }),
     review: (id: string, data: { status: string; feedback?: string }) =>

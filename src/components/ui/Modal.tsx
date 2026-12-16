@@ -42,14 +42,14 @@ export function Modal({
   if (!isOpen) return null;
 
   const maxWidths = {
-    sm: 'max-w-md sm:max-w-lg',
-    md: 'max-w-xl sm:max-w-2xl lg:max-w-3xl',
-    lg: 'max-w-2xl sm:max-w-3xl lg:max-w-4xl',
-    xl: 'max-w-3xl sm:max-w-4xl lg:max-w-5xl',
-    '2xl': 'max-w-4xl sm:max-w-5xl lg:max-w-6xl',
-    '3xl': 'max-w-5xl sm:max-w-6xl lg:max-w-7xl',
-    '4xl': 'max-w-6xl sm:max-w-7xl',
-    '5xl': 'max-w-7xl',
+    sm: 'max-w-lg sm:max-w-xl',
+    md: 'max-w-2xl sm:max-w-3xl lg:max-w-4xl',
+    lg: 'max-w-3xl sm:max-w-4xl lg:max-w-5xl',
+    xl: 'max-w-4xl sm:max-w-5xl lg:max-w-6xl',
+    '2xl': 'max-w-5xl sm:max-w-6xl lg:max-w-7xl',
+    '3xl': 'max-w-6xl sm:max-w-7xl',
+    '4xl': 'max-w-7xl',
+    '5xl': 'max-w-[92vw]',
     full: 'max-w-[96vw]',
   };
 
@@ -67,8 +67,8 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         className={cn(
-          'relative w-full min-h-0 sm:min-h-[380px] max-h-[92vh] max-h-[92dvh] flex flex-col hros-glass-panel-strong rounded-3xl p-4 sm:p-6 md:p-7 shadow-2xl z-10 transition-all transform animate-in fade-in zoom-in-95 my-auto',
-          maxWidths[maxWidth] || 'max-w-xl sm:max-w-2xl lg:max-w-3xl',
+          'relative w-full min-h-0 sm:min-h-[480px] max-h-[94vh] max-h-[94dvh] flex flex-col hros-glass-panel-strong rounded-3xl p-4 sm:p-6 md:p-7 shadow-2xl z-10 transition-all transform animate-in fade-in zoom-in-95 my-auto',
+          maxWidths[maxWidth] || 'max-w-2xl sm:max-w-3xl lg:max-w-4xl',
           className
         )}
       >

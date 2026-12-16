@@ -768,10 +768,10 @@ export default function DepartmentsPage() {
               <button
                 type="button"
                 onClick={() => setNewDeptStatus('ACTIVE')}
-                className={`p-3 rounded-xl border flex items-center justify-center gap-2 font-bold text-xs transition ${
+                className={`p-3 rounded-xl border-2 flex items-center justify-center gap-2 font-bold text-xs transition cursor-pointer ${
                   newDeptStatus === 'ACTIVE'
-                    ? 'bg-emerald-500/15 border-emerald-500 text-emerald-600 dark:text-emerald-400 shadow-xs'
-                    : 'bg-slate-850 dark:bg-slate-900 border-slate-800 text-slate-400'
+                    ? 'bg-emerald-600 border-emerald-500 text-white shadow-md ring-2 ring-emerald-500/25'
+                    : 'bg-slate-100 dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-emerald-400/60'
                 }`}
               >
                 <CheckCircle2 className="w-4 h-4" />
@@ -781,10 +781,10 @@ export default function DepartmentsPage() {
               <button
                 type="button"
                 onClick={() => setNewDeptStatus('INACTIVE')}
-                className={`p-3 rounded-xl border flex items-center justify-center gap-2 font-bold text-xs transition ${
+                className={`p-3 rounded-xl border-2 flex items-center justify-center gap-2 font-bold text-xs transition cursor-pointer ${
                   newDeptStatus === 'INACTIVE'
-                    ? 'bg-rose-500/15 border-rose-500 text-rose-600 dark:text-rose-400 shadow-xs'
-                    : 'bg-slate-850 dark:bg-slate-900 border-slate-800 text-slate-400'
+                    ? 'bg-rose-600 border-rose-500 text-white shadow-md ring-2 ring-rose-500/25'
+                    : 'bg-slate-100 dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-rose-400/60'
                 }`}
               >
                 <XCircle className="w-4 h-4" />

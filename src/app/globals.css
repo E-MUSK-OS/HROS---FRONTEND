@@ -109,9 +109,19 @@
   --border: #7DA0CA;
   --accent: #052659;
   --accent-contrast: #FFFFFF;
+  --panel-bg: rgba(255, 255, 255, 0.88);
+  --panel-bg-hover: rgba(255, 255, 255, 0.98);
+  --panel-border: rgba(125, 160, 202, 0.45);
+  --panel-border-hover: rgba(37, 99, 235, 0.45);
+  --panel-strong-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(240, 248, 255, 0.92));
+  --panel-strong-border: rgba(125, 160, 202, 0.5);
+  --shadow-panel: 0 20px 50px -15px rgba(5, 38, 89, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --shadow-panel-hover: 0 22px 50px -15px rgba(5, 38, 89, 0.18), 0 0 0 1px rgba(37, 99, 235, 0.12), inset 0 1px 0 rgba(255, 255, 255, 1);
+  --shadow-panel-strong: 0 25px 60px -15px rgba(5, 38, 89, 0.14), inset 0 1px 0 rgba(255, 255, 255, 1);
 }
 
-.dark {
+.dark,
+[data-theme="dark"] {
   /* ==========================================================================
      DARK MODE: Modern Enterprise SaaS (Linear & GitHub Dark Architecture)
      - Canvas Background: #0B0F17 (Deep Obsidian Slate)
@@ -193,6 +203,15 @@
 
   --background: #021024;
   --foreground: #F8FAFC;
+  --panel-bg: rgba(11, 22, 42, 0.62);
+  --panel-bg-hover: rgba(15, 32, 60, 0.78);
+  --panel-border: rgba(193, 232, 255, 0.14);
+  --panel-border-hover: rgba(193, 232, 255, 0.35);
+  --panel-strong-bg: linear-gradient(145deg, rgba(5, 38, 89, 0.72), rgba(2, 16, 36, 0.88));
+  --panel-strong-border: rgba(193, 232, 255, 0.22);
+  --shadow-panel: 0 20px 50px -15px rgba(2, 16, 36, 0.65), inset 0 1px 0 rgba(193, 232, 255, 0.14);
+  --shadow-panel-hover: 0 24px 55px -15px rgba(2, 16, 36, 0.82), 0 0 0 1px rgba(56, 189, 248, 0.18), inset 0 1px 0 rgba(193, 232, 255, 0.22);
+  --shadow-panel-strong: 0 25px 60px -15px rgba(2, 16, 36, 0.75), inset 0 1px 0 rgba(193, 232, 255, 0.2);
 }
 
 *,
@@ -3500,11 +3519,29 @@ html.dark .leaves-hero-banner {
   color: #FFFFFF !important;
 }
 
-/* Prevent browser autofill from turning dark inputs into light blue pills */
-input:-webkit-autofill,
-input:-webkit-autofill:hover,
-input:-webkit-autofill:focus,
-input:-webkit-autofill:active {
+/* Prevent browser autofill from breaking light or dark input colors */
+html:not(.dark) input:-webkit-autofill,
+html:not(.dark) input:-webkit-autofill:hover,
+html:not(.dark) input:-webkit-autofill:focus,
+html:not(.dark) input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset !important;
+  -webkit-text-fill-color: #021024 !important;
+  transition: background-color 5000s ease-in-out 0s;
+  caret-color: #021024 !important;
+}
+
+html.dark input:-webkit-autofill,
+html.dark input:-webkit-autofill:hover,
+html.dark input:-webkit-autofill:focus,
+html.dark input:-webkit-autofill:active,
+[data-theme="dark"] input:-webkit-autofill,
+[data-theme="dark"] input:-webkit-autofill:hover,
+[data-theme="dark"] input:-webkit-autofill:focus,
+[data-theme="dark"] input:-webkit-autofill:active,
+.auth-dark-panel input:-webkit-autofill,
+.auth-dark-panel input:-webkit-autofill:hover,
+.auth-dark-panel input:-webkit-autofill:focus,
+.auth-dark-panel input:-webkit-autofill:active {
   -webkit-box-shadow: 0 0 0 1000px rgb(11 22 42) inset !important;
   -webkit-text-fill-color: rgb(241 245 249) !important;
   transition: background-color 5000s ease-in-out 0s;
@@ -3523,43 +3560,40 @@ html:not(.dark) .hros-ambient-hero {
 }
 
 .hros-glass-panel {
-  background: rgba(11, 22, 42, 0.62) !important;
+  background: var(--panel-bg) !important;
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(193, 232, 255, 0.14) !important;
-  box-shadow:
-    0 20px 50px -15px rgba(2, 16, 36, 0.65),
-    inset 0 1px 0 rgba(193, 232, 255, 0.14);
+  border: 1px solid var(--panel-border) !important;
+  box-shadow: var(--shadow-panel);
 }
 
-html:not(.dark) .hros-glass-panel {
-  background: rgba(255, 255, 255, 0.88) !important;
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(125, 160, 202, 0.45) !important;
-  box-shadow:
-    0 20px 50px -15px rgba(5, 38, 89, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+.hros-glass-card-hover:hover {
+  background: var(--panel-bg-hover) !important;
+  border-color: var(--panel-border-hover) !important;
+  box-shadow: var(--shadow-panel-hover);
+}
+
+/* Ensure crisp text contrast inside .hros-glass-panel in Light Mode across all panels */
+html:not(.dark) main .hros-glass-panel h1:not(.EmojiPickerReact *):not([class*="epr-"] *),
+html:not(.dark) main .hros-glass-panel h2:not(.EmojiPickerReact *):not([class*="epr-"] *),
+html:not(.dark) main .hros-glass-panel h3:not(.EmojiPickerReact *):not([class*="epr-"] *),
+html:not(.dark) main .hros-glass-panel h4:not(.EmojiPickerReact *):not([class*="epr-"] *),
+html:not(.dark) main .hros-glass-panel .text-slate-100:not(button):not(button *):not([class*="badge"]):not([class*="bg-brand-"]):not([class*="bg-emerald-"]):not([class*="bg-rose-"]):not([class*="bg-amber-"]):not([class*="bg-indigo-"]),
+html:not(.dark) main .hros-glass-panel .text-slate-200:not(button):not(button *):not([class*="badge"]):not([class*="bg-brand-"]):not([class*="bg-emerald-"]):not([class*="bg-rose-"]):not([class*="bg-amber-"]):not([class*="bg-indigo-"]) {
+  color: #021024 !important;
+}
+
+html:not(.dark) main .hros-glass-panel .text-slate-300:not(button):not(button *):not([class*="badge"]):not(label),
+html:not(.dark) main .hros-glass-panel .text-slate-400:not(button):not(button *):not([class*="badge"]):not(label) {
+  color: #1E4D7B !important;
 }
 
 .hros-glass-panel-strong {
-  background: linear-gradient(145deg, rgba(5, 38, 89, 0.72), rgba(2, 16, 36, 0.88)) !important;
+  background: var(--panel-strong-bg) !important;
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(193, 232, 255, 0.22) !important;
-  box-shadow:
-    0 25px 60px -15px rgba(2, 16, 36, 0.75),
-    inset 0 1px 0 rgba(193, 232, 255, 0.2);
-}
-
-html:not(.dark) .hros-glass-panel-strong {
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(240, 248, 255, 0.92)) !important;
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(125, 160, 202, 0.5) !important;
-  box-shadow:
-    0 25px 60px -15px rgba(5, 38, 89, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 1);
+  border: 1px solid var(--panel-strong-border) !important;
+  box-shadow: var(--shadow-panel-strong);
 }
 
 .hros-glass-nav {
@@ -3792,4 +3826,78 @@ html:not(.dark) .hros-brand-cta * {
 
 .hero-perspective-card:hover {
   transform: perspective(1400px) rotateY(0deg) rotateX(0deg) translateY(-4px);
+}
+
+/* Calendar Right Panel Mode Tabs (Reminders vs Holiday) */
+main button.calendar-mode-tab-active {
+  background-color: #052659 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #052659 !important;
+  box-shadow: 0 4px 12px -2px rgba(5, 38, 89, 0.25) !important;
+}
+
+main button.calendar-mode-tab-active *,
+main button.calendar-mode-tab-active svg {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}
+
+main button.calendar-mode-tab-inactive {
+  background-color: transparent !important;
+  color: #1E4D7B !important;
+  border: 1px solid transparent !important;
+}
+
+main button.calendar-mode-tab-inactive *,
+main button.calendar-mode-tab-inactive svg {
+  color: #1E4D7B !important;
+  stroke: #1E4D7B !important;
+}
+
+main button.calendar-mode-tab-inactive:hover {
+  background-color: rgba(193, 232, 255, 0.45) !important;
+  color: #021024 !important;
+}
+
+main button.calendar-mode-tab-inactive:hover *,
+main button.calendar-mode-tab-inactive:hover svg {
+  color: #021024 !important;
+  stroke: #021024 !important;
+}
+
+html.dark main button.calendar-mode-tab-active,
+[data-theme="dark"] main button.calendar-mode-tab-active {
+  background-color: #2563EB !important;
+  color: #FFFFFF !important;
+  border: 1px solid #3B82F6 !important;
+  box-shadow: 0 4px 14px -2px rgba(37, 99, 235, 0.45) !important;
+}
+
+html.dark main button.calendar-mode-tab-inactive,
+[data-theme="dark"] main button.calendar-mode-tab-inactive {
+  background-color: transparent !important;
+  color: #9CBCE0 !important;
+  border: 1px solid transparent !important;
+}
+
+html.dark main button.calendar-mode-tab-inactive *,
+html.dark main button.calendar-mode-tab-inactive svg,
+[data-theme="dark"] main button.calendar-mode-tab-inactive *,
+[data-theme="dark"] main button.calendar-mode-tab-inactive svg {
+  color: #9CBCE0 !important;
+  stroke: #9CBCE0 !important;
+}
+
+html.dark main button.calendar-mode-tab-inactive:hover,
+[data-theme="dark"] main button.calendar-mode-tab-inactive:hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  color: #FFFFFF !important;
+}
+
+html.dark main button.calendar-mode-tab-inactive:hover *,
+html.dark main button.calendar-mode-tab-inactive:hover svg,
+[data-theme="dark"] main button.calendar-mode-tab-inactive:hover *,
+[data-theme="dark"] main button.calendar-mode-tab-inactive:hover svg {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
 }
