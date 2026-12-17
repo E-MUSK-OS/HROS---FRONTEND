@@ -6,7 +6,7 @@ import type { Socket } from 'socket.io-client';
 import { useAuth } from './AuthContext';
 import { getStoredAuthToken } from '@/lib/api';
 import { useToast } from '../components/ui/Toast';
-import { getCurrentPushSubscription, playNotificationChime, registerServiceWorker, showDesktopNotification } from '@/lib/pushManager';
+import { playNotificationChime, registerServiceWorker, showDesktopNotification } from '@/lib/pushManager';
 
 interface SocketContextType {
   socket: Socket | null;
@@ -74,6 +74,13 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
 
     // Already initialized for this authenticated session; keep live connection across route changes
     if (socketRef.current) {
+      if (!socketRef.current.connected) {
+        const latestToken = getStoredAuthToken();
+        if (latestToken) {
+          socketRef.current.auth = { token: latestToken };
+        }
+        socketRef.current.connect();
+      }
       return;
     }
 
@@ -128,22 +135,24 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     registerServiceWorker().catch(() => {});
 
     let handleVisibilityOrOnline: (() => void) | null = null;
+    let handleTokenUpdated: ((e: Event) => void) | null = null;
 
     (async () => {
       const { io } = await import('socket.io-client');
       if (cancelled) return;
 
       const authToken = getStoredAuthToken();
+      console.log(`[Socket.IO] Connecting to ${wsUrl} (user: ${user.id}, hasToken: ${Boolean(authToken)})`);
       const newSocket = io(wsUrl, {
         withCredentials: true,
         auth: authToken ? { token: authToken } : undefined,
-        transports: ['websocket', 'polling'],
+        transports: ['polling', 'websocket'],
         upgrade: true,
         reconnection: true,
         reconnectionAttempts: 10,
         reconnectionDelay: 1000,
         reconnectionDelayMax: 5000,
-        timeout: 8000,
+        timeout: 12000,
       });
 
       socketRef.current = newSocket;
@@ -157,20 +166,52 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         }
         if (!newSocket.connected) {
           newSocket.connect();
+        } else {
+          newSocket.emit('get_online_users');
+        }
+      };
+
+      handleTokenUpdated = (e: Event) => {
+        const nextToken = (e as CustomEvent)?.detail?.token || getStoredAuthToken();
+        if (nextToken) {
+          newSocket.auth = { token: nextToken };
+          if (!newSocket.connected) {
+            console.log('[Socket.IO] Auth token updated; reconnecting socket...');
+            newSocket.connect();
+          }
         }
       };
 
       if (typeof window !== 'undefined') {
         document.addEventListener('visibilitychange', handleVisibilityOrOnline);
         window.addEventListener('online', handleVisibilityOrOnline);
+        window.addEventListener('hros_auth_token_updated', handleTokenUpdated);
       }
 
       newSocket.on('connect', () => {
         clearTimeout(syncFallbackTimer);
         setIsRealtimeEnabled(true);
         setIsConnected(true);
-        console.log(`[Socket.IO] Connected to HROS real-time service at ${wsUrl} (Socket ID: ${newSocket.id})`);
+        console.log(
+          `[Socket.IO] Connected to HROS real-time service at ${wsUrl} (Socket ID: ${newSocket.id}, transport: ${newSocket.io.engine?.transport?.name || 'unknown'})`
+        );
+        newSocket.io.engine?.on('upgrade', (transport: any) => {
+          console.log(`[Socket.IO] Transport upgraded to: ${transport?.name || 'unknown'}`);
+        });
+        newSocket.io.engine?.on('close', (reason: string, details: any) => {
+          console.warn(`[Socket.IO] Engine connection closed (reason: ${reason})`, details || '');
+        });
       });
+
+      newSocket.onAny((eventName, ...args) => {
+        console.log(`[Socket.IO Event <-] ${eventName}`, args.length === 1 ? args[0] : args);
+      });
+
+      if (typeof newSocket.onAnyOutgoing === 'function') {
+        newSocket.onAnyOutgoing((eventName, ...args) => {
+          console.log(`[Socket.IO Event ->] ${eventName}`, args.length === 1 ? args[0] : args);
+        });
+      }
 
       newSocket.on('connect_error', (err) => {
         clearTimeout(syncFallbackTimer);
@@ -179,9 +220,32 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         setIsRealtimeEnabled(false);
       });
 
+      newSocket.io.on('reconnect_attempt', (attempt) => {
+        const latestToken = getStoredAuthToken();
+        if (latestToken) {
+          newSocket.auth = { token: latestToken };
+        }
+        console.log(`[Socket.IO] Reconnect attempt #${attempt} to ${wsUrl}...`);
+      });
+
+      newSocket.io.on('reconnect', (attempt) => {
+        console.log(`[Socket.IO] Reconnected after ${attempt} attempt(s) (Socket ID: ${newSocket.id})`);
+        setIsRealtimeEnabled(true);
+        setIsConnected(true);
+      });
+
+      newSocket.io.on('reconnect_error', (err) => {
+        console.warn('[Socket.IO] Reconnect error:', err.message);
+      });
+
       newSocket.io.on('reconnect_failed', () => {
+        console.error('[Socket.IO] Reconnection failed after max attempts.');
         setIsRealtimeEnabled(false);
         setIsConnected(false);
+      });
+
+      newSocket.on('error', (err) => {
+        console.error('[Socket.IO] Socket error:', err);
       });
 
       newSocket.on('disconnect', (reason) => {
@@ -214,25 +278,18 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         }
       };
 
-      const shouldShowForegroundDesktopNotif = async () => {
-        if (typeof document === 'undefined') return true;
-        const isVisible = document.visibilityState === 'visible';
-        if (isVisible) return true;
-        const hasGrantedPerm = typeof Notification !== 'undefined' && Notification.permission === 'granted';
-        if (!hasGrantedPerm) return false;
-        const activePushSub = await getCurrentPushSubscription();
-        // When tab is hidden and Web Push is actually subscribed, sw.js displays the OS notification
-        return !activePushSub;
+      const shouldShowForegroundDesktopNotif = () => {
+        return typeof Notification !== 'undefined' && Notification.permission === 'granted';
       };
 
       // Real-time notification toasts, desktop pop-ups, and audio chime
-      newSocket.on('notification', async (notif: { id?: string; title: string; message: string; type?: string; link?: string }) => {
+      newSocket.on('notification', (notif: { id?: string; title: string; message: string; type?: string; link?: string }) => {
         // Chat messages are handled by dedicated chat_notification handler to avoid double alert
         if (notif?.type === 'CHAT_MESSAGE') return;
         info(`${notif.title}: ${notif.message}`);
         triggerAudio();
 
-        if (await shouldShowForegroundDesktopNotif()) {
+        if (shouldShowForegroundDesktopNotif()) {
           // Native desktop notification (Windows / macOS / Linux Action Center)
           showDesktopNotification(notif.title, {
             body: notif.message,
@@ -242,7 +299,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         }
       });
 
-      newSocket.on('chat_notification', async (data: {
+      newSocket.on('chat_notification', (data: {
         conversationId: string;
         messageId?: string;
         senderName: string;
@@ -274,7 +331,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         info(`${notifTitle}: ${data.snippet}`);
         triggerAudio();
 
-        if (await shouldShowForegroundDesktopNotif()) {
+        if (shouldShowForegroundDesktopNotif()) {
           showDesktopNotification(notifTitle, {
             body: data.snippet,
             url: `/chat?c=${data.conversationId}`,
@@ -292,10 +349,10 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       // Note: Announcement toast, chime, and desktop alert are already delivered via the 'notification' event
       // from NotificationService.notifyMany, so we avoid firing a duplicate desktop alert on 'new_announcement'.
 
-      newSocket.on('calendar:reminder_due', async (rem: { id: string; title: string; minutesText: string }) => {
+      newSocket.on('calendar:reminder_due', (rem: { id: string; title: string; minutesText: string }) => {
         info(`⏰ Reminder: ${rem.title} (${rem.minutesText})`);
         triggerAudio();
-        if (await shouldShowForegroundDesktopNotif()) {
+        if (shouldShowForegroundDesktopNotif()) {
           showDesktopNotification(`⏰ Reminder: ${rem.title}`, {
             body: rem.minutesText,
             url: '/calendar',
@@ -313,6 +370,9 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       if (handleVisibilityOrOnline && typeof window !== 'undefined') {
         document.removeEventListener('visibilitychange', handleVisibilityOrOnline);
         window.removeEventListener('online', handleVisibilityOrOnline);
+      }
+      if (handleTokenUpdated && typeof window !== 'undefined') {
+        window.removeEventListener('hros_auth_token_updated', handleTokenUpdated);
       }
     };
   }, [user, pathname]);

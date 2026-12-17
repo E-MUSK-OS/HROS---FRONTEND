@@ -492,15 +492,9 @@ export async function showDesktopNotification(
     }
   };
 
-  // Use Service Worker when tab is hidden/minimized (most reliable for OS background alerts)
-  // and native Notification API when visible in foreground (fastest on Windows/macOS desktop).
-  if (isHidden) {
-    if (await sendViaServiceWorker()) return;
-    sendViaNative();
-    return;
-  }
-
-  if (sendViaNative()) return;
-  await sendViaServiceWorker();
+  // Prefer Service Worker showNotification (most reliable for Windows/macOS OS Action Center & click handling),
+  // falling back to native Notification API if Service Worker is not ready.
+  if (await sendViaServiceWorker()) return;
+  sendViaNative();
 }
 

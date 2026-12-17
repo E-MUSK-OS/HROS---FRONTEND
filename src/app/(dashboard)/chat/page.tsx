@@ -751,6 +751,13 @@ export default function ChatPage() {
     }
   }, [user?.id]);
 
+  // Request a fresh online presence list whenever entering /chat with an active socket
+  useEffect(() => {
+    if (socket && isConnected) {
+      socket.emit('get_online_users');
+    }
+  }, [socket, isConnected]);
+
   // Refresh conversations on mobile/tab resume and poll when WebSocket is disconnected
   useEffect(() => {
     if (!user?.id) return;
@@ -906,8 +913,9 @@ export default function ChatPage() {
           if (prev.some((m) => m.id === msg.id)) return prev;
           return [...prev, msg];
         });
-        // Since user is inside this conversation, acknowledge on server to mark read and seen
-        if (msg.senderId !== user?.id) {
+        // Since user is inside this conversation and tab is visible, acknowledge on server to mark read and seen
+        const isTabVisible = typeof document === 'undefined' || document.visibilityState === 'visible';
+        if (msg.senderId !== user?.id && isTabVisible) {
           socket.emit('mark_seen', { conversationId: msg.conversationId });
           api.conversations.markAsRead(msg.conversationId).catch(() => {});
         }
@@ -962,6 +970,7 @@ export default function ChatPage() {
     };
 
     const handleMessagesSeen = (data: { conversationId: string; readerId: string }) => {
+      if (data.readerId === user?.id) return;
       // Mark all sent messages in this active conversation as seen (blue ticks)
       if (data.conversationId === activeConversation?.id) {
         setMessages((prev) =>

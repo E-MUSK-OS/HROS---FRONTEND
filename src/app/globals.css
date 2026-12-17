@@ -1486,8 +1486,8 @@ html:not(.dark) .rounded-2xl[class*="from-brand-950"] button.bg-white *,
 html:not(.dark) .rounded-2xl[class*="from-brand-950"] button.bg-white svg,
 html:not(.dark) .rounded-2xl[class*="from-brand-950"] button[class*="bg-white"] *,
 html:not(.dark) .rounded-2xl[class*="from-brand-950"] button[class*="bg-white"] svg,
-html:not(.dark) main>div div:not(.bg-slate-900)>button:not(.bg-brand-600):not(.hros-brand-cta):not(.bg-rose-600):not(.bg-emerald-600):not([class*="view-toggle"]):not([class*="tp-"]):not([class*="dp-"]):not([role="option"]):not([aria-haspopup="listbox"]) *,
-html:not(.dark) main>div div:not(.bg-slate-900)>button:not(.bg-brand-600):not(.hros-brand-cta):not(.bg-rose-600):not(.bg-emerald-600):not([class*="view-toggle"]):not([class*="tp-"]):not([class*="dp-"]):not([role="option"]):not([aria-haspopup="listbox"]) svg {
+html:not(.dark) main>div div:not(.bg-slate-900)>button:not(.bg-brand-600):not(.hros-brand-cta):not(.bg-rose-600):not(.bg-emerald-600):not([class*="view-toggle"]):not([class*="tp-"]):not([class*="dp-"]):not([role="option"]):not([aria-haspopup="listbox"]) *:not(.chat-seen-tick):not(.chat-seen-tick *):not(.chat-unseen-tick):not(.chat-unseen-tick *),
+html:not(.dark) main>div div:not(.bg-slate-900)>button:not(.bg-brand-600):not(.hros-brand-cta):not(.bg-rose-600):not(.bg-emerald-600):not([class*="view-toggle"]):not([class*="tp-"]):not([class*="dp-"]):not([role="option"]):not([aria-haspopup="listbox"]) svg:not(.chat-seen-tick):not(.chat-unseen-tick) {
   color: #052659 !important;
   stroke: #052659 !important;
 }
@@ -3935,14 +3935,17 @@ html.dark aside nav a span.sidebar-notif-dot {
 }
 
 /* Chat Sidebar Read/Unread Tick Icons */
+html:not(.dark) main div button svg.chat-seen-tick,
 html:not(.dark) main svg.chat-seen-tick {
   color: #0284C7 !important;
   stroke: #0284C7 !important;
 }
+html.dark main div button svg.chat-seen-tick,
 html.dark main svg.chat-seen-tick {
   color: #38BDF8 !important;
   stroke: #38BDF8 !important;
 }
+html:not(.dark) main div button svg.chat-unseen-tick,
 html:not(.dark) main svg.chat-unseen-tick {
   color: #64748B !important;
   stroke: #64748B !important;

@@ -184,8 +184,15 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
       fetchBadges(true);
     };
 
-    const handleChatUpdate = () => {
+    const handleChatUpdate = (data?: any) => {
+      if (data?.senderId && data.senderId !== user?.id && pathname !== '/chat') {
+        setUnreadChatCount((prev) => prev + 1);
+      }
       fetchUnreadChat();
+    };
+
+    const handleSocketConnect = () => {
+      fetchBadges(true);
     };
 
     const handlePermissionsUpdated = () => {
@@ -196,6 +203,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
       socket.on('admin_approval_requested', handleUpdate);
       socket.on('signup_request:resolved', handleUpdate);
     }
+    socket.on('connect', handleSocketConnect);
     socket.on('notification', handleNotifUpdate);
     socket.on('unread_count', handleUnreadCount);
     socket.on('new_announcement', handleAnnouncementsUpdate);
@@ -208,6 +216,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
         socket.off('admin_approval_requested', handleUpdate);
         socket.off('signup_request:resolved', handleUpdate);
       }
+      socket.off('connect', handleSocketConnect);
       socket.off('notification', handleNotifUpdate);
       socket.off('unread_count', handleUnreadCount);
       socket.off('new_announcement', handleAnnouncementsUpdate);

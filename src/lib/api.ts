@@ -29,6 +29,7 @@ export function setStoredAuthToken(token: string | null): void {
   try {
     if (token) {
       localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, token);
+      window.dispatchEvent(new CustomEvent('hros_auth_token_updated', { detail: { token } }));
     } else {
       localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
     }
