@@ -209,9 +209,20 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
     socket.on('new_announcement', handleAnnouncementsUpdate);
     socket.on('chat_notification', handleChatUpdate);
     socket.on('new_message', handleChatUpdate);
+    socket.on('chat_read', fetchUnreadChat);
     socket.on('permissions_updated', handlePermissionsUpdated);
 
+    const handleLocalChatRead = () => {
+      fetchBadges(true);
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener('hros_chat_read', handleLocalChatRead);
+    }
+
     return () => {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('hros_chat_read', handleLocalChatRead);
+      }
       if (isSuperAdmin) {
         socket.off('admin_approval_requested', handleUpdate);
         socket.off('signup_request:resolved', handleUpdate);
@@ -222,6 +233,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
       socket.off('new_announcement', handleAnnouncementsUpdate);
       socket.off('chat_notification', handleChatUpdate);
       socket.off('new_message', handleChatUpdate);
+      socket.off('chat_read', fetchUnreadChat);
       socket.off('permissions_updated', handlePermissionsUpdated);
     };
   }, [socket, isSuperAdmin]);

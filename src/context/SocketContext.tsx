@@ -24,6 +24,15 @@ const SocketContext = createContext<SocketContextType>({
   isUserOnline: () => false,
 });
 
+const isClientSocketDebug = (): boolean =>
+  typeof process !== 'undefined' &&
+  (process.env.NEXT_PUBLIC_SOCKET_DEBUG === 'true' || process.env.NODE_ENV !== 'production');
+
+function clientSocketLog(event: string, meta: Record<string, unknown> = {}): void {
+  if (!isClientSocketDebug()) return;
+  console.info(`[${new Date().toISOString()}] [Socket.IO] ${event}`, meta);
+}
+
 export function SocketProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const pathname = usePathname();
@@ -142,7 +151,12 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       if (cancelled) return;
 
       const authToken = getStoredAuthToken();
-      console.log(`[Socket.IO] Connecting to ${wsUrl} (user: ${user.id}, hasToken: ${Boolean(authToken)})`);
+      clientSocketLog('initializing', {
+        wsUrl,
+        userId: user.id,
+        role: user.role,
+        hasToken: Boolean(authToken),
+      });
       const newSocket = io(wsUrl, {
         withCredentials: true,
         auth: authToken ? { token: authToken } : undefined,
@@ -192,30 +206,59 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         clearTimeout(syncFallbackTimer);
         setIsRealtimeEnabled(true);
         setIsConnected(true);
-        console.log(
-          `[Socket.IO] Connected to HROS real-time service at ${wsUrl} (Socket ID: ${newSocket.id}, transport: ${newSocket.io.engine?.transport?.name || 'unknown'})`
-        );
+        clientSocketLog('connected', {
+          wsUrl,
+          socketId: newSocket.id,
+          userId: user.id,
+          role: user.role,
+          roomId: `user:${user.id}`,
+          transport: newSocket.io.engine?.transport?.name || 'unknown',
+        });
         newSocket.io.engine?.on('upgrade', (transport: any) => {
-          console.log(`[Socket.IO] Transport upgraded to: ${transport?.name || 'unknown'}`);
+          clientSocketLog('transport_upgraded', {
+            socketId: newSocket.id,
+            transport: transport?.name || 'unknown',
+          });
         });
         newSocket.io.engine?.on('close', (reason: string, details: any) => {
-          console.warn(`[Socket.IO] Engine connection closed (reason: ${reason})`, details || '');
+          console.warn(
+            `[${new Date().toISOString()}] [Socket.IO] engine_closed`,
+            { socketId: newSocket.id, reason, details: details || null }
+          );
         });
       });
 
       newSocket.onAny((eventName, ...args) => {
-        console.log(`[Socket.IO Event <-] ${eventName}`, args.length === 1 ? args[0] : args);
+        const payload = (args[0] && typeof args[0] === 'object' ? args[0] : {}) as Record<string, unknown>;
+        clientSocketLog(`event_in:${eventName}`, {
+          socketId: newSocket.id,
+          userId: user.id,
+          conversationId: payload.conversationId,
+          senderId: payload.senderId,
+          recipientId: payload.recipientId,
+          readerId: payload.readerId,
+          unreadCount: payload.unreadCount,
+        });
       });
 
       if (typeof newSocket.onAnyOutgoing === 'function') {
         newSocket.onAnyOutgoing((eventName, ...args) => {
-          console.log(`[Socket.IO Event ->] ${eventName}`, args.length === 1 ? args[0] : args);
+          const first = args[0];
+          const payload = (first && typeof first === 'object' ? first : {}) as Record<string, unknown>;
+          clientSocketLog(`event_out:${eventName}`, {
+            socketId: newSocket.id,
+            userId: user.id,
+            conversationId: typeof first === 'string' ? first : payload.conversationId,
+          });
         });
       }
 
       newSocket.on('connect_error', (err) => {
         clearTimeout(syncFallbackTimer);
-        console.warn('[Socket.IO] Connection error:', err.message);
+        console.warn(
+          `[${new Date().toISOString()}] [Socket.IO] connect_error`,
+          { wsUrl, userId: user.id, message: err.message }
+        );
         setIsConnected(false);
         setIsRealtimeEnabled(false);
       });
@@ -225,31 +268,40 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         if (latestToken) {
           newSocket.auth = { token: latestToken };
         }
-        console.log(`[Socket.IO] Reconnect attempt #${attempt} to ${wsUrl}...`);
+        clientSocketLog('reconnect_attempt', { attempt, wsUrl, userId: user.id });
       });
 
       newSocket.io.on('reconnect', (attempt) => {
-        console.log(`[Socket.IO] Reconnected after ${attempt} attempt(s) (Socket ID: ${newSocket.id})`);
+        clientSocketLog('reconnected', { attempt, socketId: newSocket.id, userId: user.id });
         setIsRealtimeEnabled(true);
         setIsConnected(true);
       });
 
       newSocket.io.on('reconnect_error', (err) => {
-        console.warn('[Socket.IO] Reconnect error:', err.message);
+        console.warn(
+          `[${new Date().toISOString()}] [Socket.IO] reconnect_error`,
+          { wsUrl, userId: user.id, message: err.message }
+        );
       });
 
       newSocket.io.on('reconnect_failed', () => {
-        console.error('[Socket.IO] Reconnection failed after max attempts.');
+        console.error(
+          `[${new Date().toISOString()}] [Socket.IO] reconnect_failed`,
+          { wsUrl, userId: user.id }
+        );
         setIsRealtimeEnabled(false);
         setIsConnected(false);
       });
 
       newSocket.on('error', (err) => {
-        console.error('[Socket.IO] Socket error:', err);
+        console.error(
+          `[${new Date().toISOString()}] [Socket.IO] socket_error`,
+          { socketId: newSocket.id, userId: user.id, error: err }
+        );
       });
 
       newSocket.on('disconnect', (reason) => {
-        console.log('[Socket.IO] Disconnected:', reason);
+        clientSocketLog('disconnected', { socketId: newSocket.id, userId: user.id, reason });
         setIsConnected(false);
       });
 

@@ -830,7 +830,16 @@ export default function ChatPage() {
           socket.emit('join_conversation', activeConversation.id);
           socket.emit('mark_seen', { conversationId: activeConversation.id });
         }
-        api.conversations.markAsRead(activeConversation.id).catch(() => {});
+        api.conversations
+          .markAsRead(activeConversation.id)
+          .then(() => {
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(
+                new CustomEvent('hros_chat_read', { detail: { conversationId: activeConversation.id } })
+              );
+            }
+          })
+          .catch(() => {});
       } catch (err: any) {
         toastError(err.message || 'Failed to load messages');
       } finally {
@@ -859,7 +868,16 @@ export default function ChatPage() {
             }
             return incoming;
           });
-          api.conversations.markAsRead(activeConversation.id).catch(() => {});
+          api.conversations
+          .markAsRead(activeConversation.id)
+          .then(() => {
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(
+                new CustomEvent('hros_chat_read', { detail: { conversationId: activeConversation.id } })
+              );
+            }
+          })
+          .catch(() => {});
         } catch {
           // ignore transient poll errors
         }
@@ -917,7 +935,16 @@ export default function ChatPage() {
         const isTabVisible = typeof document === 'undefined' || document.visibilityState === 'visible';
         if (msg.senderId !== user?.id && isTabVisible) {
           socket.emit('mark_seen', { conversationId: msg.conversationId });
-          api.conversations.markAsRead(msg.conversationId).catch(() => {});
+          api.conversations
+            .markAsRead(msg.conversationId)
+            .then(() => {
+              if (typeof window !== 'undefined') {
+                window.dispatchEvent(
+                  new CustomEvent('hros_chat_read', { detail: { conversationId: msg.conversationId } })
+                );
+              }
+            })
+            .catch(() => {});
         }
       }
       // Update snippet & unread count in conversation list
