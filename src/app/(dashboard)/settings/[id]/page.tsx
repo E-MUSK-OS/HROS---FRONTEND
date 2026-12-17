@@ -115,8 +115,28 @@ export default function UserAccessSettingsPage({
     );
   }
 
-  const grantedItems = catalog.filter((item) => selectedPermissions.includes(item.key));
-  const unaccessedItems = catalog.filter((item) => !selectedPermissions.includes(item.key));
+const SUPERVISOR_DEFAULT_KEYS = new Set([
+  'manage_projects',
+  'assign_tasks',
+  'review_reports',
+  'manage_invitations',
+  'create_group_chats',
+]);
+
+  const isMemberSupervisor = Boolean(member.isSupervisor) && member.role !== 'ADMIN';
+  const supervisorDefaultItems = isMemberSupervisor
+    ? catalog.filter((item) => SUPERVISOR_DEFAULT_KEYS.has(item.key))
+    : [];
+  const grantedItems = catalog.filter(
+    (item) =>
+      selectedPermissions.includes(item.key) &&
+      (!isMemberSupervisor || !SUPERVISOR_DEFAULT_KEYS.has(item.key))
+  );
+  const unaccessedItems = catalog.filter(
+    (item) =>
+      !selectedPermissions.includes(item.key) &&
+      (!isMemberSupervisor || !SUPERVISOR_DEFAULT_KEYS.has(item.key))
+  );
   const roleLabel =
     member.role === 'ADMIN' ? 'ADMIN' : member.isSupervisor ? 'SUPERVISOR' : 'USER';
 
@@ -126,7 +146,8 @@ export default function UserAccessSettingsPage({
         <div className="flex items-center gap-3">
           <Link
             href="/settings"
-            className="w-9 h-9 rounded-xl border border-slate-700/60 flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-800/60 transition"
+            aria-label="Back to Settings"
+            className="manage-access-back-btn w-9 h-9 rounded-xl border flex items-center justify-center transition shadow-xs"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
@@ -203,7 +224,7 @@ export default function UserAccessSettingsPage({
             <ShieldCheck className="w-5 h-5 text-emerald-400" />
             <div>
               <h3 className="text-sm font-bold text-white uppercase tracking-wider">
-                Current Access ({STANDARD_USER_ACCESS.length + grantedItems.length})
+                Current Access ({STANDARD_USER_ACCESS.length + supervisorDefaultItems.length + grantedItems.length})
               </h3>
               <p className="text-xs text-slate-400">
                 Features {member.fullName} currently has access to
@@ -227,6 +248,29 @@ export default function UserAccessSettingsPage({
               </div>
               <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-400 shrink-0">
                 Default
+              </span>
+            </div>
+          ))}
+
+          {supervisorDefaultItems.map((item) => (
+            <div
+              key={item.key}
+              className="p-3.5 rounded-xl border border-slate-800/80 bg-slate-950/40 flex items-start justify-between gap-3"
+            >
+              <div className="flex items-start gap-2.5 min-w-0">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="text-xs font-bold text-white">{item.label}</p>
+                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-brand-500/15 text-brand-400">
+                      {item.category}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-0.5">{item.description}</p>
+                </div>
+              </div>
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-400 shrink-0">
+                Supervisor
               </span>
             </div>
           ))}

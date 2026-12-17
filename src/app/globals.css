@@ -3901,3 +3901,55 @@ html.dark main button.calendar-mode-tab-inactive:hover svg,
   color: #FFFFFF !important;
   stroke: #FFFFFF !important;
 }
+
+/* Manage User Access Back Button - Always High Contrast in Light & Dark Modes (no hover color shift) */
+html:not(.dark) main a.manage-access-back-btn {
+  background-color: #FFFFFF !important;
+  border-color: #93C5FD !important;
+  color: #052659 !important;
+}
+html:not(.dark) main a.manage-access-back-btn svg {
+  color: #052659 !important;
+  stroke: #052659 !important;
+}
+html.dark main a.manage-access-back-btn {
+  background-color: rgba(30, 41, 59, 0.85) !important;
+  border-color: rgba(71, 85, 105, 0.7) !important;
+  color: #E2E8F0 !important;
+}
+html.dark main a.manage-access-back-btn svg {
+  color: #E2E8F0 !important;
+  stroke: #E2E8F0 !important;
+}
+
+/* Sidebar Notification Count Badge & Dot - Crisp Contrast in Both Modes */
+html:not(.dark) aside nav a span.sidebar-notif-badge,
+html.dark aside nav a span.sidebar-notif-badge {
+  background-color: #E11D48 !important;
+  color: #FFFFFF !important;
+}
+html:not(.dark) aside nav a span.sidebar-notif-dot,
+html.dark aside nav a span.sidebar-notif-dot {
+  background-color: #E11D48 !important;
+  opacity: 1 !important;
+}
+
+/* Chat Sidebar Read/Unread Tick Icons */
+html:not(.dark) main svg.chat-seen-tick {
+  color: #0284C7 !important;
+  stroke: #0284C7 !important;
+}
+html.dark main svg.chat-seen-tick {
+  color: #38BDF8 !important;
+  stroke: #38BDF8 !important;
+}
+html:not(.dark) main svg.chat-unseen-tick {
+  color: #64748B !important;
+  stroke: #64748B !important;
+}
+
+/* Prevent staggered flicker/blink across elements during theme toggle */
+.theme-switching,
+.theme-switching * {
+  transition: none !important;
+}

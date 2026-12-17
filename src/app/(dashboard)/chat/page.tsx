@@ -164,6 +164,31 @@ function parseAttachment(raw: string | null | undefined): ParsedAttachment | nul
   return { url, name, size, mime, type };
 }
 
+function renderMessageWithLinks(content: string | null | undefined) {
+  if (!content) return null;
+  const urlRegex = /(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)/gi;
+  const parts = content.split(urlRegex);
+  return parts.map((part, idx) => {
+    if (!part) return null;
+    if (/^(https?:\/\/|www\.)/i.test(part)) {
+      const href = part.startsWith('http') ? part : `https://${part}`;
+      return (
+        <a
+          key={idx}
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => e.stopPropagation()}
+          className="underline underline-offset-2 font-medium break-all !text-[#0284C7] dark:!text-[#38BDF8] hover:opacity-80"
+        >
+          {part}
+        </a>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
 function getMessageSnippet(msg: any): string {
   if (!msg) return '';
   if (msg.attachmentUrl) {
@@ -208,7 +233,8 @@ function getDocTypeDetails(fileName: string, mime?: string) {
 }
 
 export default function ChatPage() {
-  const { user, isAdmin, isSuperAdmin, isSupervisor } = useAuth();
+  const { user, isAdmin, isSuperAdmin, isSupervisor, hasPermission } = useAuth();
+  const canCreateGroupChat = isAdmin || isSuperAdmin || isSupervisor || hasPermission('create_group_chats');
   const isDeptSupervisor = !isAdmin && !isSuperAdmin && isSupervisor;
   const userDeptLower = (user?.department || '').trim().toLowerCase();
   const { socket, isConnected, isUserOnline } = useSocket();
@@ -253,6 +279,7 @@ export default function ChatPage() {
   const [messages, setMessages] = useState<any[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [loadingConversations, setLoadingConversations] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sending, setSending] = useState(false);
 
@@ -666,10 +693,13 @@ export default function ChatPage() {
   }, []);
 
   // Load conversations & team members
-  const fetchData = async () => {
+  const fetchData = async (silent = false) => {
     try {
-      setLoadingConversations(true);
-      setLoadingTeam(true);
+      if (!silent) {
+        setLoadingConversations(true);
+        setLoadingTeam(true);
+      }
+      setLoadError(null);
 
       const [convRes, userRes] = await Promise.all([
         api.conversations.list(),
@@ -704,9 +734,14 @@ export default function ChatPage() {
       }
     } catch (err: any) {
       console.error('Failed to load chat data', err);
+      if (!silent) {
+        setLoadError(err?.message || 'Unable to load team members and conversations.');
+      }
     } finally {
-      setLoadingConversations(false);
-      setLoadingTeam(false);
+      if (!silent) {
+        setLoadingConversations(false);
+        setLoadingTeam(false);
+      }
     }
   };
 
@@ -715,6 +750,33 @@ export default function ChatPage() {
       fetchData();
     }
   }, [user?.id]);
+
+  // Refresh conversations on mobile/tab resume and poll when WebSocket is disconnected
+  useEffect(() => {
+    if (!user?.id) return;
+
+    const handleVisibility = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        fetchData(true);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    let convPollTimer: ReturnType<typeof setInterval> | null = null;
+    if (!isConnected) {
+      convPollTimer = setInterval(() => {
+        if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+          fetchData(true);
+        }
+      }, 5000);
+    }
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      if (convPollTimer) clearInterval(convPollTimer);
+    };
+  }, [user?.id, isConnected]);
 
   // Open direct chat directly with a colleague without modal
   const openDirectWithUser = async (targetUser: any, currentConvs = conversations) => {
@@ -1417,8 +1479,8 @@ export default function ChatPage() {
           </p>
         </div>
 
-        {/* Group Chat Button - Admins & Department Supervisors */}
-        {(isAdmin || isSuperAdmin || isSupervisor) && (
+        {/* Group Chat Button - Admins, Supervisors & Authorized Members */}
+        {canCreateGroupChat && (
           <Button
             variant="primary"
             size="sm"
@@ -1474,7 +1536,7 @@ export default function ChatPage() {
 
             {/* Action Buttons */}
             <div className="flex items-center gap-1">
-              {(isAdmin || isSuperAdmin || isSupervisor) && (
+              {canCreateGroupChat && (
                 <button
                   type="button"
                   onClick={() => {
@@ -1568,7 +1630,7 @@ export default function ChatPage() {
 
           {/* Conversations List Area */}
           <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60">
-            {loadingTeam && loadingConversations ? (
+            {(loadingTeam || loadingConversations) && teamMembers.length === 0 && conversations.length === 0 ? (
               <div className="space-y-3 p-3">
                 {[1, 2, 3, 4, 5, 6].map((i) => (
                   <div key={i} className="flex items-center gap-3">
@@ -1579,6 +1641,14 @@ export default function ChatPage() {
                     </div>
                   </div>
                 ))}
+              </div>
+            ) : loadError && teamMembers.length === 0 && conversations.length === 0 ? (
+              <div className="text-center py-10 px-4 space-y-3">
+                <ShieldAlert className="w-8 h-8 text-rose-500 mx-auto" />
+                <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">{loadError}</p>
+                <Button size="sm" variant="secondary" onClick={() => fetchData()}>
+                  Retry
+                </Button>
               </div>
             ) : (
               <>
@@ -1647,8 +1717,8 @@ export default function ChatPage() {
                                       <CheckCheck
                                         className={`w-3.5 h-3.5 sm:w-4 sm:h-4 inline shrink-0 mr-1 ${
                                           lastMsg.isSeen
-                                            ? 'text-[#0284C7] dark:text-[#38BDF8] stroke-[2.5]'
-                                            : 'text-slate-400 dark:text-slate-500 stroke-[1.8]'
+                                            ? 'chat-seen-tick text-[#0284C7] dark:text-[#38BDF8] stroke-[2.5]'
+                                            : 'chat-unseen-tick text-slate-400 dark:text-slate-500 stroke-[1.8]'
                                         }`}
                                       />
                                     )}
@@ -1748,8 +1818,8 @@ export default function ChatPage() {
                                         <CheckCheck
                                           className={`w-3.5 h-3.5 sm:w-4 sm:h-4 inline shrink-0 mr-1 ${
                                             lastMsg.isSeen
-                                              ? 'text-[#0284C7] dark:text-[#38BDF8] stroke-[2.5]'
-                                              : 'text-slate-400 dark:text-slate-500 stroke-[1.8]'
+                                              ? 'chat-seen-tick text-[#0284C7] dark:text-[#38BDF8] stroke-[2.5]'
+                                              : 'chat-unseen-tick text-slate-400 dark:text-slate-500 stroke-[1.8]'
                                           }`}
                                         />
                                       )}
@@ -2019,11 +2089,13 @@ export default function ChatPage() {
                           {typingUser ? (
                             <span className="text-brand-500 dark:text-brand-400 font-medium animate-pulse">typing...</span>
                           ) : isUserOnline(getOtherDirectMember(activeConversation)?.id) ? (
-                            <span className="text-slate-600 dark:text-slate-300 font-normal">online</span>
+                            <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+                              Online
+                            </span>
                           ) : (
-                            getOtherDirectMember(activeConversation)?.jobTitle ||
-                            getOtherDirectMember(activeConversation)?.department ||
-                            'offline'
+                            <span className="text-slate-500 dark:text-slate-400 font-normal">
+                              Offline
+                            </span>
                           )}
                         </p>
                       ) : (
@@ -2467,8 +2539,8 @@ export default function ChatPage() {
                                     {/* Text Content + Floated WhatsApp Timestamp & Seen Ticks (Only render when not image-only) */}
                                     {(!attachment || attachment.type !== 'image' || hasText) && (
                                       <div className={`break-words ${attachment && attachment.type === 'image' && hasText ? 'px-1 pt-1.5' : ''}`}>
-                                        {hasText && <span className="text-[15px] sm:text-[14.5px] leading-[22px] sm:leading-relaxed">{m.content}</span>}
-                                        {!attachment && !hasText && <span className="text-[15px] sm:text-[14.5px] leading-[22px] sm:leading-relaxed">{m.content}</span>}
+                                        {hasText && <span className="text-[15px] sm:text-[14.5px] leading-[22px] sm:leading-relaxed whitespace-pre-wrap">{renderMessageWithLinks(m.content)}</span>}
+                                        {!attachment && !hasText && <span className="text-[15px] sm:text-[14.5px] leading-[22px] sm:leading-relaxed whitespace-pre-wrap">{renderMessageWithLinks(m.content)}</span>}
 
                                         <span className="float-right ml-2.5 mt-1 -mb-0.5 inline-flex items-center justify-end gap-1 text-[11px] sm:text-[11.5px] text-slate-500 dark:text-slate-400 select-none">
                                           {m.isEdited && <span className="text-[9px] italic opacity-80">edited</span>}

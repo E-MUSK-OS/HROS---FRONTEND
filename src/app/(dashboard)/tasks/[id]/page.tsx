@@ -42,7 +42,7 @@ export default function TaskDetailsPage() {
   const params = useParams();
   const id = params.id as string;
   const router = useRouter();
-  const { user, isAdmin, isSupervisor } = useAuth();
+  const { user, isAdmin, isSupervisor, hasPermission } = useAuth();
   const { socket } = useSocket();
   const { success, error: toastError } = useToast();
 
@@ -52,6 +52,10 @@ export default function TaskDetailsPage() {
   // Comment input
   const [newComment, setNewComment] = useState('');
   const [postingComment, setPostingComment] = useState(false);
+
+  // Inline Report Review state
+  const [reviewingReportId, setReviewingReportId] = useState<string | null>(null);
+  const [reportFeedbackMap, setReportFeedbackMap] = useState<Record<string, string>>({});
 
   // Submit Report Modal
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
@@ -395,6 +399,35 @@ export default function TaskDetailsPage() {
 
   const isAssignee = user?.id === task.assigneeId;
   const isCreator = Boolean(user?.id && (task.creatorId === user.id || task.creator?.id === user.id));
+  const canReviewTaskReports = isCreator || isAdmin || hasPermission('review_reports');
+
+  const handleReviewReport = async (
+    reportId: string,
+    status: 'APPROVED' | 'REJECTED' | 'CHANGES_REQUESTED'
+  ) => {
+    try {
+      setReviewingReportId(reportId);
+      const feedback = (reportFeedbackMap[reportId] || '').trim() || undefined;
+      await api.reports.review(reportId, { status, feedback });
+      success(
+        status === 'APPROVED'
+          ? 'Report approved!'
+          : status === 'CHANGES_REQUESTED'
+          ? 'Changes requested on report.'
+          : 'Report rejected.'
+      );
+      setReportFeedbackMap((prev) => {
+        const next = { ...prev };
+        delete next[reportId];
+        return next;
+      });
+      await fetchTask();
+    } catch (err: any) {
+      toastError(err.message || 'Failed to review report');
+    } finally {
+      setReviewingReportId(null);
+    }
+  };
   const canStartTask =
     !isAdmin &&
     isAssignee &&
@@ -900,6 +933,51 @@ export default function TaskDetailsPage() {
                         <strong>Admin Feedback:</strong> {rep.feedback}
                       </div>
                     )}
+
+                    {canReviewTaskReports &&
+                      rep.submitterId !== user?.id &&
+                      (rep.status === 'IN_REVIEW' || rep.status === 'PENDING') && (
+                        <div className="pt-2.5 mt-2 border-t border-slate-800/70 space-y-2">
+                          <input
+                            type="text"
+                            value={reportFeedbackMap[rep.id] || ''}
+                            onChange={(e) =>
+                              setReportFeedbackMap((prev) => ({ ...prev, [rep.id]: e.target.value }))
+                            }
+                            placeholder="Optional review feedback..."
+                            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+                          />
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              isLoading={reviewingReportId === rep.id}
+                              onClick={() => handleReviewReport(rep.id, 'APPROVED')}
+                              className="!bg-emerald-600 hover:!bg-emerald-700 !text-white !border-emerald-600 text-xs"
+                            >
+                              Approve
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              isLoading={reviewingReportId === rep.id}
+                              onClick={() => handleReviewReport(rep.id, 'CHANGES_REQUESTED')}
+                              className="text-xs border-amber-500/40 text-amber-400 hover:bg-amber-500/10"
+                            >
+                              Request Changes
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="danger"
+                              isLoading={reviewingReportId === rep.id}
+                              onClick={() => handleReviewReport(rep.id, 'REJECTED')}
+                              className="text-xs"
+                            >
+                              Reject
+                            </Button>
+                          </div>
+                        </div>
+                      )}
                   </div>
                 ))}
               </div>

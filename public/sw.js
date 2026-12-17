@@ -333,18 +333,31 @@ self.addEventListener('notificationclick', (event) => {
 self.addEventListener('pushsubscriptionchange', (event) => {
   console.log('[HROS SW] Push subscription expired or changed.');
   event.waitUntil(
-    self.registration.pushManager
-      .subscribe(event.oldSubscription.options)
-      .then((newSubscription) => {
-        return fetch('/api/v1/notifications/push/subscribe', {
+    (async () => {
+      try {
+        const newSubscription = await self.registration.pushManager.subscribe(event.oldSubscription.options);
+        const subJson = newSubscription.toJSON ? newSubscription.toJSON() : newSubscription;
+        const token = cachedAuthToken || (await getStoredAuthToken());
+        const apiBase = cachedApiBaseUrl || (await getStoredApiBaseUrl()) || '/api/v1';
+        const url = `${apiBase.replace(/\/+$/, '')}/notifications/push/subscribe`;
+        const headers = { 'Content-Type': 'application/json' };
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`;
+        }
+        await fetch(url, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(newSubscription),
+          headers,
+          credentials: 'include',
+          body: JSON.stringify({
+            endpoint: subJson.endpoint,
+            keys: subJson.keys,
+            deviceType: 'unknown',
+          }),
         });
-      })
-      .catch((err) => {
+      } catch (err) {
         console.error('[HROS SW] Failed to re-subscribe push:', err);
-      })
+      }
+    })()
   );
 });
 

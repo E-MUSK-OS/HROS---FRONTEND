@@ -193,6 +193,14 @@ export default function NotificationsPage() {
 
   const handleDelete = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
+    const ok = await confirmDialog({
+      title: 'Delete Notification',
+      message: 'Are you sure you want to delete this notification? This action cannot be undone.',
+      confirmText: 'Delete',
+      variant: 'danger',
+    });
+    if (!ok) return;
+
     try {
       const res = await api.notifications.delete(id);
       setNotifications((prev) => prev.filter((n) => n.id !== id));

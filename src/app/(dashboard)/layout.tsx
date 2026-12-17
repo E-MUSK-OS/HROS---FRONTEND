@@ -56,7 +56,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         // 3. Employees (non-admins) cannot access Company Admin tools unless granted permission
         if (!isAdmin) {
-          const adminOnlyPaths: string[] = ['/settings', '/user-chats'];
+          const adminOnlyPaths: string[] = ['/settings'];
+          if (!hasPermission('view_user_chats')) adminOnlyPaths.push('/user-chats');
           if (!hasPermission('manage_team')) adminOnlyPaths.push('/team');
           if (!hasPermission('manage_departments')) adminOnlyPaths.push('/departments');
           if (!isSupervisor && !hasPermission('manage_invitations')) adminOnlyPaths.push('/invitations');

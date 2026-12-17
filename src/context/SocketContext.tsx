@@ -4,8 +4,9 @@ import React, { createContext, useContext, useEffect, useState, useCallback, use
 import { usePathname } from 'next/navigation';
 import type { Socket } from 'socket.io-client';
 import { useAuth } from './AuthContext';
+import { getStoredAuthToken } from '@/lib/api';
 import { useToast } from '../components/ui/Toast';
-import { playNotificationChime, registerServiceWorker, showDesktopNotification, syncAuthTokenToIndexedDB } from '@/lib/pushManager';
+import { getCurrentPushSubscription, playNotificationChime, registerServiceWorker, showDesktopNotification } from '@/lib/pushManager';
 
 interface SocketContextType {
   socket: Socket | null;
@@ -27,6 +28,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const pathname = usePathname();
   const socketRef = useRef<Socket | null>(null);
+  const connectedUserIdRef = useRef<string | null>(null);
   const [socket, setSocket] = useState<Socket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [isRealtimeEnabled, setIsRealtimeEnabled] = useState(true);
@@ -49,6 +51,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         socketRef.current.disconnect();
         socketRef.current = null;
       }
+      connectedUserIdRef.current = null;
       setSocket(null);
       setIsConnected(false);
       setOnlineUserIds([]);
@@ -60,6 +63,13 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     const currentPath = pathname || (typeof window !== 'undefined' ? window.location.pathname : '');
     if (publicPaths.includes(currentPath)) {
       return;
+    }
+
+    // If user switched accounts without logging out first, disconnect old socket
+    if (socketRef.current && connectedUserIdRef.current && connectedUserIdRef.current !== user.id) {
+      socketRef.current.disconnect();
+      socketRef.current = null;
+      connectedUserIdRef.current = null;
     }
 
     // Already initialized for this authenticated session; keep live connection across route changes
@@ -108,31 +118,52 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     setIsRealtimeEnabled(true);
     let cancelled = false;
 
-    // Ensure "Syncing..." never lingers longer than 1.5s if the WebSocket server is slow or offline
+    // Ensure "Syncing..." never lingers longer than 3s if the WebSocket server is slow or offline
     const syncFallbackTimer = setTimeout(() => {
       if (!cancelled) {
         setIsRealtimeEnabled(false);
       }
-    }, 1500);
+    }, 3000);
 
     registerServiceWorker().catch(() => {});
+
+    let handleVisibilityOrOnline: (() => void) | null = null;
 
     (async () => {
       const { io } = await import('socket.io-client');
       if (cancelled) return;
 
+      const authToken = getStoredAuthToken();
       const newSocket = io(wsUrl, {
         withCredentials: true,
+        auth: authToken ? { token: authToken } : undefined,
         transports: ['websocket', 'polling'],
         upgrade: true,
         reconnection: true,
-        reconnectionAttempts: 3,
-        reconnectionDelay: 600,
-        reconnectionDelayMax: 2000,
-        timeout: 4000,
+        reconnectionAttempts: 10,
+        reconnectionDelay: 1000,
+        reconnectionDelayMax: 5000,
+        timeout: 8000,
       });
 
       socketRef.current = newSocket;
+      connectedUserIdRef.current = user.id;
+
+      handleVisibilityOrOnline = () => {
+        if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+        const latestToken = getStoredAuthToken();
+        if (latestToken) {
+          newSocket.auth = { token: latestToken };
+        }
+        if (!newSocket.connected) {
+          newSocket.connect();
+        }
+      };
+
+      if (typeof window !== 'undefined') {
+        document.addEventListener('visibilitychange', handleVisibilityOrOnline);
+        window.addEventListener('online', handleVisibilityOrOnline);
+      }
 
       newSocket.on('connect', () => {
         clearTimeout(syncFallbackTimer);
@@ -183,25 +214,25 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         }
       };
 
-      const shouldShowForegroundDesktopNotif = () => {
+      const shouldShowForegroundDesktopNotif = async () => {
         if (typeof document === 'undefined') return true;
         const isVisible = document.visibilityState === 'visible';
-        const isPushActive =
-          typeof navigator !== 'undefined' &&
-          'serviceWorker' in navigator &&
-          localStorage.getItem('hros_push_enabled') === 'true';
-        // When tab is hidden and Web Push is active, sw.js displays the OS notification
-        return isVisible || !isPushActive;
+        if (isVisible) return true;
+        const hasGrantedPerm = typeof Notification !== 'undefined' && Notification.permission === 'granted';
+        if (!hasGrantedPerm) return false;
+        const activePushSub = await getCurrentPushSubscription();
+        // When tab is hidden and Web Push is actually subscribed, sw.js displays the OS notification
+        return !activePushSub;
       };
 
       // Real-time notification toasts, desktop pop-ups, and audio chime
-      newSocket.on('notification', (notif: { id?: string; title: string; message: string; type?: string; link?: string }) => {
+      newSocket.on('notification', async (notif: { id?: string; title: string; message: string; type?: string; link?: string }) => {
         // Chat messages are handled by dedicated chat_notification handler to avoid double alert
         if (notif?.type === 'CHAT_MESSAGE') return;
         info(`${notif.title}: ${notif.message}`);
         triggerAudio();
 
-        if (shouldShowForegroundDesktopNotif()) {
+        if (await shouldShowForegroundDesktopNotif()) {
           // Native desktop notification (Windows / macOS / Linux Action Center)
           showDesktopNotification(notif.title, {
             body: notif.message,
@@ -211,7 +242,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         }
       });
 
-      newSocket.on('chat_notification', (data: {
+      newSocket.on('chat_notification', async (data: {
         conversationId: string;
         messageId?: string;
         senderName: string;
@@ -243,7 +274,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         info(`${notifTitle}: ${data.snippet}`);
         triggerAudio();
 
-        if (shouldShowForegroundDesktopNotif()) {
+        if (await shouldShowForegroundDesktopNotif()) {
           showDesktopNotification(notifTitle, {
             body: data.snippet,
             url: `/chat?c=${data.conversationId}`,
@@ -261,10 +292,10 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       // Note: Announcement toast, chime, and desktop alert are already delivered via the 'notification' event
       // from NotificationService.notifyMany, so we avoid firing a duplicate desktop alert on 'new_announcement'.
 
-      newSocket.on('calendar:reminder_due', (rem: { id: string; title: string; minutesText: string }) => {
+      newSocket.on('calendar:reminder_due', async (rem: { id: string; title: string; minutesText: string }) => {
         info(`⏰ Reminder: ${rem.title} (${rem.minutesText})`);
         triggerAudio();
-        if (shouldShowForegroundDesktopNotif()) {
+        if (await shouldShowForegroundDesktopNotif()) {
           showDesktopNotification(`⏰ Reminder: ${rem.title}`, {
             body: rem.minutesText,
             url: '/calendar',
@@ -279,6 +310,10 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
       clearTimeout(syncFallbackTimer);
+      if (handleVisibilityOrOnline && typeof window !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibilityOrOnline);
+        window.removeEventListener('online', handleVisibilityOrOnline);
+      }
     };
   }, [user, pathname]);
 

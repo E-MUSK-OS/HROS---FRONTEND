@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { api } from '@/lib/api';
+import { api, getStoredAuthToken, setStoredAuthToken } from '@/lib/api';
 import { useRouter, usePathname } from 'next/navigation';
 import {
   syncAuthTokenToIndexedDB,
@@ -82,7 +82,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (
       typeof window !== 'undefined' &&
       localStorage.getItem('hros_logged_in') !== '1' &&
-      !localStorage.getItem('hros_cached_user')
+      !localStorage.getItem('hros_cached_user') &&
+      !getStoredAuthToken()
     ) {
       setUser(null);
       setLoading(false);
@@ -95,6 +96,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (typeof window !== 'undefined' && data.user) {
         localStorage.setItem('hros_logged_in', '1');
         localStorage.setItem('hros_cached_user', JSON.stringify(data.user));
+        if (data.token) {
+          setStoredAuthToken(data.token);
+          syncAuthTokenToIndexedDB(data.token).catch(() => {});
+        }
       }
       if (data.workspace) {
         setWorkspace(data.workspace);
@@ -117,6 +122,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           localStorage.removeItem('hros_logged_in');
           localStorage.removeItem('hros_cached_user');
           localStorage.removeItem('hros_cached_workspace');
+          setStoredAuthToken(null);
           document.cookie = 'token=; path=/; max-age=0; SameSite=Lax';
           syncAuthTokenToIndexedDB(null).catch(() => {});
         }
@@ -154,6 +160,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (res.user && typeof window !== 'undefined') {
       localStorage.setItem('hros_logged_in', '1');
       localStorage.setItem('hros_cached_user', JSON.stringify(res.user));
+      if (res.token) {
+        setStoredAuthToken(res.token);
+        syncAuthTokenToIndexedDB(res.token).catch(() => {});
+      }
       syncExistingPushSubscriptionToBackend().catch(() => {});
     }
     setUser(res.user);
@@ -178,6 +188,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (typeof window !== 'undefined') {
         localStorage.setItem('hros_logged_in', '1');
         localStorage.setItem('hros_cached_user', JSON.stringify(res.user));
+        if (res.token) {
+          setStoredAuthToken(res.token);
+          syncAuthTokenToIndexedDB(res.token).catch(() => {});
+        }
         syncExistingPushSubscriptionToBackend().catch(() => {});
       }
       setUser(res.user);
@@ -199,6 +213,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         localStorage.removeItem('hros_cached_user');
         localStorage.removeItem('hros_cached_workspace');
         localStorage.removeItem('hros_prompt_push_on_login');
+        setStoredAuthToken(null);
         document.cookie = 'token=; path=/; max-age=0; SameSite=Lax';
         syncAuthTokenToIndexedDB(null).catch(() => {});
       }

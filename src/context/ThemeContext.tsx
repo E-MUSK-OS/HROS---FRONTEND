@@ -32,9 +32,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setMounted(true);
   }, []);
 
-  const applyTheme = (t: Theme) => {
+  const applyTheme = (t: Theme, disableTransition = false) => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
+    if (disableTransition) {
+      root.classList.add('theme-switching');
+    }
     root.setAttribute('data-theme', t);
     if (t === 'dark') {
       root.classList.add('dark');
@@ -43,6 +46,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       root.classList.remove('dark');
       root.classList.add('light');
     }
+    if (disableTransition) {
+      // Force synchronous style flush so all elements switch in one atomic frame
+      void root.offsetHeight;
+      requestAnimationFrame(() => {
+        root.classList.remove('theme-switching');
+      });
+    }
   };
 
   const setTheme = (newTheme: Theme) => {
@@ -50,7 +60,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.setItem('hros_theme', newTheme);
     } catch {}
-    applyTheme(newTheme);
+    applyTheme(newTheme, true);
   };
 
   const toggleTheme = () => {

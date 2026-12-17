@@ -181,7 +181,7 @@ export async function syncExistingPushSubscriptionToBackend(): Promise<void> {
   try {
     const { api } = await import('@/lib/api');
     let sub = await getCurrentPushSubscription();
-    if (!sub && localStorage.getItem('hros_push_enabled') === 'true') {
+    if (!sub) {
       const { publicKey } = await api.notifications.getVapidPublicKey();
       if (publicKey) {
         sub = await subscribeToPush(publicKey);
@@ -282,7 +282,18 @@ export async function requestDesktopNotificationPermission(): Promise<boolean> {
   }
 }
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5002/api/v1';
+function resolveApiBaseUrl(): string {
+  const envUrl = process.env.NEXT_PUBLIC_API_URL || '';
+  if (typeof window !== 'undefined') {
+    const isLocalHost =
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1';
+    if (!isLocalHost && (!envUrl || envUrl.includes('localhost') || envUrl.includes('127.0.0.1'))) {
+      return `${window.location.protocol}//${window.location.hostname}:5002/api/v1`;
+    }
+  }
+  return envUrl || 'http://localhost:5002/api/v1';
+}
 
 /**
  * Persist user's JWT token in IndexedDB so the background Service Worker can authenticate offline/background replies
@@ -292,13 +303,15 @@ export async function syncAuthTokenToIndexedDB(token: string | null): Promise<vo
 
   const resolvedToken = token || null;
 
+  const apiBaseUrl = resolveApiBaseUrl();
+
   // 1. Post to active service worker controller immediately
   if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
     try {
       navigator.serviceWorker.controller.postMessage({
         type: 'HROS_SET_AUTH_TOKEN',
         token: resolvedToken,
-        apiBaseUrl: API_BASE_URL,
+        apiBaseUrl,
       });
     } catch {}
   }
@@ -324,7 +337,7 @@ export async function syncAuthTokenToIndexedDB(token: string | null): Promise<vo
           } else {
             store.delete('token');
           }
-          store.put(API_BASE_URL, 'apiBaseUrl');
+          store.put(apiBaseUrl, 'apiBaseUrl');
         } catch {}
       };
     } catch (err) {
@@ -406,7 +419,7 @@ export async function showDesktopNotification(
     senderName: options?.senderName,
     senderAvatarUrl: options?.senderAvatarUrl,
     type: isChat ? 'CHAT_MESSAGE' : 'GENERAL',
-    apiBaseUrl: API_BASE_URL,
+    apiBaseUrl: resolveApiBaseUrl(),
   };
 
   const isHidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';

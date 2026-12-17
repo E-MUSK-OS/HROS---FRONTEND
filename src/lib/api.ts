@@ -1,4 +1,41 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5002/api/v1';
+export function getApiBaseUrl(): string {
+  const envUrl = process.env.NEXT_PUBLIC_API_URL || '';
+  if (typeof window !== 'undefined') {
+    const isLocalHost =
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1';
+    if (!isLocalHost && (!envUrl || envUrl.includes('localhost') || envUrl.includes('127.0.0.1'))) {
+      return `${window.location.protocol}//${window.location.hostname}:5002/api/v1`;
+    }
+  }
+  return envUrl || 'http://localhost:5002/api/v1';
+}
+
+const API_BASE_URL = getApiBaseUrl();
+
+const AUTH_TOKEN_STORAGE_KEY = 'hros_auth_token';
+
+export function getStoredAuthToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredAuthToken(token: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (token) {
+      localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, token);
+    } else {
+      localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
 
 // Background non-blocking warm-up probe to eliminate Render cold start delays
 if (typeof window !== 'undefined') {
@@ -69,8 +106,10 @@ async function fetcher<T = any>(endpoint: string, options: RequestInit = {}): Pr
     }
   }
 
+  const token = getStoredAuthToken();
   const headers: HeadersInit = {
     'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers || {}),
   };
 
@@ -131,6 +170,11 @@ let badgesInFlight: Promise<{
   unreadNotifications: number;
   unreadAnnouncements: number;
   unreadChats: number;
+  unreadTasks?: number;
+  unreadReports?: number;
+  unreadLeaves?: number;
+  unreadCalendar?: number;
+  unreadTeam?: number;
   pendingApprovals: number;
 }> | null = null;
 let badgesCache: {
@@ -138,6 +182,11 @@ let badgesCache: {
     unreadNotifications: number;
     unreadAnnouncements: number;
     unreadChats: number;
+    unreadTasks?: number;
+    unreadReports?: number;
+    unreadLeaves?: number;
+    unreadCalendar?: number;
+    unreadTeam?: number;
     pendingApprovals: number;
   };
   fetchedAt: number;
@@ -147,15 +196,32 @@ export const api = {
   // Auth
   auth: {
     checkSetup: () => fetcher<{ adminExists: boolean; workspaceName: string }>('/auth/setup-status'),
-    setupAdmin: (data: any) => fetcher<{ user: any; token: string }>('/auth/setup-admin', { method: 'POST', body: JSON.stringify(data) }),
-    login: (credentials: { email: string; password: string; otp?: string }) =>
-      fetcher<{ user?: any; token?: string; requiresOtp?: boolean; email?: string; message?: string }>('/auth/login', {
+    setupAdmin: async (data: any) => {
+      const res = await fetcher<{ user: any; token: string }>('/auth/setup-admin', { method: 'POST', body: JSON.stringify(data) });
+      if (res?.token) setStoredAuthToken(res.token);
+      return res;
+    },
+    login: async (credentials: { email: string; password: string; otp?: string }) => {
+      const res = await fetcher<{ user?: any; token?: string; requiresOtp?: boolean; email?: string; message?: string }>('/auth/login', {
         method: 'POST',
         body: JSON.stringify(credentials),
-      }),
-    logout: () => fetcher<{ message: string }>('/auth/logout', { method: 'POST' }),
-    me: () => fetcher<{ user: any; workspace: any; token?: string }>('/auth/me'),
-    register: (data: {
+      });
+      if (res?.token) setStoredAuthToken(res.token);
+      return res;
+    },
+    logout: async () => {
+      try {
+        return await fetcher<{ message: string }>('/auth/logout', { method: 'POST' });
+      } finally {
+        setStoredAuthToken(null);
+      }
+    },
+    me: async () => {
+      const res = await fetcher<{ user: any; workspace: any; token?: string }>('/auth/me');
+      if (res?.token) setStoredAuthToken(res.token);
+      return res;
+    },
+    register: async (data: {
       fullName: string;
       email: string;
       password: string;
@@ -163,13 +229,16 @@ export const api = {
       phone?: string;
       department?: string;
       jobTitle?: string;
-    }) =>
-      fetcher<{
+    }) => {
+      const res = await fetcher<{
         requiresApproval: boolean;
         message: string;
         user: any;
         token?: string;
-      }>('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
+      }>('/auth/register', { method: 'POST', body: JSON.stringify(data) });
+      if (res?.token) setStoredAuthToken(res.token);
+      return res;
+    },
     changePassword: (data: any) => fetcher<{ message: string }>('/auth/change-password', { method: 'POST', body: JSON.stringify(data) }),
     forgotPassword: (email: string) =>
       fetcher<{ message: string; email?: string; expiresInSeconds?: number }>('/auth/forgot-password', {
@@ -675,6 +744,11 @@ export const api = {
         unreadNotifications: number;
         unreadAnnouncements: number;
         unreadChats: number;
+        unreadTasks?: number;
+        unreadReports?: number;
+        unreadLeaves?: number;
+        unreadCalendar?: number;
+        unreadTeam?: number;
         pendingApprovals: number;
       }>('/notifications/badges')
         .then((data) => {
@@ -693,7 +767,11 @@ export const api = {
         unreadCount: number;
       }>(`/notifications${buildQueryString(params)}`),
     markRead: (id: string) => fetcher<{ message: string; unreadCount: number }>(`/notifications/${id}/read`, { method: 'PATCH' }),
-    markAllRead: () => fetcher<{ message: string; unreadCount: number }>('/notifications/read-all', { method: 'POST' }),
+    markAllRead: (category?: string) =>
+      fetcher<{ message: string; unreadCount: number }>('/notifications/read-all', {
+        method: 'POST',
+        body: JSON.stringify(category ? { category } : {}),
+      }),
     delete: (id: string) => fetcher<{ message: string; unreadCount: number }>(`/notifications/${id}`, { method: 'DELETE' }),
     clearAll: () => fetcher<{ message: string }>('/notifications/clear-all', { method: 'DELETE' }),
     getPreferences: () => fetcher<{ preferences: any }>('/notifications/preferences'),
