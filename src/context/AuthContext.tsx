@@ -4,8 +4,10 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { api, getStoredAuthToken, setStoredAuthToken } from '@/lib/api';
 import { useRouter, usePathname } from 'next/navigation';
 import {
+  getCurrentPushSubscription,
   syncAuthTokenToIndexedDB,
   syncExistingPushSubscriptionToBackend,
+  unsubscribeFromPush,
 } from '@/lib/pushManager';
 
 export interface User {
@@ -206,6 +208,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     try {
+      const sub = await getCurrentPushSubscription().catch(() => null);
+      if (sub?.endpoint) {
+        await api.notifications.unsubscribePush(sub.endpoint).catch(() => {});
+        await unsubscribeFromPush().catch(() => {});
+      }
       await api.auth.logout();
     } finally {
       if (typeof window !== 'undefined') {
