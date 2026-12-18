@@ -892,6 +892,38 @@ export default function ChatPage() {
     };
   }, [activeConversation?.id, socket, isConnected]);
 
+  // Mark messages as seen when user returns/focuses the tab while viewing an active conversation
+  useEffect(() => {
+    if (!activeConversation?.id) return;
+
+    const markVisibleConversationRead = () => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      const convId = activeConversationRef.current?.id || activeConversation.id;
+      if (!convId) return;
+
+      if (socket && isConnected) {
+        socket.emit('mark_seen', { conversationId: convId });
+      }
+      api.conversations
+        .markAsRead(convId)
+        .then(() => {
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('hros_chat_read', { detail: { conversationId: convId } }));
+          }
+        })
+        .catch(() => {});
+      setConversations((prev) => prev.map((c) => (c.id === convId ? { ...c, unreadCount: 0 } : c)));
+    };
+
+    document.addEventListener('visibilitychange', markVisibleConversationRead);
+    window.addEventListener('focus', markVisibleConversationRead);
+
+    return () => {
+      document.removeEventListener('visibilitychange', markVisibleConversationRead);
+      window.removeEventListener('focus', markVisibleConversationRead);
+    };
+  }, [activeConversation?.id, socket, isConnected]);
+
   // Keep sidebar conversation last-message read tick synced with active chat messages
   useEffect(() => {
     if (!activeConversation?.id || messages.length === 0) return;
