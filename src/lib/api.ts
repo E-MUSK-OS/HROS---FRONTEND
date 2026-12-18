@@ -93,6 +93,7 @@ async function fetcher<T = any>(endpoint: string, options: RequestInit = {}): Pr
   if (method !== 'GET') {
     getCache.clear();
     badgesCache = null;
+    badgesInFlight = null;
   }
 
   const cacheKey = `session:${endpoint}`;

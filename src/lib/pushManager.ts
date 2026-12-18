@@ -432,7 +432,7 @@ export async function showDesktopNotification(
       badge: options?.badge || '/icon.png',
       tag,
       data: notifData,
-      requireInteraction: options?.requireInteraction ?? isChat,
+      requireInteraction: options?.requireInteraction ?? false,
       silent: options?.silent ?? false,
     };
 
@@ -458,6 +458,12 @@ export async function showDesktopNotification(
         } catch {
           await reg.showNotification(title, swBaseOptions);
         }
+        setTimeout(async () => {
+          try {
+            const shown = await reg.getNotifications({ tag });
+            shown.forEach((n) => n.close());
+          } catch {}
+        }, 3000);
         return true;
       }
     } catch (error) {
@@ -474,9 +480,14 @@ export async function showDesktopNotification(
         badge: options?.badge || '/icon.png',
         tag,
         data: notifData,
-        requireInteraction: options?.requireInteraction ?? isChat,
+        requireInteraction: options?.requireInteraction ?? false,
         silent: options?.silent ?? false,
       });
+      setTimeout(() => {
+        try {
+          notif.close();
+        } catch {}
+      }, 3000);
       if (targetUrl) {
         notif.onclick = () => {
           try {

@@ -244,6 +244,7 @@ export default function ChatPage() {
   const [conversations, setConversations] = useState<any[]>([]);
   const [activeConversation, setActiveConversation] = useState<any | null>(null);
   const activeConversationRef = useRef<any>(activeConversation);
+  const messagesCacheRef = useRef<Record<string, any[]>>({});
   useEffect(() => {
     activeConversationRef.current = activeConversation;
   }, [activeConversation]);
@@ -251,7 +252,15 @@ export default function ChatPage() {
   // Helper to select a conversation, keep window tracking updated, and sync URL
   const selectConversation = (conv: any) => {
     setActiveConversation(conv);
+    setActiveActionMenu(null);
+    setActiveReactionPicker(null);
     if (conv?.id) {
+      const rawCached = messagesCacheRef.current[conv.id];
+      const cachedMsgs = rawCached
+        ? rawCached.filter((m) => !m.conversationId || m.conversationId === conv.id)
+        : undefined;
+      setMessages(cachedMsgs || []);
+      setLoadingMessages(!cachedMsgs);
       if (typeof window !== 'undefined') {
         (window as any).__ACTIVE_CHAT_ID = conv.id;
         const newUrl = `${window.location.pathname}?c=${conv.id}`;
@@ -262,6 +271,8 @@ export default function ChatPage() {
         prev.map((c) => (c.id === conv.id ? { ...c, unreadCount: 0 } : c))
       );
     } else {
+      setMessages([]);
+      setLoadingMessages(false);
       if (typeof window !== 'undefined') {
         (window as any).__ACTIVE_CHAT_ID = null;
         window.history.replaceState(null, '', window.location.pathname);
@@ -525,6 +536,7 @@ export default function ChatPage() {
   const [deletingMessage, setDeletingMessage] = useState(false);
   const [activeReactionPicker, setActiveReactionPicker] = useState<string | null>(null);
   const [activeActionMenu, setActiveActionMenu] = useState<string | null>(null);
+  const [actionMenuDirection, setActionMenuDirection] = useState<'down' | 'up'>('down');
   const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(null);
 
   // Full WhatsApp Emoji Picker & Reactions States
@@ -711,6 +723,12 @@ export default function ChatPage() {
 
       setConversations(convs);
       setTeamMembers(members);
+      if (typeof window !== 'undefined' && user?.id) {
+        try {
+          sessionStorage.setItem(`hros_chat_convs_${user.id}`, JSON.stringify(convs));
+          sessionStorage.setItem(`hros_chat_team_${user.id}`, JSON.stringify(members));
+        } catch {}
+      }
 
       // Check URL query parameters for ?c=convId or ?userId=targetId
       const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
@@ -747,7 +765,21 @@ export default function ChatPage() {
 
   useEffect(() => {
     if (user?.id) {
-      fetchData();
+      let hasCached = false;
+      if (typeof window !== 'undefined') {
+        try {
+          const cachedConvs = sessionStorage.getItem(`hros_chat_convs_${user.id}`);
+          const cachedTeam = sessionStorage.getItem(`hros_chat_team_${user.id}`);
+          if (cachedConvs && cachedTeam) {
+            setConversations(JSON.parse(cachedConvs));
+            setTeamMembers(JSON.parse(cachedTeam));
+            setLoadingConversations(false);
+            setLoadingTeam(false);
+            hasCached = true;
+          }
+        } catch {}
+      }
+      fetchData(hasCached);
     }
   }, [user?.id]);
 
@@ -818,32 +850,45 @@ export default function ChatPage() {
   // Fetch messages when active conversation changes
   useEffect(() => {
     if (!activeConversation?.id) return;
+    const targetConvId = activeConversation.id;
+    let isCancelled = false;
 
     const fetchMessages = async () => {
       try {
-        setLoadingMessages(true);
-        const res = await api.conversations.getMessages(activeConversation.id);
-        setMessages(res.messages || []);
+        if (!messagesCacheRef.current[targetConvId]) {
+          setLoadingMessages(true);
+        }
+        const res = await api.conversations.getMessages(targetConvId);
+        if (isCancelled || activeConversationRef.current?.id !== targetConvId) return;
+        const loadedMsgs = (res.messages || []).filter(
+          (m: any) => !m.conversationId || m.conversationId === targetConvId
+        );
+        messagesCacheRef.current[targetConvId] = loadedMsgs;
+        setMessages(loadedMsgs);
 
         // Join room in Socket.IO and mark messages as seen
         if (socket && isConnected) {
-          socket.emit('join_conversation', activeConversation.id);
-          socket.emit('mark_seen', { conversationId: activeConversation.id });
+          socket.emit('join_conversation', targetConvId);
+          socket.emit('mark_seen', { conversationId: targetConvId });
         }
         api.conversations
-          .markAsRead(activeConversation.id)
+          .markAsRead(targetConvId)
           .then(() => {
             if (typeof window !== 'undefined') {
               window.dispatchEvent(
-                new CustomEvent('hros_chat_read', { detail: { conversationId: activeConversation.id } })
+                new CustomEvent('hros_chat_read', { detail: { conversationId: targetConvId } })
               );
             }
           })
           .catch(() => {});
       } catch (err: any) {
-        toastError(err.message || 'Failed to load messages');
+        if (!isCancelled) {
+          toastError(err.message || 'Failed to load messages');
+        }
       } finally {
-        setLoadingMessages(false);
+        if (!isCancelled) {
+          setLoadingMessages(false);
+        }
       }
     };
 
@@ -853,10 +898,13 @@ export default function ChatPage() {
     let pollTimer: ReturnType<typeof setInterval> | null = null;
     if (!isConnected) {
       pollTimer = setInterval(async () => {
+        if (isCancelled) return;
         if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
         try {
-          const res = await api.conversations.getMessages(activeConversation.id);
+          const res = await api.conversations.getMessages(targetConvId);
+          if (isCancelled) return;
           const incoming = res.messages || [];
+          messagesCacheRef.current[targetConvId] = incoming;
           setMessages((prev) => {
             if (
               prev.length === incoming.length &&
@@ -869,11 +917,11 @@ export default function ChatPage() {
             return incoming;
           });
           api.conversations
-          .markAsRead(activeConversation.id)
+          .markAsRead(targetConvId)
           .then(() => {
             if (typeof window !== 'undefined') {
               window.dispatchEvent(
-                new CustomEvent('hros_chat_read', { detail: { conversationId: activeConversation.id } })
+                new CustomEvent('hros_chat_read', { detail: { conversationId: targetConvId } })
               );
             }
           })
@@ -885,9 +933,10 @@ export default function ChatPage() {
     }
 
     return () => {
+      isCancelled = true;
       if (pollTimer) clearInterval(pollTimer);
       if (socket && isConnected) {
-        socket.emit('leave_conversation', activeConversation.id);
+        socket.emit('leave_conversation', targetConvId);
       }
     };
   }, [activeConversation?.id, socket, isConnected]);
@@ -926,13 +975,18 @@ export default function ChatPage() {
 
   // Keep sidebar conversation last-message read tick synced with active chat messages
   useEffect(() => {
-    if (!activeConversation?.id || messages.length === 0) return;
+    const targetConvId = activeConversation?.id;
+    if (!targetConvId || messages.length === 0) return;
+    if (activeConversationRef.current?.id && activeConversationRef.current.id !== targetConvId) return;
     const latest = messages[messages.length - 1];
-    if (!latest) return;
+    if (!latest || latest.conversationId !== targetConvId) return;
+    const scopedMessages = messages.filter((m) => m.conversationId === targetConvId);
+    if (scopedMessages.length === 0) return;
+    messagesCacheRef.current[targetConvId] = scopedMessages;
     setConversations((prev) => {
       let changed = false;
       const next = prev.map((c) => {
-        if (c.id !== activeConversation.id) return c;
+        if (c.id !== targetConvId) return c;
         const prevLatest = c.messages?.[0];
         if (
           prevLatest &&
@@ -1440,7 +1494,11 @@ export default function ChatPage() {
     const existingConv = conversations.find(
       (c) => c && c.type === 'DIRECT' && c.memberships?.some((m: any) => m.userId === member.id)
     );
-    const lastMsg = existingConv?.messages?.[0];
+    const rawLastMsg = existingConv?.messages?.[0];
+    const lastMsg =
+      rawLastMsg && (!rawLastMsg.conversationId || rawLastMsg.conversationId === existingConv.id)
+        ? rawLastMsg
+        : undefined;
     const isSelected =
       activeConversation &&
       activeConversation.type === 'DIRECT' &&
@@ -1670,8 +1728,10 @@ export default function ChatPage() {
                 <span>Unread</span>
                 {totalUnreadCount > 0 && (
                   <span
-                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                      activeTab === 'UNREAD' ? '!bg-white !text-[#052659]' : '!bg-[#2563EB] !text-white'
+                    className={`chat-unread-pill-badge px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                      activeTab === 'UNREAD'
+                        ? 'chat-unread-pill-badge-active !bg-white !text-[#052659]'
+                        : '!bg-[#2563EB] !text-white'
                     }`}
                   >
                     {totalUnreadCount}
@@ -2765,7 +2825,23 @@ export default function ChatPage() {
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       setActiveReactionPicker(null);
-                                      setActiveActionMenu(activeActionMenu === m.id ? null : m.id);
+                                      if (activeActionMenu === m.id) {
+                                        setActiveActionMenu(null);
+                                      } else {
+                                        const rect = e.currentTarget.getBoundingClientRect();
+                                        const scrollContainer = e.currentTarget.closest('.whatsapp-neutral-wallpaper');
+                                        const containerRect = scrollContainer?.getBoundingClientRect();
+                                        const containerTop = containerRect ? containerRect.top : 0;
+                                        const containerBottom = containerRect
+                                          ? containerRect.bottom
+                                          : typeof window !== 'undefined'
+                                          ? window.innerHeight - 90
+                                          : 600;
+                                        const spaceAbove = rect.top - containerTop;
+                                        const spaceBelow = containerBottom - rect.bottom;
+                                        setActionMenuDirection(spaceAbove >= 220 || spaceBelow < 280 ? 'up' : 'down');
+                                        setActiveActionMenu(m.id);
+                                      }
                                     }}
                                     className="chat-action-trigger p-1 sm:p-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-700/70 shadow-md transition cursor-pointer"
                                     title="More actions"
@@ -2818,7 +2894,9 @@ export default function ChatPage() {
                               {/* More Options Dropdown Menu */}
                               {activeActionMenu === m.id && !isDeletedMsg && (
                                 <div
-                                  className={`chat-action-menu absolute top-full mt-1.5 ${
+                                  className={`chat-action-menu absolute ${
+                                    actionMenuDirection === 'up' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
+                                  } ${
                                     isMe ? 'right-0' : 'left-0'
                                   } z-40 w-40 bg-slate-900 border border-slate-700/90 rounded-xl shadow-2xl py-1 text-xs animate-in zoom-in-95 duration-100 divide-y divide-slate-800`}
                                   onClick={(e) => e.stopPropagation()}
@@ -3201,9 +3279,6 @@ export default function ChatPage() {
                       {activeConversation.type === 'DIRECT' ? 'Contact info' : 'Group info'}
                     </h3>
                   </div>
-                  <span className="text-[11px] font-semibold text-brand-400 bg-brand-500/10 px-2.5 py-0.5 rounded-full border border-brand-500/20">
-                    {allMediaMessages.length} files & links
-                  </span>
                 </div>
 
                 {/* Drawer Scrollable Content */}
@@ -3237,10 +3312,6 @@ export default function ChatPage() {
                           <Users className="w-10 h-10" />
                         </div>
                       )}
-
-                      {activeConversation.type === 'DIRECT' && isUserOnline(getOtherDirectMember(activeConversation)?.id) && (
-                        <span className="absolute bottom-1 right-1 w-4 h-4 rounded-full bg-emerald-400 ring-4 ring-slate-950 animate-pulse" />
-                      )}
                     </div>
 
                     <h4 className="text-base font-bold text-white">
@@ -3254,7 +3325,7 @@ export default function ChatPage() {
                           <div className="mt-1 space-y-1">
                             <p className="text-xs text-slate-400">
                               {isUserOnline(other?.id) ? (
-                                <span className="text-emerald-400 font-medium">● Online now</span>
+                                <span className="text-emerald-400 font-medium">Online now</span>
                               ) : (
                                 <span>Offline</span>
                               )}
@@ -3336,13 +3407,13 @@ export default function ChatPage() {
                       <button
                         type="button"
                         onClick={() => setInfoTab('MEDIA')}
-                        className={`flex-1 min-w-[68px] py-1.5 px-2 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                        className={`flex-none shrink-0 whitespace-nowrap py-1.5 px-2 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1 transition cursor-pointer ${
                           infoTab === 'MEDIA'
                             ? 'bg-brand-600 text-white shadow-xs'
                             : 'chat-info-drawer-tab-inactive text-slate-400 hover:text-white hover:bg-slate-800'
                         }`}
                       >
-                        <ImageIcon className="w-3.5 h-3.5" />
+                        <ImageIcon className="w-3 h-3 shrink-0" />
                         <span>Media</span>
                         <span className="text-[10px] px-1 py-0.1 rounded-full bg-black/30 font-bold">{mediaItems.length}</span>
                       </button>
@@ -3350,13 +3421,13 @@ export default function ChatPage() {
                       <button
                         type="button"
                         onClick={() => setInfoTab('DOCS')}
-                        className={`flex-1 min-w-[68px] py-1.5 px-2 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                        className={`flex-none shrink-0 whitespace-nowrap py-1.5 px-2 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1 transition cursor-pointer ${
                           infoTab === 'DOCS'
                             ? 'bg-brand-600 text-white shadow-xs'
                             : 'chat-info-drawer-tab-inactive text-slate-400 hover:text-white hover:bg-slate-800'
                         }`}
                       >
-                        <FileText className="w-3.5 h-3.5" />
+                        <FileText className="w-3 h-3 shrink-0" />
                         <span>Docs</span>
                         <span className="text-[10px] px-1 py-0.1 rounded-full bg-black/30 font-bold">{docItems.length}</span>
                       </button>
@@ -3364,13 +3435,13 @@ export default function ChatPage() {
                       <button
                         type="button"
                         onClick={() => setInfoTab('LINKS')}
-                        className={`flex-1 min-w-[68px] py-1.5 px-2 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                        className={`flex-none shrink-0 whitespace-nowrap py-1.5 px-2 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1 transition cursor-pointer ${
                           infoTab === 'LINKS'
                             ? 'bg-brand-600 text-white shadow-xs'
                             : 'chat-info-drawer-tab-inactive text-slate-400 hover:text-white hover:bg-slate-800'
                         }`}
                       >
-                        <LinkIcon className="w-3.5 h-3.5" />
+                        <LinkIcon className="w-3 h-3 shrink-0" />
                         <span>Links</span>
                         <span className="text-[10px] px-1 py-0.1 rounded-full bg-black/30 font-bold">{linkItems.length}</span>
                       </button>
@@ -3378,13 +3449,13 @@ export default function ChatPage() {
                       <button
                         type="button"
                         onClick={() => setInfoTab('PINNED')}
-                        className={`flex-1 min-w-[68px] py-1.5 px-2 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                        className={`flex-none shrink-0 whitespace-nowrap py-1.5 px-2 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1 transition cursor-pointer ${
                           infoTab === 'PINNED'
                             ? 'bg-brand-600 text-white shadow-xs'
                             : 'chat-info-drawer-tab-inactive text-slate-400 hover:text-white hover:bg-slate-800'
                         }`}
                       >
-                        <Pin className="w-3.5 h-3.5" />
+                        <Pin className="w-3 h-3 shrink-0" />
                         <span>Pinned</span>
                         <span className="text-[10px] px-1 py-0.1 rounded-full bg-black/30 font-bold">{pinnedItems.length}</span>
                       </button>
@@ -3393,13 +3464,13 @@ export default function ChatPage() {
                         <button
                           type="button"
                           onClick={() => setInfoTab('MEMBERS')}
-                          className={`flex-1 min-w-[75px] py-1.5 px-2 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                          className={`flex-none shrink-0 whitespace-nowrap py-1.5 px-2 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1 transition cursor-pointer ${
                             infoTab === 'MEMBERS'
                               ? 'bg-brand-600 text-white shadow-xs'
                               : 'chat-info-drawer-tab-inactive text-slate-400 hover:text-white hover:bg-slate-800'
                           }`}
                         >
-                          <Users className="w-3.5 h-3.5" />
+                          <Users className="w-3 h-3 shrink-0" />
                           <span>Members</span>
                           <span className="text-[10px] px-1 py-0.1 rounded-full bg-black/30 font-bold">{activeConversation.memberships?.length || 0}</span>
                         </button>

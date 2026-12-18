@@ -3956,3 +3956,53 @@ html:not(.dark) main svg.chat-unseen-tick {
 .theme-switching * {
   transition: none !important;
 }
+
+/* Chat Unread Filter Pill Count Badge - High Contrast in Light & Dark Modes */
+html:not(.dark) main button span.chat-unread-pill-badge,
+html.dark main button span.chat-unread-pill-badge {
+  background-color: #2563EB !important;
+  color: #FFFFFF !important;
+}
+html:not(.dark) main button span.chat-unread-pill-badge-active,
+html.dark main button span.chat-unread-pill-badge-active {
+  background-color: #FFFFFF !important;
+  color: #052659 !important;
+}
+
+/* Keep Contact Info Media/Docs/Links/Pinned tab labels on a single line */
+.chat-info-drawer-tab-bar button,
+.chat-info-drawer-tab-bar button span {
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+}
+
+/* Global Light-Mode Safeguard for inverted slate-50/100/200 buttons, badges & hover states */
+html:not(.dark) .hover\:bg-slate-50:hover,
+html:not(.dark) .hover\:bg-slate-100:hover,
+html:not(.dark) .hover\:bg-slate-100\/70:hover,
+html:not(.dark) .hover\:bg-slate-200:hover,
+html:not(.dark) .hover\:bg-slate-200\/70:hover,
+html:not(.dark) .hover\:bg-slate-200\/80:hover {
+  background-color: #E2F1FC !important;
+  color: #021024 !important;
+}
+
+html:not(.dark) .hover\:bg-slate-50:hover svg,
+html:not(.dark) .hover\:bg-slate-100:hover svg,
+html:not(.dark) .hover\:bg-slate-200:hover svg,
+html:not(.dark) .hover\:bg-slate-200\/80:hover svg {
+  color: #021024 !important;
+  stroke: #021024 !important;
+}
+
+html:not(.dark) button.bg-slate-100,
+html:not(.dark) button.bg-slate-100\/90,
+html:not(.dark) button.bg-slate-200,
+html:not(.dark) button.bg-slate-50,
+html:not(.dark) span.bg-slate-100,
+html:not(.dark) span.bg-slate-200 {
+  background-color: #EAF4FC !important;
+  color: #052659 !important;
+  border-color: #B3DDF5 !important;
+}

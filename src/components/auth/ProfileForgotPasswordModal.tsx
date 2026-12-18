@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { api } from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
 import { Input } from '@/components/ui/Input';
@@ -138,8 +139,10 @@ export function ProfileForgotPasswordModal({
     onClose();
   };
 
-  return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150">
+  if (!isOpen || typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] overflow-y-auto bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150">
       {/* Clickable Backdrop */}
       <div className="fixed inset-0" onClick={handleClose} />
 
@@ -164,7 +167,8 @@ export function ProfileForgotPasswordModal({
           <button
             type="button"
             onClick={handleClose}
-            className="text-slate-400 hover:text-[#021024] dark:hover:text-white p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+            aria-label="Close modal"
+            className="text-[#1E4D7B] hover:text-[#021024] hover:bg-[#EAF4FC] dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 p-1.5 rounded-lg transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -202,15 +206,15 @@ export function ProfileForgotPasswordModal({
                   type="button"
                   onClick={handleSendOtp}
                   disabled={loading}
-                  className="w-full py-2.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed bg-[#052659] hover:bg-[#021024] dark:bg-brand-600 dark:hover:bg-brand-500 text-white cursor-pointer"
-                  style={{ color: '#FFFFFF', backgroundColor: '#052659' }}
+                  className="w-full py-2.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed bg-[#052659] hover:bg-[#021024] dark:bg-brand-600 dark:hover:bg-brand-500 !text-white cursor-pointer"
+                  style={{ color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF', backgroundColor: '#052659' }}
                 >
                   {loading ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-white" style={{ stroke: '#FFFFFF', color: '#FFFFFF' }} />
+                    <Loader2 className="w-4 h-4 animate-spin !text-white" style={{ stroke: '#FFFFFF', color: '#FFFFFF' }} />
                   ) : (
-                    <ArrowRight className="w-4 h-4 text-white" style={{ stroke: '#FFFFFF', color: '#FFFFFF' }} />
+                    <ArrowRight className="w-4 h-4 !text-white" style={{ stroke: '#FFFFFF', color: '#FFFFFF' }} />
                   )}
-                  <span className="text-white font-bold" style={{ color: '#FFFFFF' }}>
+                  <span className="!text-white font-bold" style={{ color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' }}>
                     Send Verification Code
                   </span>
                 </button>
@@ -321,15 +325,15 @@ export function ProfileForgotPasswordModal({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-2/3 py-2.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed bg-[#052659] hover:bg-[#021024] dark:bg-brand-600 dark:hover:bg-brand-500 text-white cursor-pointer"
-                  style={{ color: '#FFFFFF', backgroundColor: '#052659' }}
+                  className="w-2/3 py-2.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed bg-[#052659] hover:bg-[#021024] dark:bg-brand-600 dark:hover:bg-brand-500 !text-white cursor-pointer"
+                  style={{ color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF', backgroundColor: '#052659' }}
                 >
                   {loading ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-white" style={{ stroke: '#FFFFFF', color: '#FFFFFF' }} />
+                    <Loader2 className="w-4 h-4 animate-spin !text-white" style={{ stroke: '#FFFFFF', color: '#FFFFFF' }} />
                   ) : (
-                    <ShieldCheck className="w-4 h-4 text-white" style={{ stroke: '#FFFFFF', color: '#FFFFFF' }} />
+                    <ShieldCheck className="w-4 h-4 !text-white" style={{ stroke: '#FFFFFF', color: '#FFFFFF' }} />
                   )}
-                  <span className="text-white font-bold" style={{ color: '#FFFFFF' }}>
+                  <span className="!text-white font-bold" style={{ color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' }}>
                     Reset Password
                   </span>
                 </button>
@@ -357,10 +361,10 @@ export function ProfileForgotPasswordModal({
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="w-full py-2.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.98] bg-[#052659] hover:bg-[#021024] dark:bg-brand-600 dark:hover:bg-brand-500 text-white cursor-pointer"
-                  style={{ color: '#FFFFFF', backgroundColor: '#052659' }}
+                  className="w-full py-2.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.98] bg-[#052659] hover:bg-[#021024] dark:bg-brand-600 dark:hover:bg-brand-500 !text-white cursor-pointer"
+                  style={{ color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF', backgroundColor: '#052659' }}
                 >
-                  <span className="text-white font-bold" style={{ color: '#FFFFFF' }}>
+                  <span className="!text-white font-bold" style={{ color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' }}>
                     Done
                   </span>
                 </button>
@@ -369,6 +373,7 @@ export function ProfileForgotPasswordModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

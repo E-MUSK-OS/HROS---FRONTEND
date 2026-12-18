@@ -272,7 +272,7 @@ self.addEventListener('push', (event) => {
     badge: payload.badge,
     tag: payload.tag,
     renotify: false,
-    requireInteraction: isChatMessage,
+    requireInteraction: false,
     vibrate: [150, 80, 150],
     data: payload.data || { url: '/notifications' },
     actions,
@@ -292,6 +292,9 @@ self.addEventListener('push', (event) => {
         }
 
         await self.registration.showNotification(payload.title, notificationOptions);
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+        const shown = await self.registration.getNotifications({ tag: payload.tag });
+        shown.forEach((n) => n.close());
       } catch (displayErr) {
         console.error('[HROS SW] Error displaying notification in push handler:', displayErr);
       }

@@ -90,6 +90,21 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
   };
 
   useEffect(() => {
+    setUnreadNotifCount(0);
+    setUnreadAnnouncementCount(0);
+    setUnreadChatCount(0);
+    setUnreadTaskCount(0);
+    setUnreadReportCount(0);
+    setUnreadLeaveCount(0);
+    setUnreadCalendarCount(0);
+    setUnreadTeamCount(0);
+    setPendingApprovalsCount(0);
+    if (user?.id) {
+      fetchBadges(true);
+    }
+  }, [user?.id]);
+
+  useEffect(() => {
     fetchBadges();
   }, [isSuperAdmin, currentTab, pathname]);
 

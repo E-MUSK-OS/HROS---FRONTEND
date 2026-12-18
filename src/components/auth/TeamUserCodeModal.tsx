@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
@@ -65,8 +66,10 @@ export function TeamUserCodeModal({ isOpen, onClose, onSuccess }: TeamUserCodeMo
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+  if (!isOpen || typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
       {/* Backdrop */}
       <div 
         className="fixed inset-0 bg-slate-950/85 backdrop-blur-md transition-opacity" 
@@ -243,6 +246,7 @@ export function TeamUserCodeModal({ isOpen, onClose, onSuccess }: TeamUserCodeMo
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

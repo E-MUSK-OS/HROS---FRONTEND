@@ -206,6 +206,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         clearTimeout(syncFallbackTimer);
         setIsRealtimeEnabled(true);
         setIsConnected(true);
+        newSocket.emit('get_online_users');
         clientSocketLog('connected', {
           wsUrl,
           socketId: newSocket.id,
@@ -275,6 +276,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         clientSocketLog('reconnected', { attempt, socketId: newSocket.id, userId: user.id });
         setIsRealtimeEnabled(true);
         setIsConnected(true);
+        newSocket.emit('get_online_users');
       });
 
       newSocket.io.on('reconnect_error', (err) => {
@@ -316,6 +318,19 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
 
       newSocket.on('user_offline', ({ userId }: { userId: string }) => {
         setOnlineUserIds((prev) => prev.filter((id) => id !== userId));
+      });
+
+      const markSenderOnline = (senderId?: string) => {
+        if (!senderId || senderId === user.id) return;
+        setOnlineUserIds((prev) => (prev.includes(senderId) ? prev : [...prev, senderId]));
+      };
+
+      newSocket.on('new_message', (msg: any) => {
+        markSenderOnline(msg?.senderId);
+      });
+
+      newSocket.on('user_typing', (data: any) => {
+        markSenderOnline(data?.userId);
       });
 
       // Helper to play chime if sound is enabled
