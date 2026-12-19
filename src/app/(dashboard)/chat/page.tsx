@@ -1632,9 +1632,9 @@ export default function ChatPage() {
           }`}
         >
           {/* WhatsApp Sidebar Top Bar */}
-          <div className="h-15 sm:h-16 px-4 bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+          <div className="py-3 sm:py-0 sm:h-16 px-4 bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0 gap-2">
             {/* User Profile Info */}
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-3 min-w-0">
               <div className="relative shrink-0">
                 {user?.avatarUrl && !avatarErrors[`curr_user`] ? (
                   <img
@@ -1728,11 +1728,7 @@ export default function ChatPage() {
                 <span>Unread</span>
                 {totalUnreadCount > 0 && (
                   <span
-                    className={`chat-unread-pill-badge px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                      activeTab === 'UNREAD'
-                        ? 'chat-unread-pill-badge-active !bg-white !text-[#052659]'
-                        : '!bg-[#2563EB] !text-white'
-                    }`}
+                    className="chat-unread-pill-badge px-1.5 py-0.2 rounded-full text-[10px] font-bold border border-white/70"
                   >
                     {totalUnreadCount}
                   </span>
@@ -3938,12 +3934,13 @@ export default function ChatPage() {
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+          <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-slate-800">
             <Button
               variant="outline"
               size="sm"
               onClick={() => setIsGroupModalOpen(false)}
               disabled={creatingGroup}
+              className="shrink-0 whitespace-nowrap"
             >
               Cancel
             </Button>

@@ -18,14 +18,14 @@ export interface BadgeProps {
 
 export function Badge({ children, variant = 'default', size = 'md', className }: BadgeProps) {
   const variants = {
-    default: 'bg-slate-800 text-slate-300 border-slate-700',
-    primary: 'bg-brand-950/80 text-brand-300 border-brand-800/60',
-    success: 'bg-emerald-950/80 text-emerald-300 border-emerald-800/60',
-    warning: 'bg-amber-950/80 text-amber-300 border-amber-800/60',
-    danger: 'bg-rose-950/80 text-rose-300 border-rose-800/60',
-    info: 'bg-sky-950/80 text-sky-300 border-sky-800/60',
-    purple: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/35',
-    slate: 'bg-slate-800/60 text-slate-400 border-slate-700/50',
+    default: 'bg-[var(--secondary)] text-[var(--secondary-foreground)] border-[var(--border-default)]',
+    primary: 'bg-[var(--info-soft)] text-[var(--info-foreground)] border-[var(--border-strong)]',
+    success: 'bg-[var(--success-soft)] text-[var(--success-foreground)] border-[var(--success-base)]/40',
+    warning: 'bg-[var(--warning-soft)] text-[var(--warning-foreground)] border-[var(--warning-base)]/40',
+    danger: 'bg-[var(--danger-soft)] text-[var(--danger-foreground)] border-[var(--danger-base)]/40',
+    info: 'bg-[var(--info-soft)] text-[var(--info-foreground)] border-[var(--info-base)]/40',
+    purple: 'bg-indigo-500/15 text-indigo-800 dark:text-indigo-200 border-indigo-500/40',
+    slate: 'bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] border-[var(--border-default)]',
   };
 
   const sizes = {

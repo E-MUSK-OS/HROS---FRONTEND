@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Crown, Lock, Mail, ArrowRight, ShieldAlert, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 
 export default function MasterPortalLoginPage() {
   const router = useRouter();
@@ -47,6 +48,9 @@ export default function MasterPortalLoginPage() {
 
   return (
     <div className="relative min-h-screen bg-[#EAF4FC] dark:bg-[#021024] flex items-center justify-center p-4 overflow-hidden">
+      <div className="fixed top-4 right-4 z-50">
+        <ThemeToggle showLabel />
+      </div>
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 hros-ambient-hero" />
       <div className="relative z-10 max-w-md w-full">
         {/* Sovereign Header Card */}

@@ -390,8 +390,8 @@ export default function AnnouncementsPage() {
             )}
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
-            <Button variant="ghost" onClick={() => setIsModalOpen(false)}>
+          <div className="flex flex-wrap justify-end gap-3 pt-4 border-t border-slate-800">
+            <Button variant="ghost" onClick={() => setIsModalOpen(false)} className="shrink-0 whitespace-nowrap">
               Cancel
             </Button>
             <Button type="submit" variant="primary" isLoading={submitting}>

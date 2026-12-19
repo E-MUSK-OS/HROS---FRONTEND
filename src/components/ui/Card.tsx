@@ -9,7 +9,7 @@ export function Card({ className, children, hoverEffect = false, ...props }: Car
   return (
     <div
       className={cn(
-        'hros-glass-panel rounded-2xl p-4 sm:p-6',
+        'hros-glass-panel min-w-0 rounded-2xl p-4 sm:p-6',
         hoverEffect &&
           'hros-glass-card-hover transition-all duration-200 hover:-translate-y-0.5',
         className

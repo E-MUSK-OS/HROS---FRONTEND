@@ -3,6 +3,7 @@
 import React, { Suspense } from 'react';
 import { AuthSlider } from '@/components/auth/AuthSlider';
 import { Logo } from '@/components/ui/Logo';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 
 export default function LoginPage() {
   return (
@@ -16,6 +17,9 @@ export default function LoginPage() {
         </div>
       }
     >
+      <div className="fixed top-4 right-4 z-50">
+        <ThemeToggle showLabel />
+      </div>
       <AuthSlider initialMode="login" />
     </Suspense>
   );

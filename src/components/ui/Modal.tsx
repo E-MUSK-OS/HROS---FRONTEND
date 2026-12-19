@@ -74,7 +74,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         className={cn(
-          'relative w-full min-h-0 sm:min-h-[480px] max-h-[94vh] max-h-[94dvh] flex flex-col hros-glass-panel-strong rounded-3xl p-4 sm:p-6 md:p-7 shadow-2xl z-10 transition-all transform animate-in fade-in zoom-in-95 my-auto',
+          'relative w-[calc(100vw-1rem)] sm:w-full min-h-0 sm:min-h-[480px] max-h-[92dvh] flex flex-col hros-glass-panel-strong rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-7 shadow-2xl z-10 transition-all transform animate-in fade-in zoom-in-95 my-auto',
           maxWidths[maxWidth] || 'max-w-2xl sm:max-w-3xl lg:max-w-4xl',
           className
         )}
@@ -86,7 +86,8 @@ export function Modal({
           </div>
           <button
             onClick={onClose}
-            className="text-[#1E4D7B] dark:text-[#7DA0CA] hover:text-[#021024] dark:hover:text-white p-1.5 rounded-xl hover:bg-[#C1E8FF]/30 dark:hover:bg-white/10 transition shrink-0"
+            aria-label="Close modal"
+            className="text-[#1E4D7B] dark:text-[#7DA0CA] hover:text-[#021024] dark:hover:text-white min-w-[40px] min-h-[40px] flex items-center justify-center p-1.5 rounded-xl hover:bg-[#C1E8FF]/30 dark:hover:bg-white/10 transition shrink-0 cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>

@@ -837,7 +837,7 @@ export default function SalaryPage() {
             </div>
           </div>
 
-          <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-slate-900 border border-slate-800 shadow-sm">
+          <div className="flex sm:inline-flex w-full sm:w-auto items-center gap-1 p-1 rounded-2xl bg-slate-900 border border-slate-800 shadow-sm">
             <CustomSelect
               value={month}
               onChange={(val) => setMonth(Number(val))}
@@ -850,7 +850,7 @@ export default function SalaryPage() {
               headerLabel="Select Month"
               columns={3}
               variant="segmented"
-              minWidthClass="min-w-[145px]"
+              minWidthClass="flex-1 sm:flex-none sm:min-w-[145px]"
             />
             <div className="w-px h-5 bg-slate-800 shrink-0" />
             <CustomSelect
@@ -859,7 +859,7 @@ export default function SalaryPage() {
               options={yearOptions.map((y) => ({ label: String(y), value: y }))}
               headerLabel="Select Year"
               variant="segmented"
-              minWidthClass="min-w-[92px]"
+              minWidthClass="flex-1 sm:flex-none sm:min-w-[92px]"
               align="right"
             />
           </div>
@@ -920,10 +920,10 @@ export default function SalaryPage() {
               </Card>
 
               <Card className="p-4 sm:p-5 border-brand-500/30">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold text-brand-400">Net Payable</p>
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <p className="text-xs font-bold text-brand-400 whitespace-nowrap">Net Payable</p>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase whitespace-nowrap shrink-0 ${
                       isPaid
                         ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
                         : 'bg-amber-500/15 text-amber-500 border border-amber-500/30'

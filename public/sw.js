@@ -1,25 +1,70 @@
 // HROS Service Worker - Production Real-Time & Web Push Notifications
 /* eslint-disable no-restricted-globals */
 
+const CACHE_NAME = 'hros-shell-v1';
+const OFFLINE_URL = '/offline.html';
+
 self.addEventListener('install', (event) => {
   console.log('[HROS SW] Service Worker installed.');
-  self.skipWaiting();
+  event.waitUntil(
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.add(OFFLINE_URL))
+      .catch(() => {})
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (event) => {
   console.log('[HROS SW] Service Worker activated.');
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+        )
+      )
+      .then(() => self.clients.claim())
+  );
 });
 
-// In-memory cache for auth token and API base URL synchronized from client tabs
+// Minimal fetch handler for PWA installability + offline fallback (never caches API responses or auth pages)
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return;
+
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req).catch(async () => {
+        const cachedOffline = await caches.match(OFFLINE_URL);
+        return cachedOffline || Response.error();
+      })
+    );
+  }
+});
+
+// In-memory cache for auth token, API base URL, and recently shown foreground notification tags
 let cachedAuthToken = null;
 let cachedApiBaseUrl = null;
+const recentlyShownTags = new Map(); // tag -> timestamp (60s dedup against Socket.IO foreground alerts)
 
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'HROS_SET_AUTH_TOKEN') {
     if (event.data.token) cachedAuthToken = event.data.token;
     if (event.data.apiBaseUrl) cachedApiBaseUrl = event.data.apiBaseUrl;
     console.log('[HROS SW] Updated in-memory auth token and apiBaseUrl.');
+  } else if (event.data?.type === 'HROS_NOTIF_SHOWN' && event.data.tag) {
+    const now = Date.now();
+    recentlyShownTags.set(event.data.tag, now);
+    // Prune entries older than 60 seconds
+    for (const [k, ts] of recentlyShownTags.entries()) {
+      if (now - ts > 60000) recentlyShownTags.delete(k);
+    }
   }
 });
 
@@ -86,24 +131,8 @@ function getStoredApiBaseUrl() {
 // Helper: Submit reply directly from Service Worker in the background
 async function submitReplyFromServiceWorker(conversationId, replyText, notifData) {
   try {
-    let token = notifData?.token || cachedAuthToken || (await getStoredAuthToken());
-
-    // Determine target API URL
-    let apiUrl = null;
-    if (notifData?.apiUrl) {
-      apiUrl = notifData.apiUrl;
-    } else if (notifData?.apiBaseUrl) {
-      apiUrl = `${notifData.apiBaseUrl.replace(/\/+$/, '')}/conversations/${encodeURIComponent(conversationId)}/messages`;
-    } else if (cachedApiBaseUrl) {
-      apiUrl = `${cachedApiBaseUrl.replace(/\/+$/, '')}/conversations/${encodeURIComponent(conversationId)}/messages`;
-    } else {
-      const storedApiBase = await getStoredApiBaseUrl();
-      if (storedApiBase) {
-        apiUrl = `${storedApiBase.replace(/\/+$/, '')}/conversations/${encodeURIComponent(conversationId)}/messages`;
-      } else {
-        apiUrl = `/api/v1/conversations/${encodeURIComponent(conversationId)}/messages`;
-      }
-    }
+    const token = notifData?.token || cachedAuthToken || (await getStoredAuthToken());
+    const sameOriginUrl = `/api/v1/conversations/${encodeURIComponent(conversationId)}/messages`;
 
     const headers = {
       'Content-Type': 'application/json',
@@ -113,33 +142,36 @@ async function submitReplyFromServiceWorker(conversationId, replyText, notifData
       headers['Authorization'] = `Bearer ${token}`;
     }
 
-    console.log('[HROS SW] Submitting reply to:', apiUrl, '(token present:', Boolean(token), ')');
-
-    let response = await fetch(apiUrl, {
+    // Prefer same-origin URL first so first-party HTTP-only cookies are forwarded via Next.js rewrites
+    console.log('[HROS SW] Submitting reply to same-origin:', sameOriginUrl);
+    let response = await fetch(sameOriginUrl, {
       method: 'POST',
       headers,
       credentials: 'include',
-      body: JSON.stringify({
-        content: replyText,
-      }),
-    });
+      body: JSON.stringify({ content: replyText }),
+    }).catch(() => ({ ok: false, status: 0 }));
 
-    // If initial attempt returned an error and URL was relative / on port 3000, attempt direct fallback to backend port 5002
-    if (!response.ok && (apiUrl.startsWith('/') || apiUrl.includes('localhost:3000'))) {
-      const directFallback = `http://localhost:5002/api/v1/conversations/${encodeURIComponent(conversationId)}/messages`;
-      console.log('[HROS SW] Retrying reply via direct backend URL:', directFallback);
-      try {
-        const fallbackRes = await fetch(directFallback, {
-          method: 'POST',
-          headers,
-          credentials: 'include',
-          body: JSON.stringify({ content: replyText }),
-        });
-        if (fallbackRes.ok) {
-          response = fallbackRes;
+    // Fallback to configured backend URL (e.g. Render or localhost:5002) if same-origin failed
+    if (!response.ok) {
+      const configuredBase = notifData?.apiBaseUrl || cachedApiBaseUrl || (await getStoredApiBaseUrl());
+      const fallbackUrl = configuredBase
+        ? `${configuredBase.replace(/\/+$/, '')}/conversations/${encodeURIComponent(conversationId)}/messages`
+        : `http://localhost:5002/api/v1/conversations/${encodeURIComponent(conversationId)}/messages`;
+      if (fallbackUrl !== sameOriginUrl) {
+        console.log('[HROS SW] Retrying reply via fallback backend URL:', fallbackUrl);
+        try {
+          const fallbackRes = await fetch(fallbackUrl, {
+            method: 'POST',
+            headers,
+            credentials: 'include',
+            body: JSON.stringify({ content: replyText }),
+          });
+          if (fallbackRes.ok) {
+            response = fallbackRes;
+          }
+        } catch (retryErr) {
+          console.warn('[HROS SW] Fallback backend retry error:', retryErr);
         }
-      } catch (retryErr) {
-        console.warn('[HROS SW] Direct backend retry error:', retryErr);
       }
     }
 
@@ -266,37 +298,68 @@ self.addEventListener('push', (event) => {
         },
       ];
 
+  const notifTag = payload.tag || `hros-push-${Date.now()}`;
   const notificationOptions = {
     body: payload.body,
     icon: payload.icon,
     badge: payload.badge,
-    tag: payload.tag,
-    renotify: false,
+    tag: notifTag,
+    renotify: true,
     requireInteraction: false,
     vibrate: [150, 80, 150],
-    data: payload.data || { url: '/notifications' },
+    data: payload.data || { url: payload.url || '/notifications' },
     actions,
   };
 
   event.waitUntil(
     (async () => {
       try {
-        // Deduplication check: When an HROS tab is open and visible in the foreground,
-        // SocketContext already handles the live toast, chime, and desktop notification.
+        // Only suppress if an HROS window is BOTH visible AND focused
         const clientList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-        const hasVisibleClient = clientList.some((c) => c.focused || c.visibilityState === 'visible');
+        const hasFocusedVisibleClient = clientList.some((c) => c.focused && c.visibilityState === 'visible');
+        const isTestPush = payload.data?.isTestPush || notifTag === 'hros-test-push';
+        const shownAt = recentlyShownTags.get(notifTag);
+        const alreadyShownViaSocket = Boolean(shownAt && Date.now() - shownAt < 60000);
 
-        if (hasVisibleClient) {
-          console.log('[HROS SW] Suppressed duplicate OS push notification: foreground HROS tab is visible.');
+        if ((hasFocusedVisibleClient || alreadyShownViaSocket) && !isTestPush) {
+          console.log('[HROS SW] Suppressed duplicate OS push (already handled in foreground/socket).');
           return;
         }
 
         await self.registration.showNotification(payload.title, notificationOptions);
-        await new Promise((resolve) => setTimeout(resolve, 3000));
-        const shown = await self.registration.getNotifications({ tag: payload.tag });
-        shown.forEach((n) => n.close());
       } catch (displayErr) {
         console.error('[HROS SW] Error displaying notification in push handler:', displayErr);
+      }
+    })()
+  );
+});
+
+// Automatically re-sync subscription if browser rotates keys in the background
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil(
+    (async () => {
+      try {
+        const appServerKey = event.oldSubscription?.options?.applicationServerKey;
+        const newSub = await self.registration.pushManager.subscribe(
+          appServerKey
+            ? { userVisibleOnly: true, applicationServerKey: appServerKey }
+            : { userVisibleOnly: true }
+        );
+        const subJson = newSub.toJSON();
+        if (subJson.endpoint && subJson.keys?.p256dh && subJson.keys?.auth) {
+          await fetch('/api/push/subscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({
+              endpoint: subJson.endpoint,
+              keys: { p256dh: subJson.keys.p256dh, auth: subJson.keys.auth },
+              userAgent: self.navigator?.userAgent || 'service-worker',
+            }),
+          });
+        }
+      } catch (err) {
+        console.error('[HROS SW] pushsubscriptionchange re-subscribe failed:', err);
       }
     })()
   );

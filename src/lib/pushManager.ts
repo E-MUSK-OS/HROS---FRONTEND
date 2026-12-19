@@ -187,6 +187,7 @@ export async function syncExistingPushSubscriptionToBackend(): Promise<void> {
         sub = await subscribeToPush(publicKey);
       }
     }
+
     if (sub) {
       const subJson = sub.toJSON();
       if (subJson.endpoint && subJson.keys?.p256dh && subJson.keys?.auth) {
@@ -458,12 +459,6 @@ export async function showDesktopNotification(
         } catch {
           await reg.showNotification(title, swBaseOptions);
         }
-        setTimeout(async () => {
-          try {
-            const shown = await reg.getNotifications({ tag });
-            shown.forEach((n) => n.close());
-          } catch {}
-        }, 3000);
         return true;
       }
     } catch (error) {
@@ -483,11 +478,6 @@ export async function showDesktopNotification(
         requireInteraction: options?.requireInteraction ?? false,
         silent: options?.silent ?? false,
       });
-      setTimeout(() => {
-        try {
-          notif.close();
-        } catch {}
-      }, 3000);
       if (targetUrl) {
         notif.onclick = () => {
           try {

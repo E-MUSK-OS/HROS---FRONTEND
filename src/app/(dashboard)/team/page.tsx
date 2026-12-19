@@ -452,7 +452,27 @@ export default function TeamPage() {
             No team members found
           </Card>
         ) : (
-          members.map((m) => (
+          <>
+            {isAdmin && selectableMembers.length > 0 && (
+              <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 shadow-xs">
+                <label className="flex items-center gap-2.5 text-xs font-bold text-[#052659] dark:text-slate-200 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all team members"
+                    checked={allSelectableSelected}
+                    onChange={toggleSelectAll}
+                    className="w-4 h-4 rounded border-slate-400 dark:border-slate-600 accent-brand-500 cursor-pointer"
+                  />
+                  <span>Select All ({selectableMembers.length})</span>
+                </label>
+                {selectedMemberIds.length > 0 && (
+                  <span className="text-[11px] font-semibold text-brand-600 dark:text-brand-300">
+                    {selectedMemberIds.length} selected
+                  </span>
+                )}
+              </div>
+            )}
+            {members.map((m) => (
             <Card key={m.id} className="p-4 space-y-3.5 border border-slate-800/80 bg-slate-900/90 shadow-md">
               {/* Top Row: User Avatar, Name, Email, and Status */}
               <div className="flex items-start justify-between gap-3">
@@ -608,7 +628,8 @@ export default function TeamPage() {
                 </div>
               )}
             </Card>
-          ))
+          ))}
+          </>
         )}
       </div>
 
@@ -836,22 +857,23 @@ export default function TeamPage() {
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-rose-950/30 border border-rose-900/40 text-rose-300 text-xs flex items-start gap-2.5">
-              <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/40 text-rose-800 dark:text-rose-300 text-xs flex items-start gap-2.5">
+              <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
               <div>
-                <p className="font-bold text-rose-200">Warning: This action cannot be undone.</p>
-                <p className="text-rose-300/80 mt-0.5 leading-relaxed">
+                <p className="font-bold text-rose-900 dark:text-rose-200">Warning: This action cannot be undone.</p>
+                <p className="text-rose-700 dark:text-rose-300/80 mt-0.5 leading-relaxed">
                   All memberships, tasks, reports, and direct communications associated with this account will be cleaned up or reassigned.
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-slate-200 dark:border-slate-800">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setMemberToDelete(null)}
                 disabled={deleting}
+                className="shrink-0 whitespace-nowrap"
               >
                 Cancel
               </Button>

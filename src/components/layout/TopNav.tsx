@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Bell, Search, Menu, X, LogOut, ChevronDown, Crown, User } from 'lucide-react';
+import { Bell, Search, Menu, X, LogOut, ChevronDown, Crown, User, Download } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { NotificationDrawer } from './NotificationDrawer';
 import { api } from '@/lib/api';
@@ -14,14 +14,18 @@ import { APP_NAME, APP_TAGLINE } from '@/config/app';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
+import { useToast } from '@/components/ui/Toast';
 
 export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void }) {
   const pathname = usePathname();
   const { user, isAdmin, isSuperAdmin, workspace, logout } = useAuth();
+  const { info } = useToast();
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
+  const [isStandalone, setIsStandalone] = useState(true);
+  const [hasDeferredInstall, setHasDeferredInstall] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
   const { socket, isConnected, isRealtimeEnabled } = useSocket();
 
@@ -33,6 +37,47 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
       }
     } catch {
       // ignore
+    }
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const nav = window.navigator as Navigator & { standalone?: boolean };
+    const standalone =
+      window.matchMedia?.('(display-mode: standalone)')?.matches === true || nav.standalone === true;
+    setIsStandalone(standalone);
+
+    const syncPrompt = () => {
+      const win = window as unknown as { __HROS_DEFERRED_INSTALL_PROMPT?: unknown };
+      setHasDeferredInstall(Boolean(win.__HROS_DEFERRED_INSTALL_PROMPT));
+    };
+    syncPrompt();
+    window.addEventListener('hros_install_prompt_ready', syncPrompt);
+    return () => window.removeEventListener('hros_install_prompt_ready', syncPrompt);
+  }, []);
+
+  const handleHeaderInstall = async () => {
+    const win = window as unknown as {
+      __HROS_DEFERRED_INSTALL_PROMPT?: {
+        prompt: () => Promise<void>;
+        userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+      } | null;
+    };
+    const promptEvent = win.__HROS_DEFERRED_INSTALL_PROMPT;
+    if (promptEvent) {
+      await promptEvent.prompt();
+      const { outcome } = await promptEvent.userChoice;
+      if (outcome === 'accepted') {
+        win.__HROS_DEFERRED_INSTALL_PROMPT = null;
+        setHasDeferredInstall(false);
+      }
+      return;
+    }
+    const isIos = /iPad|iPhone|iPod/.test(window.navigator.userAgent || '');
+    if (isIos) {
+      info('Tap the Safari Share button, then choose "Add to Home Screen".');
+    } else {
+      info('Open your browser menu (⋮) and click "Install HROS" or "Cast, save, and share → Create shortcut".');
     }
   };
 
@@ -173,6 +218,19 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
               </span>
             )}
           </button>
+
+          {/* Download / Install Shortcut Button (between Notifications and Profile) */}
+          {!isStandalone && hasDeferredInstall && (
+            <button
+              type="button"
+              onClick={handleHeaderInstall}
+              className="relative w-9 h-9 sm:w-auto sm:h-auto sm:p-2.5 flex items-center justify-center text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-800 transition shadow-sm shrink-0 touch-manipulation cursor-pointer"
+              title="Install HROS / Create Shortcut"
+              aria-label="Install HROS App"
+            >
+              <Download className="w-4 h-4 sm:w-5 sm:h-5" />
+            </button>
+          )}
 
           {/* User Profile Dropdown */}
           <div className="relative" ref={profileRef}>

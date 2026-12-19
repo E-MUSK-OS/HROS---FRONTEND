@@ -150,26 +150,30 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     if (!el) return;
     const rect = el.getBoundingClientRect();
     const dialogEl = el.closest('[role="dialog"]') as HTMLElement | null;
-    const bounds = dialogEl
-      ? dialogEl.getBoundingClientRect()
-      : { top: 0, bottom: window.innerHeight, left: 0, right: window.innerWidth };
-    const popoverWidth = Math.min(300, window.innerWidth - 16);
-    const spaceBelow = Math.min(window.innerHeight, bounds.bottom) - rect.bottom - 10;
-    const spaceAbove = rect.top - Math.max(0, bounds.top) - 10;
-    const estimatedHeight = 330;
+    const dialogRect = dialogEl ? dialogEl.getBoundingClientRect() : null;
+    const boundsTop = dialogRect ? Math.max(8, dialogRect.top + 8) : 10;
+    const boundsBottom = dialogRect ? Math.min(window.innerHeight - 8, dialogRect.bottom - 8) : window.innerHeight - 10;
+    const boundsLeft = dialogRect ? Math.max(8, dialogRect.left + 8) : 8;
+    const boundsRight = dialogRect ? Math.min(window.innerWidth - 8, dialogRect.right - 8) : window.innerWidth - 8;
+
+    const popoverWidth = Math.min(296, boundsRight - boundsLeft);
+    const spaceBelow = boundsBottom - rect.bottom - 6;
+    const spaceAbove = rect.top - boundsTop - 6;
+    const estimatedHeight = 310;
     const shouldOpenUpward = spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
     const available = shouldOpenUpward ? spaceAbove : spaceBelow;
 
-    const alignRight = rect.left + popoverWidth > window.innerWidth - 8;
+    const alignRight =
+      rect.left > (boundsLeft + boundsRight) / 2 || rect.left + popoverWidth > boundsRight;
     const left = alignRight
-      ? Math.max(8, Math.min(rect.right - popoverWidth, window.innerWidth - popoverWidth - 8))
-      : Math.max(8, Math.min(rect.left, window.innerWidth - popoverWidth - 8));
+      ? Math.max(boundsLeft, Math.min(rect.right - popoverWidth, boundsRight - popoverWidth))
+      : Math.max(boundsLeft, Math.min(rect.left, boundsRight - popoverWidth));
 
     setPopoverCoords({
       top: shouldOpenUpward ? undefined : rect.bottom + 6,
       bottom: shouldOpenUpward ? window.innerHeight - rect.top + 6 : undefined,
       left,
-      maxHeight: dialogEl ? Math.max(150, available) : Math.max(240, available),
+      maxHeight: Math.max(150, available),
       openUpward: shouldOpenUpward,
     });
   }, []);

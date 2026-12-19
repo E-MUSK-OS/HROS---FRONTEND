@@ -52,8 +52,8 @@ interface UserSummary {
 }
 
 export default function ReportsPage() {
-  const { isAdmin, isSuperAdmin, isSupervisor } = useAuth();
-  const canViewTeamReports = isAdmin || isSuperAdmin || isSupervisor;
+  const { isAdmin, isSuperAdmin, isSupervisor, hasPermission } = useAuth();
+  const canViewTeamReports = isAdmin || isSuperAdmin || isSupervisor || hasPermission('view_all_reports');
   const { error: toastError } = useToast();
 
   const [users, setUsers] = useState<UserSummary[]>([]);

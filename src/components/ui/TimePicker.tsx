@@ -233,24 +233,31 @@ export const TimePicker: React.FC<TimePickerProps> = ({
     const el = triggerRef.current || containerRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const popoverWidth = Math.min(320, window.innerWidth - 16);
-    const spaceBelow = window.innerHeight - rect.bottom - 10;
-    const spaceAbove = rect.top - 10;
-    const estimatedHeight = 365;
+    const dialogEl = el.closest('[role="dialog"]') as HTMLElement | null;
+    const dialogRect = dialogEl ? dialogEl.getBoundingClientRect() : null;
+    const boundsTop = dialogRect ? Math.max(8, dialogRect.top + 8) : 10;
+    const boundsBottom = dialogRect ? Math.min(window.innerHeight - 8, dialogRect.bottom - 8) : window.innerHeight - 10;
+    const boundsLeft = dialogRect ? Math.max(8, dialogRect.left + 8) : 8;
+    const boundsRight = dialogRect ? Math.min(window.innerWidth - 8, dialogRect.right - 8) : window.innerWidth - 8;
+
+    const popoverWidth = Math.min(320, boundsRight - boundsLeft);
+    const spaceBelow = boundsBottom - rect.bottom - 6;
+    const spaceAbove = rect.top - boundsTop - 6;
+    const estimatedHeight = 295;
     const shouldOpenUpward = spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
     const available = shouldOpenUpward ? spaceAbove : spaceBelow;
 
     const alignRight =
-      rect.left > window.innerWidth / 2 || rect.left + popoverWidth > window.innerWidth - 8;
+      rect.left > (boundsLeft + boundsRight) / 2 || rect.left + popoverWidth > boundsRight;
     const left = alignRight
-      ? Math.max(8, Math.min(rect.right - popoverWidth, window.innerWidth - popoverWidth - 8))
-      : Math.max(8, Math.min(rect.left, window.innerWidth - popoverWidth - 8));
+      ? Math.max(boundsLeft, Math.min(rect.right - popoverWidth, boundsRight - popoverWidth))
+      : Math.max(boundsLeft, Math.min(rect.left, boundsRight - popoverWidth));
 
     setPopoverCoords({
       top: shouldOpenUpward ? undefined : rect.bottom + 6,
       bottom: shouldOpenUpward ? window.innerHeight - rect.top + 6 : undefined,
       left,
-      maxHeight: Math.max(240, available),
+      maxHeight: Math.max(160, available),
       openUpward: shouldOpenUpward,
     });
   }, []);
@@ -507,7 +514,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
               <div
                 ref={hourScrollRef}
                 onScroll={handleHourScroll}
-                className="h-36 overflow-y-auto time-scroll-col pr-1 pt-1 flex flex-col gap-1"
+                className="h-28 overflow-y-auto time-scroll-col pr-1 pt-1 flex flex-col gap-1"
               >
                 {REPEATED_HOURS.map(({ hour, uniqueKey }) => {
                   const isSelected = parsedTime.hour12 === hour;
@@ -538,7 +545,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
               <div
                 ref={minuteScrollRef}
                 onScroll={handleMinuteScroll}
-                className="h-36 overflow-y-auto time-scroll-col pr-1 pt-1 flex flex-col gap-1"
+                className="h-28 overflow-y-auto time-scroll-col pr-1 pt-1 flex flex-col gap-1"
               >
                 {REPEATED_MINUTES.map(({ minute, uniqueKey }) => {
                   const isSelected = parsedTime.minute === minute;

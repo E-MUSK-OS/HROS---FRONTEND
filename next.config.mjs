@@ -69,6 +69,15 @@ const nextConfig = {
         ],
       },
       {
+        source: '/manifest.webmanifest',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'no-cache, must-revalidate',
+          },
+        ],
+      },
+      {
         source: '/site.webmanifest',
         headers: [
           {
@@ -104,6 +113,10 @@ const nextConfig = {
       {
         source: '/api/v1/:path*',
         destination: `${backendBase}/api/v1/:path*`,
+      },
+      {
+        source: '/api/push/:path*',
+        destination: `${backendBase}/api/push/:path*`,
       },
     ];
   },

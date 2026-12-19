@@ -667,8 +667,8 @@ export default function UserChatsAuditPage() {
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto mt-1 leading-relaxed">
             There is currently no direct message thread between{' '}
-            <strong className="text-slate-800 dark:text-slate-200">{searchedUser1?.fullName}</strong> and{' '}
-            <strong className="text-slate-800 dark:text-slate-200">{searchedUser2?.fullName}</strong>.
+            <strong className="text-[#052659] dark:text-slate-200 font-bold">{searchedUser1?.fullName}</strong> and{' '}
+            <strong className="text-[#052659] dark:text-slate-200 font-bold">{searchedUser2?.fullName}</strong>.
             They have not exchanged direct messages in this workspace.
           </p>
         </Card>

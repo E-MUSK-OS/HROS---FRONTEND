@@ -118,6 +118,59 @@
   --shadow-panel: 0 20px 50px -15px rgba(5, 38, 89, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
   --shadow-panel-hover: 0 22px 50px -15px rgba(5, 38, 89, 0.18), 0 0 0 1px rgba(37, 99, 235, 0.12), inset 0 1px 0 rgba(255, 255, 255, 1);
   --shadow-panel-strong: 0 25px 60px -15px rgba(5, 38, 89, 0.14), inset 0 1px 0 rgba(255, 255, 255, 1);
+
+  /* Semantic Design Tokens (Light Mode - WCAG AA Verified) */
+  color-scheme: light;
+  --bg-background: #EAF4FC;
+  --bg-surface: #FFFFFF;
+  --bg-surface-elevated: #FFFFFF;
+  --bg-surface-hover: #E2F1FC;
+  --border-default: #B3DDF5;
+  --border-strong: #7DA0CA;
+  --text-primary: #021024;
+  --text-secondary: #1E4D7B;
+  --text-muted: #366291;
+  --text-disabled: #4E749C;
+  --text-inverse: #FFFFFF;
+  --primary: #052659;
+  --primary-hover: #093575;
+  --primary-active: #021024;
+  --primary-foreground: #FFFFFF;
+  --secondary: #E2F1FC;
+  --secondary-hover: #CEE8FA;
+  --secondary-foreground: #052659;
+  --success-base: #047857;
+  --success-hover: #065F46;
+  --success-soft: #ECFDF5;
+  --success-foreground: #065F46;
+  --warning-base: #B45309;
+  --warning-hover: #92400E;
+  --warning-soft: #FFFBEB;
+  --warning-foreground: #92400E;
+  --danger-base: #BE123C;
+  --danger-hover: #9F1239;
+  --danger-soft: #FFF1F2;
+  --danger-foreground: #9F1239;
+  --info-base: #0369A1;
+  --info-hover: #075985;
+  --info-soft: #F0F9FF;
+  --info-foreground: #075985;
+  --input-bg: #FFFFFF;
+  --input-border: #7DA0CA;
+  --input-border-hover: #3B6299;
+  --input-border-focus: #2563EB;
+  --placeholder: #4E749C;
+  --focus-ring: #2563EB;
+  --shadow-sm: 0 1px 2px rgba(2, 16, 36, 0.06);
+  --shadow-md: 0 8px 20px -6px rgba(5, 38, 89, 0.14);
+  --shadow-lg: 0 20px 45px -12px rgba(5, 38, 89, 0.18);
+  --overlay: rgba(2, 16, 36, 0.65);
+  --table-header-bg: #F0F8FF;
+  --table-row-hover: #EAF4FC;
+  --table-row-stripe: #F7FBFF;
+  --selection-bg: rgba(37, 99, 235, 0.18);
+  --link: #0369A1;
+  --link-hover: #052659;
 }
 
 .dark,
@@ -212,6 +265,104 @@
   --shadow-panel: 0 20px 50px -15px rgba(2, 16, 36, 0.65), inset 0 1px 0 rgba(193, 232, 255, 0.14);
   --shadow-panel-hover: 0 24px 55px -15px rgba(2, 16, 36, 0.82), 0 0 0 1px rgba(56, 189, 248, 0.18), inset 0 1px 0 rgba(193, 232, 255, 0.22);
   --shadow-panel-strong: 0 25px 60px -15px rgba(2, 16, 36, 0.75), inset 0 1px 0 rgba(193, 232, 255, 0.2);
+
+  /* Semantic Design Tokens (Dark Mode - WCAG AA Verified) */
+  color-scheme: dark;
+  --bg-background: #021024;
+  --bg-surface: #071A36;
+  --bg-surface-elevated: #0B2245;
+  --bg-surface-hover: #102B54;
+  --border-default: #1E3A63;
+  --border-strong: #3B6299;
+  --text-primary: #F8FAFC;
+  --text-secondary: #C1E8FF;
+  --text-muted: #8FB5DC;
+  --text-disabled: #6D93BC;
+  --text-inverse: #021024;
+  --primary: #2563EB;
+  --primary-hover: #1D4ED8;
+  --primary-active: #1E40AF;
+  --primary-foreground: #FFFFFF;
+  --secondary: #102B54;
+  --secondary-hover: #16386B;
+  --secondary-foreground: #E2F1FC;
+  --success-base: #059669;
+  --success-hover: #047857;
+  --success-soft: rgba(16, 185, 129, 0.16);
+  --success-foreground: #6EE7B7;
+  --warning-base: #D97706;
+  --warning-hover: #B45309;
+  --warning-soft: rgba(245, 158, 11, 0.16);
+  --warning-foreground: #FCD34D;
+  --danger-base: #E11D48;
+  --danger-hover: #BE123C;
+  --danger-soft: rgba(244, 63, 94, 0.16);
+  --danger-foreground: #FDA4AF;
+  --info-base: #0284C7;
+  --info-hover: #0369A1;
+  --info-soft: rgba(56, 189, 248, 0.16);
+  --info-foreground: #7DD3FC;
+  --input-bg: #04132B;
+  --input-border: #254675;
+  --input-border-hover: #4A77B5;
+  --input-border-focus: #60A5FA;
+  --placeholder: #6D93BC;
+  --focus-ring: #60A5FA;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 24px -6px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 24px 55px -12px rgba(0, 0, 0, 0.72);
+  --overlay: rgba(2, 10, 24, 0.78);
+  --table-header-bg: #0B2245;
+  --table-row-hover: #102B54;
+  --table-row-stripe: #051630;
+  --selection-bg: rgba(96, 165, 250, 0.3);
+  --link: #7DD3FC;
+  --link-hover: #C1E8FF;
+}
+
+/* Global Selection, Keyboard Focus-Visible, Autofill & Native Select Controls */
+::selection {
+  background-color: var(--selection-bg);
+  color: var(--text-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: var(--text-primary) !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--input-bg) inset !important;
+  box-shadow: 0 0 0 1000px var(--input-bg) inset !important;
+  caret-color: var(--text-primary) !important;
+  transition: background-color 9999s ease-out 0s;
+}
+
+html.dark select,
+html.dark select option,
+[data-theme="dark"] select,
+[data-theme="dark"] select option {
+  background-color: var(--bg-surface-elevated);
+  color: var(--text-primary);
+}
+
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"] {
+  accent-color: var(--primary);
+}
+
+main table thead tr {
+  background-color: var(--table-header-bg);
+}
+
+main table tbody tr:hover {
+  background-color: var(--table-row-hover);
 }
 
 *,
@@ -241,15 +392,56 @@ body {
 }
 
 img,
-video,
+video {
+  max-width: 100%;
+  height: auto;
+}
+
 canvas,
 svg {
   max-width: 100%;
 }
 
-img,
-video {
-  height: auto;
+/* Reusable centered page container & responsive table wrapper */
+.hros-page-container {
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+  padding-inline: clamp(0.75rem, 2.5vw, 1.5rem);
+}
+
+.hros-table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Prevent iOS Safari zoom-on-focus for form controls */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* Respect reduced motion accessibility preference */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+button,
+button span {
+  overflow-wrap: normal !important;
+  word-break: normal !important;
 }
 
 /* Prevent long strings/URLs from forcing horizontal overflow on small screens */
@@ -1092,9 +1284,9 @@ html:not(.dark) aside nav a:not(.bg-brand-600):hover {
   color: #021024 !important;
 }
 
-html:not(.dark) aside nav a:not(.bg-brand-600):hover span,
+html:not(.dark) aside nav a:not(.bg-brand-600):hover span:not(.sidebar-notif-badge),
 html:not(.dark) aside nav a:not(.bg-brand-600):hover svg,
-html:not(.dark) aside nav a:not(.bg-brand-600):hover * {
+html:not(.dark) aside nav a:not(.bg-brand-600):hover *:not(.sidebar-notif-badge) {
   color: #021024 !important;
 }
 
@@ -3924,9 +4116,12 @@ html.dark main a.manage-access-back-btn svg {
 
 /* Sidebar Notification Count Badge & Dot - Crisp Contrast in Both Modes */
 html:not(.dark) aside nav a span.sidebar-notif-badge,
-html.dark aside nav a span.sidebar-notif-badge {
+html:not(.dark) aside nav a:hover span.sidebar-notif-badge,
+html.dark aside nav a span.sidebar-notif-badge,
+html.dark aside nav a:hover span.sidebar-notif-badge {
   background-color: #E11D48 !important;
   color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
 }
 html:not(.dark) aside nav a span.sidebar-notif-dot,
 html.dark aside nav a span.sidebar-notif-dot {
@@ -3963,12 +4158,6 @@ html.dark main button span.chat-unread-pill-badge {
   background-color: #2563EB !important;
   color: #FFFFFF !important;
 }
-html:not(.dark) main button span.chat-unread-pill-badge-active,
-html.dark main button span.chat-unread-pill-badge-active {
-  background-color: #FFFFFF !important;
-  color: #052659 !important;
-}
-
 /* Keep Contact Info Media/Docs/Links/Pinned tab labels on a single line */
 .chat-info-drawer-tab-bar button,
 .chat-info-drawer-tab-bar button span {

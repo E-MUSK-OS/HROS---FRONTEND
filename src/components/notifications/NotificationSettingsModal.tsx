@@ -4,7 +4,6 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
-import { useAuth } from '@/context/AuthContext';
 import {
   X,
   Bell,
@@ -35,8 +34,7 @@ interface NotificationSettingsModalProps {
 }
 
 export function NotificationSettingsModal({ isOpen, onClose }: NotificationSettingsModalProps) {
-  const { isAdmin, isSuperAdmin } = useAuth();
-  const { success, error: toastError, info } = useToast();
+  const { success, error: toastError } = useToast();
   const [supportStatus, setSupportStatus] = useState<PushSupportStatus | null>(null);
   const [hasSubscription, setHasSubscription] = useState(false);
   const [isSubscribing, setIsSubscribing] = useState(false);
@@ -162,8 +160,8 @@ export function NotificationSettingsModal({ isOpen, onClose }: NotificationSetti
   const handleSendTestPush = async () => {
     try {
       setIsTestingPush(true);
-      await api.notifications.sendTestPush();
-      info('Test push dispatched! Check your device notification center.');
+      const res = await api.notifications.sendTestPush();
+      success(res?.message || 'Test push sent. Check your device notification center.');
     } catch (err: any) {
       toastError(err.message || 'Failed to send test push notification.');
     } finally {
@@ -219,18 +217,18 @@ export function NotificationSettingsModal({ isOpen, onClose }: NotificationSetti
           <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F0F8FF] dark:bg-slate-950/40 space-y-3.5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
                   {supportStatus?.deviceType === 'mobile' ? (
                     <Smartphone className="w-4 h-4" />
                   ) : (
                     <Laptop className="w-4 h-4" />
                   )}
                 </div>
-                <div>
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                    System Push Notifications
+                <div className="min-w-0">
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex flex-wrap items-center gap-1.5 sm:gap-2">
+                    <span>System Push Notifications</span>
                     {hasSubscription && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300 font-bold border border-emerald-300 dark:border-emerald-500/40">
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300 font-bold border border-emerald-300 dark:border-emerald-500/40 whitespace-nowrap shrink-0">
                         Active on this device
                       </span>
                     )}
@@ -293,7 +291,7 @@ export function NotificationSettingsModal({ isOpen, onClose }: NotificationSetti
                 )}
               </button>
 
-              {hasSubscription && (isAdmin || isSuperAdmin) && (
+              {hasSubscription && (
                 <button
                   type="button"
                   disabled={isTestingPush}

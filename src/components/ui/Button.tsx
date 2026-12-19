@@ -25,23 +25,23 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-medium rounded-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-slate-900 disabled:opacity-50 disabled:cursor-not-allowed select-none active:scale-[0.98] text-center max-w-full';
+      'inline-flex items-center justify-center font-medium rounded-xl transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)] disabled:opacity-55 disabled:cursor-not-allowed select-none active:scale-[0.98] text-center max-w-full cursor-pointer';
 
     const variants = {
       primary:
-        'hros-brand-cta font-bold focus:ring-[#2563EB]',
+        'hros-brand-cta bg-[var(--primary)] hover:bg-[var(--primary-hover)] active:bg-[var(--primary-active)] !text-[var(--primary-foreground)] font-bold shadow-md',
       secondary:
-        'hros-glass-panel text-[#052659] dark:text-[#C1E8FF] hover:text-[#021024] dark:hover:text-white focus:ring-[#7DA0CA] font-semibold',
+        'bg-[var(--secondary)] hover:bg-[var(--secondary-hover)] text-[var(--secondary-foreground)] border border-[var(--border-default)] font-semibold',
       outline:
-        'border border-[#7DA0CA]/50 dark:border-white/15 hover:bg-[#C1E8FF]/30 dark:hover:bg-white/10 text-[#052659] dark:text-[#C1E8FF] focus:ring-[#7DA0CA] font-semibold',
+        'border border-[var(--border-strong)] bg-transparent hover:bg-[var(--bg-surface-hover)] text-[var(--text-primary)] font-semibold',
       danger:
-        'bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-600/20 border border-rose-500/30 focus:ring-rose-500',
+        'bg-[var(--danger-base)] hover:bg-[var(--danger-hover)] !text-white shadow-md border border-[var(--danger-base)]',
       success:
-        'bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 border border-emerald-500/30 focus:ring-emerald-500',
+        'bg-[var(--success-base)] hover:bg-[var(--success-hover)] !text-white shadow-md border border-[var(--success-base)]',
       ghost:
-        'text-[#1E4D7B] dark:text-[#7DA0CA] hover:text-[#021024] dark:hover:text-white hover:bg-[#C1E8FF]/25 dark:hover:bg-white/10 focus:ring-[#7DA0CA]',
+        'bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]',
       amber:
-        'bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold border border-amber-400/50 shadow-lg shadow-amber-500/20 focus:ring-amber-500',
+        'bg-amber-500 hover:bg-amber-400 !text-slate-950 font-bold border border-amber-400/50 shadow-md',
     };
 
     const sizes = {

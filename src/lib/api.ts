@@ -551,6 +551,7 @@ export const api = {
       title: string;
       description?: string;
       date: string;
+      hasTime?: boolean;
       category?: string;
       reminderMinutes?: number;
       color?: string;
@@ -565,6 +566,7 @@ export const api = {
         title: string;
         description?: string;
         date: string;
+        hasTime?: boolean;
         category?: string;
         reminderMinutes?: number;
         color?: string;

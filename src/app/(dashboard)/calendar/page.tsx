@@ -42,6 +42,7 @@ interface CalendarEvent {
   title: string;
   description?: string | null;
   date: string;
+  hasTime?: boolean;
   category: 'CALL' | 'MEETING' | 'TASK' | 'PERSONAL' | 'GENERAL';
   reminderMinutes: number;
   remindAt: string;
@@ -307,7 +308,7 @@ export default function CalendarPage() {
     const checkInterval = setInterval(() => {
       const now = new Date();
       events.forEach((ev) => {
-        if (!ev.isReminded && !ev.isCompleted) {
+        if (ev.hasTime !== false && !ev.isReminded && !ev.isCompleted) {
           const remindTime = new Date(ev.remindAt);
           // If within 30 seconds of reminder time
           if (Math.abs(now.getTime() - remindTime.getTime()) < 35000 && now.getTime() >= remindTime.getTime()) {
@@ -459,13 +460,7 @@ export default function CalendarPage() {
     setTitle('');
     setDescription('');
     setEventDate(getLocalDateKey(target));
-    if (getLocalDateKey(target) === todayKey) {
-      const nextHour = new Date();
-      nextHour.setHours(nextHour.getHours() + 1, 0, 0, 0);
-      setEventTime(nextHour.toTimeString().slice(0, 5));
-    } else {
-      setEventTime('09:00');
-    }
+    setEventTime('');
     setCategory('GENERAL');
     setReminderMinutes(10);
     setIsModalOpen(true);
@@ -486,7 +481,7 @@ export default function CalendarPage() {
     setTitle(ev.title);
     setDescription(ev.description || '');
     setEventDate(getLocalDateKey(d));
-    setEventTime(d.toTimeString().slice(0, 5));
+    setEventTime(ev.hasTime === false ? '' : d.toTimeString().slice(0, 5));
     setCategory(ev.category);
     setReminderMinutes(ev.reminderMinutes);
     setIsModalOpen(true);
@@ -504,10 +499,20 @@ export default function CalendarPage() {
     try {
       isSubmittingRef.current = true;
       setSaving(true);
-      const combinedDateTime = new Date(`${eventDate}T${eventTime}:00`);
+      const hasTime = Boolean(eventTime && eventTime.trim());
+      const combinedDateTime = hasTime
+        ? new Date(`${eventDate}T${eventTime}:00`)
+        : new Date(`${eventDate}T00:00:00`);
 
-      if (combinedDateTime.getTime() < Date.now() - 60000) {
-        toastError('Cannot schedule a reminder in the past. Please choose a future time.');
+      if (hasTime) {
+        if (combinedDateTime.getTime() < Date.now() - 60000) {
+          toastError('Cannot schedule a reminder in the past. Please choose a future time.');
+          setSaving(false);
+          isSubmittingRef.current = false;
+          return;
+        }
+      } else if (eventDate < todayKey) {
+        toastError('Cannot schedule a reminder for a past date.');
         setSaving(false);
         isSubmittingRef.current = false;
         return;
@@ -518,8 +523,9 @@ export default function CalendarPage() {
           title: title.trim(),
           description: description.trim() || undefined,
           date: combinedDateTime.toISOString(),
+          hasTime,
           category,
-          reminderMinutes,
+          reminderMinutes: hasTime ? reminderMinutes : 0,
           color: CATEGORY_CONFIG[category]?.color,
         });
         setEvents((prev) => deduplicateEvents(upsertEvent(prev, res.event)));
@@ -529,12 +535,21 @@ export default function CalendarPage() {
           title: title.trim(),
           description: description.trim() || undefined,
           date: combinedDateTime.toISOString(),
+          hasTime,
           category,
-          reminderMinutes,
+          reminderMinutes: hasTime ? reminderMinutes : 0,
           color: CATEGORY_CONFIG[category]?.color,
         });
         setEvents((prev) => deduplicateEvents(upsertEvent(prev, res.event)));
-        success('Personal reminder scheduled.');
+        success(
+          hasTime
+            ? 'Personal reminder scheduled.'
+            : 'All-day reminder scheduled. You will be notified on your first login that day.'
+        );
+      }
+
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('hros_calendar_updated'));
       }
 
       setIsModalOpen(false);
@@ -557,6 +572,9 @@ export default function CalendarPage() {
     try {
       const res = await api.calendar.toggleComplete(id);
       setEvents((prev) => prev.map((ev) => (ev.id === id ? res.event : ev)));
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('hros_calendar_updated'));
+      }
       if (res.event.isCompleted) {
         success('Reminder marked as completed.');
       }
@@ -585,6 +603,9 @@ export default function CalendarPage() {
     try {
       await api.calendar.delete(id);
       setEvents((prev) => prev.filter((ev) => ev.id !== id));
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('hros_calendar_updated'));
+      }
       success('Reminder deleted.');
     } catch (err: any) {
       toastError(err.message || 'Failed to delete reminder');
@@ -1025,11 +1046,14 @@ export default function CalendarPage() {
                 selectedDayEvents.map((ev) => {
                   const cfg = CATEGORY_CONFIG[ev.category] || CATEGORY_CONFIG.GENERAL;
                   const Icon = cfg.icon;
-                  const timeFormatted = new Date(ev.date).toLocaleTimeString('en-IN', {
-                    timeZone: 'Asia/Kolkata',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  });
+                  const timeFormatted =
+                    ev.hasTime === false
+                      ? 'All day'
+                      : new Date(ev.date).toLocaleTimeString('en-IN', {
+                          timeZone: 'Asia/Kolkata',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        });
                   const isEventPast = getLocalDateKey(new Date(ev.date)) < todayKey || isSelectedDatePast;
 
                   return (
@@ -1158,11 +1182,14 @@ export default function CalendarPage() {
                       month: 'short',
                       day: 'numeric',
                     });
-                    const upTimeStr = new Date(up.date).toLocaleTimeString('en-IN', {
-                      timeZone: 'Asia/Kolkata',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    });
+                    const upTimeStr =
+                      up.hasTime === false
+                        ? 'All day'
+                        : new Date(up.date).toLocaleTimeString('en-IN', {
+                            timeZone: 'Asia/Kolkata',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          });
 
                     return (
                       <div
@@ -1225,8 +1252,7 @@ export default function CalendarPage() {
             />
 
             <TimePicker
-              label="Time *"
-              required
+              label="Time (Optional)"
               value={eventTime}
               onChange={setEventTime}
             />
@@ -1280,16 +1306,22 @@ export default function CalendarPage() {
 
           {/* Reminder Advance Notice */}
           <div>
-            <Select
-              label="Alert Me Before"
-              value={String(reminderMinutes)}
-              onChange={(e) => setReminderMinutes(Number(e.target.value))}
-              options={REMINDER_OPTIONS.map((opt) => ({
-                label: opt.label,
-                value: String(opt.value),
-              }))}
-              helperText="An on-screen sound alert and desktop push notification will be triggered at this time."
-            />
+            {eventTime ? (
+              <Select
+                label="Alert Me Before"
+                value={String(reminderMinutes)}
+                onChange={(e) => setReminderMinutes(Number(e.target.value))}
+                options={REMINDER_OPTIONS.map((opt) => ({
+                  label: opt.label,
+                  value: String(opt.value),
+                }))}
+                helperText="An on-screen sound alert and desktop push notification will be triggered at this time."
+              />
+            ) : (
+              <div className="p-3 rounded-xl bg-[#F0F8FF] dark:bg-slate-800/70 border border-[#C1E8FF] dark:border-slate-700 text-xs text-[#1E4D7B] dark:text-slate-300">
+                No time selected: you will automatically receive a notification for this reminder on your first login of that day.
+              </div>
+            )}
           </div>
 
           {/* Optional Description / Notes */}

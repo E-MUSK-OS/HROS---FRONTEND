@@ -459,29 +459,29 @@ export default function NotificationsPage() {
 
         {/* Pagination Bar */}
         {pagination.totalPages > 1 && (
-          <div className="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
             <span className="text-xs text-slate-500 dark:text-slate-400">
               Showing page <strong>{pagination.page}</strong> of <strong>{pagination.totalPages}</strong> (
               {pagination.total} total)
             </span>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-2 shrink-0">
               <Button
                 variant="secondary"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="text-xs py-1 px-2.5 flex items-center gap-1"
+                className="text-xs py-1.5 px-3 flex items-center gap-1 shrink-0 whitespace-nowrap"
               >
-                <ChevronLeft className="w-3.5 h-3.5" />
+                <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
                 <span>Previous</span>
               </Button>
               <Button
                 variant="secondary"
                 disabled={page >= pagination.totalPages}
                 onClick={() => setPage((p) => p + 1)}
-                className="text-xs py-1 px-2.5 flex items-center gap-1"
+                className="text-xs py-1.5 px-3 flex items-center gap-1 shrink-0 whitespace-nowrap"
               >
                 <span>Next</span>
-                <ChevronRight className="w-3.5 h-3.5" />
+                <ChevronRight className="w-3.5 h-3.5 shrink-0" />
               </Button>
             </div>
           </div>

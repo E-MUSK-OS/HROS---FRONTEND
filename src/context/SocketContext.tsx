@@ -357,11 +357,15 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         triggerAudio();
 
         if (shouldShowForegroundDesktopNotif()) {
+          const tag = `notif-${notif.id || Date.now()}`;
+          if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+            navigator.serviceWorker.controller?.postMessage({ type: 'HROS_NOTIF_SHOWN', tag });
+          }
           // Native desktop notification (Windows / macOS / Linux Action Center)
           showDesktopNotification(notif.title, {
             body: notif.message,
             url: notif.link || '/notifications',
-            tag: `notif-${notif.id || Date.now()}`,
+            tag,
           }).catch(() => {});
         }
       });
@@ -399,12 +403,16 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         triggerAudio();
 
         if (shouldShowForegroundDesktopNotif()) {
+          const tag = data.messageId
+            ? `chat-${data.conversationId}-${data.messageId}`
+            : `chat-${data.conversationId}-${data.senderName}-${data.snippet.slice(0, 32)}`;
+          if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+            navigator.serviceWorker.controller?.postMessage({ type: 'HROS_NOTIF_SHOWN', tag });
+          }
           showDesktopNotification(notifTitle, {
             body: data.snippet,
             url: `/chat?c=${data.conversationId}`,
-            tag: data.messageId
-              ? `chat-${data.conversationId}-${data.messageId}`
-              : `chat-${data.conversationId}-${data.senderName}-${data.snippet.slice(0, 32)}`,
+            tag,
             conversationId: data.conversationId,
             senderName: data.senderName,
             senderAvatarUrl: data.senderAvatarUrl,

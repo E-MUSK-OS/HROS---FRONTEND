@@ -37,12 +37,12 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             autoComplete={autoComplete ?? 'off'}
             className={cn(
-              'w-full bg-white/80 dark:bg-[#021024]/60 backdrop-blur-md border border-[#7DA0CA]/50 dark:border-[#C1E8FF]/15 rounded-xl px-4 py-2.5 text-sm text-[#021024] dark:text-white placeholder-[#5483B3] dark:placeholder-[#7DA0CA]/60 transition-all duration-200',
-              'focus:outline-none focus:border-[#2563EB] dark:focus:border-[#C1E8FF]/50 focus:ring-2 focus:ring-[#2563EB]/15 focus:bg-white dark:focus:bg-[#021024]/80',
-              'disabled:opacity-50 disabled:cursor-not-allowed',
+              'w-full bg-[var(--input-bg)] border border-[var(--input-border)] hover:border-[var(--input-border-hover)] rounded-xl px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--placeholder)] transition-all duration-200',
+              'focus:outline-none focus:border-[var(--input-border-focus)] focus:ring-2 focus:ring-[var(--focus-ring)]/25',
+              'disabled:opacity-60 disabled:cursor-not-allowed disabled:text-[var(--text-disabled)]',
               icon && 'pl-10',
               rightElement && 'pr-11',
-              error && 'border-rose-500 focus:border-rose-500 focus:ring-rose-500',
+              error && 'border-[var(--danger-base)] focus:border-[var(--danger-base)] focus:ring-[var(--danger-base)]/25',
               className
             )}
             {...props}
@@ -83,10 +83,10 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           ref={ref}
           autoComplete={autoComplete ?? 'off'}
           className={cn(
-            'w-full bg-white/80 dark:bg-[#021024]/60 backdrop-blur-md border border-[#7DA0CA]/50 dark:border-[#C1E8FF]/15 rounded-xl px-4 py-2.5 text-sm text-[#021024] dark:text-white placeholder-[#5483B3] dark:placeholder-[#7DA0CA]/60 transition-all duration-200',
-            'focus:outline-none focus:border-[#2563EB] dark:focus:border-[#C1E8FF]/50 focus:ring-2 focus:ring-[#2563EB]/15 focus:bg-white dark:focus:bg-[#021024]/80',
-            'disabled:opacity-50',
-            error && 'border-rose-500 focus:border-rose-500 focus:ring-rose-500',
+            'w-full bg-[var(--input-bg)] border border-[var(--input-border)] hover:border-[var(--input-border-hover)] rounded-xl px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--placeholder)] transition-all duration-200',
+            'focus:outline-none focus:border-[var(--input-border-focus)] focus:ring-2 focus:ring-[var(--focus-ring)]/25',
+            'disabled:opacity-60 disabled:cursor-not-allowed disabled:text-[var(--text-disabled)]',
+            error && 'border-[var(--danger-base)] focus:border-[var(--danger-base)] focus:ring-[var(--danger-base)]/25',
             className
           )}
           {...props}

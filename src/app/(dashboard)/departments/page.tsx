@@ -793,22 +793,24 @@ export default function DepartmentsPage() {
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-slate-200 dark:border-slate-800">
             <Button
               type="button"
               variant="outline"
-              size="lg"
+              size="sm"
               onClick={() => setIsCreateModalOpen(false)}
               disabled={creating}
+              className="shrink-0 whitespace-nowrap"
             >
               Cancel
             </Button>
             <Button
               type="submit"
               variant="primary"
-              size="lg"
+              size="sm"
               isLoading={creating}
               icon={<Plus className="w-4 h-4" />}
+              className="shrink-0 whitespace-nowrap"
             >
               Create Department
             </Button>

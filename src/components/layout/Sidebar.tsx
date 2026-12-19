@@ -128,11 +128,6 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
         categoryToClear = 'leaves';
         setUnreadLeaveCount(0);
       }
-    } else if (pathname === '/calendar' || pathname.startsWith('/calendar/')) {
-      if (unreadCalendarCount > 0) {
-        categoryToClear = 'calendar';
-        setUnreadCalendarCount(0);
-      }
     } else if (pathname === '/announcements' || pathname.startsWith('/announcements/')) {
       if (unreadAnnouncementCount > 0) {
         categoryToClear = 'announcements';
@@ -214,6 +209,10 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
       refreshUser().catch(() => {});
     };
 
+    const handleCalendarRefresh = () => {
+      fetchBadges(true);
+    };
+
     if (isSuperAdmin) {
       socket.on('admin_approval_requested', handleUpdate);
       socket.on('signup_request:resolved', handleUpdate);
@@ -226,17 +225,28 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
     socket.on('new_message', handleChatUpdate);
     socket.on('chat_read', fetchUnreadChat);
     socket.on('permissions_updated', handlePermissionsUpdated);
+    socket.on('calendar:event_created', handleCalendarRefresh);
+    socket.on('calendar:event_updated', handleCalendarRefresh);
+    socket.on('calendar:event_deleted', handleCalendarRefresh);
+    socket.on('calendar:reminder_due', handleCalendarRefresh);
 
     const handleLocalChatRead = () => {
       fetchBadges(true);
     };
     if (typeof window !== 'undefined') {
       window.addEventListener('hros_chat_read', handleLocalChatRead);
+      window.addEventListener('hros_calendar_updated', handleCalendarRefresh);
     }
 
+    const calendarExpiryTimer = setInterval(() => {
+      fetchBadges(true);
+    }, 60000);
+
     return () => {
+      clearInterval(calendarExpiryTimer);
       if (typeof window !== 'undefined') {
         window.removeEventListener('hros_chat_read', handleLocalChatRead);
+        window.removeEventListener('hros_calendar_updated', handleCalendarRefresh);
       }
       if (isSuperAdmin) {
         socket.off('admin_approval_requested', handleUpdate);
@@ -250,6 +260,10 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
       socket.off('new_message', handleChatUpdate);
       socket.off('chat_read', fetchUnreadChat);
       socket.off('permissions_updated', handlePermissionsUpdated);
+      socket.off('calendar:event_created', handleCalendarRefresh);
+      socket.off('calendar:event_updated', handleCalendarRefresh);
+      socket.off('calendar:event_deleted', handleCalendarRefresh);
+      socket.off('calendar:reminder_due', handleCalendarRefresh);
     };
   }, [socket, isSuperAdmin]);
 

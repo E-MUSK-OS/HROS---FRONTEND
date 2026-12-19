@@ -571,14 +571,14 @@ export default function ProfilePage() {
           <Card className="flex-1 flex flex-col h-full justify-between space-y-5">
             <form onSubmit={handleChangePassword} className="flex-1 flex flex-col justify-between space-y-5">
               <div className="space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                    <Lock className="w-4 h-4 text-brand-400" />
-                    Security & Password
+                    <Lock className="w-4 h-4 text-brand-400 shrink-0" />
+                    <span>Security &amp; Password</span>
                   </h3>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-                    <ShieldCheck className="w-3 h-3" />
-                    Protected
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 whitespace-nowrap shrink-0">
+                    <ShieldCheck className="w-3 h-3 shrink-0" />
+                    <span>Protected</span>
                   </span>
                 </div>
 

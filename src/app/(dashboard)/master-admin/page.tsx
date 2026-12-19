@@ -888,51 +888,53 @@ function MasterAdminContent() {
         {/* Administrator Profile Card */}
         <Card className="p-6 bg-slate-900/90 border-slate-800 relative overflow-hidden">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="flex items-start md:items-center gap-3 sm:gap-4">
-              <button
-                type="button"
-                onClick={handleBackFromAdminWorkspace}
-                title="Back to Admins Directory"
-                aria-label="Back to Admins Directory"
-                className="w-9 h-9 rounded-xl inline-flex items-center justify-center shrink-0 bg-[#EAF4FC]/80 dark:bg-slate-800 border border-[#7DA0CA]/50 dark:border-slate-700 text-[#052659] dark:text-[#C1E8FF] hover:border-[#2563EB]/60 hover:bg-[#DBEAFE] dark:hover:bg-slate-700 transition-all cursor-pointer group"
-              >
-                <ChevronLeft className="w-5 h-5 transition-transform group-hover:-translate-x-0.5" />
-              </button>
-              <div
-                className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-brand-600 avatar-badge flex items-center justify-center font-black text-xl shadow-lg border border-brand-500/30 shrink-0"
-                style={{ color: '#FFFFFF' }}
-              >
-                {getInitials(admin.fullName || 'Admin')}
+            <div className="flex flex-col sm:flex-row sm:items-start md:items-center gap-3.5 sm:gap-4 min-w-0">
+              <div className="flex items-center gap-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleBackFromAdminWorkspace}
+                  title="Back to Admins Directory"
+                  aria-label="Back to Admins Directory"
+                  className="w-9 h-9 rounded-xl inline-flex items-center justify-center shrink-0 bg-[#EAF4FC]/80 dark:bg-slate-800 border border-[#7DA0CA]/50 dark:border-slate-700 text-[#052659] dark:text-[#C1E8FF] hover:border-[#2563EB]/60 hover:bg-[#DBEAFE] dark:hover:bg-slate-700 transition-all cursor-pointer group"
+                >
+                  <ChevronLeft className="w-5 h-5 transition-transform group-hover:-translate-x-0.5" />
+                </button>
+                <div
+                  className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-brand-600 avatar-badge flex items-center justify-center font-black text-lg sm:text-xl shadow-lg border border-brand-500/30 shrink-0"
+                  style={{ color: '#FFFFFF' }}
+                >
+                  {getInitials(admin.fullName || 'Admin')}
+                </div>
               </div>
-              <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h1 className="text-2xl font-black text-slate-100">{admin.fullName}</h1>
+              <div className="space-y-1.5 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-xl sm:text-2xl font-black text-slate-100 [overflow-wrap:break-word]">{admin.fullName}</h1>
                   {admin.userCode && !admin.isSuperAdmin && (
-                    <span className="font-mono font-bold text-xs px-2.5 py-1 rounded-lg bg-brand-500/15 text-brand-300 border border-brand-500/30 select-all">
+                    <span className="font-mono font-bold text-xs px-2.5 py-1 rounded-lg bg-brand-500/15 text-brand-300 border border-brand-500/30 select-all whitespace-nowrap shrink-0">
                       {admin.userCode}
                     </span>
                   )}
                   {admin.userCodePrefix && !admin.isSuperAdmin && (
-                    <span className="font-mono font-bold text-[11px] px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700" title="Team Code Prefix">
+                    <span className="font-mono font-bold text-[11px] px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700 whitespace-nowrap shrink-0" title="Team Code Prefix">
                       Prefix: {admin.userCodePrefix}
                     </span>
                   )}
                   {admin.isSuperAdmin ? (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-100 dark:bg-amber-400/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40">
-                      <Crown className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-100 dark:bg-amber-400/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40 whitespace-nowrap shrink-0">
+                      <Crown className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400 shrink-0" />
                       Master Administrator
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-brand-500/20 text-brand-300 border border-brand-500/30">
-                      <ShieldCheck className="w-3.5 h-3.5 text-brand-400" />
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-brand-500/20 text-brand-300 border border-brand-500/30 whitespace-nowrap shrink-0">
+                      <ShieldCheck className="w-3.5 h-3.5 text-brand-400 shrink-0" />
                       Company Administrator
                     </span>
                   )}
                   <StatusBadge status={admin.status} />
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-700 dark:text-slate-300 font-medium">
-                  <span className="flex items-center gap-1.5">
-                    <Mail className="w-3.5 h-3.5 text-slate-500" />
+                  <span className="flex items-center gap-1.5 min-w-0 break-all">
+                    <Mail className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                     {admin.email}
                   </span>
                   {admin.phone && (
@@ -2745,17 +2747,17 @@ function MasterAdminContent() {
               </Card>
 
               {/* Mode Toggle Pills */}
-              <div className="flex items-center justify-center gap-2">
+              <div className="flex flex-wrap items-center justify-center gap-2">
                 <button
                   type="button"
                   onClick={() => setMasterMode('create')}
                   className={`px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 ${
                     masterMode === 'create'
-                      ? 'bg-[#052659] dark:bg-brand-600 text-white border border-[#052659] dark:border-brand-500 shadow-md'
-                      : 'bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[#052659] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-white'
+                      ? 'hros-brand-cta bg-brand-600 text-white border border-brand-600 dark:border-brand-500 shadow-md'
+                      : 'bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[#052659] dark:text-slate-300 hover:bg-[#E2F1FC] hover:border-[#7DA0CA] dark:hover:bg-slate-800 dark:hover:text-white'
                   }`}
                 >
-                  <UserPlus className="w-4 h-4" />
+                  <UserPlus className="w-4 h-4 shrink-0" />
                   <span>Create Brand New Master Admin</span>
                 </button>
                 <button
@@ -2763,11 +2765,11 @@ function MasterAdminContent() {
                   onClick={() => setMasterMode('promote')}
                   className={`px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 ${
                     masterMode === 'promote'
-                      ? 'bg-[#052659] dark:bg-brand-600 text-white border border-[#052659] dark:border-brand-500 shadow-md'
-                      : 'bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[#052659] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-white'
+                      ? 'hros-brand-cta bg-brand-600 text-white border border-brand-600 dark:border-brand-500 shadow-md'
+                      : 'bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[#052659] dark:text-slate-300 hover:bg-[#E2F1FC] hover:border-[#7DA0CA] dark:hover:bg-slate-800 dark:hover:text-white'
                   }`}
                 >
-                  <ShieldCheck className="w-4 h-4" />
+                  <ShieldCheck className="w-4 h-4 shrink-0" />
                   <span>Elevate Existing Company Admin</span>
                 </button>
               </div>

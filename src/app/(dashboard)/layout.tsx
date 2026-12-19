@@ -24,6 +24,21 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     setMobileMenuOpen(false);
   }, [pathname]);
 
+  // Close mobile drawer on Escape and lock body scroll while open
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileMenuOpen]);
+
   useEffect(() => {
     if (!mounted || loading) return;
 
@@ -90,7 +105,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const isChatRoute = pathname === '/chat' || pathname.startsWith('/chat/');
 
   return (
-    <div className="relative flex h-screen h-[100dvh] bg-[#EAF4FC] dark:bg-[#021024] text-[#021024] dark:text-slate-100 overflow-hidden">
+    <div className="relative flex h-[100dvh] bg-[#EAF4FC] dark:bg-[#021024] text-[#021024] dark:text-slate-100 overflow-hidden">
       {/* Subtle Landing Ambient Brand Glow */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 hros-ambient-hero" />
 
@@ -133,7 +148,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               : 'overflow-y-auto overflow-x-hidden px-3 sm:px-5 md:px-6 py-3 sm:py-4 md:py-6 pb-[calc(env(safe-area-inset-bottom)+1.75rem)] sm:pb-6'
           }`}
         >
-          <div className={`w-full min-w-0 ${isChatRoute ? 'flex-1 flex flex-col min-h-0' : 'max-w-[1800px] mx-auto space-y-4 sm:space-y-6'}`}>
+          <div className={`w-full min-w-0 ${isChatRoute ? 'flex-1 flex flex-col min-h-0' : 'max-w-[1600px] mx-auto space-y-4 sm:space-y-6'}`}>
             <DesktopNotificationPrompt />
             {children}
           </div>

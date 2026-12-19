@@ -122,13 +122,13 @@ export function HolidayPanel({
     <div className="space-y-4">
       {/* Header Row with + Add button on the corner */}
       <div className="flex items-center justify-between gap-2">
-        <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-300 dark:text-slate-400">
+        <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-300 dark:text-slate-400 min-w-0">
           {monthLabel} {year} Holidays ({holidays.length})
         </h4>
 
         {isMonthLocked ? (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30">
-            <Lock className="w-3 h-3" />
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30 shrink-0 whitespace-nowrap">
+            <Lock className="w-3 h-3 shrink-0" />
             Month Paid &amp; Locked
           </span>
         ) : !isFormOpen ? (
@@ -138,7 +138,7 @@ export function HolidayPanel({
             size="sm"
             onClick={handleOpenAdd}
             icon={<Plus className="w-3.5 h-3.5" />}
-            className="text-xs font-bold"
+            className="text-xs font-bold shrink-0 whitespace-nowrap"
           >
             Add
           </Button>

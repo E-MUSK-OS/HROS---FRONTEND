@@ -42,33 +42,27 @@ export function DesktopNotificationPrompt() {
       }
 
       if (granted) {
-        try {
-          const { publicKey } = await api.notifications.getVapidPublicKey();
-          if (publicKey) {
-            const sub = await subscribeToPush(publicKey);
-            if (sub) {
-              const subJson = sub.toJSON();
-              if (subJson.endpoint && subJson.keys?.p256dh && subJson.keys?.auth) {
-                await api.notifications.subscribePush({
-                  endpoint: subJson.endpoint,
-                  keys: {
-                    p256dh: subJson.keys.p256dh,
-                    auth: subJson.keys.auth,
-                  },
-                  userAgent: navigator.userAgent,
-                  deviceType: detectDeviceType(),
-                });
-              }
-            }
-          }
-        } catch {
-          // Desktop notification still works even if VAPID push subscription fails
+        const { publicKey } = await api.notifications.getVapidPublicKey();
+        if (!publicKey) throw new Error('Background push is unavailable: the server has no VAPID public key configured.');
+        const sub = await subscribeToPush(publicKey);
+        const subJson = sub?.toJSON();
+        if (!subJson?.endpoint || !subJson.keys?.p256dh || !subJson.keys?.auth) {
+          throw new Error('The browser did not create a complete push subscription. Please try again.');
         }
+        await api.notifications.subscribePush({
+          endpoint: subJson.endpoint,
+          keys: {
+            p256dh: subJson.keys.p256dh,
+            auth: subJson.keys.auth,
+          },
+          userAgent: navigator.userAgent,
+          deviceType: detectDeviceType(),
+        });
         if (typeof window !== 'undefined') {
           localStorage.setItem('hros_push_enabled', 'true');
           localStorage.removeItem('hros_notif_prompt_dismissed');
         }
-        success('Desktop notifications enabled!');
+        success('Background push notifications are enabled on this device.');
         setDismissed(true);
       } else {
         toastError(
