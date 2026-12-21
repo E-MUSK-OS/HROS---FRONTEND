@@ -151,15 +151,20 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     const rect = el.getBoundingClientRect();
     const dialogEl = el.closest('[role="dialog"]') as HTMLElement | null;
     const dialogRect = dialogEl ? dialogEl.getBoundingClientRect() : null;
-    const boundsTop = dialogRect ? Math.max(8, dialogRect.top + 8) : 10;
-    const boundsBottom = dialogRect ? Math.min(window.innerHeight - 8, dialogRect.bottom - 8) : window.innerHeight - 10;
+    const estimatedHeight = 310;
+    const dialogHasRoom =
+      dialogRect &&
+      (dialogRect.bottom - 8 - rect.bottom - 6 >= estimatedHeight ||
+        rect.top - (dialogRect.top + 8) - 6 >= estimatedHeight);
+    const boundsTop = dialogHasRoom && dialogRect ? Math.max(8, dialogRect.top + 8) : 10;
+    const boundsBottom =
+      dialogHasRoom && dialogRect ? Math.min(window.innerHeight - 8, dialogRect.bottom - 8) : window.innerHeight - 10;
     const boundsLeft = dialogRect ? Math.max(8, dialogRect.left + 8) : 8;
     const boundsRight = dialogRect ? Math.min(window.innerWidth - 8, dialogRect.right - 8) : window.innerWidth - 8;
 
     const popoverWidth = Math.min(296, boundsRight - boundsLeft);
     const spaceBelow = boundsBottom - rect.bottom - 6;
     const spaceAbove = rect.top - boundsTop - 6;
-    const estimatedHeight = 310;
     const shouldOpenUpward = spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
     const available = shouldOpenUpward ? spaceAbove : spaceBelow;
 
@@ -185,6 +190,12 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     }
 
     updatePlacement();
+    const prevBodyOverflow = document.body.style.overflow;
+    const mainEl = document.querySelector('main') as HTMLElement | null;
+    const prevMainOverflowY = mainEl ? mainEl.style.overflowY : '';
+    document.body.style.overflow = 'hidden';
+    if (mainEl) mainEl.style.overflowY = 'hidden';
+
     const handleScrollOrResize = (e: Event) => {
       if (popoverRef.current && e.target instanceof Node && popoverRef.current.contains(e.target)) {
         return;
@@ -194,6 +205,8 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     window.addEventListener('resize', handleScrollOrResize);
     window.addEventListener('scroll', handleScrollOrResize, { capture: true, passive: true });
     return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      if (mainEl) mainEl.style.overflowY = prevMainOverflowY;
       window.removeEventListener('resize', handleScrollOrResize);
       window.removeEventListener('scroll', handleScrollOrResize, { capture: true });
     };

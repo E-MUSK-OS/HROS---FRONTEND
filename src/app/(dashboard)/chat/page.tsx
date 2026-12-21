@@ -2,7 +2,26 @@
 
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { api } from '@/lib/api';
+import { api, getApiBaseUrl } from '@/lib/api';
+
+function getDocumentProxyUrl(
+  url: string,
+  name: string,
+  mime?: string,
+  disposition: 'inline' | 'attachment' = 'inline'
+): string {
+  if (!url) return url;
+  if (url.includes('res.cloudinary.com')) {
+    const params = new URLSearchParams({
+      url,
+      name: name || 'document',
+      disposition,
+    });
+    if (mime) params.set('mime', mime);
+    return `${getApiBaseUrl()}/uploads/proxy?${params.toString()}`;
+  }
+  return url;
+}
 import { useAuth } from '@/context/AuthContext';
 import { useSocket } from '@/context/SocketContext';
 import { Button } from '@/components/ui/Button';
@@ -2618,7 +2637,14 @@ export default function ChatPage() {
 
                                         {(attachment.type === 'pdf' || attachment.type === 'file') && (
                                           <div
-                                            className={`flex items-center gap-3 p-2.5 rounded-xl border ${
+                                            onClick={() => {
+                                              window.open(
+                                                getDocumentProxyUrl(attachment.url, attachment.name, attachment.mime, 'inline'),
+                                                '_blank',
+                                                'noopener,noreferrer'
+                                              );
+                                            }}
+                                            className={`flex items-center gap-3 p-2.5 rounded-xl border cursor-pointer hover:opacity-95 transition ${
                                               isMe
                                                 ? 'bg-sky-200/50 dark:bg-sky-950/50 border-sky-300/60 dark:border-sky-800'
                                                 : 'bg-slate-100 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80'
@@ -2642,12 +2668,13 @@ export default function ChatPage() {
                                                 {attachment.name}
                                               </p>
                                               <p className="text-[10px] opacity-75 mt-0.5">
-                                                {attachment.size ? formatFileSize(attachment.size) : 'File attachment'}
+                                                {attachment.size ? formatFileSize(attachment.size) : 'File attachment'} • Click to open
                                               </p>
                                             </div>
                                             <a
-                                              href={attachment.url}
+                                              href={getDocumentProxyUrl(attachment.url, attachment.name, attachment.mime, 'attachment')}
                                               download={attachment.name}
+                                              onClick={(e) => e.stopPropagation()}
                                               target="_blank"
                                               rel="noopener noreferrer"
                                               className="p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition shrink-0"
@@ -3552,7 +3579,14 @@ export default function ChatPage() {
                             return (
                               <div
                                 key={`${item.messageId}-${idx}`}
-                                className="p-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-850 border border-slate-800/80 flex items-center justify-between gap-2.5 group transition"
+                                onClick={() => {
+                                  window.open(
+                                    getDocumentProxyUrl(item.attachment.url, item.attachment.name, item.attachment.mime, 'inline'),
+                                    '_blank',
+                                    'noopener,noreferrer'
+                                  );
+                                }}
+                                className="p-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-850 border border-slate-800/80 flex items-center justify-between gap-2.5 group transition cursor-pointer"
                               >
                                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
                                   <div className={`w-9 h-9 rounded-lg flex items-center justify-center font-black text-[10px] shrink-0 border ${docType.color}`}>
@@ -3568,8 +3602,9 @@ export default function ChatPage() {
                                   </div>
                                 </div>
                                 <a
-                                  href={item.attachment.url}
+                                  href={getDocumentProxyUrl(item.attachment.url, item.attachment.name, item.attachment.mime, 'attachment')}
                                   download={item.attachment.name}
+                                  onClick={(e) => e.stopPropagation()}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition shrink-0"

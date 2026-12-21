@@ -173,6 +173,7 @@ let badgesInFlight: Promise<{
   unreadAnnouncements: number;
   unreadChats: number;
   unreadTasks?: number;
+  unreadTaskBoard?: number;
   unreadReports?: number;
   unreadLeaves?: number;
   unreadCalendar?: number;
@@ -185,6 +186,7 @@ let badgesCache: {
     unreadAnnouncements: number;
     unreadChats: number;
     unreadTasks?: number;
+    unreadTaskBoard?: number;
     unreadReports?: number;
     unreadLeaves?: number;
     unreadCalendar?: number;
@@ -943,6 +945,60 @@ export const api = {
       fetcher<{ announcements: any[] }>('/master-admin/announcements'),
     deleteBroadcastAnnouncement: (id: string) =>
       fetcher<{ message: string }>(`/announcements/${id}`, { method: 'DELETE' }),
+  },
+
+  // Task Board (Isolated New Feature)
+  taskBoard: {
+    titles: (q?: string) =>
+      fetcher<Array<{ id: string; title: string; normalizedTitle: string; createdAt: string }>>(
+        `/task-board/titles${buildQueryString(q ? { q } : undefined)}`
+      ),
+    assignees: () =>
+      fetcher<
+        Array<{
+          id: string;
+          name: string;
+          fullName: string;
+          email: string;
+          role: string;
+          isSupervisor: boolean;
+          department?: string | null;
+        }>
+      >('/task-board/assignees'),
+    list: (params?: { tab?: 'assigned' | 'created' | 'reassigned' | 'all'; status?: string; priority?: string; q?: string }) =>
+      fetcher<any[]>(`/task-board/tasks${buildQueryString(params)}`),
+    get: (id: string) => fetcher<any>(`/task-board/tasks/${id}`),
+    create: (data: {
+      title: string;
+      priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+      dueAt: string;
+      assigneeId?: string;
+      items: Array<{ text: string; remark?: string; assigneeId: string }>;
+    }) =>
+      fetcher<any>('/task-board/tasks', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    update: (id: string, data: any) =>
+      fetcher<any>(`/task-board/tasks/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+    submitReport: (
+      id: string,
+      data: {
+        summary: string;
+        attachments?: Array<{ fileUrl: string; fileName: string; fileSize?: number; mimeType?: string }>;
+      }
+    ) =>
+      fetcher<{ id: string }>(`/task-board/tasks/${id}/reports`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    delete: (id: string) =>
+      fetcher<{ message: string }>(`/task-board/tasks/${id}`, {
+        method: 'DELETE',
+      }),
   },
 };
 

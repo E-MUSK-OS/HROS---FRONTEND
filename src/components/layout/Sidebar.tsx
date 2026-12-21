@@ -33,6 +33,7 @@ import {
   Briefcase,
   Lock,
   X,
+  ClipboardList,
   MessagesSquare,
   Wallet,
   Settings,
@@ -58,6 +59,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
   const [unreadAnnouncementCount, setUnreadAnnouncementCount] = useState<number>(0);
   const [unreadChatCount, setUnreadChatCount] = useState<number>(0);
   const [unreadTaskCount, setUnreadTaskCount] = useState<number>(0);
+  const [unreadTaskBoardCount, setUnreadTaskBoardCount] = useState<number>(0);
   const [unreadReportCount, setUnreadReportCount] = useState<number>(0);
   const [unreadLeaveCount, setUnreadLeaveCount] = useState<number>(0);
   const [unreadCalendarCount, setUnreadCalendarCount] = useState<number>(0);
@@ -71,6 +73,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
         setUnreadAnnouncementCount(res.unreadAnnouncements ?? 0);
         setUnreadChatCount(res.unreadChats ?? 0);
         setUnreadTaskCount(res.unreadTasks ?? 0);
+        setUnreadTaskBoardCount(res.unreadTaskBoard ?? 0);
         setUnreadReportCount(res.unreadReports ?? 0);
         setUnreadLeaveCount(res.unreadLeaves ?? 0);
         setUnreadCalendarCount(res.unreadCalendar ?? 0);
@@ -118,6 +121,11 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
         categoryToClear = 'tasks';
         setUnreadTaskCount(0);
       }
+    } else if (pathname === '/task-board' || pathname.startsWith('/task-board/')) {
+      if (unreadTaskBoardCount > 0) {
+        categoryToClear = 'task_board';
+        setUnreadTaskBoardCount(0);
+      }
     } else if (pathname === '/reports' || pathname.startsWith('/reports/')) {
       if (unreadReportCount > 0) {
         categoryToClear = 'reports';
@@ -143,6 +151,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
         categoryToClear = 'all';
         setUnreadNotifCount(0);
         setUnreadTaskCount(0);
+        setUnreadTaskBoardCount(0);
         setUnreadReportCount(0);
         setUnreadLeaveCount(0);
         setUnreadCalendarCount(0);
@@ -159,6 +168,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
   }, [
     pathname,
     unreadTaskCount,
+    unreadTaskBoardCount,
     unreadReportCount,
     unreadLeaveCount,
     unreadCalendarCount,
@@ -282,6 +292,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
     { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
     { name: 'Projects', href: '/projects', icon: FolderKanban },
     { name: 'Tasks', href: '/tasks', icon: CheckSquare },
+    { name: 'Task Board', href: '/task-board', icon: ClipboardList },
     { name: 'Reports', href: '/reports', icon: FileText },
     { name: 'Leaves & Permission', href: '/leaves', icon: CalendarClock },
     { name: 'Salary', href: '/salary', icon: Wallet },
@@ -299,6 +310,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
 
   const getBadgeCountForHref = (href: string): number => {
     if (href === '/tasks') return unreadTaskCount;
+    if (href === '/task-board') return unreadTaskBoardCount;
     if (href === '/reports') return unreadReportCount;
     if (href === '/leaves') return unreadLeaveCount;
     if (href === '/calendar') return unreadCalendarCount;

@@ -87,13 +87,89 @@ export default function TasksPage() {
   const fetchTasks = async (silent = false) => {
     try {
       if (!silent) setLoading(true);
-      const res = await api.tasks.list({
-        search: search || undefined,
-        status: statusFilter || undefined,
-        priority: priorityFilter || undefined,
-        projectId: projectIdFilter || undefined,
-      });
-      setTasks(res.tasks);
+      const mapTbStatus = (s: string, done: boolean) => {
+        if (s === 'COMPLETED' || done) return 'COMPLETED';
+        if (s === 'IN_PROGRESS') return 'IN_PROGRESS';
+        if (s === 'REVIEW') return 'IN_REVIEW';
+        return 'TODO';
+      };
+
+      const tbStatusParam =
+        statusFilter === 'TODO'
+          ? 'TO_DO'
+          : statusFilter === 'IN_REVIEW'
+          ? 'REVIEW'
+          : statusFilter || undefined;
+
+      const [res, tbAssigned, tbCreated] = await Promise.all([
+        api.tasks.list({
+          search: search || undefined,
+          status: statusFilter || undefined,
+          priority: priorityFilter || undefined,
+          projectId: projectIdFilter || undefined,
+        }),
+        !projectIdFilter
+          ? api.taskBoard
+              .list({
+                tab: isAdmin ? 'all' : 'assigned',
+                priority: priorityFilter || undefined,
+                q: search || undefined,
+              })
+              .catch(() => [])
+          : Promise.resolve([]),
+        !projectIdFilter && !isAdmin
+          ? api.taskBoard
+              .list({
+                tab: 'created',
+                priority: priorityFilter || undefined,
+                q: search || undefined,
+              })
+              .catch(() => [])
+          : Promise.resolve([]),
+      ]);
+
+      const tbTaskMap = new Map<string, any>();
+      for (const t of [...(Array.isArray(tbAssigned) ? tbAssigned : []), ...(Array.isArray(tbCreated) ? tbCreated : [])]) {
+        tbTaskMap.set(t.id, t);
+      }
+
+      const tbMappedCards: any[] = [];
+      for (const tbTask of tbTaskMap.values()) {
+        const isCreator = tbTask.assignerId === user?.id;
+        for (const item of tbTask.items || []) {
+          const isItemAssignee = item.assigneeId === user?.id || (!item.assigneeId && tbTask.assigneeId === user?.id);
+          if (!isAdmin && !isCreator && !isItemAssignee) continue;
+
+          const mappedStatus = mapTbStatus(item.status || (item.isCompleted ? 'COMPLETED' : 'TO_DO'), item.isCompleted);
+          if (statusFilter && mappedStatus !== statusFilter) continue;
+          if (tbStatusParam && statusFilter && mappedStatus !== statusFilter) continue;
+
+          tbMappedCards.push({
+            id: `tb:${tbTask.id}:${item.id}`,
+            isTaskBoardItem: true,
+            taskBoardId: tbTask.id,
+            taskBoardItemId: item.id,
+            title: `${tbTask.title} — ${item.text}`,
+            description: item.remark || item.description || '',
+            status: mappedStatus,
+            priority: tbTask.priority,
+            progress: item.isCompleted ? 100 : 0,
+            startedAt: item.status && item.status !== 'TO_DO' ? item.updatedAt || tbTask.createdAt : null,
+            dueDate: tbTask.dueAt,
+            completedAt: item.completedAt || null,
+            createdAt: tbTask.createdAt,
+            updatedAt: item.updatedAt || tbTask.updatedAt,
+            creatorId: tbTask.assignerId,
+            creator: tbTask.assigner,
+            assigneeId: item.assigneeId || tbTask.assigneeId,
+            assignee: item.assignee || tbTask.assignee,
+            project: null,
+            checklists: [{ id: item.id, title: item.text, isCompleted: item.isCompleted }],
+          });
+        }
+      }
+
+      setTasks([...tbMappedCards, ...(res.tasks || [])]);
     } catch (err: any) {
       toastError(err.message || 'Failed to load tasks');
     } finally {
@@ -151,11 +227,13 @@ export default function TasksPage() {
     socket.on('task:created', handleLiveTasksUpdate);
     socket.on('task:updated', handleLiveTasksUpdate);
     socket.on('task:deleted', handleLiveTasksUpdate);
+    socket.on('task_board_updated', handleLiveTasksUpdate);
 
     return () => {
       socket.off('task:created', handleLiveTasksUpdate);
       socket.off('task:updated', handleLiveTasksUpdate);
       socket.off('task:deleted', handleLiveTasksUpdate);
+      socket.off('task_board_updated', handleLiveTasksUpdate);
     };
   }, [socket, search, statusFilter, priorityFilter, projectIdFilter]);
 
@@ -238,6 +316,24 @@ export default function TasksPage() {
       return;
     }
     try {
+      if (existingTask?.isTaskBoardItem) {
+        const action =
+          newStatus === 'IN_PROGRESS'
+            ? 'START'
+            : newStatus === 'IN_REVIEW'
+            ? 'MARK_COMPLETE'
+            : newStatus === 'COMPLETED'
+            ? 'APPROVE'
+            : null;
+        if (action) {
+          await api.taskBoard.update(existingTask.taskBoardId, {
+            itemAction: { itemId: existingTask.taskBoardItemId, action },
+          });
+          await fetchTasks(true);
+          success(`Task updated to ${newStatus.replace('_', ' ')}`);
+        }
+        return;
+      }
       await api.tasks.update(taskId, { status: newStatus });
       setTasks((prev) =>
         prev.map((t) => (t.id === taskId ? { ...t, status: newStatus } : t))
@@ -251,7 +347,16 @@ export default function TasksPage() {
 
   // Quick Start Task handler
   const handleStartTask = async (taskId: string) => {
+    const existingTask = tasks.find((t) => t.id === taskId);
     try {
+      if (existingTask?.isTaskBoardItem) {
+        await api.taskBoard.update(existingTask.taskBoardId, {
+          itemAction: { itemId: existingTask.taskBoardItemId, action: 'START' },
+        });
+        await fetchTasks(true);
+        success('Task started! Work is now officially in progress.');
+        return;
+      }
       const res = await api.tasks.start(taskId);
       setTasks((prev) =>
         prev.map((t) =>
@@ -321,7 +426,13 @@ export default function TasksPage() {
     if (!taskToDelete) return;
     try {
       setDeleting(true);
-      await api.tasks.delete(taskToDelete.id);
+      if (taskToDelete.isTaskBoardItem) {
+        await api.taskBoard.update(taskToDelete.taskBoardId, {
+          deleteItemId: taskToDelete.taskBoardItemId,
+        });
+      } else {
+        await api.tasks.delete(taskToDelete.id);
+      }
       success('Task deleted successfully');
       setTasks((prev) => prev.filter((t) => t.id !== taskToDelete.id));
       setIsDeleteModalOpen(false);
@@ -401,10 +512,6 @@ export default function TasksPage() {
               <span>Table</span>
             </button>
           </div>
-
-          <Button variant="primary" onClick={() => setIsModalOpen(true)} icon={<Plus className="w-4 h-4" />}>
-            Create Task
-          </Button>
         </div>
       </div>
 
@@ -564,7 +671,7 @@ export default function TasksPage() {
                         }}
                         onClick={() => {
                           if (isDraggingRef.current) return;
-                          router.push(`/tasks/${t.id}`);
+                          router.push(t.isTaskBoardItem ? `/task-board/${t.taskBoardId}` : `/tasks/${t.id}`);
                         }}
                         onStart={handleStartTask}
                         onUndoStart={handleUndoStart}
@@ -647,7 +754,9 @@ export default function TasksPage() {
                     return (
                       <tr
                         key={task.id}
-                        onClick={() => router.push(`/tasks/${task.id}`)}
+                        onClick={() =>
+                          router.push(task.isTaskBoardItem ? `/task-board/${task.taskBoardId}` : `/tasks/${task.id}`)
+                        }
                         className="hover:bg-slate-800/30 cursor-pointer transition"
                       >
                         <td className="py-3.5 px-4 font-bold text-white max-w-[220px] truncate">
@@ -743,7 +852,7 @@ export default function TasksPage() {
                               </button>
                             )}
                             <Link
-                              href={`/tasks/${task.id}`}
+                              href={task.isTaskBoardItem ? `/task-board/${task.taskBoardId}` : `/tasks/${task.id}`}
                               onClick={(e) => e.stopPropagation()}
                               className="text-brand-400 hover:text-brand-300 font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                             >

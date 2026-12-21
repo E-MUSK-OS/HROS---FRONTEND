@@ -170,14 +170,23 @@ export const TimePicker: React.FC<TimePickerProps> = ({
     []
   );
 
-  // Scroll active hour and minute into center view when dropdown opens
+  // Scroll active hour and minute into center view when dropdown opens & lock page scroll
   useEffect(() => {
-    if (isOpen) {
-      const timer = setTimeout(() => {
-        centerSelectedTime(parsedTime.hour12, parsedTime.minute, false);
-      }, 50);
-      return () => clearTimeout(timer);
-    }
+    if (!isOpen) return;
+    const prevBodyOverflow = document.body.style.overflow;
+    const mainEl = document.querySelector('main') as HTMLElement | null;
+    const prevMainOverflowY = mainEl ? mainEl.style.overflowY : '';
+    document.body.style.overflow = 'hidden';
+    if (mainEl) mainEl.style.overflowY = 'hidden';
+
+    const timer = setTimeout(() => {
+      centerSelectedTime(parsedTime.hour12, parsedTime.minute, false);
+    }, 50);
+    return () => {
+      clearTimeout(timer);
+      document.body.style.overflow = prevBodyOverflow;
+      if (mainEl) mainEl.style.overflowY = prevMainOverflowY;
+    };
   }, [isOpen, centerSelectedTime, parsedTime.hour12, parsedTime.minute]);
 
   // Infinite Circular Scroll wrapping for Hours
@@ -235,15 +244,20 @@ export const TimePicker: React.FC<TimePickerProps> = ({
     const rect = el.getBoundingClientRect();
     const dialogEl = el.closest('[role="dialog"]') as HTMLElement | null;
     const dialogRect = dialogEl ? dialogEl.getBoundingClientRect() : null;
-    const boundsTop = dialogRect ? Math.max(8, dialogRect.top + 8) : 10;
-    const boundsBottom = dialogRect ? Math.min(window.innerHeight - 8, dialogRect.bottom - 8) : window.innerHeight - 10;
+    const estimatedHeight = 295;
+    const dialogHasRoom =
+      dialogRect &&
+      (dialogRect.bottom - 8 - rect.bottom - 6 >= estimatedHeight ||
+        rect.top - (dialogRect.top + 8) - 6 >= estimatedHeight);
+    const boundsTop = dialogHasRoom && dialogRect ? Math.max(8, dialogRect.top + 8) : 10;
+    const boundsBottom =
+      dialogHasRoom && dialogRect ? Math.min(window.innerHeight - 8, dialogRect.bottom - 8) : window.innerHeight - 10;
     const boundsLeft = dialogRect ? Math.max(8, dialogRect.left + 8) : 8;
     const boundsRight = dialogRect ? Math.min(window.innerWidth - 8, dialogRect.right - 8) : window.innerWidth - 8;
 
     const popoverWidth = Math.min(320, boundsRight - boundsLeft);
     const spaceBelow = boundsBottom - rect.bottom - 6;
     const spaceAbove = rect.top - boundsTop - 6;
-    const estimatedHeight = 295;
     const shouldOpenUpward = spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
     const available = shouldOpenUpward ? spaceAbove : spaceBelow;
 
