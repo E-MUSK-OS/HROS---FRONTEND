@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { api } from '@/lib/api';
+import { openProxiedDocument } from '@/lib/fileProxy';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/components/ui/Toast';
 import { StatusBadge, PriorityBadge } from '@/components/ui/Badge';
@@ -76,6 +77,7 @@ function getCompletionTimeliness(task: any): 'BEFORE_DUE' | 'ON_TIME' | 'OVERDUE
 
 function FilePreviewGrid({ files }: { files: any[] }) {
   const [activeImagePreview, setActiveImagePreview] = useState<{ url: string; name: string } | null>(null);
+  const { error: toastError } = useToast();
 
   if (!files || files.length === 0) return null;
   return (
@@ -123,17 +125,22 @@ function FilePreviewGrid({ files }: { files: any[] }) {
           }
 
           return (
-            <a
+            <button
               key={file.id}
-              href={file.fileUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group rounded-xl bg-slate-900 border border-slate-800 hover:border-brand-500/50 overflow-hidden transition flex flex-col"
+              type="button"
+              onClick={() => {
+                openProxiedDocument(
+                  file.fileUrl,
+                  file.fileName || (isPdf ? 'Document.pdf' : 'Attachment'),
+                  file.mimeType || (isPdf ? 'application/pdf' : undefined)
+                ).catch((err: any) => toastError(err?.message || 'Failed to open document'));
+              }}
+              className="group text-left rounded-xl bg-slate-900 border border-slate-800 hover:border-brand-500/50 overflow-hidden transition flex flex-col cursor-pointer"
             >
-              <div className="h-24 bg-slate-950 flex items-center justify-center">
+              <div className="h-24 w-full bg-slate-950 flex items-center justify-center">
                 <FileText className="w-8 h-8 text-rose-500" />
               </div>
-              <div className="p-2.5 flex items-center justify-between gap-2">
+              <div className="p-2.5 w-full flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <FileText className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                   <span className="text-xs font-medium text-white truncate">
@@ -142,7 +149,7 @@ function FilePreviewGrid({ files }: { files: any[] }) {
                 </div>
                 <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               </div>
-            </a>
+            </button>
           );
         })}
       </div>
@@ -256,6 +263,7 @@ export default function UserReportDetailPage() {
       {
         key: string;
         taskId?: string;
+        isTaskBoard?: boolean;
         creatorId?: string;
         creatorName?: string;
         creatorIsSupervisor?: boolean;
@@ -279,6 +287,7 @@ export default function UserReportDetailPage() {
         groups.set(key, {
           key,
           taskId,
+          isTaskBoard: Boolean(matchedTask?.isTaskBoard || rep.isTaskBoardReport),
           creatorId: matchedTask?.creatorId || rep.task?.creatorId,
           creatorName: matchedTask?.creator?.fullName || rep.task?.creator?.fullName,
           creatorIsSupervisor: Boolean(matchedTask?.creator?.isSupervisor),
@@ -305,6 +314,7 @@ export default function UserReportDetailPage() {
         groups.set(key, {
           key,
           taskId: task.id,
+          isTaskBoard: Boolean(task.isTaskBoard),
           creatorId: task.creatorId,
           creatorName: task.creator?.fullName,
           creatorIsSupervisor: Boolean(task.creator?.isSupervisor),
@@ -815,7 +825,7 @@ export default function UserReportDetailPage() {
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
-                          href={`/tasks/${task.id}`}
+                          href={task.isTaskBoard ? `/task-board/${task.taskBoardId || task.id}` : `/tasks/${task.id}`}
                           className="text-sm font-semibold text-white hover:text-brand-500 truncate"
                         >
                           {task.title}
@@ -1013,7 +1023,7 @@ export default function UserReportDetailPage() {
                         </div>
                         {group.taskId && (
                           <Link
-                            href={`/tasks/${group.taskId}`}
+                            href={group.isTaskBoard ? `/task-board/${group.taskId}` : `/tasks/${group.taskId}`}
                             className="inline-flex items-center gap-1 text-xs font-semibold text-brand-500 hover:underline shrink-0"
                           >
                             Open Task <ExternalLink className="w-3.5 h-3.5" />

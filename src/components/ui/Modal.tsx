@@ -14,6 +14,8 @@ export interface ModalProps {
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl' | 'full';
   className?: string;
   overflowVisible?: boolean;
+  hideHeader?: boolean;
+  disableClose?: boolean;
 }
 
 export function Modal({
@@ -25,6 +27,8 @@ export function Modal({
   maxWidth = 'md',
   className,
   overflowVisible = false,
+  hideHeader = false,
+  disableClose = false,
 }: ModalProps) {
   const [mounted, setMounted] = useState(false);
 
@@ -34,7 +38,7 @@ export function Modal({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !disableClose) onClose();
     };
     if (isOpen) {
       document.body.style.overflow = 'hidden';
@@ -44,7 +48,7 @@ export function Modal({
       document.body.style.overflow = 'unset';
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, disableClose]);
 
   if (!isOpen || !mounted || typeof document === 'undefined') return null;
 
@@ -65,7 +69,9 @@ export function Modal({
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-[#021024]/75 backdrop-blur-sm transition-opacity"
-        onClick={onClose}
+        onClick={() => {
+          if (!disableClose) onClose();
+        }}
         aria-hidden="true"
       />
 
@@ -74,28 +80,34 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         className={cn(
-          'relative w-[calc(100vw-1rem)] sm:w-full min-h-0 sm:min-h-[480px] max-h-[92dvh] flex flex-col hros-glass-panel-strong rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-7 shadow-2xl z-10 transition-all transform animate-in fade-in zoom-in-95 my-auto',
+          'relative w-[calc(100vw-1rem)] sm:w-full min-h-0 max-h-[92dvh] flex flex-col hros-glass-panel-strong rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-7 shadow-2xl z-10 transition-all transform animate-in fade-in zoom-in-95 my-auto',
           maxWidths[maxWidth] || 'max-w-2xl sm:max-w-3xl lg:max-w-4xl',
           className
         )}
       >
-        <div className="flex items-start justify-between gap-3 pb-3 sm:pb-4 border-b border-[#C1E8FF]/40 dark:border-white/10 shrink-0">
-          <div>
-            <h3 className="text-base sm:text-lg font-extrabold text-[#021024] dark:text-white tracking-tight">{title}</h3>
-            {description && <p className="text-xs text-[#1E4D7B] dark:text-[#7DA0CA] mt-0.5 sm:mt-1">{description}</p>}
+        {!hideHeader && (
+          <div className="flex items-start justify-between gap-3 pb-3 sm:pb-4 border-b border-[#C1E8FF]/40 dark:border-white/10 shrink-0">
+            <div>
+              <h3 className="text-base sm:text-lg font-extrabold text-[#021024] dark:text-white tracking-tight">{title}</h3>
+              {description && <p className="text-xs text-[#1E4D7B] dark:text-[#7DA0CA] mt-0.5 sm:mt-1">{description}</p>}
+            </div>
+            <button
+              onClick={() => {
+                if (!disableClose) onClose();
+              }}
+              disabled={disableClose}
+              aria-label="Close modal"
+              className="text-[#1E4D7B] dark:text-[#7DA0CA] hover:text-[#021024] dark:hover:text-white min-w-[40px] min-h-[40px] flex items-center justify-center p-1.5 rounded-xl hover:bg-[#C1E8FF]/30 dark:hover:bg-white/10 transition shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
-          <button
-            onClick={onClose}
-            aria-label="Close modal"
-            className="text-[#1E4D7B] dark:text-[#7DA0CA] hover:text-[#021024] dark:hover:text-white min-w-[40px] min-h-[40px] flex items-center justify-center p-1.5 rounded-xl hover:bg-[#C1E8FF]/30 dark:hover:bg-white/10 transition shrink-0 cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+        )}
 
         <div
           className={cn(
-            'mt-4 sm:mt-5 flex-1 min-h-0 px-1 pb-2 flex flex-col overflow-y-auto custom-scrollbar'
+            'flex-1 min-h-0 flex flex-col',
+            !hideHeader && 'mt-4 sm:mt-5 px-1 pb-2 overflow-y-auto custom-scrollbar'
           )}
         >
           {children}

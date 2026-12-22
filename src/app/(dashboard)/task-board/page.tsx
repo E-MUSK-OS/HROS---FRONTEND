@@ -13,8 +13,9 @@ import { DatePicker } from '@/components/ui/DatePicker';
 import { TimePicker } from '@/components/ui/TimePicker';
 import { Modal } from '@/components/ui/Modal';
 import { Badge, PriorityBadge } from '@/components/ui/Badge';
+import { CreateTaskBoardModal } from '@/components/task-board/CreateTaskBoardModal';
 import { useToast } from '@/components/ui/Toast';
-import { cn } from '@/lib/utils';
+import { cn, getInitials } from '@/lib/utils';
 import {
   Plus,
   Search,
@@ -31,7 +32,7 @@ import {
   MessageSquareText,
 } from 'lucide-react';
 
-type TabKey = 'assigned' | 'created' | 'reassigned' | 'all';
+type TabKey = 'assigned_to_me' | 'assigned_by_me' | 'my_tasks';
 
 interface DraftChecklistItem {
   localId: string;
@@ -50,12 +51,43 @@ const STATUS_LABELS: Record<string, string> = {
   COMPLETED: 'Completed',
 };
 
-const STATUS_VARIANTS: Record<string, 'slate' | 'info' | 'warning' | 'danger' | 'success'> = {
-  TO_DO: 'slate',
-  IN_PROGRESS: 'info',
-  REVIEW: 'warning',
-  REASSIGNED: 'danger',
-  COMPLETED: 'success',
+const STATUS_PILL_CLASSES: Record<string, string> = {
+  TO_DO: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+  IN_PROGRESS: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30',
+  REVIEW: 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-500/15 dark:text-purple-300 dark:border-purple-500/30',
+  REASSIGNED: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30',
+  COMPLETED: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30',
+};
+
+function getEffectiveTaskStatus(task: any, userId?: string, isAdmin?: boolean): string {
+  if (task.assignerId === userId || isAdmin) return task.status;
+  const myItems = (task.items || []).filter(
+    (it: any) => it.assigneeId === userId || (!it.assigneeId && task.assigneeId === userId)
+  );
+  if (myItems.length === 0) return task.status;
+  const statuses = myItems.map((it: any) => it.status || (it.isCompleted ? 'COMPLETED' : 'TO_DO'));
+  if (statuses.some((s: string) => s === 'REASSIGNED')) return 'REASSIGNED';
+  if (statuses.every((s: string) => s === 'COMPLETED')) return 'COMPLETED';
+  if (statuses.every((s: string) => s === 'REVIEW' || s === 'COMPLETED')) return 'REVIEW';
+  if (Array.isArray(task.reportedByUserIds) && userId && task.reportedByUserIds.includes(userId)) {
+    return 'REVIEW';
+  }
+  if (statuses.every((s: string) => s === 'TO_DO')) return 'TO_DO';
+  return 'IN_PROGRESS';
+}
+
+const PRIORITY_LABELS: Record<string, string> = {
+  LOW: 'Low',
+  MEDIUM: 'Medium',
+  HIGH: 'High',
+  URGENT: 'Urgent',
+};
+
+const PRIORITY_PILL_CLASSES: Record<string, string> = {
+  LOW: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+  MEDIUM: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30',
+  HIGH: 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-500/15 dark:text-orange-300 dark:border-orange-500/30',
+  URGENT: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30',
 };
 
 function formatTaskDue(date: Date): string {
@@ -70,6 +102,27 @@ function formatTaskDue(date: Date): string {
     hour12: true,
   });
   return `${d} • ${t}`;
+}
+
+function getDueSubLabel(dueDate: Date, status: string): { text: string; className: string } {
+  if (status === 'COMPLETED') {
+    return { text: 'Completed', className: 'text-emerald-600 dark:text-emerald-400 font-medium' };
+  }
+  const now = new Date();
+  if (dueDate.getTime() < now.getTime()) {
+    return { text: 'Overdue', className: 'text-rose-600 dark:text-rose-400 font-semibold' };
+  }
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startOfDueDay = new Date(dueDate.getFullYear(), dueDate.getMonth(), dueDate.getDate()).getTime();
+  const diffDays = Math.round((startOfDueDay - startOfToday) / (24 * 60 * 60 * 1000));
+
+  if (diffDays <= 0) {
+    return { text: 'Due today', className: 'text-amber-600 dark:text-amber-400 font-semibold' };
+  }
+  if (diffDays === 1) {
+    return { text: 'Due in 1 day', className: 'text-amber-600 dark:text-amber-400 font-medium' };
+  }
+  return { text: `Due in ${diffDays} days`, className: 'text-[var(--text-muted)] font-medium' };
 }
 
 function normalizeTitle(raw: string): string {
@@ -194,7 +247,7 @@ function ItemAssigneePicker({ value, members, onChange, hasError }: ItemAssignee
               width: coords.width,
               zIndex: 9999,
             }}
-            className="rounded-2xl border border-slate-200 dark:border-[#1E4D7B]/70 bg-white dark:bg-[#071528] shadow-2xl p-2 space-y-1.5"
+            className="tb-portal-menu rounded-2xl border border-[var(--tb-card-border)] bg-[var(--tb-card-bg)] shadow-2xl p-2 space-y-1.5"
           >
             <Input
               value={search}
@@ -222,8 +275,8 @@ function ItemAssigneePicker({ value, members, onChange, hasError }: ItemAssignee
                         : 'text-[var(--text-primary)] hover:bg-[var(--surface-hover)]'
                     )}
                   >
-                      <span className="truncate text-[var(--text-primary)]">{displayName}</span>
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 shrink-0">
+                      <span className="truncate text-[var(--tb-text-primary)]">{displayName}</span>
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-[var(--tb-card-border)] bg-[var(--tb-elevated-bg)] text-[var(--tb-text-secondary)] shrink-0">
                         {getRoleLabel(member)}
                       </span>
                   </button>
@@ -246,11 +299,16 @@ export default function TaskBoardPage() {
   const { socket } = useSocket();
   const { toast: addToast } = useToast();
 
-  const [tab, setTab] = useState<TabKey>(isAdmin ? 'all' : 'assigned');
+  const [tab, setTab] = useState<TabKey>('assigned_to_me');
+  const [showAllWorkspace, setShowAllWorkspace] = useState(isAdmin);
+
+  useEffect(() => {
+    if (isAdmin) setShowAllWorkspace(true);
+  }, [isAdmin]);
   const [statusFilter, setStatusFilter] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('');
   const [search, setSearch] = useState('');
-  const [tasks, setTasks] = useState<any[]>([]);
+  const [allTasks, setAllTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -282,29 +340,38 @@ export default function TaskBoardPage() {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  useEffect(() => {
-    setTab(isAdmin ? 'all' : 'assigned');
-  }, [isAdmin]);
-
   const loadTasks = useCallback(async () => {
     if (isSuperAdmin) return;
     setLoading(true);
     setError(null);
     try {
-      const res = await api.taskBoard.list({
-        tab,
-        status: statusFilter || undefined,
-        priority: priorityFilter || undefined,
-        q: search.trim() || undefined,
-      });
-      setTasks(Array.isArray(res) ? res : []);
+      let merged: any[] = [];
+      if (isAdmin) {
+        const res = await api.taskBoard.list({ tab: 'all' });
+        merged = Array.isArray(res) ? res : [];
+      } else {
+        const [assignedRes, createdRes] = await Promise.all([
+          api.taskBoard.list({ tab: 'assigned' }),
+          api.taskBoard.list({ tab: 'created' }),
+        ]);
+        const byId = new Map<string, any>();
+        for (const t of [
+          ...(Array.isArray(assignedRes) ? assignedRes : []),
+          ...(Array.isArray(createdRes) ? createdRes : []),
+        ]) {
+          byId.set(t.id, t);
+        }
+        merged = Array.from(byId.values());
+      }
+      merged.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      setAllTasks(merged);
       setCurrentPage(1);
     } catch (err: any) {
       setError(err?.message || 'Failed to load Task Board');
     } finally {
       setLoading(false);
     }
-  }, [tab, statusFilter, priorityFilter, search, isSuperAdmin]);
+  }, [isAdmin, isSuperAdmin]);
 
   useEffect(() => {
     loadTasks();
@@ -461,37 +528,149 @@ export default function TaskBoardPage() {
     );
   }
 
-  const viewOptions = [
-    ...(isAdmin ? [{ label: 'All Workspace Tasks', value: 'all' }] : []),
-    { label: 'Assigned to me', value: 'assigned' },
-    { label: 'Created by me', value: 'created' },
-    { label: 'Reassigned', value: 'reassigned' },
+  const { assignedToMeTasks, assignedByMeTasks, myTasks } = useMemo(() => {
+    const uid = user?.id;
+    const assignedToMe: any[] = [];
+    const assignedByMe: any[] = [];
+    const mine: any[] = [];
+
+    for (const task of allTasks) {
+      const taskItems: any[] = task.items || [];
+      const isCreator = task.assignerId === uid;
+      const isAssignedToUser =
+        task.assigneeId === uid || taskItems.some((it) => it.assigneeId === uid);
+      const hasOtherAssignee =
+        taskItems.some((it) => it.assigneeId && it.assigneeId !== uid) ||
+        Boolean(task.assigneeId && task.assigneeId !== uid);
+
+      if (!isCreator && isAssignedToUser) {
+        assignedToMe.push(task);
+      }
+      if (isCreator && hasOtherAssignee) {
+        assignedByMe.push(task);
+      }
+      if (isCreator && isAssignedToUser) {
+        mine.push(task);
+      }
+    }
+
+    return {
+      assignedToMeTasks: assignedToMe,
+      assignedByMeTasks: assignedByMe,
+      myTasks: mine,
+    };
+  }, [allTasks, user?.id]);
+
+  const activeBucketTasks = useMemo(() => {
+    if (showAllWorkspace && isAdmin) return allTasks;
+    if (tab === 'assigned_to_me') return assignedToMeTasks;
+    if (tab === 'assigned_by_me') return assignedByMeTasks;
+    return myTasks;
+  }, [showAllWorkspace, isAdmin, allTasks, tab, assignedToMeTasks, assignedByMeTasks, myTasks]);
+
+  const filteredTasks = useMemo(() => {
+    const qLower = search.trim().toLowerCase();
+    return activeBucketTasks
+      .filter((t) => {
+        const effectiveStatus = getEffectiveTaskStatus(t, user?.id, isAdmin);
+        if (statusFilter) {
+          if (statusFilter === 'REASSIGNED') {
+            const hasReassign =
+              effectiveStatus === 'REASSIGNED' ||
+              t.reassignCount > 0 ||
+              (t.items || []).some((it: any) => it.status === 'REASSIGNED' || Boolean(it.reassignNote));
+            if (!hasReassign) return false;
+          } else if (effectiveStatus !== statusFilter) {
+            return false;
+          }
+        }
+        if (priorityFilter && t.priority !== priorityFilter) return false;
+        if (qLower && !String(t.title || '').toLowerCase().includes(qLower)) return false;
+        return true;
+      })
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }, [activeBucketTasks, statusFilter, priorityFilter, search, user?.id, isAdmin]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [tab, showAllWorkspace, statusFilter, priorityFilter, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredTasks.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedTasks = filteredTasks.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  const tabsMeta: Array<{ key: TabKey; label: string; count: number }> = [
+    { key: 'assigned_to_me', label: 'Assigned to Me', count: assignedToMeTasks.length },
+    { key: 'assigned_by_me', label: 'Assigned by Me', count: assignedByMeTasks.length },
+    { key: 'my_tasks', label: 'My Tasks', count: myTasks.length },
   ];
 
-  const totalPages = Math.max(1, Math.ceil(tasks.length / PAGE_SIZE));
-  const safePage = Math.min(currentPage, totalPages);
-  const paginatedTasks = tasks.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const showAssignedByCol = (showAllWorkspace && isAdmin) || tab === 'assigned_to_me';
+  const showAssignedToCol = (showAllWorkspace && isAdmin) || tab === 'assigned_by_me';
 
   return (
-    <div className="space-y-6 w-full">
-      {/* Header matching Task Operations */}
+    <div className="tb-scope space-y-5 w-full">
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-black text-[var(--text-primary)] tracking-tight flex items-center gap-2">
-            <ClipboardList className="w-6 h-6 text-brand-500 dark:text-brand-400" />
+          <h2 className="text-xl sm:text-2xl font-black text-[var(--tb-text-primary)] tracking-tight flex items-center gap-2">
+            <ClipboardList className="w-6 h-6 text-[var(--tb-navy-bg)] dark:text-brand-400" />
             Task Board
           </h2>
-          <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1">
+          <p className="text-xs sm:text-sm text-[var(--tb-text-secondary)] mt-1">
             Create checklist tasks, assign items to teammates, and track progress
           </p>
         </div>
 
-        <Button variant="primary" onClick={openCreateModal} icon={<Plus className="w-4 h-4" />}>
+        <Button variant="primary" onClick={() => setIsCreateOpen(true)} icon={<Plus className="w-4 h-4" />}>
           Create Task
         </Button>
       </div>
 
-      {/* Filter & Search Bar */}
+      {/* Three Primary Tabs using Tasks Kanban/Table toggle pill design */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="view-toggle-container inline-flex items-center rounded-xl p-1 gap-1 border overflow-x-auto max-w-full">
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => setShowAllWorkspace(true)}
+              className={cn(
+                'view-toggle-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap inline-flex items-center gap-2 transition-all duration-150 cursor-pointer',
+                showAllWorkspace ? 'view-toggle-active' : 'view-toggle-inactive'
+              )}
+            >
+              <span>All Workspace</span>
+              <span className="tb-tab-badge px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none">
+                {allTasks.length}
+              </span>
+            </button>
+          )}
+          {tabsMeta.map((t) => {
+            const isActive = !showAllWorkspace && tab === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => {
+                  setShowAllWorkspace(false);
+                  setTab(t.key);
+                }}
+                className={cn(
+                  'view-toggle-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap inline-flex items-center gap-2 transition-all duration-150 cursor-pointer',
+                  isActive ? 'view-toggle-active' : 'view-toggle-inactive'
+                )}
+              >
+                <span>{t.label}</span>
+                <span className="tb-tab-badge px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none">
+                  {t.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Search & Filters */}
       <div className="flex flex-col lg:flex-row gap-3">
         <div className="flex-1 min-w-0">
           <Input
@@ -502,9 +681,7 @@ export default function TaskBoardPage() {
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 lg:w-[540px]">
-          <Select value={tab} onChange={(e) => setTab(e.target.value as TabKey)} options={viewOptions} />
-
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 lg:w-[360px]">
           <Select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -532,9 +709,13 @@ export default function TaskBoardPage() {
         </div>
       </div>
 
-      {/* Table Content */}
+      {/* Content */}
       {loading ? (
-        <div className="h-80 bg-slate-900/10 dark:bg-slate-900/60 rounded-2xl animate-pulse" />
+        <div className="tb-table-card rounded-2xl border p-5 space-y-3">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-12 bg-slate-100 dark:bg-slate-800/60 rounded-xl animate-pulse" />
+          ))}
+        </div>
       ) : error ? (
         <Card className="p-6 border-rose-500/30">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -544,146 +725,217 @@ export default function TaskBoardPage() {
             </Button>
           </div>
         </Card>
-      ) : tasks.length === 0 ? (
-        <Card className="p-10 text-center space-y-3">
-          <ClipboardList className="w-10 h-10 text-slate-400 dark:text-slate-500 mx-auto" />
-          <h3 className="text-base font-bold text-[var(--text-primary)]">No tasks found</h3>
-          <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-md mx-auto">
-            {tab === 'assigned'
-              ? 'No tasks are currently assigned to you.'
-              : tab === 'reassigned'
-              ? 'No reassigned tasks match your filters.'
-              : 'Create your first Task Board task to get started.'}
+      ) : filteredTasks.length === 0 ? (
+        <div className="tb-table-card rounded-2xl border p-10 text-center space-y-3">
+          <ClipboardList className="w-10 h-10 text-[var(--tb-text-muted)] mx-auto" />
+          <h3 className="text-base font-bold text-[var(--tb-text-primary)]">No tasks found</h3>
+          <p className="text-xs sm:text-sm text-[var(--tb-text-secondary)] max-w-md mx-auto">
+            {showAllWorkspace
+              ? 'No workspace tasks match your current filters.'
+              : tab === 'assigned_to_me'
+              ? 'No tasks have been assigned to you by teammates yet.'
+              : tab === 'assigned_by_me'
+              ? 'You have not assigned any tasks to teammates yet.'
+              : 'You have no personal tasks assigned only to yourself.'}
           </p>
           <div className="pt-1 flex justify-center">
-            <Button variant="primary" size="sm" onClick={openCreateModal} icon={<Plus className="w-4 h-4" />}>
+            <Button variant="primary" size="sm" onClick={() => setIsCreateOpen(true)} icon={<Plus className="w-4 h-4" />}>
               Create Task
             </Button>
           </div>
-        </Card>
+        </div>
       ) : (
-        <Card className="p-0 overflow-hidden">
-          <div className="overflow-x-auto">
+        <div className="tb-table-card rounded-2xl border shadow-sm overflow-hidden">
+          {/* Desktop / Tablet Table */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  <th className="py-3.5 px-4">Task Title</th>
+                <tr className="border-b text-[11px] font-bold uppercase tracking-wider text-[var(--tb-text-muted)]">
+                  <th className="py-3.5 px-5">Task</th>
                   <th className="py-3.5 px-4">Checklist</th>
                   <th className="py-3.5 px-4">Priority</th>
                   <th className="py-3.5 px-4">Status</th>
-                  <th className="py-3.5 px-4">Assigner</th>
-                  <th className="py-3.5 px-4">Assignees</th>
-                  <th className="py-3.5 px-4">Due Date &amp; Time</th>
+                  {showAssignedByCol && <th className="py-3.5 px-4">Assigned By</th>}
+                  {showAssignedToCol && <th className="py-3.5 px-4">Assigned To</th>}
+                  <th className="py-3.5 px-5">Due Date</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/80 text-sm">
+              <tbody className="divide-y divide-[var(--tb-divider)] text-sm">
                 {paginatedTasks.map((task) => {
+                  const effectiveStatus = getEffectiveTaskStatus(task, user?.id, isAdmin);
                   const dueDate = new Date(task.dueAt);
-                  const isOverdue = task.status !== 'COMPLETED' && dueDate.getTime() < Date.now();
-                  const taskItems = task.items || [];
+                  const dueSub = getDueSubLabel(dueDate, effectiveStatus);
+                  const taskItems: any[] = task.items || [];
                   const visibleRowItems =
                     task.assignerId === user?.id || isAdmin
                       ? taskItems
-                      : taskItems.filter((i: any) => i.assigneeId === user?.id || !i.assigneeId);
-                  const completedCount = visibleRowItems.filter((i: any) => i.isCompleted).length;
+                      : taskItems.filter((i) => i.assigneeId === user?.id || !i.assigneeId);
+                  const completedCount = visibleRowItems.filter((i) => i.isCompleted).length;
+                  const totalCount = visibleRowItems.length;
+                  const pct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
                   const taskAssignees: any[] = task.assignees?.length
                     ? task.assignees
                     : task.assignee
                     ? [task.assignee]
                     : [];
-                  const isCreatedByMe = task.assignerId === user?.id;
-                  const isAssignedToMe =
-                    !isCreatedByMe &&
-                    (task.assigneeId === user?.id ||
-                      taskItems.some((i: any) => i.assigneeId === user?.id));
+                  const assignerName = task.assigner?.name || 'Unknown';
 
-                  const assigneeSummary = isAssignedToMe
-                    ? taskAssignees.find((a) => a.id === user?.id)?.name || user?.fullName || 'Me'
-                    : taskAssignees.length === 0
-                    ? 'Unassigned'
-                    : taskAssignees.length === 1
-                    ? taskAssignees[0].name
-                    : `${taskAssignees[0].name} (+${taskAssignees.length - 1})`;
+                  const isCreator = task.assignerId === user?.id;
+                  const isAssignedToUser =
+                    task.assigneeId === user?.id ||
+                    taskItems.some((i) => i.assigneeId === user?.id);
+                  const hasOtherAssignee =
+                    taskItems.some((i) => i.assigneeId && i.assigneeId !== user?.id) ||
+                    Boolean(task.assigneeId && task.assigneeId !== user?.id);
+                  const wsRelation =
+                    !isCreator && isAssignedToUser
+                      ? { label: 'Assigned to Me', cls: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30' }
+                      : isCreator && hasOtherAssignee
+                      ? { label: 'Assigned by Me', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30' }
+                      : isCreator
+                      ? { label: 'My Task', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30' }
+                      : { label: 'Teammates', cls: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' };
 
                   return (
                     <tr
                       key={task.id}
                       onClick={() => router.push(`/task-board/${task.id}`)}
-                      className={cn(
-                        'cursor-pointer transition-colors',
-                        isCreatedByMe
-                          ? 'border-l-4 border-l-indigo-500 bg-indigo-50/45 dark:bg-indigo-950/20 hover:bg-indigo-100/60 dark:hover:bg-indigo-950/35'
-                          : isAssignedToMe
-                          ? 'border-l-4 border-l-sky-500 bg-sky-50/45 dark:bg-sky-950/20 hover:bg-sky-100/60 dark:hover:bg-sky-950/35'
-                          : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
-                      )}
+                      className="cursor-pointer transition-colors"
                     >
-                      <td className="py-3.5 px-4 min-w-[200px]">
+                      <td className="py-3.5 px-5 min-w-[200px]">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-bold text-[var(--text-primary)] break-words">
+                          <span className="font-semibold text-[var(--tb-text-primary)] break-words">
                             {task.title}
                           </span>
-                          {isCreatedByMe && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30">
-                              Created by me
+                          {Number(task.unreadNotificationCount || 0) > 0 && (
+                            <span
+                              title={`${task.unreadNotificationCount} unread notification${task.unreadNotificationCount === 1 ? '' : 's'}`}
+                              className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-bold bg-rose-600 text-white shrink-0"
+                            >
+                              {task.unreadNotificationCount > 99 ? '99+' : task.unreadNotificationCount}
                             </span>
                           )}
-                          {isAssignedToMe && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-300 border border-sky-200 dark:border-sky-500/30">
-                              Assigned to me
+                          {showAllWorkspace && (
+                            <span
+                              className={cn(
+                                'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border',
+                                wsRelation.cls
+                              )}
+                            >
+                              {wsRelation.label}
                             </span>
                           )}
                         </div>
-                        {(tab === 'reassigned' || task.status === 'REASSIGNED') && task.lastReassignNote && (
+                        {effectiveStatus === 'REASSIGNED' && task.lastReassignNote && (
                           <div className="text-xs text-rose-600 dark:text-rose-400 mt-0.5 line-clamp-1">
                             Note: {task.lastReassignNote}
                           </div>
                         )}
                       </td>
 
-                      <td className="py-3.5 px-4 whitespace-nowrap text-xs font-semibold text-[var(--text-secondary)]">
-                        {visibleRowItems.length > 0 ? `${completedCount}/${visibleRowItems.length} done` : 'No items'}
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <div className="flex items-center gap-2.5">
+                          <div className="tb-progress-track w-16 h-1.5 rounded-full overflow-hidden">
+                            <div
+                              className={cn(
+                                'tb-progress-fill h-full rounded-full transition-all',
+                                pct === 100 && 'tb-progress-done'
+                              )}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <span className="text-xs font-semibold text-[var(--tb-text-secondary)]">
+                            {completedCount}/{totalCount}
+                          </span>
+                        </div>
                       </td>
 
                       <td className="py-3.5 px-4 whitespace-nowrap">
-                        <PriorityBadge priority={task.priority} />
+                        <span
+                          className={cn(
+                            'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border',
+                            PRIORITY_PILL_CLASSES[task.priority] || PRIORITY_PILL_CLASSES.MEDIUM
+                          )}
+                        >
+                          {PRIORITY_LABELS[task.priority] || task.priority}
+                        </span>
                       </td>
 
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <Badge variant={STATUS_VARIANTS[task.status] || 'slate'} size="sm">
-                            {STATUS_LABELS[task.status] || task.status}
-                          </Badge>
+                          <span
+                            className={cn(
+                              'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border',
+                              STATUS_PILL_CLASSES[effectiveStatus] || STATUS_PILL_CLASSES.TO_DO
+                            )}
+                          >
+                            {STATUS_LABELS[effectiveStatus] || effectiveStatus}
+                          </span>
                           {task.reassignCount > 0 && (
-                            <Badge variant="danger" size="sm" className="gap-1">
+                            <span
+                              title={`Reassigned ${task.reassignCount} time${task.reassignCount === 1 ? '' : 's'}`}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30"
+                            >
                               <RotateCcw className="w-2.5 h-2.5" />
                               {task.reassignCount}x
-                            </Badge>
+                            </span>
                           )}
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-4 whitespace-nowrap text-xs font-medium text-[var(--text-primary)]">
-                        {task.assigner?.name || 'Unknown'}
-                      </td>
+                      {showAssignedByCol && (
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <span className="tb-avatar w-7 h-7 rounded-full text-[11px] font-bold inline-flex items-center justify-center shrink-0">
+                              {getInitials(assignerName)}
+                            </span>
+                            <span className="text-xs font-medium text-[var(--tb-text-primary)]">
+                              {assignerName}
+                            </span>
+                          </div>
+                        </td>
+                      )}
 
-                      <td
-                        className="py-3.5 px-4 whitespace-nowrap text-xs font-medium text-[var(--text-primary)]"
-                        title={taskAssignees.map((a) => a.name).join(', ')}
-                      >
-                        {assigneeSummary}
-                      </td>
-
-                      <td className="py-3.5 px-4 whitespace-nowrap text-xs">
-                        <span
-                          className={cn(
-                            'inline-flex items-center gap-1.5 font-medium',
-                            isOverdue ? 'text-rose-600 dark:text-rose-400 font-bold' : 'text-[var(--text-primary)]'
-                          )}
+                      {showAssignedToCol && (
+                        <td
+                          className="py-3.5 px-4 whitespace-nowrap"
+                          title={taskAssignees.map((a) => a.name).join(', ')}
                         >
-                          <Clock className="w-3.5 h-3.5 shrink-0 text-[var(--text-secondary)]" />
-                          {formatTaskDue(dueDate)}
-                        </span>
+                          {taskAssignees.length === 0 ? (
+                            <span className="text-xs text-[var(--tb-text-muted)]">Unassigned</span>
+                          ) : (
+                            <div className="flex items-center">
+                              <div className="flex -space-x-2">
+                                {taskAssignees.slice(0, 2).map((a) => (
+                                  <span
+                                    key={a.id}
+                                    className="tb-avatar w-7 h-7 rounded-full text-[10px] font-bold inline-flex items-center justify-center ring-2 ring-white dark:ring-[#07172F]"
+                                  >
+                                    {getInitials(a.name)}
+                                  </span>
+                                ))}
+                              </div>
+                              {taskAssignees.length > 2 && (
+                                <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[var(--tb-tab-badge-idle-bg)] text-[var(--tb-tab-badge-idle-text)]">
+                                  +{taskAssignees.length - 2}
+                                </span>
+                              )}
+                              {taskAssignees.length === 1 && (
+                                <span className="ml-2 text-xs font-medium text-[var(--tb-text-primary)]">
+                                  {taskAssignees[0].name}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                      )}
+
+                      <td className="py-3.5 px-5 whitespace-nowrap">
+                        <div className="text-xs font-medium text-[var(--tb-text-primary)] inline-flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5 shrink-0 text-[var(--tb-text-muted)]" />
+                          <span>{formatTaskDue(dueDate)}</span>
+                        </div>
+                        <div className={cn('text-[11px] mt-0.5', dueSub.className)}>{dueSub.text}</div>
                       </td>
                     </tr>
                   );
@@ -692,10 +944,167 @@ export default function TaskBoardPage() {
             </table>
           </div>
 
-          <div className="px-4 py-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50 dark:bg-slate-900/40">
-            <span className="text-xs font-medium text-[var(--text-secondary)]">
-              Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, tasks.length)} of {tasks.length}{' '}
-              tasks
+          {/* Mobile Cards View */}
+          <div className="md:hidden divide-y divide-[var(--tb-divider)]">
+            {paginatedTasks.map((task) => {
+              const effectiveStatus = getEffectiveTaskStatus(task, user?.id, isAdmin);
+              const dueDate = new Date(task.dueAt);
+              const dueSub = getDueSubLabel(dueDate, effectiveStatus);
+              const taskItems: any[] = task.items || [];
+              const visibleRowItems =
+                task.assignerId === user?.id || isAdmin
+                  ? taskItems
+                  : taskItems.filter((i) => i.assigneeId === user?.id || !i.assigneeId);
+              const completedCount = visibleRowItems.filter((i) => i.isCompleted).length;
+              const totalCount = visibleRowItems.length;
+              const pct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+              const taskAssignees: any[] = task.assignees?.length
+                ? task.assignees
+                : task.assignee
+                ? [task.assignee]
+                : [];
+              const assignerName = task.assigner?.name || 'Unknown';
+
+              const isCreator = task.assignerId === user?.id;
+              const isAssignedToUser =
+                task.assigneeId === user?.id ||
+                taskItems.some((i) => i.assigneeId === user?.id);
+              const hasOtherAssignee =
+                taskItems.some((i) => i.assigneeId && i.assigneeId !== user?.id) ||
+                Boolean(task.assigneeId && task.assigneeId !== user?.id);
+              const wsRelation =
+                !isCreator && isAssignedToUser
+                  ? { label: 'Assigned to Me', cls: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30' }
+                  : isCreator && hasOtherAssignee
+                  ? { label: 'Assigned by Me', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30' }
+                  : isCreator
+                  ? { label: 'My Task', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30' }
+                  : { label: 'Teammates', cls: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' };
+
+              return (
+                <div
+                  key={task.id}
+                  onClick={() => router.push(`/task-board/${task.id}`)}
+                  className="p-4 space-y-3 cursor-pointer hover:bg-[var(--tb-row-hover)] transition-colors"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                      <span className="font-semibold text-sm text-[var(--tb-text-primary)] break-words">
+                        {task.title}
+                      </span>
+                      {Number(task.unreadNotificationCount || 0) > 0 && (
+                        <span
+                          title={`${task.unreadNotificationCount} unread notification${task.unreadNotificationCount === 1 ? '' : 's'}`}
+                          className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-bold bg-rose-600 text-white shrink-0"
+                        >
+                          {task.unreadNotificationCount > 99 ? '99+' : task.unreadNotificationCount}
+                        </span>
+                      )}
+                      {showAllWorkspace && (
+                        <span
+                          className={cn(
+                            'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border',
+                            wsRelation.cls
+                          )}
+                        >
+                          {wsRelation.label}
+                        </span>
+                      )}
+                    </div>
+                    <span
+                      className={cn(
+                        'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0',
+                        PRIORITY_PILL_CLASSES[task.priority] || PRIORITY_PILL_CLASSES.MEDIUM
+                      )}
+                    >
+                      {PRIORITY_LABELS[task.priority] || task.priority}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={cn(
+                        'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border',
+                        STATUS_PILL_CLASSES[effectiveStatus] || STATUS_PILL_CLASSES.TO_DO
+                      )}
+                    >
+                      {STATUS_LABELS[effectiveStatus] || effectiveStatus}
+                    </span>
+                    {task.reassignCount > 0 && (
+                      <span
+                        title={`Reassigned ${task.reassignCount} time${task.reassignCount === 1 ? '' : 's'}`}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30"
+                      >
+                        <RotateCcw className="w-2.5 h-2.5" />
+                        {task.reassignCount}x
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2.5">
+                    <div className="tb-progress-track flex-1 h-1.5 rounded-full overflow-hidden">
+                      <div
+                        className={cn(
+                          'tb-progress-fill h-full rounded-full transition-all',
+                          pct === 100 && 'tb-progress-done'
+                        )}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <span className="text-xs font-semibold text-[var(--tb-text-secondary)]">
+                      {completedCount}/{totalCount}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1">
+                    {showAssignedByCol ? (
+                      <div className="flex items-center gap-1.5">
+                        <span className="tb-avatar w-6 h-6 rounded-full text-[10px] font-bold inline-flex items-center justify-center">
+                          {getInitials(assignerName)}
+                        </span>
+                        <span className="text-[var(--tb-text-secondary)]">{assignerName}</span>
+                      </div>
+                    ) : showAssignedToCol ? (
+                      <div
+                        className="flex items-center gap-1"
+                        title={taskAssignees.map((a) => a.name).join(', ')}
+                      >
+                        <div className="flex -space-x-1.5">
+                          {taskAssignees.slice(0, 2).map((a) => (
+                            <span
+                              key={a.id}
+                              className="tb-avatar w-6 h-6 rounded-full text-[10px] font-bold inline-flex items-center justify-center ring-2 ring-white dark:ring-[#07172F]"
+                            >
+                              {getInitials(a.name)}
+                            </span>
+                          ))}
+                        </div>
+                        {taskAssignees.length > 2 && (
+                          <span className="text-[10px] font-bold text-[var(--tb-text-secondary)]">
+                            +{taskAssignees.length - 2}
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <span />
+                    )}
+
+                    <div className="text-right">
+                      <div className="text-[11px] font-medium text-[var(--tb-text-primary)]">
+                        {formatTaskDue(dueDate)}
+                      </div>
+                      <div className={cn('text-[10px]', dueSub.className)}>{dueSub.text}</div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="px-5 py-3 border-t border-[var(--tb-divider)] flex flex-wrap items-center justify-between gap-3 bg-[var(--tb-elevated-bg)]">
+            <span className="text-xs font-medium text-[var(--tb-text-secondary)]">
+              Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filteredTasks.length)} of{' '}
+              {filteredTasks.length} tasks
             </span>
 
             <div className="flex items-center gap-2">
@@ -708,7 +1117,7 @@ export default function TaskBoardPage() {
               >
                 Previous
               </Button>
-              <span className="text-xs font-bold text-[var(--text-primary)] px-2 whitespace-nowrap">
+              <span className="text-xs font-bold text-[var(--tb-text-primary)] px-2 whitespace-nowrap">
                 Page {safePage} of {totalPages}
               </span>
               <Button
@@ -722,362 +1131,14 @@ export default function TaskBoardPage() {
               </Button>
             </div>
           </div>
-        </Card>
+        </div>
       )}
 
-      {/* Create Task Popup Modal (tall enough so Due Date/Time fit inside, grows & scrolls with many items) */}
-      <Modal
+      <CreateTaskBoardModal
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
-        title="Create Task"
-        maxWidth="2xl"
-        className="min-h-[560px]"
-      >
-        {loadingMeta ? (
-          <div className="h-72 bg-slate-900/20 dark:bg-slate-800/40 rounded-xl animate-pulse" />
-        ) : (
-          <form onSubmit={handleCreateSubmit} className="flex flex-col min-h-[470px] max-h-[82dvh]">
-            <div className="space-y-4 overflow-y-auto pr-1 flex-1 min-h-0">
-              {formError && (
-                <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-sm text-rose-600 dark:text-rose-400">
-                  {formError}
-                </div>
-              )}
-
-              {/* 2. Task Title */}
-              <div ref={titleContainerRef} className="space-y-1.5">
-                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                  Task Title <span className="text-rose-500">*</span>
-                </label>
-                <div className="relative">
-                  <Input
-                    value={titleInput}
-                    onFocus={() => setTitleDropdownOpen(true)}
-                    onChange={(e) => {
-                      setTitleInput(e.target.value);
-                      setTitleDropdownOpen(true);
-                    }}
-                    placeholder="Type to search existing titles or enter a new title..."
-                  />
-                  <ChevronDown className="w-4 h-4 text-[var(--text-muted)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
-
-                {exactTitleMatch && titleInput.trim() !== exactTitleMatch.title && (
-                  <p className="text-xs text-brand-600 dark:text-brand-400">
-                    Matches existing title: <strong>{exactTitleMatch.title}</strong> (original casing preserved)
-                  </p>
-                )}
-
-                {titleDropdownOpen && (
-                  <div className="w-full max-h-48 overflow-y-auto rounded-xl border border-slate-200 dark:border-[#1E4D7B]/70 bg-white dark:bg-[#071528] shadow-xl p-1.5 space-y-0.5">
-                    {filteredTitles.map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => {
-                          setTitleInput(t.title);
-                          setTitleDropdownOpen(false);
-                        }}
-                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface-hover)] flex items-center justify-between gap-2 transition-colors"
-                      >
-                        <span className="truncate text-[var(--text-primary)]">{t.title}</span>
-                        {normalizeTitle(titleInput) === t.normalizedTitle && (
-                          <Check className="w-4 h-4 text-brand-500 shrink-0" />
-                        )}
-                      </button>
-                    ))}
-                    {titleInput.trim() && !exactTitleMatch && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTitleInput(titleInput.trim().replace(/\s+/g, ' '));
-                          setTitleDropdownOpen(false);
-                        }}
-                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-brand-600 dark:text-brand-400 hover:bg-[var(--surface-hover)] flex items-center gap-2 transition-colors"
-                      >
-                        <Plus className="w-4 h-4 shrink-0" />
-                        <span className="truncate">
-                          Create new title &ldquo;{titleInput.trim().replace(/\s+/g, ' ')}&rdquo;
-                        </span>
-                      </button>
-                    )}
-                    {filteredTitles.length === 0 && !titleInput.trim() && (
-                      <div className="px-3 py-2 text-xs text-[var(--text-muted)]">No titles yet. Type to create one.</div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* 3. Priority, Due Date, Due Time in one row */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                    Priority <span className="text-rose-500">*</span>
-                  </label>
-                  <Select
-                    value={priority}
-                    onChange={(e) => setPriority(e.target.value as any)}
-                    options={[
-                      { label: 'Low', value: 'LOW' },
-                      { label: 'Medium', value: 'MEDIUM' },
-                      { label: 'High', value: 'HIGH' },
-                      { label: 'Urgent', value: 'URGENT' },
-                    ]}
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                    Due Date <span className="text-rose-500">*</span>
-                  </label>
-                  <DatePicker placeholder="Select due date..." value={dueDate} onChange={setDueDate} />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                    Due Time <span className="text-rose-500">*</span>
-                  </label>
-                  <TimePicker placeholder="Select due time..." value={dueTime} onChange={setDueTime} />
-                </div>
-              </div>
-
-              {/* 4. Task Checklist Items: input + "+ Add" button */}
-              <div className="space-y-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                  Task Checklist Items <span className="text-rose-500">*</span>
-                </label>
-                <div className="flex gap-2">
-                  <div className="flex-1 min-w-0">
-                    <Input
-                      value={newItemText}
-                      onChange={(e) => setNewItemText(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          handleAddItem();
-                        }
-                      }}
-                      placeholder="e.g. Login page design"
-                    />
-                  </div>
-                  <Button type="button" variant="secondary" onClick={handleAddItem} icon={<Plus className="w-4 h-4" />}>
-                    Add
-                  </Button>
-                </div>
-
-                {/* 5. Added checklist items (scrollable list) */}
-                {items.length > 0 && (
-                  <div className="space-y-2 max-h-72 overflow-y-auto pr-1 pt-1">
-                    {items.map((item) => {
-                      const isEditing = editingItemId === item.localId;
-                      const isRemarkOpen = openRemarkId === item.localId;
-                      const hasRemark = Boolean(item.remark.trim());
-                      const missingText = showItemErrors && !item.text.trim();
-                      const missingAssignee = showItemErrors && !item.assigneeId;
-
-                      return (
-                        <div
-                          key={item.localId}
-                          className={cn(
-                            'rounded-xl border p-3 space-y-2 bg-[var(--surface-elevated)]',
-                            missingText || missingAssignee
-                              ? 'border-rose-500/60'
-                              : 'border-[var(--border)]'
-                          )}
-                        >
-                          {isEditing ? (
-                            <div className="space-y-2">
-                              <Input
-                                value={editingText}
-                                onChange={(e) => setEditingText(e.target.value)}
-                                placeholder="Checklist item text..."
-                              />
-                              <Textarea
-                                rows={2}
-                                value={editingRemark}
-                                onChange={(e) => setEditingRemark(e.target.value)}
-                                placeholder="Optional remark..."
-                              />
-                              <div className="flex justify-end gap-2">
-                                <Button
-                                  type="button"
-                                  variant="secondary"
-                                  size="sm"
-                                  onClick={() => {
-                                    setEditingItemId(null);
-                                    setEditingText('');
-                                    setEditingRemark('');
-                                  }}
-                                >
-                                  Cancel
-                                </Button>
-                                <Button
-                                  type="button"
-                                  variant="primary"
-                                  size="sm"
-                                  onClick={() => handleSaveEditItem(item.localId)}
-                                >
-                                  Save
-                                </Button>
-                              </div>
-                            </div>
-                          ) : (
-                            <>
-                              {/* Row: Checkbox + text | Remark | Delete | Edit | Assignee */}
-                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                                <div className="flex items-start gap-2.5 flex-1 min-w-0">
-                                  <input
-                                    type="checkbox"
-                                    disabled
-                                    checked={false}
-                                    aria-label="Checklist item checkbox (disabled during creation)"
-                                    className="mt-1 h-4 w-4 rounded border-[var(--border)] opacity-50 cursor-not-allowed shrink-0"
-                                  />
-                                  <span className="text-sm font-medium text-[var(--text-primary)] break-words">
-                                    {item.text}
-                                  </span>
-                                </div>
-
-                                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                                  <button
-                                    type="button"
-                                    onClick={() => setOpenRemarkId(isRemarkOpen ? null : item.localId)}
-                                    className="relative inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition-colors"
-                                  >
-                                    <MessageSquareText className="w-3.5 h-3.5" />
-                                    <span>Remark</span>
-                                    {hasRemark && (
-                                      <span
-                                        className="w-2 h-2 rounded-full bg-brand-500 shrink-0"
-                                        title="Remark saved"
-                                      />
-                                    )}
-                                  </button>
-
-                                  <button
-                                    type="button"
-                                    onClick={() => setDeleteConfirmId(item.localId)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors"
-                                    aria-label="Delete item"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                    <span>Delete</span>
-                                  </button>
-
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setEditingItemId(item.localId);
-                                      setEditingText(item.text);
-                                      setEditingRemark(item.remark);
-                                      setOpenRemarkId(null);
-                                    }}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition-colors"
-                                  >
-                                    <Pencil className="w-3.5 h-3.5" />
-                                    <span>Edit</span>
-                                  </button>
-
-                                  <ItemAssigneePicker
-                                    value={item.assigneeId}
-                                    members={assignees.filter((m) => m.id !== user?.id)}
-                                    hasError={missingAssignee}
-                                    onChange={(aId) =>
-                                      setItems((prev) =>
-                                        prev.map((it) =>
-                                          it.localId === item.localId ? { ...it, assigneeId: aId } : it
-                                        )
-                                      )
-                                    }
-                                  />
-                                </div>
-                              </div>
-
-                              {/* Inline Remark Box */}
-                              {isRemarkOpen && (
-                                <div className="pt-1">
-                                  <Textarea
-                                    rows={2}
-                                    value={item.remark}
-                                    onChange={(e) => {
-                                      const val = e.target.value;
-                                      setItems((prev) =>
-                                        prev.map((it) =>
-                                          it.localId === item.localId ? { ...it, remark: val } : it
-                                        )
-                                      );
-                                    }}
-                                    placeholder="Add a remark for this item..."
-                                  />
-                                </div>
-                              )}
-
-                              {/* Inline Delete Confirmation */}
-                              {deleteConfirmId === item.localId && (
-                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] dark:border-[#7F1D1D] dark:bg-[#3B1418] px-3 py-2.5 text-xs">
-                                  <span className="font-medium text-[#991B1B] dark:text-[#FECACA]">
-                                    Delete this item? This cannot be undone.
-                                  </span>
-                                  <div className="flex items-center justify-end gap-2 shrink-0">
-                                    <button
-                                      type="button"
-                                      disabled={deletingItemId === item.localId}
-                                      onClick={() => setDeleteConfirmId(null)}
-                                      className="inline-flex items-center justify-center px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] active:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                                    >
-                                      Cancel
-                                    </button>
-                                    <button
-                                      type="button"
-                                      disabled={deletingItemId === item.localId}
-                                      onClick={() => {
-                                        if (deletingItemId === item.localId) return;
-                                        setDeletingItemId(item.localId);
-                                        setItems((prev) => prev.filter((it) => it.localId !== item.localId));
-                                        setDeleteConfirmId(null);
-                                        setDeletingItemId(null);
-                                        if (openRemarkId === item.localId) setOpenRemarkId(null);
-                                      }}
-                                      className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] active:bg-[#991B1B] disabled:bg-[#DC2626] disabled:opacity-75 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]/50 text-white text-xs font-semibold transition-colors"
-                                    >
-                                      <Trash2 className="w-3.5 h-3.5 text-white shrink-0" />
-                                      <span className="text-white">
-                                        {deletingItemId === item.localId ? 'Deleting...' : 'Delete'}
-                                      </span>
-                                    </button>
-                                  </div>
-                                </div>
-                              )}
-
-                              {/* Validation Errors under item */}
-                              {(missingText || missingAssignee) && (
-                                <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
-                                  {missingText ? 'Item text is required. ' : ''}
-                                  {missingAssignee ? 'Please select an assignee for this item.' : ''}
-                                </p>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* 6. Cancel and Create Task, bottom right (always visible) */}
-            <div className="pt-4 mt-3 border-t border-[var(--border)] flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 shrink-0">
-              <Button type="button" variant="secondary" onClick={() => setIsCreateOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" variant="primary" isLoading={submitting}>
-                Create Task
-              </Button>
-            </div>
-          </form>
-        )}
-      </Modal>
+        onCreated={loadTasks}
+      />
     </div>
   );
 }

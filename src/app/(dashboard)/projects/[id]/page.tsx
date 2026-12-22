@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { StatusBadge, PriorityBadge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
+import { CreateTaskBoardModal } from '@/components/task-board/CreateTaskBoardModal';
 import { useToast } from '@/components/ui/Toast';
 import { formatDate, getInitials } from '@/lib/utils';
 import Link from 'next/link';
@@ -39,6 +40,7 @@ export default function ProjectDetailsPage() {
 
   // Manage Members modal
   const [isMemberModalOpen, setIsMemberModalOpen] = useState(false);
+  const [isAssignTaskOpen, setIsAssignTaskOpen] = useState(false);
   const [allUsers, setAllUsers] = useState<any[]>([]);
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
   const [savingMembers, setSavingMembers] = useState(false);
@@ -218,11 +220,14 @@ export default function ProjectDetailsPage() {
               Project Tasks ({project.tasks?.length || 0})
             </h3>
             {(isAdmin || (isSupervisor && (project.creatorId === user?.id || project.ownerId === user?.id))) && (
-              <Link href={`/tasks?create=true&projectId=${id}`}>
-                <Button variant="primary" size="sm" icon={<Plus className="w-3.5 h-3.5" />}>
-                  Assign Task
-                </Button>
-              </Link>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => setIsAssignTaskOpen(true)}
+                icon={<Plus className="w-3.5 h-3.5" />}
+              >
+                Assign Task
+              </Button>
             )}
           </div>
 
@@ -236,12 +241,13 @@ export default function ProjectDetailsPage() {
                 <Card
                   key={task.id}
                   hoverEffect
-                  onClick={() => router.push(`/tasks/${task.id}`)}
+                  onClick={() => router.push(task.isTaskBoard ? `/task-board/${task.id}` : `/tasks/${task.id}`)}
                   className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer hover:border-brand-500/50 transition"
                 >
                   <div className="flex-1 min-w-0">
                     <Link
-                      href={`/tasks/${task.id}`}
+                      href={task.isTaskBoard ? `/task-board/${task.id}` : `/tasks/${task.id}`}
+                      onClick={(e) => e.stopPropagation()}
                       className="text-sm font-semibold text-[#021024] dark:text-white hover:text-brand-500 dark:hover:text-brand-300 transition truncate block"
                     >
                       {task.title}
@@ -380,6 +386,12 @@ export default function ProjectDetailsPage() {
           </div>
         </div>
       </Modal>
+      <CreateTaskBoardModal
+        isOpen={isAssignTaskOpen}
+        onClose={() => setIsAssignTaskOpen(false)}
+        defaultProjectId={id}
+        onCreated={fetchProjectDetails}
+      />
     </div>
   );
 }

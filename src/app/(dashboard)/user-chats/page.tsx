@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
+import { openProxiedDocument } from '@/lib/fileProxy';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
@@ -940,7 +941,18 @@ export default function UserChatsAuditPage() {
                               )}
 
                               {(attachment.type === 'pdf' || attachment.type === 'file') && (
-                                <div className="flex items-center gap-2.5 p-2 rounded-md bg-black/[0.04] dark:bg-black/20 max-w-xs">
+                                <div
+                                  onClick={() => {
+                                    openProxiedDocument(
+                                      attachment.url,
+                                      attachment.name,
+                                      attachment.mime
+                                    ).catch((err: any) =>
+                                      toastError(err?.message || 'Failed to open document')
+                                    );
+                                  }}
+                                  className="flex items-center gap-2.5 p-2 rounded-md bg-black/[0.04] dark:bg-black/20 max-w-xs cursor-pointer hover:opacity-90 transition"
+                                >
                                   <div className="w-8 h-8 rounded-md flex items-center justify-center shrink-0 bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-300">
                                     {attachment.type === 'pdf' ? (
                                       <FileText className="w-4 h-4 text-rose-500" />

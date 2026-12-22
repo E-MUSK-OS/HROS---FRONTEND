@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useSocket } from '@/context/SocketContext';
 import { api } from '@/lib/api';
+import { openProxiedDocument } from '@/lib/fileProxy';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input, Textarea, Select } from '@/components/ui/Input';
@@ -49,7 +50,7 @@ const STATUS_VARIANTS: Record<string, 'slate' | 'info' | 'warning' | 'danger' | 
   COMPLETED: 'success',
 };
 
-const ALL_STATUSES = ['TO_DO', 'IN_PROGRESS', 'REVIEW', 'REASSIGNED', 'COMPLETED'] as const;
+const ALL_STATUSES = ['TO_DO', 'IN_PROGRESS', 'REVIEW', 'COMPLETED'] as const;
 const ASSIGNEE_STATUSES = ['TO_DO', 'IN_PROGRESS', 'REVIEW'] as const;
 
 export default function TaskBoardDetailPage() {
@@ -111,6 +112,9 @@ export default function TaskBoardDetailPage() {
   >([]);
   const [uploadingReportImg, setUploadingReportImg] = useState(false);
   const [submittingReport, setSubmittingReport] = useState(false);
+  const [editingReportId, setEditingReportId] = useState<string | null>(null);
+  const [confirmDeleteReportId, setConfirmDeleteReportId] = useState<string | null>(null);
+  const [deletingReport, setDeletingReport] = useState(false);
 
   const loadData = useCallback(async () => {
     if (!id || isSuperAdmin) return;
@@ -120,8 +124,7 @@ export default function TaskBoardDetailPage() {
         api.taskBoard.assignees(),
       ]);
       setTask(t);
-      const rawMembers = Array.isArray(assigneesRes) ? assigneesRes : [];
-      const members = rawMembers.filter((m: any) => m.id !== user?.id);
+      const members = Array.isArray(assigneesRes) ? assigneesRes : [];
       setAssignees(members);
 
       setEditPriority(t.priority);
@@ -187,7 +190,6 @@ export default function TaskBoardDetailPage() {
 
   const handleConfirmReassign = async (e: React.FormEvent) => {
     e.preventDefault();
-    const isPastDue = new Date(task.dueAt).getTime() <= Date.now();
     let dueAtIso: string | undefined;
 
     if (reassignDueDate || reassignDueTime) {
@@ -201,9 +203,13 @@ export default function TaskBoardDetailPage() {
         return;
       }
       dueAtIso = d.toISOString();
-    } else if (isPastDue) {
-      addToast('Due date has passed. Please set a new future due date and time.', 'error');
-      return;
+    } else {
+      const todayEnd = new Date();
+      todayEnd.setHours(23, 59, 0, 0);
+      if (todayEnd.getTime() <= Date.now()) {
+        todayEnd.setTime(Date.now() + 30 * 60 * 1000);
+      }
+      dueAtIso = todayEnd.toISOString();
     }
 
     if (reassignTargetItem) {
@@ -280,7 +286,19 @@ export default function TaskBoardDetailPage() {
   // Assignees only see their own assigned items; Creator sees all items
   const visibleItems = isAssigner ? items : myItems;
   const allMyItemsDone = myItems.length > 0 && myItems.every((it: any) => it.isCompleted);
-  const isPastDue = task.status !== 'COMPLETED' && new Date(task.dueAt).getTime() <= Date.now();
+  const effectiveStatus = (() => {
+    if (isAssigner || myItems.length === 0) return task.status;
+    const statuses = myItems.map((it: any) => it.status || (it.isCompleted ? 'COMPLETED' : 'TO_DO'));
+    if (statuses.some((s: string) => s === 'REASSIGNED')) return 'REASSIGNED';
+    if (statuses.every((s: string) => s === 'COMPLETED')) return 'COMPLETED';
+    if (statuses.every((s: string) => s === 'REVIEW' || s === 'COMPLETED')) return 'REVIEW';
+    if (Array.isArray(task.reportedByUserIds) && user?.id && task.reportedByUserIds.includes(user.id)) {
+      return 'REVIEW';
+    }
+    if (statuses.every((s: string) => s === 'TO_DO')) return 'TO_DO';
+    return 'IN_PROGRESS';
+  })();
+  const isPastDue = effectiveStatus !== 'COMPLETED' && new Date(task.dueAt).getTime() <= Date.now();
   const statusOptions = isAssigner ? ALL_STATUSES : ASSIGNEE_STATUSES;
   const taskAssignees: any[] = task.assignees?.length ? task.assignees : task.assignee ? [task.assignee] : [];
   const visibleAssignees = isAssigner
@@ -288,7 +306,7 @@ export default function TaskBoardDetailPage() {
     : taskAssignees.filter((a) => a.id === user?.id);
 
   return (
-    <div className="space-y-6 w-full">
+    <div className="tb-scope space-y-6 w-full">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button
           variant="secondary"
@@ -320,8 +338,8 @@ export default function TaskBoardDetailPage() {
             </h1>
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <PriorityBadge priority={task.priority} />
-              <Badge variant={STATUS_VARIANTS[task.status] || 'slate'} size="sm">
-                {STATUS_LABELS[task.status] || task.status}
+              <Badge variant={STATUS_VARIANTS[effectiveStatus] || 'slate'} size="sm">
+                {STATUS_LABELS[effectiveStatus] || effectiveStatus}
               </Badge>
               {task.reassignCount > 0 && (
                 <Badge variant="danger" size="sm">
@@ -367,12 +385,13 @@ export default function TaskBoardDetailPage() {
 
           {(isAssigner || isAssignee) && (
             <div className="flex flex-wrap items-center gap-2 shrink-0">
-              {isAssignee && (
+              {isAssignee && effectiveStatus !== 'COMPLETED' && (
                 <Button
                   variant="secondary"
                   size="sm"
                   disabled={busy}
                   onClick={() => {
+                    setEditingReportId(null);
                     setReportSummary('');
                     setReportImages([]);
                     setReportOpen(true);
@@ -383,7 +402,7 @@ export default function TaskBoardDetailPage() {
                 </Button>
               )}
 
-              {isAssignee && myItems.some((it: any) => it.status === 'TO_DO' || it.status === 'REASSIGNED') && (
+              {isAssignee && myItems.some((it: any) => it.status === 'TO_DO') && (
                 <Button
                   variant="primary"
                   size="sm"
@@ -396,7 +415,7 @@ export default function TaskBoardDetailPage() {
               )}
 
               {isAssignee &&
-                myItems.some((it: any) => it.status !== 'REVIEW' && it.status !== 'COMPLETED') && (
+                myItems.some((it: any) => it.status !== 'COMPLETED') && (
                   <Button
                     variant="primary"
                     size="sm"
@@ -425,13 +444,31 @@ export default function TaskBoardDetailPage() {
 
               <div className="w-40">
                 <Select
-                  value={task.status}
-                  disabled={busy}
-                  onChange={(e) => runUpdate({ status: e.target.value }, 'Status updated')}
-                  options={statusOptions.map((st) => ({
-                    label: STATUS_LABELS[st],
-                    value: st,
-                  }))}
+                  value={effectiveStatus}
+                  disabled={busy || (!isAssigner && effectiveStatus === 'COMPLETED')}
+                  onChange={(e) => {
+                    const nextSt = e.target.value;
+                    const relevantItems = isAssigner ? items : myItems;
+                    const allRelevantTicked =
+                      relevantItems.length > 0 && relevantItems.every((it: any) => it.isCompleted);
+                    if ((nextSt === 'REVIEW' || nextSt === 'COMPLETED') && !allRelevantTicked) {
+                      addToast('All checklist items must be ticked before marking as Review or Completed', 'error');
+                      return;
+                    }
+                    runUpdate({ status: nextSt }, 'Status updated');
+                  }}
+                  options={[
+                    ...(effectiveStatus === 'REASSIGNED' && !(statusOptions as readonly string[]).includes('REASSIGNED')
+                      ? [{ label: STATUS_LABELS.REASSIGNED, value: 'REASSIGNED' }]
+                      : []),
+                    ...(effectiveStatus === 'COMPLETED' && !(statusOptions as readonly string[]).includes('COMPLETED')
+                      ? [{ label: STATUS_LABELS.COMPLETED, value: 'COMPLETED' }]
+                      : []),
+                    ...statusOptions.map((st) => ({
+                      label: STATUS_LABELS[st],
+                      value: st,
+                    })),
+                  ]}
                 />
               </div>
             </div>
@@ -491,18 +528,28 @@ export default function TaskBoardDetailPage() {
                     <div className="flex items-start gap-2.5 flex-1 min-w-0">
                       <button
                         type="button"
-                        disabled={!isItemOwner || itemStatus === 'TO_DO' || busy}
+                        disabled={
+                          !isItemOwner ||
+                          itemStatus === 'TO_DO' ||
+                          itemStatus === 'COMPLETED' ||
+                          busy
+                        }
                         title={
                           !isItemOwner
                             ? `Only ${item.assignee?.name || 'this item’s assignee'} can tick this item`
                             : itemStatus === 'TO_DO'
-                            ? 'Click Start before checking off this item'
+                            ? 'Click Start My Items before checking off this item'
+                            : itemStatus === 'COMPLETED'
+                            ? 'Completed items are locked'
                             : 'Toggle completion'
                         }
                         onClick={() => runUpdate({ toggleItemId: item.id })}
                         className={cn(
                           'shrink-0 mt-0.5',
-                          (!isItemOwner || itemStatus === 'TO_DO') && 'opacity-50 cursor-not-allowed'
+                          (!isItemOwner ||
+                            itemStatus === 'TO_DO' ||
+                            itemStatus === 'COMPLETED') &&
+                            'opacity-60 cursor-not-allowed'
                         )}
                       >
                         {item.isCompleted ? (
@@ -602,59 +649,39 @@ export default function TaskBoardDetailPage() {
                           </Badge>
                         )}
 
-                        {isItemOwner && (itemStatus === 'TO_DO' || itemStatus === 'REASSIGNED') && (
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            size="sm"
-                            disabled={busy}
-                            onClick={() => runUpdate({ itemAction: { itemId: item.id, action: 'START' } })}
-                          >
-                            Start
-                          </Button>
-                        )}
-
-                        {isItemOwner && itemStatus === 'IN_PROGRESS' && (
+                        {isAssigner && (itemStatus === 'REVIEW' || itemStatus === 'COMPLETED') && !item.approvedAt && (
                           <Button
                             type="button"
                             variant="primary"
                             size="sm"
                             disabled={busy}
-                            onClick={() => {
-                              setCompleteTargetItem(item);
-                              setCompleteConfirmOpen(true);
-                            }}
-                          >
-                            Mark Complete
-                          </Button>
-                        )}
-
-                        {isAssigner && itemStatus === 'REVIEW' && (
-                          <Button
-                            type="button"
-                            variant="primary"
-                            size="sm"
-                            disabled={busy}
-                            onClick={() => runUpdate({ itemAction: { itemId: item.id, action: 'APPROVE' } })}
+                            onClick={() => runUpdate({ itemAction: { itemId: item.id, action: 'APPROVE' } }, 'Item approved')}
+                            icon={<CheckCircle2 className="w-3.5 h-3.5" />}
                           >
                             Approve
                           </Button>
                         )}
-
-                        {isAssigner && (itemStatus === 'REVIEW' || itemStatus === 'COMPLETED') && (
-                          <Button
-                            type="button"
-                            variant="danger"
-                            size="sm"
-                            disabled={busy}
-                            onClick={() => openReassignModal(item)}
-                          >
-                            Reassign
-                          </Button>
+                        {item.approvedAt && (
+                          <Badge variant="success" size="sm" className="gap-1">
+                            <CheckCircle2 className="w-3 h-3" />
+                            Approved
+                          </Badge>
                         )}
 
                         {isAssigner && (
                           <>
+                            {item.isCompleted && (
+                              <Button
+                                type="button"
+                                variant="danger"
+                                size="sm"
+                                disabled={busy}
+                                onClick={() => openReassignModal(item)}
+                                icon={<RotateCcw className="w-3.5 h-3.5" />}
+                              >
+                                Reassign
+                              </Button>
+                            )}
                             <button
                               type="button"
                               onClick={() => {
@@ -763,6 +790,8 @@ export default function TaskBoardDetailPage() {
             <div className="space-y-2.5">
               {(task.reports || []).map((rep: any) => {
                 const imgs = Array.isArray(rep.attachments) ? rep.attachments : [];
+                const canModifyReport = rep.submitterId === user?.id && task.status !== 'COMPLETED';
+                const isConfirmingDelete = confirmDeleteReportId === rep.id;
                 return (
                   <div
                     key={rep.id}
@@ -772,31 +801,132 @@ export default function TaskBoardDetailPage() {
                       <span className="font-bold text-[var(--text-primary)]">
                         {rep.submitter?.name || 'Teammate'}
                       </span>
-                      <span className="text-[var(--text-secondary)]">
-                        {new Date(rep.createdAt).toLocaleString()}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[var(--text-secondary)]">
+                          {new Date(rep.createdAt).toLocaleString()}
+                        </span>
+                        {canModifyReport && !isConfirmingDelete && (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingReportId(rep.id);
+                                setReportSummary(rep.summary || '');
+                                setReportImages(
+                                  imgs.map((a: any) => ({
+                                    fileUrl: a.fileUrl,
+                                    fileName: a.fileName || 'Attachment',
+                                    fileSize: Number(a.fileSize || 0),
+                                    mimeType: a.mimeType || '',
+                                  }))
+                                );
+                                setReportOpen(true);
+                              }}
+                              className="p-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition-colors"
+                              title="Edit report"
+                              aria-label="Edit report"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteReportId(rep.id)}
+                              className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors"
+                              title="Delete report"
+                              aria-label="Delete report"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
+                    {isConfirmingDelete && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#FECACA] dark:border-[#7F1D1D] bg-[#FEF2F2] dark:bg-[#3B1418] px-3 py-2 text-xs">
+                        <span className="font-medium text-[#991B1B] dark:text-[#FECACA]">
+                          Delete this report? This cannot be undone.
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={deletingReport}
+                            onClick={() => setConfirmDeleteReportId(null)}
+                            className="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] hover:bg-[var(--surface-hover)] font-medium disabled:opacity-50"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            disabled={deletingReport}
+                            onClick={async () => {
+                              setDeletingReport(true);
+                              try {
+                                await api.taskBoard.deleteReport(id, rep.id);
+                                addToast('Report deleted', 'success');
+                                setConfirmDeleteReportId(null);
+                                await loadData();
+                              } catch (err: any) {
+                                addToast(err?.message || 'Failed to delete report', 'error');
+                              } finally {
+                                setDeletingReport(false);
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#DC2626] hover:bg-[#B91C1C] text-white font-semibold disabled:opacity-60"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            {deletingReport ? 'Deleting...' : 'Delete'}
+                          </button>
+                        </div>
+                      </div>
+                    )}
                     <p className="text-sm text-[var(--text-primary)] whitespace-pre-wrap break-words">
                       {rep.summary}
                     </p>
                     {imgs.length > 0 && (
                       <div className="flex flex-wrap gap-2 pt-1">
-                        {imgs.map((img: any, idx: number) => (
-                          <a
-                            key={idx}
-                            href={img.fileUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="block w-20 h-20 rounded-lg overflow-hidden border border-[var(--border)] hover:opacity-90 transition"
-                            title={img.fileName || 'View image'}
-                          >
-                            <img
-                              src={img.fileUrl}
-                              alt={img.fileName || 'Report attachment'}
-                              className="w-full h-full object-cover"
-                            />
-                          </a>
-                        ))}
+                        {imgs.map((img: any, idx: number) => {
+                          const isImg =
+                            img.mimeType?.startsWith('image/') ||
+                            /\.(png|jpe?g|gif|webp|svg)$/i.test(img.fileName || '');
+                          if (isImg) {
+                            return (
+                              <a
+                                key={idx}
+                                href={img.fileUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="block w-20 h-20 rounded-lg overflow-hidden border border-[var(--border)] hover:opacity-90 transition"
+                                title={img.fileName || 'View image'}
+                              >
+                                <img
+                                  src={img.fileUrl}
+                                  alt={img.fileName || 'Report attachment'}
+                                  className="w-full h-full object-cover"
+                                />
+                              </a>
+                            );
+                          }
+                          return (
+                            <button
+                              key={idx}
+                              type="button"
+                              onClick={() =>
+                                openProxiedDocument(
+                                  img.fileUrl,
+                                  img.fileName || 'Document.pdf',
+                                  img.mimeType
+                                ).catch((err: any) =>
+                                  addToast(err?.message || 'Failed to open document', 'error')
+                                )
+                              }
+                              className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-xs font-semibold text-[var(--text-primary)] transition cursor-pointer"
+                              title={img.fileName || 'Open document'}
+                            >
+                              <FileText className="w-4 h-4 text-rose-500 shrink-0" />
+                              <span className="max-w-[180px] truncate">{img.fileName || 'Document'}</span>
+                            </button>
+                          );
+                        })}
                       </div>
                     )}
                   </div>
@@ -1100,11 +1230,14 @@ export default function TaskBoardDetailPage() {
         </form>
       </Modal>
 
-      {/* Submit Report Modal */}
+      {/* Submit / Edit Report Modal */}
       <Modal
         isOpen={reportOpen}
-        onClose={() => setReportOpen(false)}
-        title={`Submit Report: ${task.title}`}
+        onClose={() => {
+          setReportOpen(false);
+          setEditingReportId(null);
+        }}
+        title={editingReportId ? `Edit Report: ${task.title}` : `Submit Report: ${task.title}`}
         maxWidth="md"
       >
         <form
@@ -1116,15 +1249,24 @@ export default function TaskBoardDetailPage() {
             }
             setSubmittingReport(true);
             try {
-              await api.taskBoard.submitReport(id, {
-                summary: reportSummary.trim(),
-                attachments: reportImages,
-              });
-              addToast('Report submitted to assigner', 'success');
+              if (editingReportId) {
+                await api.taskBoard.updateReport(id, editingReportId, {
+                  summary: reportSummary.trim(),
+                  attachments: reportImages,
+                });
+                addToast('Report updated', 'success');
+              } else {
+                await api.taskBoard.submitReport(id, {
+                  summary: reportSummary.trim(),
+                  attachments: reportImages,
+                });
+                addToast('Report submitted to assigner', 'success');
+              }
               setReportOpen(false);
+              setEditingReportId(null);
               await loadData();
             } catch (err: any) {
-              addToast(err?.message || 'Failed to submit report', 'error');
+              addToast(err?.message || (editingReportId ? 'Failed to update report' : 'Failed to submit report'), 'error');
             } finally {
               setSubmittingReport(false);
             }
@@ -1183,28 +1325,59 @@ export default function TaskBoardDetailPage() {
 
             {reportImages.length > 0 && (
               <div className="flex flex-wrap gap-2 pt-1">
-                {reportImages.map((img, idx) => (
-                  <div
-                    key={idx}
-                    className="relative w-20 h-20 rounded-lg overflow-hidden border border-[var(--border)]"
-                  >
-                    <img src={img.fileUrl} alt={img.fileName} className="w-full h-full object-cover" />
-                    <button
-                      type="button"
-                      onClick={() => setReportImages((prev) => prev.filter((_, i) => i !== idx))}
-                      className="absolute top-1 right-1 p-0.5 rounded-full bg-black/70 text-white hover:bg-rose-600"
-                      aria-label="Remove image"
+                {reportImages.map((img, idx) => {
+                  const isImage =
+                    (img.mimeType || '').startsWith('image/') ||
+                    /\.(png|jpe?g|gif|webp|svg)$/i.test(img.fileName || img.fileUrl || '');
+                  if (isImage) {
+                    return (
+                      <div
+                        key={idx}
+                        className="relative w-20 h-20 rounded-lg overflow-hidden border border-[var(--border)]"
+                      >
+                        <img src={img.fileUrl} alt={img.fileName} className="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => setReportImages((prev) => prev.filter((_, i) => i !== idx))}
+                          className="absolute top-1 right-1 p-0.5 rounded-full bg-black/70 text-white hover:bg-rose-600"
+                          aria-label="Remove attachment"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    );
+                  }
+                  return (
+                    <div
+                      key={idx}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-elevated)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] max-w-full"
                     >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                ))}
+                      <FileText className="w-3.5 h-3.5 shrink-0 text-[var(--primary)]" />
+                      <span className="truncate max-w-[160px]">{img.fileName}</span>
+                      <button
+                        type="button"
+                        onClick={() => setReportImages((prev) => prev.filter((_, i) => i !== idx))}
+                        className="p-0.5 rounded-full hover:bg-rose-500/15 text-[var(--text-secondary)] hover:text-rose-600"
+                        aria-label="Remove attachment"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="secondary" onClick={() => setReportOpen(false)}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setReportOpen(false);
+                setEditingReportId(null);
+              }}
+            >
               Cancel
             </Button>
             <Button
@@ -1213,7 +1386,7 @@ export default function TaskBoardDetailPage() {
               isLoading={submittingReport}
               disabled={uploadingReportImg}
             >
-              Submit Report
+              {editingReportId ? 'Save Changes' : 'Submit Report'}
             </Button>
           </div>
         </form>
@@ -1222,35 +1395,115 @@ export default function TaskBoardDetailPage() {
       {/* Mark Complete Confirmation Modal */}
       <Modal
         isOpen={completeConfirmOpen}
-        onClose={() => setCompleteConfirmOpen(false)}
-        title={`Complete: ${task.title}`}
-        maxWidth="sm"
-        className="!max-w-md"
+        onClose={() => {
+          if (!busy) setCompleteConfirmOpen(false);
+        }}
+        title="Complete task"
+        hideHeader
+        disableClose={busy}
+        className="!w-[calc(100vw-32px)] sm:!w-[560px] !max-w-[560px] !h-auto sm:!min-h-0 max-h-[90dvh] !p-0 overflow-hidden bg-white dark:bg-[#07172F] border border-[#DCE6F2] dark:border-[#17345C]"
       >
-        <div className="space-y-4">
-          <p className="text-sm text-[var(--text-primary)]">
-            Are you sure that your work on {completeTargetItem ? 'this checklist item' : 'these checklist items'} for{' '}
-            <strong>{task.title}</strong> is done?
-          </p>
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-3 space-y-1.5 max-h-44 overflow-y-auto">
-            {(completeTargetItem
-              ? [completeTargetItem]
-              : myItems.filter((it: any) => it.status !== 'REVIEW' && it.status !== 'COMPLETED')
-            ).map((it: any) => (
-              <div key={it.id} className="flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
-                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                <span className="break-words">{it.text}</span>
+        <div className="flex flex-col max-h-[90dvh] min-h-0">
+          {/* Header */}
+          <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-[#E2E8F0] dark:border-[#17345C] shrink-0">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-10 h-10 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-5 h-5" />
+              </span>
+              <div className="min-w-0">
+                <h3 className="text-base sm:text-lg font-extrabold text-[#0F172A] dark:text-[#F8FAFC] leading-tight">
+                  Complete task
+                </h3>
+                <p className="text-xs sm:text-sm font-medium text-[#475569] dark:text-[#94A3B8] truncate mt-0.5">
+                  {task.title}
+                </p>
               </div>
-            ))}
+            </div>
+
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setCompleteConfirmOpen(false)}
+              aria-label="Close modal"
+              className="w-9 h-9 rounded-xl flex items-center justify-center text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
-          <div className="flex justify-end gap-2 pt-1">
-            <Button type="button" variant="secondary" onClick={() => setCompleteConfirmOpen(false)}>
+
+          {/* Body */}
+          <div className="flex-1 min-h-0 flex flex-col gap-3.5 px-5 py-4 overflow-hidden">
+            <p className="text-sm font-medium text-[#0F172A] dark:text-[#F8FAFC] shrink-0">
+              Have you finished your work on these checklist items?
+            </p>
+
+            {/* 3 equal meta boxes */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 shrink-0">
+              <div className="rounded-xl border border-[#E2E8F0] dark:border-[#17345C] bg-[#F8FAFC] dark:bg-[#0C2140] px-3 py-2.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+                  Priority
+                </div>
+                <div className="mt-1">
+                  <PriorityBadge priority={task.priority} />
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-[#E2E8F0] dark:border-[#17345C] bg-[#F8FAFC] dark:bg-[#0C2140] px-3 py-2.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+                  Due date
+                </div>
+                <div className="text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] mt-1 truncate">
+                  {new Date(task.dueAt).toLocaleDateString('en-GB', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric',
+                  })}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-[#E2E8F0] dark:border-[#17345C] bg-[#F8FAFC] dark:bg-[#0C2140] px-3 py-2.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+                  Assigned by
+                </div>
+                <div className="text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] mt-1 truncate">
+                  {task.assigner?.name || 'Unknown'}
+                </div>
+              </div>
+            </div>
+
+            {/* Checklist sized to content, scrolls if many items */}
+            <div className="max-h-[260px] rounded-xl border border-[#E2E8F0] dark:border-[#17345C] bg-[#F8FAFC] dark:bg-[#0C2140] overflow-y-auto divide-y divide-[#E2E8F0] dark:divide-[#17345C]">
+              {(completeTargetItem
+                ? [completeTargetItem]
+                : myItems.filter((it: any) => it.status !== 'COMPLETED')
+              ).map((it: any) => (
+                <div
+                  key={it.id}
+                  className="px-3.5 py-2.5 flex items-center gap-2.5 text-sm font-medium text-[#0F172A] dark:text-[#F8FAFC]"
+                >
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                  <span className="break-words">{it.text}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Footer */}
+          <div className="px-5 py-3.5 border-t border-[#E2E8F0] dark:border-[#17345C] flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 shrink-0">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => setCompleteConfirmOpen(false)}
+              className="w-full sm:w-auto h-10"
+            >
               Cancel
             </Button>
             <Button
               type="button"
               variant="primary"
               isLoading={busy}
+              disabled={busy}
               onClick={async () => {
                 const ok = completeTargetItem
                   ? await runUpdate(
@@ -1260,6 +1513,7 @@ export default function TaskBoardDetailPage() {
                   : await runUpdate({ action: 'MARK_COMPLETE' }, 'Marked your items for review');
                 if (ok) setCompleteConfirmOpen(false);
               }}
+              className="w-full sm:w-auto h-10 !bg-[#0B2545] hover:!bg-[#133666] dark:!bg-brand-600 dark:hover:!bg-brand-500"
             >
               Confirm &amp; Complete
             </Button>

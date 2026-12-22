@@ -87,8 +87,8 @@ export default function TasksPage() {
   const fetchTasks = async (silent = false) => {
     try {
       if (!silent) setLoading(true);
-      const mapTbStatus = (s: string, done: boolean) => {
-        if (s === 'COMPLETED' || done) return 'COMPLETED';
+      const mapTbStatus = (s: string) => {
+        if (s === 'COMPLETED') return 'COMPLETED';
         if (s === 'IN_PROGRESS') return 'IN_PROGRESS';
         if (s === 'REVIEW') return 'IN_REVIEW';
         return 'TODO';
@@ -136,35 +136,70 @@ export default function TasksPage() {
       const tbMappedCards: any[] = [];
       for (const tbTask of tbTaskMap.values()) {
         const isCreator = tbTask.assignerId === user?.id;
+        const groupedByAssignee = new Map<string, any[]>();
+
         for (const item of tbTask.items || []) {
-          const isItemAssignee = item.assigneeId === user?.id || (!item.assigneeId && tbTask.assigneeId === user?.id);
+          const itemAssigneeId = item.assigneeId || tbTask.assigneeId || '';
+          const isItemAssignee = itemAssigneeId === user?.id;
           if (!isAdmin && !isCreator && !isItemAssignee) continue;
 
-          const mappedStatus = mapTbStatus(item.status || (item.isCompleted ? 'COMPLETED' : 'TO_DO'), item.isCompleted);
+          const groupKey = itemAssigneeId || 'unassigned';
+          const list = groupedByAssignee.get(groupKey) || [];
+          list.push(item);
+          groupedByAssignee.set(groupKey, list);
+        }
+
+        for (const [groupAssigneeId, groupItems] of groupedByAssignee.entries()) {
+          const itemStatuses = groupItems.map((it) => it.status || (it.isCompleted ? 'COMPLETED' : 'TO_DO'));
+          let groupRawStatus = 'TO_DO';
+          if (itemStatuses.every((s) => s === 'COMPLETED')) groupRawStatus = 'COMPLETED';
+          else if (itemStatuses.every((s) => s === 'REVIEW' || s === 'COMPLETED')) groupRawStatus = 'REVIEW';
+          else if (itemStatuses.every((s) => s === 'TO_DO')) groupRawStatus = 'TO_DO';
+          else groupRawStatus = 'IN_PROGRESS';
+
+          if (
+            groupRawStatus === 'IN_PROGRESS' &&
+            Array.isArray(tbTask.reportedByUserIds) &&
+            tbTask.reportedByUserIds.includes(groupAssigneeId)
+          ) {
+            groupRawStatus = 'REVIEW';
+          }
+
+          const allCompleted = groupRawStatus === 'COMPLETED';
+          const mappedStatus = mapTbStatus(groupRawStatus);
           if (statusFilter && mappedStatus !== statusFilter) continue;
           if (tbStatusParam && statusFilter && mappedStatus !== statusFilter) continue;
 
+          const completedCnt = groupItems.filter((it) => it.isCompleted).length;
+          const firstItem = groupItems[0];
+          const groupAssignee = firstItem?.assignee || tbTask.assignee;
+
           tbMappedCards.push({
-            id: `tb:${tbTask.id}:${item.id}`,
+            id: `tb:${tbTask.id}:${groupAssigneeId}`,
             isTaskBoardItem: true,
             taskBoardId: tbTask.id,
-            taskBoardItemId: item.id,
-            title: `${tbTask.title} — ${item.text}`,
-            description: item.remark || item.description || '',
+            taskBoardItemIds: groupItems.map((it) => it.id),
+            taskBoardItemId: firstItem?.id,
+            title: tbTask.title,
+            description: groupItems.map((it) => it.remark || it.description).filter(Boolean).join(' • '),
             status: mappedStatus,
             priority: tbTask.priority,
-            progress: item.isCompleted ? 100 : 0,
-            startedAt: item.status && item.status !== 'TO_DO' ? item.updatedAt || tbTask.createdAt : null,
+            progress: groupItems.length > 0 ? Math.round((completedCnt / groupItems.length) * 100) : 0,
+            startedAt: groupRawStatus !== 'TO_DO' ? firstItem?.updatedAt || tbTask.createdAt : null,
             dueDate: tbTask.dueAt,
-            completedAt: item.completedAt || null,
+            completedAt: allCompleted ? firstItem?.completedAt || null : null,
             createdAt: tbTask.createdAt,
-            updatedAt: item.updatedAt || tbTask.updatedAt,
+            updatedAt: tbTask.updatedAt,
             creatorId: tbTask.assignerId,
             creator: tbTask.assigner,
-            assigneeId: item.assigneeId || tbTask.assigneeId,
-            assignee: item.assignee || tbTask.assignee,
-            project: null,
-            checklists: [{ id: item.id, title: item.text, isCompleted: item.isCompleted }],
+            assigneeId: groupAssigneeId,
+            assignee: groupAssignee,
+            project: tbTask.project || null,
+            checklists: groupItems.map((it) => ({
+              id: it.id,
+              title: it.text,
+              isCompleted: it.isCompleted,
+            })),
           });
         }
       }
@@ -326,9 +361,7 @@ export default function TasksPage() {
             ? 'APPROVE'
             : null;
         if (action) {
-          await api.taskBoard.update(existingTask.taskBoardId, {
-            itemAction: { itemId: existingTask.taskBoardItemId, action },
-          });
+          await api.taskBoard.update(existingTask.taskBoardId, { action });
           await fetchTasks(true);
           success(`Task updated to ${newStatus.replace('_', ' ')}`);
         }
@@ -350,9 +383,7 @@ export default function TasksPage() {
     const existingTask = tasks.find((t) => t.id === taskId);
     try {
       if (existingTask?.isTaskBoardItem) {
-        await api.taskBoard.update(existingTask.taskBoardId, {
-          itemAction: { itemId: existingTask.taskBoardItemId, action: 'START' },
-        });
+        await api.taskBoard.update(existingTask.taskBoardId, { action: 'START' });
         await fetchTasks(true);
         success('Task started! Work is now officially in progress.');
         return;
@@ -427,9 +458,12 @@ export default function TasksPage() {
     try {
       setDeleting(true);
       if (taskToDelete.isTaskBoardItem) {
-        await api.taskBoard.update(taskToDelete.taskBoardId, {
-          deleteItemId: taskToDelete.taskBoardItemId,
-        });
+        const idsToDelete: string[] = Array.isArray(taskToDelete.taskBoardItemIds)
+          ? taskToDelete.taskBoardItemIds
+          : [taskToDelete.taskBoardItemId];
+        for (const itemId of idsToDelete) {
+          await api.taskBoard.update(taskToDelete.taskBoardId, { deleteItemId: itemId });
+        }
       } else {
         await api.tasks.delete(taskToDelete.id);
       }

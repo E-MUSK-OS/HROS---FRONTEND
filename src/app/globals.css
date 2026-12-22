@@ -4195,3 +4195,174 @@ html:not(.dark) span.bg-slate-200 {
   color: #052659 !important;
   border-color: #B3DDF5 !important;
 }
+
+/* ============================================================================
+   TASK BOARD SCOPED DESIGN TOKENS & OVERRIDE PROTECTION
+   Strictly scoped to .tb-scope and .tb-portal-menu so other pages are untouched.
+   ============================================================================ */
+.tb-scope,
+.tb-portal-menu {
+  --tb-card-bg: #FFFFFF;
+  --tb-card-border: #DCE6F2;
+  --tb-elevated-bg: #F8FAFC;
+  --tb-table-header-bg: #F8FAFC;
+  --tb-row-bg: #FFFFFF;
+  --tb-row-hover: #EFF6FF;
+  --tb-divider: #E2E8F0;
+  --tb-text-primary: #0F172A;
+  --tb-text-secondary: #475569;
+  --tb-text-muted: #64748B;
+  --tb-navy-bg: #0B2545;
+  --tb-navy-hover: #133666;
+  --tb-navy-text: #FFFFFF;
+  --tb-tab-active-text: #0B2545;
+  --tb-tab-active-border: #0B2545;
+  --tb-tab-inactive-text: #64748B;
+  --tb-tab-badge-active-bg: #0B2545;
+  --tb-tab-badge-active-text: #FFFFFF;
+  --tb-tab-badge-idle-bg: #E2E8F0;
+  --tb-tab-badge-idle-text: #1E293B;
+  --tb-avatar-bg: #DBEAFE;
+  --tb-avatar-text: #0B2545;
+  --tb-progress-track: #E2E8F0;
+  --tb-progress-fill: #2563EB;
+  --tb-progress-done: #16A34A;
+  --tb-chip-border: #CBD5E1;
+  --tb-chip-bg: #FFFFFF;
+  --tb-chip-text: #334155;
+}
+
+html.dark .tb-scope,
+html.dark .tb-portal-menu {
+  --tb-card-bg: #07172F;
+  --tb-card-border: #17345C;
+  --tb-elevated-bg: #0C2140;
+  --tb-table-header-bg: #0B1E3B;
+  --tb-row-bg: #07172F;
+  --tb-row-hover: #10294D;
+  --tb-divider: #17345C;
+  --tb-text-primary: #F8FAFC;
+  --tb-text-secondary: #CBD5E1;
+  --tb-text-muted: #94A3B8;
+  --tb-navy-bg: #2563EB;
+  --tb-navy-hover: #1D4ED8;
+  --tb-navy-text: #FFFFFF;
+  --tb-tab-active-text: #FFFFFF;
+  --tb-tab-active-border: #38BDF8;
+  --tb-tab-inactive-text: #94A3B8;
+  --tb-tab-badge-active-bg: #2563EB;
+  --tb-tab-badge-active-text: #FFFFFF;
+  --tb-tab-badge-idle-bg: #1E293B;
+  --tb-tab-badge-idle-text: #CBD5E1;
+  --tb-avatar-bg: #1E3A5F;
+  --tb-avatar-text: #E0F2FE;
+  --tb-progress-track: #1E293B;
+  --tb-progress-fill: #38BDF8;
+  --tb-progress-done: #22C55E;
+  --tb-chip-border: #334155;
+  --tb-chip-bg: #0C2140;
+  --tb-chip-text: #CBD5E1;
+}
+
+/* Primary Navy CTA ("Create Task") */
+html:not(.dark) main .tb-scope button.tb-primary-btn,
+html.dark main .tb-scope button.tb-primary-btn {
+  background-color: var(--tb-navy-bg) !important;
+  border-color: var(--tb-navy-bg) !important;
+  color: var(--tb-navy-text) !important;
+}
+html:not(.dark) main .tb-scope button.tb-primary-btn:hover,
+html.dark main .tb-scope button.tb-primary-btn:hover {
+  background-color: var(--tb-navy-hover) !important;
+}
+html:not(.dark) main .tb-scope button.tb-primary-btn *,
+html.dark main .tb-scope button.tb-primary-btn * {
+  color: var(--tb-navy-text) !important;
+  stroke: var(--tb-navy-text) !important;
+}
+
+/* View-toggle tab count badges inside Task Board (high contrast in Light & Dark) */
+html:not(.dark) .view-toggle-btn.view-toggle-active .tb-tab-badge,
+html.dark .view-toggle-btn.view-toggle-active .tb-tab-badge {
+  background-color: rgba(255, 255, 255, 0.22) !important;
+  color: #FFFFFF !important;
+}
+html:not(.dark) .view-toggle-btn.view-toggle-inactive .tb-tab-badge {
+  background-color: #E2E8F0 !important;
+  color: #0F172A !important;
+}
+html.dark .view-toggle-btn.view-toggle-inactive .tb-tab-badge {
+  background-color: #1E293B !important;
+  color: #CBD5E1 !important;
+}
+
+/* Scope Filter Chips (Reassigned / All Workspace) */
+html:not(.dark) main .tb-scope button.tb-chip-btn,
+html.dark main .tb-scope button.tb-chip-btn {
+  background-color: var(--tb-chip-bg) !important;
+  border-color: var(--tb-chip-border) !important;
+  color: var(--tb-chip-text) !important;
+}
+html:not(.dark) main .tb-scope button.tb-chip-btn:hover,
+html.dark main .tb-scope button.tb-chip-btn:hover {
+  background-color: var(--tb-row-hover) !important;
+}
+html:not(.dark) main .tb-scope button.tb-chip-btn.tb-chip-active-navy,
+html.dark main .tb-scope button.tb-chip-btn.tb-chip-active-navy {
+  background-color: var(--tb-navy-bg) !important;
+  border-color: var(--tb-navy-bg) !important;
+  color: #FFFFFF !important;
+}
+html:not(.dark) main .tb-scope button.tb-chip-btn.tb-chip-active-navy *,
+html.dark main .tb-scope button.tb-chip-btn.tb-chip-active-navy * {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}
+html:not(.dark) main .tb-scope button.tb-chip-btn.tb-chip-active-rose,
+html.dark main .tb-scope button.tb-chip-btn.tb-chip-active-rose {
+  background-color: #DC2626 !important;
+  border-color: #DC2626 !important;
+  color: #FFFFFF !important;
+}
+html:not(.dark) main .tb-scope button.tb-chip-btn.tb-chip-active-rose *,
+html.dark main .tb-scope button.tb-chip-btn.tb-chip-active-rose * {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}
+
+/* Table Container, Rows, Avatars, Progress Bar */
+html:not(.dark) main .tb-scope .tb-table-card,
+html.dark main .tb-scope .tb-table-card {
+  background-color: var(--tb-card-bg) !important;
+  border-color: var(--tb-card-border) !important;
+}
+html:not(.dark) main .tb-scope table thead tr,
+html.dark main .tb-scope table thead tr {
+  background-color: var(--tb-table-header-bg) !important;
+  border-color: var(--tb-divider) !important;
+}
+html:not(.dark) main .tb-scope table tbody tr,
+html.dark main .tb-scope table tbody tr {
+  background-color: var(--tb-row-bg) !important;
+}
+html:not(.dark) main .tb-scope table tbody tr:hover,
+html.dark main .tb-scope table tbody tr:hover {
+  background-color: var(--tb-row-hover) !important;
+}
+html:not(.dark) main .tb-scope .tb-avatar,
+html.dark main .tb-scope .tb-avatar {
+  background-color: var(--tb-avatar-bg) !important;
+  color: var(--tb-avatar-text) !important;
+}
+html:not(.dark) main .tb-scope .tb-progress-track,
+html.dark main .tb-scope .tb-progress-track {
+  background-color: var(--tb-progress-track) !important;
+}
+html:not(.dark) main .tb-scope .tb-progress-fill,
+html.dark main .tb-scope .tb-progress-fill {
+  background-color: var(--tb-progress-fill) !important;
+}
+html:not(.dark) main .tb-scope .tb-progress-fill.tb-progress-done,
+html.dark main .tb-scope .tb-progress-fill.tb-progress-done {
+  background-color: var(--tb-progress-done) !important;
+}

@@ -2,26 +2,11 @@
 
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { api, getApiBaseUrl } from '@/lib/api';
-
-function getDocumentProxyUrl(
-  url: string,
-  name: string,
-  mime?: string,
-  disposition: 'inline' | 'attachment' = 'inline'
-): string {
-  if (!url) return url;
-  if (url.includes('res.cloudinary.com')) {
-    const params = new URLSearchParams({
-      url,
-      name: name || 'document',
-      disposition,
-    });
-    if (mime) params.set('mime', mime);
-    return `${getApiBaseUrl()}/uploads/proxy?${params.toString()}`;
-  }
-  return url;
-}
+import { api } from '@/lib/api';
+import {
+  openProxiedDocument as openDocumentInline,
+  downloadProxiedDocument as downloadDocumentFile,
+} from '@/lib/fileProxy';
 import { useAuth } from '@/context/AuthContext';
 import { useSocket } from '@/context/SocketContext';
 import { Button } from '@/components/ui/Button';
@@ -2584,13 +2569,13 @@ export default function ChatPage() {
                                             />
                                             {/* WhatsApp-Style Semi-Transparent Overlay Timestamp on Image */}
                                             {!hasText && (
-                                              <div className="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-full bg-black/60 text-white text-[11px] font-medium flex items-center gap-1 backdrop-blur-xs select-none pointer-events-none shadow-sm">
-                                                {m.isEdited && <span className="text-[9px] italic opacity-80">edited</span>}
-                                                <span>{formatWhatsAppTime(m.createdAt)}</span>
+                                              <div className="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-full bg-black/70 !text-white text-[11px] font-medium flex items-center gap-1 backdrop-blur-xs select-none pointer-events-none shadow-sm">
+                                                {m.isEdited && <span className="text-[9px] italic opacity-80 !text-white">edited</span>}
+                                                <span className="!text-white">{formatWhatsAppTime(m.createdAt)}</span>
                                                 {isMe && !isDeletedMsg && (
                                                   <CheckCheck
                                                     className={`w-3.5 h-3.5 inline ${
-                                                      m.isSeen ? 'text-[#38BDF8] stroke-[2.5]' : 'text-white/80 stroke-[1.8]'
+                                                      m.isSeen ? 'text-[#38BDF8] stroke-[2.5]' : '!text-white/90 stroke-[1.8]'
                                                     }`}
                                                   />
                                                 )}
@@ -2611,16 +2596,21 @@ export default function ChatPage() {
                                               <span className="truncate text-slate-200 font-medium" title={attachment.name}>
                                                 {attachment.name}
                                               </span>
-                                              <a
-                                                href={attachment.url}
-                                                download={attachment.name}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  downloadDocumentFile(
+                                                    attachment.url,
+                                                    attachment.name || 'video'
+                                                  ).catch((err: any) =>
+                                                    toastError(err?.message || 'Failed to download video')
+                                                  )
+                                                }
                                                 className="p-1 rounded hover:bg-white/10 text-slate-300 hover:text-white transition shrink-0"
                                                 title="Download video"
                                               >
                                                 <Download className="w-3.5 h-3.5" />
-                                              </a>
+                                              </button>
                                             </div>
                                           </div>
                                         )}
@@ -2638,10 +2628,12 @@ export default function ChatPage() {
                                         {(attachment.type === 'pdf' || attachment.type === 'file') && (
                                           <div
                                             onClick={() => {
-                                              window.open(
-                                                getDocumentProxyUrl(attachment.url, attachment.name, attachment.mime, 'inline'),
-                                                '_blank',
-                                                'noopener,noreferrer'
+                                              openDocumentInline(
+                                                attachment.url,
+                                                attachment.name,
+                                                attachment.mime
+                                              ).catch((err: any) =>
+                                                toastError(err?.message || 'Failed to open document')
                                               );
                                             }}
                                             className={`flex items-center gap-3 p-2.5 rounded-xl border cursor-pointer hover:opacity-95 transition ${
@@ -2671,17 +2663,23 @@ export default function ChatPage() {
                                                 {attachment.size ? formatFileSize(attachment.size) : 'File attachment'} • Click to open
                                               </p>
                                             </div>
-                                            <a
-                                              href={getDocumentProxyUrl(attachment.url, attachment.name, attachment.mime, 'attachment')}
-                                              download={attachment.name}
-                                              onClick={(e) => e.stopPropagation()}
-                                              target="_blank"
-                                              rel="noopener noreferrer"
+                                            <button
+                                              type="button"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                downloadDocumentFile(
+                                                  attachment.url,
+                                                  attachment.name,
+                                                  attachment.mime
+                                                ).catch((err: any) =>
+                                                  toastError(err?.message || 'Failed to download document')
+                                                );
+                                              }}
                                               className="p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition shrink-0"
                                               title="Download attachment"
                                             >
                                               <Download className="w-4 h-4" />
-                                            </a>
+                                            </button>
                                           </div>
                                         )}
                                       </div>
@@ -3531,7 +3529,13 @@ export default function ChatPage() {
                                 if (item.attachment.type === 'image') {
                                   setActiveImagePreview({ url: item.attachment.url, name: item.attachment.name });
                                 } else {
-                                  window.open(item.attachment.url, '_blank');
+                                  openDocumentInline(
+                                    item.attachment.url,
+                                    item.attachment.name,
+                                    item.attachment.mime
+                                  ).catch((err: any) =>
+                                    toastError(err?.message || 'Failed to open document')
+                                  );
                                 }
                               }}
                               className="group relative aspect-square rounded-xl overflow-hidden bg-slate-900 border border-slate-800 cursor-pointer shadow-xs"
@@ -3580,10 +3584,12 @@ export default function ChatPage() {
                               <div
                                 key={`${item.messageId}-${idx}`}
                                 onClick={() => {
-                                  window.open(
-                                    getDocumentProxyUrl(item.attachment.url, item.attachment.name, item.attachment.mime, 'inline'),
-                                    '_blank',
-                                    'noopener,noreferrer'
+                                  openDocumentInline(
+                                    item.attachment.url,
+                                    item.attachment.name,
+                                    item.attachment.mime
+                                  ).catch((err: any) =>
+                                    toastError(err?.message || 'Failed to open document')
                                   );
                                 }}
                                 className="p-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-850 border border-slate-800/80 flex items-center justify-between gap-2.5 group transition cursor-pointer"
@@ -3601,17 +3607,23 @@ export default function ChatPage() {
                                     </p>
                                   </div>
                                 </div>
-                                <a
-                                  href={getDocumentProxyUrl(item.attachment.url, item.attachment.name, item.attachment.mime, 'attachment')}
-                                  download={item.attachment.name}
-                                  onClick={(e) => e.stopPropagation()}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    downloadDocumentFile(
+                                      item.attachment.url,
+                                      item.attachment.name,
+                                      item.attachment.mime
+                                    ).catch((err: any) =>
+                                      toastError(err?.message || 'Failed to download document')
+                                    );
+                                  }}
                                   className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition shrink-0"
                                   title="Download file"
                                 >
                                   <Download className="w-4 h-4" />
-                                </a>
+                                </button>
                               </div>
                             );
                           })}
@@ -4409,13 +4421,20 @@ export default function ChatPage() {
                 >
                   <ExternalLink className="w-3.5 h-3.5" /> Open in New Tab
                 </a>
-                <a
-                  href={activeImagePreview.url}
-                  download={activeImagePreview.name}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-500 text-xs text-brand-text transition font-semibold"
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadDocumentFile(
+                      activeImagePreview.url,
+                      activeImagePreview.name || 'image'
+                    ).catch((err: any) =>
+                      toastError(err?.message || 'Failed to download image')
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-500 text-xs !text-white transition font-semibold"
                 >
                   <Download className="w-3.5 h-3.5" /> Download
-                </a>
+                </button>
               </div>
             </div>
           </div>

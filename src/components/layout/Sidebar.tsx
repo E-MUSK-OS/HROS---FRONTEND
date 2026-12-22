@@ -116,16 +116,8 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
     if (!pathname) return;
 
     let categoryToClear: string | null = null;
-    if (pathname === '/tasks' || pathname.startsWith('/tasks/')) {
-      if (unreadTaskCount > 0) {
-        categoryToClear = 'tasks';
-        setUnreadTaskCount(0);
-      }
-    } else if (pathname === '/task-board' || pathname.startsWith('/task-board/')) {
-      if (unreadTaskBoardCount > 0) {
-        categoryToClear = 'task_board';
-        setUnreadTaskBoardCount(0);
-      }
+    if (pathname.startsWith('/task-board/')) {
+      fetchBadges(true);
     } else if (pathname === '/reports' || pathname.startsWith('/reports/')) {
       if (unreadReportCount > 0) {
         categoryToClear = 'reports';
@@ -239,6 +231,10 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
     socket.on('calendar:event_updated', handleCalendarRefresh);
     socket.on('calendar:event_deleted', handleCalendarRefresh);
     socket.on('calendar:reminder_due', handleCalendarRefresh);
+    socket.on('task_board_updated', handleCalendarRefresh);
+    socket.on('task:created', handleCalendarRefresh);
+    socket.on('task:updated', handleCalendarRefresh);
+    socket.on('task:deleted', handleCalendarRefresh);
 
     const handleLocalChatRead = () => {
       fetchBadges(true);
@@ -266,6 +262,10 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
       socket.off('notification', handleNotifUpdate);
       socket.off('unread_count', handleUnreadCount);
       socket.off('new_announcement', handleAnnouncementsUpdate);
+      socket.off('task_board_updated', handleCalendarRefresh);
+      socket.off('task:created', handleCalendarRefresh);
+      socket.off('task:updated', handleCalendarRefresh);
+      socket.off('task:deleted', handleCalendarRefresh);
       socket.off('chat_notification', handleChatUpdate);
       socket.off('new_message', handleChatUpdate);
       socket.off('chat_read', fetchUnreadChat);

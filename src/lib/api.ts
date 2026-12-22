@@ -970,6 +970,7 @@ export const api = {
     get: (id: string) => fetcher<any>(`/task-board/tasks/${id}`),
     create: (data: {
       title: string;
+      projectId?: string | null;
       priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
       dueAt: string;
       assigneeId?: string;
@@ -994,6 +995,22 @@ export const api = {
       fetcher<{ id: string }>(`/task-board/tasks/${id}/reports`, {
         method: 'POST',
         body: JSON.stringify(data),
+      }),
+    updateReport: (
+      id: string,
+      reportId: string,
+      data: {
+        summary: string;
+        attachments?: Array<{ fileUrl: string; fileName: string; fileSize?: number; mimeType?: string }>;
+      }
+    ) =>
+      fetcher<{ id: string }>(`/task-board/tasks/${id}/reports/${reportId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+    deleteReport: (id: string, reportId: string) =>
+      fetcher<{ message: string }>(`/task-board/tasks/${id}/reports/${reportId}`, {
+        method: 'DELETE',
       }),
     delete: (id: string) =>
       fetcher<{ message: string }>(`/task-board/tasks/${id}`, {

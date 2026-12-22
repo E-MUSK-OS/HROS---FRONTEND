@@ -198,36 +198,6 @@ export function TaskCard({
         </div>
       )}
 
-      {/* Fast Kanban move action (Task Assignor - only after task is started) */}
-      {isCreator && t.status !== 'COMPLETED' && (Boolean(t.startedAt) || t.status !== 'TODO') && onStatusChange && (
-        <div
-          onClick={(e) => e.stopPropagation()}
-          onMouseDown={(e) => e.stopPropagation()}
-          className="pt-2 flex items-center justify-between text-[10px] border-t border-slate-800/50 gap-2 relative z-10"
-        >
-          <span className="text-slate-500 shrink-0 font-medium">Move:</span>
-          <div
-            className="w-36"
-            draggable={false}
-            onDragStart={(e) => e.stopPropagation()}
-            onClick={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
-          >
-            <Select
-              size="sm"
-              menuPlacement="top"
-              value={t.status}
-              onChange={(e) => onStatusChange(t.id, e.target.value)}
-              options={[
-                { label: 'To Do', value: 'TODO' },
-                { label: 'In Progress', value: 'IN_PROGRESS' },
-                { label: 'In Review', value: 'IN_REVIEW' },
-                { label: 'Completed', value: 'COMPLETED' },
-              ]}
-            />
-          </div>
-        </div>
-      )}
       </div>
     </Card>
   );

@@ -39,7 +39,7 @@ export function PwaInstallPrompt() {
   const [enablingPush, setEnablingPush] = useState(false);
 
   const registerPushSubscription = async () => {
-    if (typeof window === 'undefined' || !('Notification' in window)) return;
+    if (!user?.id || typeof window === 'undefined' || !('Notification' in window)) return;
     try {
       let perm = Notification.permission;
       if (perm === 'default') {
@@ -83,6 +83,7 @@ export function PwaInstallPrompt() {
         }),
       });
       if (!res.ok) {
+        if (res.status === 401) return;
         const errText = await res.text().catch(() => '');
         console.error('[HROS Push] Failed to save push subscription:', res.status, errText);
         toastError(`Failed to register push notifications (${res.status}).`);
