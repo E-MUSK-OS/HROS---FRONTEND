@@ -655,9 +655,9 @@ export default function LeavesPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-center">
-          <div className="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-xs">
-            <Calendar className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-            <span>{todayDisplay}</span>
+          <div className="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs font-semibold !text-[#052659] dark:!text-slate-200 shadow-xs">
+            <Calendar className="w-4 h-4 !text-[#1E4D7B] dark:!text-slate-400" />
+            <span className="!text-[#052659] dark:!text-slate-200">{todayDisplay}</span>
           </div>
 
           {!isAdmin && !isSuperAdmin && (

@@ -413,12 +413,7 @@ export default function ProfilePage() {
                       <Hash className="w-4 h-4 text-brand-400" />
                       Team User Code
                     </h3>
-                    {isPrefixLocked ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                        <Lock className="w-2.5 h-2.5" />
-                        Locked & Active
-                      </span>
-                    ) : (
+                    {!isPrefixLocked && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
                         Not Saved Yet
                       </span>
@@ -576,10 +571,6 @@ export default function ProfilePage() {
                     <Lock className="w-4 h-4 text-brand-400 shrink-0" />
                     <span>Security &amp; Password</span>
                   </h3>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 whitespace-nowrap shrink-0">
-                    <ShieldCheck className="w-3 h-3 shrink-0" />
-                    <span>Protected</span>
-                  </span>
                 </div>
 
                 <Input

@@ -32,6 +32,7 @@ import {
   MessageSquareText,
   FileText,
   ImagePlus,
+  Forward,
 } from 'lucide-react';
 
 const STATUS_LABELS: Record<string, string> = {
@@ -99,6 +100,7 @@ export default function TaskBoardDetailPage() {
   const [reassignDueTime, setReassignDueTime] = useState('');
 
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [confirmDeleteItem, setConfirmDeleteItem] = useState<any | null>(null);
 
   // Mark Complete Confirmation Modal
   const [completeConfirmOpen, setCompleteConfirmOpen] = useState(false);
@@ -115,6 +117,12 @@ export default function TaskBoardDetailPage() {
   const [editingReportId, setEditingReportId] = useState<string | null>(null);
   const [confirmDeleteReportId, setConfirmDeleteReportId] = useState<string | null>(null);
   const [deletingReport, setDeletingReport] = useState(false);
+
+  // Forward Item Modal
+  const [forwardOpen, setForwardOpen] = useState(false);
+  const [forwardTargetItem, setForwardTargetItem] = useState<any | null>(null);
+  const [forwardToUserId, setForwardToUserId] = useState('');
+  const [forwardReason, setForwardReason] = useState('');
 
   const loadData = useCallback(async () => {
     if (!id || isSuperAdmin) return;
@@ -150,6 +158,10 @@ export default function TaskBoardDetailPage() {
   useEffect(() => {
     if (!socket) return;
     const handler = (payload: any) => {
+      if (payload?.deleted && payload?.taskId === id) {
+        router.replace('/task-board');
+        return;
+      }
       if (!payload?.taskId || payload.taskId === id) {
         loadData();
       }
@@ -286,19 +298,44 @@ export default function TaskBoardDetailPage() {
   // Assignees only see their own assigned items; Creator sees all items
   const visibleItems = isAssigner ? items : myItems;
   const allMyItemsDone = myItems.length > 0 && myItems.every((it: any) => it.isCompleted);
+  const allMyItemsSubmitted = myItems.length > 0 && myItems.every((it: any) => it.status === 'COMPLETED');
+  const pendingApproveCount = items.filter(
+    (it: any) => (it.status === 'REVIEW' || it.status === 'COMPLETED') && !it.approvedAt
+  ).length;
   const effectiveStatus = (() => {
-    if (isAssigner || myItems.length === 0) return task.status;
-    const statuses = myItems.map((it: any) => it.status || (it.isCompleted ? 'COMPLETED' : 'TO_DO'));
+    if (isAssigner) {
+      if (items.length === 0 || task.manualStatusSetById) return task.status;
+      const statuses = items.map((it: any) => {
+        const raw = it.status || (it.isCompleted ? 'COMPLETED' : 'TO_DO');
+        const isSelf = (it.assigneeId || task.assigneeId) === task.assignerId;
+        if (raw === 'COMPLETED' && !isSelf && !it.approvedAt) {
+          return 'REVIEW';
+        }
+        return raw;
+      });
+      if (statuses.some((s: string) => s === 'REASSIGNED')) return 'REASSIGNED';
+      if (statuses.every((s: string) => s === 'COMPLETED')) return 'COMPLETED';
+      if (statuses.every((s: string) => s === 'REVIEW' || s === 'COMPLETED')) return 'REVIEW';
+      if (statuses.every((s: string) => s === 'TO_DO')) return 'TO_DO';
+      return 'IN_PROGRESS';
+    }
+    if (myItems.length === 0) return task.status;
+    const isSelfAssigned = task.assignerId === user?.id;
+    const statuses = myItems.map((it: any) => {
+      const raw = it.status || (it.isCompleted ? 'COMPLETED' : 'TO_DO');
+      if (raw === 'COMPLETED' && !isSelfAssigned && !it.approvedAt) {
+        return 'REVIEW';
+      }
+      return raw;
+    });
     if (statuses.some((s: string) => s === 'REASSIGNED')) return 'REASSIGNED';
     if (statuses.every((s: string) => s === 'COMPLETED')) return 'COMPLETED';
     if (statuses.every((s: string) => s === 'REVIEW' || s === 'COMPLETED')) return 'REVIEW';
-    if (Array.isArray(task.reportedByUserIds) && user?.id && task.reportedByUserIds.includes(user.id)) {
-      return 'REVIEW';
-    }
     if (statuses.every((s: string) => s === 'TO_DO')) return 'TO_DO';
     return 'IN_PROGRESS';
   })();
-  const isPastDue = effectiveStatus !== 'COMPLETED' && new Date(task.dueAt).getTime() <= Date.now();
+  const isPastDue = new Date(task.dueAt).getTime() <= Date.now();
+  const isTaskLocked = effectiveStatus === 'COMPLETED' || isPastDue;
   const statusOptions = isAssigner ? ALL_STATUSES : ASSIGNEE_STATUSES;
   const taskAssignees: any[] = task.assignees?.length ? task.assignees : task.assignee ? [task.assignee] : [];
   const visibleAssignees = isAssigner
@@ -385,7 +422,7 @@ export default function TaskBoardDetailPage() {
 
           {(isAssigner || isAssignee) && (
             <div className="flex flex-wrap items-center gap-2 shrink-0">
-              {isAssignee && effectiveStatus !== 'COMPLETED' && (
+              {isAssignee && effectiveStatus !== 'COMPLETED' && !allMyItemsSubmitted && (
                 <Button
                   variant="secondary"
                   size="sm"
@@ -430,7 +467,7 @@ export default function TaskBoardDetailPage() {
                   </Button>
                 )}
 
-              {isAssigner && task.status === 'REVIEW' && (
+              {isAssigner && (pendingApproveCount > 2 || (effectiveStatus === 'REVIEW' && pendingApproveCount > 0)) && (
                 <Button
                   variant="primary"
                   size="sm"
@@ -445,7 +482,7 @@ export default function TaskBoardDetailPage() {
               <div className="w-40">
                 <Select
                   value={effectiveStatus}
-                  disabled={busy || (!isAssigner && effectiveStatus === 'COMPLETED')}
+                  disabled={busy || isTaskLocked || (!isAssigner && allMyItemsSubmitted)}
                   onChange={(e) => {
                     const nextSt = e.target.value;
                     const relevantItems = isAssigner ? items : myItems;
@@ -618,15 +655,25 @@ export default function TaskBoardDetailPage() {
                         </div>
                       ) : (
                         <div className="flex-1 min-w-0">
-                          <div
-                            className={cn(
-                              'text-sm font-semibold break-words',
-                              item.isCompleted
-                                ? 'line-through text-[var(--text-muted)]'
-                                : 'text-[var(--text-primary)]'
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={cn(
+                                'text-sm font-semibold break-words',
+                                item.isCompleted
+                                  ? 'line-through text-[var(--text-muted)]'
+                                  : 'text-[var(--text-primary)]'
+                              )}
+                            >
+                              {item.text}
+                            </span>
+                            {Array.isArray(item.forwardHistory) && item.forwardHistory.length > 0 && (
+                              <span className="inline-flex flex-wrap items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)]">
+                                {[
+                                  task.assigner?.name || item.forwardHistory[0]?.fromName || 'Assigner',
+                                  ...item.forwardHistory.map((fh: any) => fh.toName).filter(Boolean),
+                                ].join(' → ')}
+                              </span>
                             )}
-                          >
-                            {item.text}
                           </div>
                         </div>
                       )}
@@ -649,6 +696,26 @@ export default function TaskBoardDetailPage() {
                           </Badge>
                         )}
 
+                        {isItemOwner && itemStatus !== 'COMPLETED' && (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => {
+                              setForwardTargetItem(item);
+                              const eligible = assignees.filter(
+                                (m) => m.id !== user?.id && m.id !== task.assignerId
+                              );
+                              setForwardToUserId(eligible[0]?.id || '');
+                              setForwardReason('');
+                              setForwardOpen(true);
+                            }}
+                            icon={<Forward className="w-3.5 h-3.5" />}
+                          >
+                            Forward
+                          </Button>
+                        )}
                         {isAssigner && (itemStatus === 'REVIEW' || itemStatus === 'COMPLETED') && !item.approvedAt && (
                           <Button
                             type="button"
@@ -670,7 +737,7 @@ export default function TaskBoardDetailPage() {
 
                         {isAssigner && (
                           <>
-                            {item.isCompleted && (
+                            {item.isCompleted && !isTaskLocked && (
                               <Button
                                 type="button"
                                 variant="danger"
@@ -697,7 +764,7 @@ export default function TaskBoardDetailPage() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => runUpdate({ deleteItemId: item.id }, 'Item deleted')}
+                              onClick={() => setConfirmDeleteItem(item)}
                               className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-500 hover:bg-[var(--surface-hover)]"
                               aria-label="Delete item"
                             >
@@ -1283,14 +1350,14 @@ export default function TaskBoardDetailPage() {
 
           <div className="space-y-2">
             <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-              Attach Images / PDFs (Optional)
+              Attach Files (Optional)
             </label>
             <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--surface-hover)] cursor-pointer transition-colors">
               <ImagePlus className="w-4 h-4 text-brand-500" />
-              <span>{uploadingReportImg ? 'Uploading...' : 'Upload Image / PDF'}</span>
+              <span>{uploadingReportImg ? 'Uploading...' : 'Upload File'}</span>
               <input
                 type="file"
-                accept="image/*,.pdf,.doc,.docx"
+                accept="*/*"
                 multiple
                 disabled={uploadingReportImg}
                 className="hidden"
@@ -1606,6 +1673,137 @@ export default function TaskBoardDetailPage() {
             </Button>
           </div>
         </form>
+      </Modal>
+
+      {/* Forward Item Modal */}
+      <Modal
+        isOpen={forwardOpen}
+        onClose={() => setForwardOpen(false)}
+        title={forwardTargetItem ? `Forward Item: ${forwardTargetItem.text}` : 'Forward Item'}
+        maxWidth="md"
+      >
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!forwardTargetItem) return;
+            if (!forwardToUserId) {
+              addToast('Please select a teammate to forward to', 'error');
+              return;
+            }
+            if (!forwardReason.trim()) {
+              addToast('Please enter a reason for forwarding', 'error');
+              return;
+            }
+            const ok = await runUpdate(
+              {
+                itemAction: {
+                  itemId: forwardTargetItem.id,
+                  action: 'FORWARD',
+                  assigneeId: forwardToUserId,
+                  reason: forwardReason.trim(),
+                },
+              },
+              'Task item forwarded'
+            );
+            if (ok) setForwardOpen(false);
+          }}
+          className="space-y-4"
+        >
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+              Forward To <span className="text-rose-500">*</span>
+            </label>
+            <Select
+              value={forwardToUserId}
+              onChange={(e) => setForwardToUserId(e.target.value)}
+              options={assignees
+                .filter((m) => m.id !== user?.id && m.id !== task.assignerId)
+                .map((m) => ({
+                  label: `${m.name || m.fullName} (${
+                    m.role === 'ADMIN' ? 'Admin' : m.isSupervisor ? 'Supervisor' : 'User'
+                  })`,
+                  value: m.id,
+                }))}
+            />
+          </div>
+
+          <Textarea
+            label="Reason *"
+            rows={3}
+            value={forwardReason}
+            onChange={(e) => setForwardReason(e.target.value)}
+            placeholder="Explain why you are forwarding this item..."
+          />
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="secondary" onClick={() => setForwardOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" isLoading={busy}>
+              Confirm Forward
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Delete Checklist Item Confirmation Modal */}
+      <Modal
+        isOpen={Boolean(confirmDeleteItem)}
+        onClose={() => {
+          if (!busy) setConfirmDeleteItem(null);
+        }}
+        title="Delete Checklist Item?"
+        maxWidth="sm"
+        disableClose={busy}
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-[var(--text-secondary)]">
+            Are you sure you want to delete &ldquo;{confirmDeleteItem?.text}&rdquo;? This cannot be undone.
+          </p>
+          {items.length <= 1 && (
+            <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
+              This is the last item on this task. Deleting it will also remove the task from Task Board.
+            </p>
+          )}
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => setConfirmDeleteItem(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              isLoading={busy}
+              disabled={busy}
+              onClick={async () => {
+                if (!confirmDeleteItem) return;
+                const deletingLast = items.length <= 1;
+                setBusy(true);
+                try {
+                  const res = await api.taskBoard.update(id, { deleteItemId: confirmDeleteItem.id });
+                  setConfirmDeleteItem(null);
+                  if (res?.deleted || deletingLast) {
+                    addToast('Task removed', 'success');
+                    router.push('/task-board');
+                  } else {
+                    addToast('Item deleted', 'success');
+                    await loadData();
+                  }
+                } catch (err: any) {
+                  addToast(err?.message || 'Failed to delete item', 'error');
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              Delete
+            </Button>
+          </div>
+        </div>
       </Modal>
 
       {/* Delete Confirmation Modal */}

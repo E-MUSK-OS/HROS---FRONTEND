@@ -39,7 +39,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             className={cn(
               'w-full bg-[var(--input-bg)] border border-[var(--input-border)] hover:border-[var(--input-border-hover)] rounded-xl px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--placeholder)] transition-all duration-200',
               'focus:outline-none focus:border-[var(--input-border-focus)] focus:ring-2 focus:ring-[var(--focus-ring)]/25',
-              'disabled:opacity-60 disabled:cursor-not-allowed disabled:text-[var(--text-disabled)]',
+              'disabled:cursor-not-allowed disabled:border-[var(--border-strong)] disabled:bg-[var(--bg-surface-hover)] disabled:text-[var(--text-disabled)]',
               icon && 'pl-10',
               rightElement && 'pr-11',
               error && 'border-[var(--danger-base)] focus:border-[var(--danger-base)] focus:ring-[var(--danger-base)]/25',
@@ -85,7 +85,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           className={cn(
             'w-full bg-[var(--input-bg)] border border-[var(--input-border)] hover:border-[var(--input-border-hover)] rounded-xl px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--placeholder)] transition-all duration-200',
             'focus:outline-none focus:border-[var(--input-border-focus)] focus:ring-2 focus:ring-[var(--focus-ring)]/25',
-            'disabled:opacity-60 disabled:cursor-not-allowed disabled:text-[var(--text-disabled)]',
+            'disabled:cursor-not-allowed disabled:border-[var(--border-strong)] disabled:bg-[var(--bg-surface-hover)] disabled:text-[var(--text-disabled)]',
             error && 'border-[var(--danger-base)] focus:border-[var(--danger-base)] focus:ring-[var(--danger-base)]/25',
             className
           )}

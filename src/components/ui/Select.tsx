@@ -365,7 +365,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
               'shadow-xs hover:border-[#2563EB]/70 dark:hover:border-[#C1E8FF]/45 hover:shadow-sm',
               'focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] dark:focus:border-[#C1E8FF]/60',
               isOpen && 'border-[#2563EB] dark:border-[#C1E8FF]/60 ring-2 ring-[#2563EB]/20 shadow-md',
-              disabled && 'opacity-50 cursor-not-allowed shadow-none',
+              disabled && 'cursor-not-allowed shadow-none border-[var(--border-strong)] bg-[var(--bg-surface-hover)] text-[var(--text-disabled)]',
               error && 'border-rose-500 focus:border-rose-500 ring-rose-500/20',
               sizeStyles[size],
               className

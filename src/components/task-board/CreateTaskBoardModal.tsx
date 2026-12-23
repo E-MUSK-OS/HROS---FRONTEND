@@ -391,16 +391,19 @@ export function CreateTaskBoardModal({
         <div className="h-72 bg-slate-900/20 dark:bg-slate-800/40 rounded-xl animate-pulse" />
       ) : (
         <form onSubmit={handleCreateSubmit} className="flex flex-col min-h-[470px] max-h-[82dvh]">
-          <div className="space-y-4 overflow-y-auto pr-1 flex-1 min-h-0">
+          <div className="flex flex-col gap-[14px] overflow-y-auto pr-1 flex-1 min-h-0">
             {formError && (
               <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-sm text-rose-600 dark:text-rose-400">
                 {formError}
               </div>
             )}
 
-            {/* Task Title + Project */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div ref={titleContainerRef} className="sm:col-span-2 space-y-1.5">
+            {/* Row 1: Task Title tile (2/3) + Project tile (1/3) */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-[14px]">
+              <div
+                ref={titleContainerRef}
+                className="md:col-span-2 rounded-[18px] p-4 border border-[var(--border)] bg-[var(--surface-elevated)]/60 space-y-1.5"
+              >
                 <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                   Task Title <span className="text-rose-500">*</span>
                 </label>
@@ -433,7 +436,7 @@ export function CreateTaskBoardModal({
                           setTitleInput(t.title);
                           setTitleDropdownOpen(false);
                         }}
-                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface-hover)] flex items-center justify-between gap-2 transition-colors"
+                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-[var(--text-primary)] hover:bg-slate-100 dark:hover:bg-[#12315A] flex items-center justify-between gap-2 transition-colors cursor-pointer"
                       >
                         <span className="truncate text-[var(--text-primary)]">{t.title}</span>
                         {normalizeTitle(titleInput) === t.normalizedTitle && (
@@ -448,7 +451,7 @@ export function CreateTaskBoardModal({
                           setTitleInput(titleInput.trim().replace(/\s+/g, ' '));
                           setTitleDropdownOpen(false);
                         }}
-                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-brand-600 dark:text-brand-400 hover:bg-[var(--surface-hover)] flex items-center gap-2 transition-colors"
+                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-brand-600 dark:text-brand-300 hover:bg-slate-100 dark:hover:bg-[#12315A] flex items-center gap-2 transition-colors cursor-pointer"
                       >
                         <Plus className="w-4 h-4 shrink-0" />
                         <span className="truncate">
@@ -463,7 +466,7 @@ export function CreateTaskBoardModal({
                 )}
               </div>
 
-              <div className="space-y-1.5">
+              <div className="rounded-[18px] p-4 border border-[var(--border)] bg-[var(--surface-elevated)]/60 space-y-1.5">
                 <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                   Project
                 </label>
@@ -478,9 +481,9 @@ export function CreateTaskBoardModal({
               </div>
             </div>
 
-            {/* Priority, Due Date, Due Time in one row */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="space-y-1.5">
+            {/* Row 2: Priority, Due Date, Due Time in three equal tiles */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-[14px]">
+              <div className="rounded-[18px] p-4 border border-[var(--border)] bg-[var(--surface-elevated)]/60 space-y-1.5">
                 <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                   Priority <span className="text-rose-500">*</span>
                 </label>
@@ -496,14 +499,14 @@ export function CreateTaskBoardModal({
                 />
               </div>
 
-              <div className="space-y-1.5">
+              <div className="rounded-[18px] p-4 border border-[var(--border)] bg-[var(--surface-elevated)]/60 space-y-1.5">
                 <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                   Due Date <span className="text-rose-500">*</span>
                 </label>
                 <DatePicker placeholder="Select due date..." value={dueDate} onChange={setDueDate} />
               </div>
 
-              <div className="space-y-1.5">
+              <div className="rounded-[18px] p-4 border border-[var(--border)] bg-[var(--surface-elevated)]/60 space-y-1.5">
                 <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                   Due Time <span className="text-rose-500">*</span>
                 </label>
@@ -511,8 +514,8 @@ export function CreateTaskBoardModal({
               </div>
             </div>
 
-            {/* Task Checklist Items: input + "+ Add" button */}
-            <div className="space-y-2">
+            {/* Row 3: Task Checklist Items full-width tile */}
+            <div className="rounded-[18px] p-4 border border-[var(--border)] bg-[var(--surface-elevated)]/60 space-y-2.5">
               <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                 Task Checklist Items <span className="text-rose-500">*</span>
               </label>

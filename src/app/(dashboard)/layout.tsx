@@ -144,7 +144,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <main
           className={`flex-1 min-w-0 max-w-full bg-transparent ${
             isChatRoute
-              ? 'px-2 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4 md:py-6 flex flex-col overflow-hidden'
+              ? 'px-2 pt-1.5 pb-4 sm:px-6 sm:pt-2 sm:pb-6 flex flex-col overflow-hidden'
               : 'overflow-y-auto overflow-x-hidden px-3 sm:px-5 md:px-6 py-3 sm:py-4 md:py-6 pb-[calc(env(safe-area-inset-bottom)+1.75rem)] sm:pb-6'
           }`}
         >

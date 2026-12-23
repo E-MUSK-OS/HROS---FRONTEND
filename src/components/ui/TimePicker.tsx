@@ -411,7 +411,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
             ? 'border-blue-600 ring-2 ring-blue-500/20 shadow-md'
             : 'border-slate-300 dark:border-slate-700/80 shadow-sm',
           error && 'border-rose-500 ring-2 ring-rose-500/20',
-          disabled && 'opacity-50 cursor-not-allowed bg-slate-100 dark:bg-slate-950'
+          disabled && 'cursor-not-allowed bg-[var(--bg-surface-hover)] text-[var(--text-disabled)] border-[var(--border-strong)]'
         )}
       >
         <div className="flex items-center gap-2.5 truncate">
@@ -631,7 +631,16 @@ export const TimePicker: React.FC<TimePickerProps> = ({
               )}
               <button
                 type="button"
-                onClick={() => setIsOpen(false)}
+                onClick={() => {
+                  if (!internalValue) {
+                    let h24 = parsedTime.hour12 % 12;
+                    if (parsedTime.period === 'PM') h24 += 12;
+                    const formatted = `${String(h24).padStart(2, '0')}:${String(parsedTime.minute).padStart(2, '0')}`;
+                    setInternalValue(formatted);
+                    onChange?.(formatted);
+                  }
+                  setIsOpen(false);
+                }}
                 className="tp-btn-active text-xs font-bold px-3 py-1 rounded-lg shadow-md transition-all hover:brightness-110"
               >
                 Done

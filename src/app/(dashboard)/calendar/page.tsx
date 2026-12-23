@@ -636,33 +636,6 @@ export default function CalendarPage() {
               Create personal reminders for calls, meetings, and daily tasks with automatic advance notifications delivered to your screen and desktop.
             </p>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            {isAdmin && (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() =>
-                  setRightPanelMode((prev) => (prev === 'HOLIDAY' ? 'REMINDERS' : 'HOLIDAY'))
-                }
-                icon={<CalendarDays className="w-4 h-4 text-white" />}
-                className={`shadow-sm ${
-                  rightPanelMode === 'HOLIDAY' ? 'ring-2 ring-brand-400 ring-offset-2 ring-offset-slate-900' : ''
-                }`}
-              >
-                Holiday
-              </Button>
-            )}
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => handleOpenCreateModal()}
-              icon={<Plus className="w-4 h-4 text-white" />}
-              className="shadow-sm"
-            >
-              Schedule Reminder
-            </Button>
-          </div>
         </div>
       </div>
 

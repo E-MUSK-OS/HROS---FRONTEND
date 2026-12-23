@@ -64,13 +64,101 @@ export default function StageTasksPage() {
     }
     try {
       if (!silent) setLoading(true);
-      const res = await api.tasks.list({
-        status: stageMeta.apiStatus,
-        search: search || undefined,
-        priority: priorityFilter || undefined,
-        projectId: projectIdFilter || undefined,
-      });
-      const sorted = [...(res.tasks || [])].sort((a, b) => {
+      const mapTbStatus = (s: string): string => {
+        if (s === 'COMPLETED') return 'COMPLETED';
+        if (s === 'REVIEW') return 'IN_REVIEW';
+        if (s === 'IN_PROGRESS' || s === 'REASSIGNED') return 'IN_PROGRESS';
+        return 'TODO';
+      };
+
+      const [res, tbList] = await Promise.all([
+        api.tasks.list({
+          status: stageMeta.apiStatus,
+          search: search || undefined,
+          priority: priorityFilter || undefined,
+          projectId: projectIdFilter || undefined,
+        }),
+        isAdmin
+          ? api.taskBoard.list({ tab: 'all', priority: priorityFilter || undefined, q: search || undefined }).catch(() => [])
+          : Promise.all([
+              api.taskBoard.list({ tab: 'assigned', priority: priorityFilter || undefined, q: search || undefined }).catch(() => []),
+              api.taskBoard.list({ tab: 'created', priority: priorityFilter || undefined, q: search || undefined }).catch(() => []),
+            ]).then(([a, c]) => [...(a || []), ...(c || [])]),
+      ]);
+
+      const tbTaskMap = new Map<string, any>();
+      for (const t of Array.isArray(tbList) ? tbList : []) {
+        tbTaskMap.set(t.id, t);
+      }
+
+      const tbMappedCards: any[] = [];
+      for (const tbTask of tbTaskMap.values()) {
+        if (projectIdFilter && tbTask.project?.id !== projectIdFilter) continue;
+        const isCreator = tbTask.assignerId === user?.id;
+        const groupedByAssignee = new Map<string, any[]>();
+        for (const item of tbTask.items || []) {
+          const itemAssigneeId = item.assigneeId || tbTask.assigneeId || '';
+          const isItemAssignee = itemAssigneeId === user?.id;
+          if (!isAdmin && !isCreator && !isItemAssignee) continue;
+          const groupKey = itemAssigneeId || 'unassigned';
+          const list = groupedByAssignee.get(groupKey) || [];
+          list.push(item);
+          groupedByAssignee.set(groupKey, list);
+        }
+
+        for (const [groupAssigneeId, groupItems] of groupedByAssignee.entries()) {
+          const isSelfAssignedGroup = tbTask.assignerId === groupAssigneeId;
+          const itemStatuses = groupItems.map((it) => {
+            const rawSt = it.status || (it.isCompleted ? 'COMPLETED' : 'TO_DO');
+            if (rawSt === 'COMPLETED' && !isSelfAssignedGroup && !it.approvedAt) return 'REVIEW';
+            return rawSt;
+          });
+          let groupRawStatus = 'TO_DO';
+          if (itemStatuses.every((s) => s === 'COMPLETED')) groupRawStatus = 'COMPLETED';
+          else if (itemStatuses.every((s) => s === 'REVIEW' || s === 'COMPLETED')) groupRawStatus = 'REVIEW';
+          else if (itemStatuses.every((s) => s === 'TO_DO')) groupRawStatus = 'TO_DO';
+          else groupRawStatus = 'IN_PROGRESS';
+
+          const mappedStatus = mapTbStatus(groupRawStatus);
+          if (mappedStatus !== stageMeta.apiStatus) continue;
+
+          const allCompleted = groupRawStatus === 'COMPLETED';
+          const completedCnt = groupItems.filter((it) => it.isCompleted).length;
+          const firstItem = groupItems[0];
+          const groupAssignee = firstItem?.assignee || tbTask.assignee;
+
+          tbMappedCards.push({
+            id: `tb:${tbTask.id}:${groupAssigneeId}`,
+            isTaskBoardItem: true,
+            taskBoardId: tbTask.id,
+            taskBoardItemIds: groupItems.map((it) => it.id),
+            taskBoardItemId: firstItem?.id,
+            title: tbTask.title,
+            description: groupItems.map((it) => it.remark || it.description).filter(Boolean).join(' • '),
+            status: mappedStatus,
+            priority: tbTask.priority,
+            progress: groupItems.length > 0 ? Math.round((completedCnt / groupItems.length) * 100) : 0,
+            startedAt: groupRawStatus !== 'TO_DO' ? firstItem?.updatedAt || tbTask.createdAt : null,
+            dueDate: tbTask.dueAt,
+            completedAt: allCompleted ? firstItem?.completedAt || null : null,
+            createdAt: tbTask.createdAt,
+            updatedAt: tbTask.updatedAt,
+            creatorId: tbTask.assignerId,
+            creator: tbTask.assigner,
+            assigneeId: groupAssigneeId,
+            assignee: groupAssignee,
+            project: tbTask.project || null,
+            checklists: groupItems.map((it) => ({
+              id: it.id,
+              title: it.text,
+              isCompleted: it.isCompleted,
+            })),
+          });
+        }
+      }
+
+      const combined = [...tbMappedCards, ...(res.tasks || [])];
+      const sorted = combined.sort((a, b) => {
         const aTime = new Date(
           stageMeta.apiStatus === 'COMPLETED'
             ? a.completedAt || a.updatedAt || a.createdAt
@@ -129,10 +217,12 @@ export default function StageTasksPage() {
     socket.on('task:created', handleLiveUpdate);
     socket.on('task:updated', handleLiveUpdate);
     socket.on('task:deleted', handleLiveUpdate);
+    socket.on('task_board_updated', handleLiveUpdate);
     return () => {
       socket.off('task:created', handleLiveUpdate);
       socket.off('task:updated', handleLiveUpdate);
       socket.off('task:deleted', handleLiveUpdate);
+      socket.off('task_board_updated', handleLiveUpdate);
     };
   }, [socket, rawSlug, search, priorityFilter, projectIdFilter]);
 
@@ -349,7 +439,9 @@ export default function StageTasksPage() {
                   currentUserId={user?.id}
                   isAdmin={isAdmin}
                   className="h-full"
-                  onClick={() => router.push(`/tasks/${t.id}`)}
+                  onClick={() =>
+                    router.push(t.isTaskBoardItem ? `/task-board/${t.taskBoardId}` : `/tasks/${t.id}`)
+                  }
                   onStart={handleStartTask}
                   onUndoStart={handleUndoStart}
                   onForward={handleOpenForwardModal}

@@ -35,14 +35,15 @@ export function getProxiedFileUrl(
   return url;
 }
 
-async function fetchProxiedBlobUrl(
+async function fetchProxiedBlob(
   url: string,
   name: string,
-  mime?: string,
-  disposition: 'inline' | 'attachment' = 'inline'
-): Promise<string> {
-  if (!url.includes('res.cloudinary.com')) return url;
-
+  mime: string | undefined,
+  disposition: 'inline' | 'attachment'
+): Promise<{ objectUrl: string; resolvedMime: string }> {
+  if (!url.includes('res.cloudinary.com')) {
+    return { objectUrl: url, resolvedMime: resolveMimeType(name, mime || '', '') || '' };
+  }
   const targetUrl = getProxiedFileUrl(url, name, mime, disposition);
   const token = getStoredAuthToken();
   const res = await fetch(targetUrl, {
@@ -53,12 +54,25 @@ async function fetchProxiedBlobUrl(
     throw new Error(`Unable to open file (${res.status})`);
   }
   const rawBlob = await res.blob();
-  const resolvedMime = resolveMimeType(name, mime, rawBlob.type);
+  const resolvedMime = resolveMimeType(name, mime || '', rawBlob.type) || rawBlob.type || '';
   const typedBlob =
     resolvedMime && rawBlob.type !== resolvedMime
       ? new Blob([rawBlob], { type: resolvedMime })
       : rawBlob;
-  return URL.createObjectURL(typedBlob);
+  return { objectUrl: URL.createObjectURL(typedBlob), resolvedMime };
+}
+
+function isInlinePreviewableMime(mime: string): boolean {
+  const m = (mime || '').toLowerCase();
+  return (
+    m === 'application/pdf' ||
+    m.startsWith('image/') ||
+    m.startsWith('text/') ||
+    m.startsWith('video/') ||
+    m.startsWith('audio/') ||
+    m === 'application/json' ||
+    m === 'application/javascript'
+  );
 }
 
 export async function openProxiedDocument(url: string, name: string, mime?: string): Promise<void> {
@@ -68,10 +82,33 @@ export async function openProxiedDocument(url: string, name: string, mime?: stri
     return;
   }
   const win = window.open('', '_blank');
+  if (win) {
+    try {
+      win.document.write(
+        '<!doctype html><html><head><title>Loading document...</title></head><body style="margin:0;display:flex;align-items:center;justify-content:center;height:100vh;font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;"><div style="text-align:center"><div style="font-size:15px;font-weight:600;">Opening document...</div><div style="font-size:12px;opacity:.7;margin-top:6px;">Please wait while the file loads</div></div></body></html>'
+      );
+      win.document.close();
+    } catch {
+      // ignore cross-origin write failures
+    }
+  }
   try {
-    const objectUrl = await fetchProxiedBlobUrl(url, name, mime, 'inline');
+    const { objectUrl, resolvedMime } = await fetchProxiedBlob(url, name, mime, 'inline');
+    if (!isInlinePreviewableMime(resolvedMime)) {
+      if (win) win.close();
+      const a = document.createElement('a');
+      a.href = objectUrl;
+      a.download = name || 'document';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      if (objectUrl.startsWith('blob:')) {
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
+      }
+      return;
+    }
     if (win) {
-      win.location.href = objectUrl;
+      win.location.replace(objectUrl);
     } else {
       window.open(objectUrl, '_blank', 'noopener,noreferrer');
     }
@@ -83,7 +120,7 @@ export async function openProxiedDocument(url: string, name: string, mime?: stri
 
 export async function downloadProxiedDocument(url: string, name: string, mime?: string): Promise<void> {
   if (!url) return;
-  const objectUrl = await fetchProxiedBlobUrl(url, name, mime, 'attachment');
+  const { objectUrl } = await fetchProxiedBlob(url, name, mime, 'attachment');
   const a = document.createElement('a');
   a.href = objectUrl;
   a.download = name || 'document';

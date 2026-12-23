@@ -60,18 +60,39 @@ const STATUS_PILL_CLASSES: Record<string, string> = {
 };
 
 function getEffectiveTaskStatus(task: any, userId?: string, isAdmin?: boolean): string {
-  if (task.assignerId === userId || isAdmin) return task.status;
-  const myItems = (task.items || []).filter(
+  const allItems: any[] = task.items || [];
+  if (task.assignerId === userId || isAdmin) {
+    if (allItems.length === 0) return task.status;
+    if (task.manualStatusSetById) return task.status;
+    const statuses = allItems.map((it: any) => {
+      const raw = it.status || (it.isCompleted ? 'COMPLETED' : 'TO_DO');
+      const isSelf = (it.assigneeId || task.assigneeId) === task.assignerId;
+      if (raw === 'COMPLETED' && !isSelf && !it.approvedAt) {
+        return 'REVIEW';
+      }
+      return raw;
+    });
+    if (statuses.some((s: string) => s === 'REASSIGNED')) return 'REASSIGNED';
+    if (statuses.every((s: string) => s === 'COMPLETED')) return 'COMPLETED';
+    if (statuses.every((s: string) => s === 'REVIEW' || s === 'COMPLETED')) return 'REVIEW';
+    if (statuses.every((s: string) => s === 'TO_DO')) return 'TO_DO';
+    return 'IN_PROGRESS';
+  }
+  const myItems = allItems.filter(
     (it: any) => it.assigneeId === userId || (!it.assigneeId && task.assigneeId === userId)
   );
   if (myItems.length === 0) return task.status;
-  const statuses = myItems.map((it: any) => it.status || (it.isCompleted ? 'COMPLETED' : 'TO_DO'));
+  const isSelfAssigned = task.assignerId === userId;
+  const statuses = myItems.map((it: any) => {
+    const raw = it.status || (it.isCompleted ? 'COMPLETED' : 'TO_DO');
+    if (raw === 'COMPLETED' && !isSelfAssigned && !it.approvedAt) {
+      return 'REVIEW';
+    }
+    return raw;
+  });
   if (statuses.some((s: string) => s === 'REASSIGNED')) return 'REASSIGNED';
   if (statuses.every((s: string) => s === 'COMPLETED')) return 'COMPLETED';
   if (statuses.every((s: string) => s === 'REVIEW' || s === 'COMPLETED')) return 'REVIEW';
-  if (Array.isArray(task.reportedByUserIds) && userId && task.reportedByUserIds.includes(userId)) {
-    return 'REVIEW';
-  }
   if (statuses.every((s: string) => s === 'TO_DO')) return 'TO_DO';
   return 'IN_PROGRESS';
 }
@@ -538,10 +559,13 @@ export default function TaskBoardPage() {
       const taskItems: any[] = task.items || [];
       const isCreator = task.assignerId === uid;
       const isAssignedToUser =
-        task.assigneeId === uid || taskItems.some((it) => it.assigneeId === uid);
+        taskItems.length > 0
+          ? taskItems.some((it) => it.assigneeId === uid)
+          : task.assigneeId === uid;
       const hasOtherAssignee =
-        taskItems.some((it) => it.assigneeId && it.assigneeId !== uid) ||
-        Boolean(task.assigneeId && task.assigneeId !== uid);
+        taskItems.length > 0
+          ? taskItems.some((it) => it.assigneeId && it.assigneeId !== uid)
+          : Boolean(task.assigneeId && task.assigneeId !== uid);
 
       if (!isCreator && isAssignedToUser) {
         assignedToMe.push(task);
@@ -789,12 +813,12 @@ export default function TaskBoardPage() {
                     Boolean(task.assigneeId && task.assigneeId !== user?.id);
                   const wsRelation =
                     !isCreator && isAssignedToUser
-                      ? { label: 'Assigned to Me', cls: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30' }
+                      ? { label: 'Assigned to Me', cls: 'tb-rel-assigned-to-me' }
                       : isCreator && hasOtherAssignee
-                      ? { label: 'Assigned by Me', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30' }
+                      ? { label: 'Assigned by Me', cls: 'tb-rel-assigned-by-me' }
                       : isCreator
-                      ? { label: 'My Task', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30' }
-                      : { label: 'Teammates', cls: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' };
+                      ? { label: 'My Task', cls: 'tb-rel-my-task' }
+                      : { label: 'Teammates', cls: 'tb-rel-teammates' };
 
                   return (
                     <tr
@@ -974,12 +998,12 @@ export default function TaskBoardPage() {
                 Boolean(task.assigneeId && task.assigneeId !== user?.id);
               const wsRelation =
                 !isCreator && isAssignedToUser
-                  ? { label: 'Assigned to Me', cls: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30' }
+                  ? { label: 'Assigned to Me', cls: 'tb-rel-assigned-to-me' }
                   : isCreator && hasOtherAssignee
-                  ? { label: 'Assigned by Me', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30' }
+                  ? { label: 'Assigned by Me', cls: 'tb-rel-assigned-by-me' }
                   : isCreator
-                  ? { label: 'My Task', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30' }
-                  : { label: 'Teammates', cls: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' };
+                  ? { label: 'My Task', cls: 'tb-rel-my-task' }
+                  : { label: 'Teammates', cls: 'tb-rel-teammates' };
 
               return (
                 <div

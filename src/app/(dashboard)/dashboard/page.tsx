@@ -471,8 +471,8 @@ export default function DashboardPage() {
                         <p className="text-[10px] text-slate-300">{m.title}</p>
                       </div>
                     </div>
-                    <span className="text-xs font-bold px-2 py-0.5 rounded bg-slate-800 text-brand-300">
-                      {m.taskCount} tasks
+                    <span className="text-xs font-bold px-2.5 py-0.5 rounded-md bg-slate-100 text-[#052659] dark:bg-brand-500/20 dark:!text-sky-200 border border-slate-200 dark:border-brand-400/30">
+                      {m.taskCount} {m.taskCount === 1 ? 'task' : 'tasks'}
                     </span>
                   </div>
                 ))}

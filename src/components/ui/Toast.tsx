@@ -52,15 +52,15 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             key={t.id}
             className={`pointer-events-auto flex items-start gap-3 p-4 rounded-2xl border shadow-xl backdrop-blur-xl transition-all duration-300 animate-slide-up ${
               t.type === 'success'
-                ? 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200'
+                ? 'bg-[var(--success-soft)] border-[var(--success-base)]/40 text-[var(--success-foreground)]'
                 : t.type === 'error'
-                ? 'bg-rose-950/90 border-rose-500/40 text-rose-200'
+                ? 'bg-[var(--danger-soft)] border-[var(--danger-base)]/40 text-[var(--danger-foreground)]'
                 : 'hros-glass-panel-strong text-[#021024] dark:text-[#C1E8FF]'
             }`}
           >
-            {t.type === 'success' && <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />}
-            {t.type === 'error' && <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />}
-            {t.type === 'info' && <Info className="w-5 h-5 text-brand-400 shrink-0 mt-0.5" />}
+            {t.type === 'success' && <CheckCircle2 className="w-5 h-5 text-[var(--success-foreground)] shrink-0 mt-0.5" />}
+            {t.type === 'error' && <AlertCircle className="w-5 h-5 text-[var(--danger-foreground)] shrink-0 mt-0.5" />}
+            {t.type === 'info' && <Info className="w-5 h-5 text-[var(--info-foreground)] shrink-0 mt-0.5" />}
             <p className="text-sm font-medium leading-relaxed flex-1">{t.message}</p>
             <button
               onClick={() => removeToast(t.id)}

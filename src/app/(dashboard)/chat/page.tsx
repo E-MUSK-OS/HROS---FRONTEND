@@ -1247,10 +1247,16 @@ export default function ChatPage() {
     };
   }, [activeConversation?.id]);
 
-  // Auto scroll to bottom
+  // Auto scroll to bottom (immediate on initial load / image settle, smooth on updates)
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+    const scroll = () => messagesEndRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' });
+    const raf = requestAnimationFrame(scroll);
+    const t = setTimeout(scroll, 180);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(t);
+    };
+  }, [messages, activeConversation?.id]);
 
   // Clean up object preview URL on unmount or file change
   useEffect(() => {
@@ -2565,6 +2571,9 @@ export default function ChatPage() {
                                                   name: attachment.name,
                                                 })
                                               }
+                                              onLoad={() => {
+                                                messagesEndRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' });
+                                              }}
                                               loading="lazy"
                                             />
                                             {/* WhatsApp-Style Semi-Transparent Overlay Timestamp on Image */}

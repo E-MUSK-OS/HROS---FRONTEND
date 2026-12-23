@@ -284,15 +284,15 @@ export default function DepartmentsPage() {
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="view-toggle-container flex flex-wrap items-center rounded-xl p-1 gap-1 border">
             <button
               type="button"
               onClick={() => setStatusFilter('ALL')}
               className={cn(
-                'px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer select-none',
+                'view-toggle-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all duration-150 cursor-pointer select-none',
                 statusFilter === 'ALL'
-                  ? 'notif-tab-active shadow-xs'
-                  : 'notif-tab-inactive'
+                  ? 'view-toggle-active'
+                  : 'view-toggle-inactive'
               )}
             >
               All ({departments.length})
@@ -301,10 +301,10 @@ export default function DepartmentsPage() {
               type="button"
               onClick={() => setStatusFilter('ACTIVE')}
               className={cn(
-                'px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer select-none',
+                'view-toggle-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all duration-150 cursor-pointer select-none',
                 statusFilter === 'ACTIVE'
-                  ? 'notif-tab-active shadow-xs'
-                  : 'notif-tab-inactive'
+                  ? 'view-toggle-active'
+                  : 'view-toggle-inactive'
               )}
             >
               Active ({activeDeptsCount})
@@ -313,10 +313,10 @@ export default function DepartmentsPage() {
               type="button"
               onClick={() => setStatusFilter('INACTIVE')}
               className={cn(
-                'px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer select-none',
+                'view-toggle-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all duration-150 cursor-pointer select-none',
                 statusFilter === 'INACTIVE'
-                  ? 'notif-tab-active shadow-xs'
-                  : 'notif-tab-inactive'
+                  ? 'view-toggle-active'
+                  : 'view-toggle-inactive'
               )}
             >
               Inactive ({departments.length - activeDeptsCount})

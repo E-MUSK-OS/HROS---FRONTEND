@@ -400,7 +400,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
             ? 'border-brand-500 ring-2 ring-brand-500/20 shadow-md'
             : 'border-slate-300 dark:border-slate-700/80 shadow-sm',
           error && 'border-rose-500 ring-2 ring-rose-500/20',
-          disabled && 'opacity-50 cursor-not-allowed bg-slate-100 dark:bg-slate-950'
+          disabled && 'cursor-not-allowed bg-[var(--bg-surface-hover)] text-[var(--text-disabled)] border-[var(--border-strong)]'
         )}
       >
         <div className="flex items-center gap-2.5 truncate">

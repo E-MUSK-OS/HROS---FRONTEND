@@ -126,7 +126,7 @@
   --bg-surface-elevated: #FFFFFF;
   --bg-surface-hover: #E2F1FC;
   --border-default: #B3DDF5;
-  --border-strong: #7DA0CA;
+  --border-strong: #5483B3;
   --text-primary: #021024;
   --text-secondary: #1E4D7B;
   --text-muted: #366291;
@@ -156,7 +156,7 @@
   --info-soft: #F0F9FF;
   --info-foreground: #075985;
   --input-bg: #FFFFFF;
-  --input-border: #7DA0CA;
+  --input-border: #5483B3;
   --input-border-hover: #3B6299;
   --input-border-focus: #2563EB;
   --placeholder: #4E749C;
@@ -273,7 +273,7 @@
   --bg-surface-elevated: #0B2245;
   --bg-surface-hover: #102B54;
   --border-default: #1E3A63;
-  --border-strong: #3B6299;
+  --border-strong: #5483B3;
   --text-primary: #F8FAFC;
   --text-secondary: #C1E8FF;
   --text-muted: #8FB5DC;
@@ -303,7 +303,7 @@
   --info-soft: rgba(56, 189, 248, 0.16);
   --info-foreground: #7DD3FC;
   --input-bg: #04132B;
-  --input-border: #254675;
+  --input-border: #5483B3;
   --input-border-hover: #4A77B5;
   --input-border-focus: #60A5FA;
   --placeholder: #6D93BC;
@@ -4177,12 +4177,37 @@ html:not(.dark) .hover\:bg-slate-200\/80:hover {
   color: #021024 !important;
 }
 
-html:not(.dark) .hover\:bg-slate-50:hover svg,
-html:not(.dark) .hover\:bg-slate-100:hover svg,
-html:not(.dark) .hover\:bg-slate-200:hover svg,
-html:not(.dark) .hover\:bg-slate-200\/80:hover svg {
+html:not(.dark) .hover\:bg-slate-50:hover svg:not(.chat-seen-tick):not(.chat-unseen-tick),
+html:not(.dark) .hover\:bg-slate-100:hover svg:not(.chat-seen-tick):not(.chat-unseen-tick),
+html:not(.dark) .hover\:bg-slate-200:hover svg:not(.chat-seen-tick):not(.chat-unseen-tick),
+html:not(.dark) .hover\:bg-slate-200\/80:hover svg:not(.chat-seen-tick):not(.chat-unseen-tick) {
   color: #021024 !important;
   stroke: #021024 !important;
+}
+
+.chat-seen-tick,
+.chat-seen-tick:hover,
+*:hover > .chat-seen-tick {
+  color: #0284C7 !important;
+  stroke: #0284C7 !important;
+}
+html.dark .chat-seen-tick,
+html.dark .chat-seen-tick:hover,
+html.dark *:hover > .chat-seen-tick {
+  color: #38BDF8 !important;
+  stroke: #38BDF8 !important;
+}
+.chat-unseen-tick,
+.chat-unseen-tick:hover,
+*:hover > .chat-unseen-tick {
+  color: #94A3B8 !important;
+  stroke: #94A3B8 !important;
+}
+html.dark .chat-unseen-tick,
+html.dark .chat-unseen-tick:hover,
+html.dark *:hover > .chat-unseen-tick {
+  color: #64748B !important;
+  stroke: #64748B !important;
 }
 
 html:not(.dark) button.bg-slate-100,
@@ -4365,4 +4390,48 @@ html.dark main .tb-scope .tb-progress-fill {
 html:not(.dark) main .tb-scope .tb-progress-fill.tb-progress-done,
 html.dark main .tb-scope .tb-progress-fill.tb-progress-done {
   background-color: var(--tb-progress-done) !important;
+}
+
+html:not(.dark) main .tb-scope .tb-rel-assigned-to-me {
+  background-color: #E0F2FE !important;
+  color: #0369A1 !important;
+  border-color: #BAE6FD !important;
+}
+html.dark main .tb-scope .tb-rel-assigned-to-me {
+  background-color: rgba(14, 165, 233, 0.2) !important;
+  color: #BAE6FD !important;
+  border-color: rgba(56, 189, 248, 0.45) !important;
+}
+
+html:not(.dark) main .tb-scope .tb-rel-assigned-by-me {
+  background-color: #EEF2FF !important;
+  color: #4338CA !important;
+  border-color: #C7D2FE !important;
+}
+html.dark main .tb-scope .tb-rel-assigned-by-me {
+  background-color: rgba(99, 102, 241, 0.22) !important;
+  color: #C7D2FE !important;
+  border-color: rgba(129, 140, 248, 0.45) !important;
+}
+
+html:not(.dark) main .tb-scope .tb-rel-my-task {
+  background-color: #ECFDF5 !important;
+  color: #047857 !important;
+  border-color: #A7F3D0 !important;
+}
+html.dark main .tb-scope .tb-rel-my-task {
+  background-color: rgba(16, 185, 129, 0.2) !important;
+  color: #A7F3D0 !important;
+  border-color: rgba(52, 211, 153, 0.45) !important;
+}
+
+html:not(.dark) main .tb-scope .tb-rel-teammates {
+  background-color: #F1F5F9 !important;
+  color: #334155 !important;
+  border-color: #CBD5E1 !important;
+}
+html.dark main .tb-scope .tb-rel-teammates {
+  background-color: rgba(148, 163, 184, 0.2) !important;
+  color: #E2E8F0 !important;
+  border-color: rgba(148, 163, 184, 0.4) !important;
 }

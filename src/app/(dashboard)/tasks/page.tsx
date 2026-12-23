@@ -150,20 +150,19 @@ export default function TasksPage() {
         }
 
         for (const [groupAssigneeId, groupItems] of groupedByAssignee.entries()) {
-          const itemStatuses = groupItems.map((it) => it.status || (it.isCompleted ? 'COMPLETED' : 'TO_DO'));
+          const isSelfAssignedGroup = tbTask.assignerId === groupAssigneeId;
+          const itemStatuses = groupItems.map((it) => {
+            const rawSt = it.status || (it.isCompleted ? 'COMPLETED' : 'TO_DO');
+            if (rawSt === 'COMPLETED' && !isSelfAssignedGroup && !it.approvedAt) {
+              return 'REVIEW';
+            }
+            return rawSt;
+          });
           let groupRawStatus = 'TO_DO';
           if (itemStatuses.every((s) => s === 'COMPLETED')) groupRawStatus = 'COMPLETED';
           else if (itemStatuses.every((s) => s === 'REVIEW' || s === 'COMPLETED')) groupRawStatus = 'REVIEW';
           else if (itemStatuses.every((s) => s === 'TO_DO')) groupRawStatus = 'TO_DO';
           else groupRawStatus = 'IN_PROGRESS';
-
-          if (
-            groupRawStatus === 'IN_PROGRESS' &&
-            Array.isArray(tbTask.reportedByUserIds) &&
-            tbTask.reportedByUserIds.includes(groupAssigneeId)
-          ) {
-            groupRawStatus = 'REVIEW';
-          }
 
           const allCompleted = groupRawStatus === 'COMPLETED';
           const mappedStatus = mapTbStatus(groupRawStatus);
