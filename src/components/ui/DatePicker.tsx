@@ -29,6 +29,7 @@ export interface DatePickerProps {
   name?: string;
   clearable?: boolean;
   size?: 'sm' | 'md' | 'lg';
+  menuPlacement?: 'auto' | 'top' | 'bottom';
   disabledDates?: Record<string, string>; // YYYY-MM-DD -> reason
 }
 
@@ -95,6 +96,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   name,
   clearable = true,
   size = 'md',
+  menuPlacement = 'auto',
   disabledDates,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -165,7 +167,12 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     const popoverWidth = Math.min(296, boundsRight - boundsLeft);
     const spaceBelow = boundsBottom - rect.bottom - 6;
     const spaceAbove = rect.top - boundsTop - 6;
-    const shouldOpenUpward = spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
+    const shouldOpenUpward =
+      menuPlacement === 'bottom'
+        ? false
+        : menuPlacement === 'top'
+        ? spaceAbove >= 200 || spaceAbove > spaceBelow
+        : spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
     const available = shouldOpenUpward ? spaceAbove : spaceBelow;
 
     const alignRight =
@@ -364,11 +371,11 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   const generatedId = id || (label ? label.toLowerCase().replace(/[^a-z0-9]+/g, '-') : undefined);
 
   return (
-    <div ref={containerRef} className={cn('relative w-full space-y-1.5', className)}>
+    <div ref={containerRef} className={cn('relative w-full', className)}>
       {label && (
         <label
           htmlFor={generatedId}
-          className="block text-xs font-bold uppercase tracking-wider text-[#052659] dark:text-slate-200"
+          className="block mb-1.5 text-xs font-bold uppercase tracking-wider text-[#052659] dark:text-slate-200"
         >
           {label}
         </label>
@@ -678,7 +685,15 @@ export const DatePicker: React.FC<DatePickerProps> = ({
               )}
               <button
                 type="button"
-                onClick={() => setIsOpen(false)}
+                onClick={() => {
+                  if (!internalValue) {
+                    const now = new Date();
+                    const todayFormatted = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                    setInternalValue(todayFormatted);
+                    onChange?.(todayFormatted);
+                  }
+                  setIsOpen(false);
+                }}
                 className="dp-btn-active text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition-all hover:brightness-110"
               >
                 Done

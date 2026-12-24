@@ -96,7 +96,8 @@ async function fetcher<T = any>(endpoint: string, options: RequestInit = {}): Pr
     badgesInFlight = null;
   }
 
-  const cacheKey = `session:${endpoint}`;
+  const tokenScope = (getStoredAuthToken() || 'anon').slice(-16);
+  const cacheKey = `${tokenScope}:${endpoint}`;
   if (method === 'GET' && shouldCacheGet(endpoint)) {
     const cached = getCache.get(cacheKey);
     if (cached && Date.now() - cached.fetchedAt < GET_CACHE_TTL_MS) {
@@ -691,7 +692,8 @@ export const api = {
       fetcher<{ conversation: any }>(`/conversations/${id}/members`, { method: 'POST', body: JSON.stringify({ userIds }) }),
     leave: (id: string) =>
       fetcher<{ message: string }>(`/conversations/${id}/leave`, { method: 'POST' }),
-    getMessages: (id: string, page = 1) => fetcher<{ messages: any[]; pagination: any }>(`/conversations/${id}/messages?page=${page}`),
+    getMessages: (id: string, page = 1, limit = 30) =>
+      fetcher<{ messages: any[]; pagination: any }>(`/conversations/${id}/messages?page=${page}&limit=${limit}`),
     getMedia: (id: string) => fetcher<{ messages: any[] }>(`/conversations/${id}/media`),
     markAsRead: (id: string) => fetcher<{ success: boolean }>(`/conversations/${id}/read`, { method: 'POST' }),
     sendMessage: (id: string, data: { content: string; attachmentUrl?: string; replyToId?: string }) =>
@@ -821,6 +823,46 @@ export const api = {
       return fetcher<{ attachment: any }>('/uploads', {
         method: 'POST',
         body: formData,
+      });
+    },
+    uploadWithProgress: (
+      file: File,
+      entityType = 'GENERAL',
+      entityId?: string,
+      onProgress?: (percent: number) => void
+    ): Promise<{ attachment: any }> => {
+      return new Promise((resolve, reject) => {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('entityType', entityType);
+        if (entityId) formData.append('entityId', entityId);
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', `${API_BASE_URL}/uploads`, true);
+        xhr.withCredentials = true;
+        const token = getStoredAuthToken();
+        if (token) {
+          xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+        }
+        xhr.upload.onprogress = (ev) => {
+          if (ev.lengthComputable && onProgress) {
+            onProgress(Math.min(100, Math.round((ev.loaded / ev.total) * 100)));
+          }
+        };
+        xhr.onload = () => {
+          try {
+            const json = JSON.parse(xhr.responseText || '{}');
+            if (xhr.status >= 200 && xhr.status < 300 && json.success) {
+              resolve(json.data);
+            } else {
+              reject(new ApiError(json.error?.message || `Upload failed (${xhr.status})`, json.error?.details, xhr.status));
+            }
+          } catch {
+            reject(new ApiError(`Upload failed (${xhr.status})`, undefined, xhr.status));
+          }
+        };
+        xhr.onerror = () => reject(new ApiError('Network error during upload'));
+        xhr.send(formData);
       });
     },
   },
@@ -974,7 +1016,7 @@ export const api = {
       priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
       dueAt: string;
       assigneeId?: string;
-      items: Array<{ text: string; remark?: string; assigneeId: string }>;
+      items: Array<{ text: string; remark?: string; assigneeId: string; dueAt?: string; allottedMinutes?: number }>;
     }) =>
       fetcher<any>('/task-board/tasks', {
         method: 'POST',

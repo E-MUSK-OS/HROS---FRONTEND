@@ -594,7 +594,6 @@ export default function TasksPage() {
           />
 
           <DatePicker
-            size="sm"
             clearable
             placeholder="Filter by date..."
             value={dateFilter}

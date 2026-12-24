@@ -1,0 +1,1005 @@
+'use client';
+
+import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useAuth } from '@/context/AuthContext';
+import { useSocket } from '@/context/SocketContext';
+import { api } from '@/lib/api';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Input, Select, Textarea } from '@/components/ui/Input';
+import { DatePicker } from '@/components/ui/DatePicker';
+import { TimePicker } from '@/components/ui/TimePicker';
+import { Modal } from '@/components/ui/Modal';
+import { useToast } from '@/components/ui/Toast';
+import { cn } from '@/lib/utils';
+import {
+  AssigneeWorkloadPicker,
+  type WorkloadMember,
+} from '@/components/task-board/AssigneeWorkloadPicker';
+import {
+  ArrowLeft,
+  Plus,
+  ChevronDown,
+  Check,
+  Trash2,
+  Pencil,
+  MessageSquareText,
+  AlertTriangle,
+  Search,
+  ChevronRight,
+  Users,
+} from 'lucide-react';
+
+interface DraftChecklistItem {
+  localId: string;
+  text: string;
+  remark: string;
+  assigneeId: string;
+  dueTime?: string;
+  hours?: string;
+}
+
+function normalizeTitle(raw: string): string {
+  return raw.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function CreateTaskBoardContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const defaultProjectId = searchParams.get('projectId') || '';
+  const { isSuperAdmin } = useAuth();
+  const { socket } = useSocket();
+  const { toast: addToast } = useToast();
+  const [workloadSearch, setWorkloadSearch] = useState('');
+  const [expandedWorkloadUserId, setExpandedWorkloadUserId] = useState<string | null>(null);
+
+  const [existingTitles, setExistingTitles] = useState<
+    Array<{ id: string; title: string; normalizedTitle: string }>
+  >([]);
+  const [assignees, setAssignees] = useState<WorkloadMember[]>([]);
+  const [projects, setProjects] = useState<Array<{ id: string; name: string }>>([]);
+  const [loadingMeta, setLoadingMeta] = useState(true);
+
+  const [titleInput, setTitleInput] = useState('');
+  const [titleDropdownOpen, setTitleDropdownOpen] = useState(false);
+  const titleContainerRef = useRef<HTMLDivElement>(null);
+
+  const [projectId, setProjectId] = useState(defaultProjectId);
+  const [priority, setPriority] = useState<'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'>('MEDIUM');
+  const [dueDate, setDueDate] = useState('');
+  const [dueTime, setDueTime] = useState('');
+
+  const [items, setItems] = useState<DraftChecklistItem[]>([]);
+  const [newItemText, setNewItemText] = useState('');
+  const [openRemarkId, setOpenRemarkId] = useState<string | null>(null);
+  const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  const [editingText, setEditingText] = useState('');
+  const [editingRemark, setEditingRemark] = useState('');
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [deletingItemId, setDeletingItemId] = useState<string | null>(null);
+  const [showItemErrors, setShowItemErrors] = useState(false);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
+
+  useEffect(() => {
+    setProjectId(defaultProjectId);
+  }, [defaultProjectId]);
+
+  useEffect(() => {
+    if (isSuperAdmin) return;
+    let active = true;
+    setLoadingMeta(true);
+    Promise.all([
+      api.taskBoard.titles(),
+      api.taskBoard.assignees(),
+      api.projects.list().catch(() => ({ projects: [] })),
+    ])
+      .then(([titlesRes, assigneesRes, projectsRes]) => {
+        if (!active) return;
+        setExistingTitles(Array.isArray(titlesRes) ? titlesRes : []);
+        setAssignees(Array.isArray(assigneesRes) ? assigneesRes : []);
+        const rawProjects = (projectsRes as any)?.projects || projectsRes || [];
+        setProjects(Array.isArray(rawProjects) ? rawProjects : []);
+      })
+      .catch((err: any) => {
+        if (!active) return;
+        addToast(err?.message || 'Failed to load form options', 'error');
+      })
+      .finally(() => {
+        if (active) setLoadingMeta(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isSuperAdmin, addToast]);
+
+  useEffect(() => {
+    if (!socket || isSuperAdmin) return;
+    const handler = () => {
+      api.taskBoard
+        .assignees()
+        .then((res) => {
+          if (Array.isArray(res)) setAssignees(res);
+        })
+        .catch(() => {});
+    };
+    socket.on('task_board_updated', handler);
+    return () => {
+      socket.off('task_board_updated', handler);
+    };
+  }, [socket, isSuperAdmin]);
+
+  useEffect(() => {
+    const onClickOutside = (e: MouseEvent) => {
+      if (titleContainerRef.current && !titleContainerRef.current.contains(e.target as Node)) {
+        setTitleDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onClickOutside);
+    return () => document.removeEventListener('mousedown', onClickOutside);
+  }, []);
+
+  const hasUnsavedChanges = useMemo(() => {
+    return Boolean(
+      titleInput.trim() ||
+        newItemText.trim() ||
+        items.length > 0 ||
+        dueDate ||
+        dueTime ||
+        priority !== 'MEDIUM' ||
+        projectId !== defaultProjectId
+    );
+  }, [titleInput, newItemText, items.length, dueDate, dueTime, priority, projectId, defaultProjectId]);
+
+  useEffect(() => {
+    if (!hasUnsavedChanges || submitting) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [hasUnsavedChanges, submitting]);
+
+  const filteredTitles = useMemo(() => {
+    const norm = normalizeTitle(titleInput);
+    if (!norm) return existingTitles;
+    return existingTitles.filter((t) => t.normalizedTitle.includes(norm));
+  }, [existingTitles, titleInput]);
+
+  const exactTitleMatch = useMemo(() => {
+    const norm = normalizeTitle(titleInput);
+    if (!norm) return null;
+    return existingTitles.find((t) => t.normalizedTitle === norm) || null;
+  }, [existingTitles, titleInput]);
+
+  const handleAddItem = () => {
+    const trimmed = newItemText.trim();
+    if (!trimmed) return;
+    const localId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setItems((prev) => [...prev, { localId, text: trimmed, remark: '', assigneeId: '' }]);
+    setNewItemText('');
+    setFormError(null);
+  };
+
+  const handleSaveEditItem = (localId: string) => {
+    const trimmed = editingText.trim();
+    if (!trimmed) return;
+    setItems((prev) =>
+      prev.map((it) =>
+        it.localId === localId ? { ...it, text: trimmed, remark: editingRemark.trim() } : it
+      )
+    );
+    setEditingItemId(null);
+    setEditingText('');
+    setEditingRemark('');
+  };
+
+  const navigateBack = () => {
+    if (defaultProjectId) {
+      router.push(`/projects/${defaultProjectId}`);
+    } else {
+      router.push('/task-board');
+    }
+  };
+
+  const handleLeaveAttempt = () => {
+    if (hasUnsavedChanges && !submitting) {
+      setLeaveConfirmOpen(true);
+    } else {
+      navigateBack();
+    }
+  };
+
+  const todayStr = useMemo(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }, []);
+  const isDueDateToday = Boolean(dueDate && dueDate === todayStr);
+  const isDueDateFuture = Boolean(dueDate && dueDate > todayStr);
+
+  const handleCreateSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+    setShowItemErrors(true);
+
+    const finalTitle = exactTitleMatch
+      ? exactTitleMatch.title
+      : titleInput.trim().replace(/\s+/g, ' ');
+    if (!finalTitle) {
+      setFormError('Please enter or select a task title.');
+      return;
+    }
+    if (!dueDate) {
+      setFormError('Please select a due date.');
+      return;
+    }
+    if (items.length === 0) {
+      setFormError('At least one checklist item is required.');
+      return;
+    }
+    const hasInvalidItem = items.some((it) => !it.text.trim() || !it.assigneeId);
+    if (hasInvalidItem) {
+      setFormError('Please ensure every checklist item has text and an assignee.');
+      return;
+    }
+
+    const assigneeDueTimeMap = new Map<string, string>();
+    if (isDueDateToday) {
+      for (const it of items) {
+        if (!assigneeDueTimeMap.has(it.assigneeId) && it.dueTime) {
+          assigneeDueTimeMap.set(it.assigneeId, it.dueTime);
+        }
+      }
+      for (const [, tStr] of assigneeDueTimeMap.entries()) {
+        const dt = new Date(`${dueDate}T${tStr}`);
+        if (isNaN(dt.getTime()) || dt.getTime() <= Date.now()) {
+          setFormError('All selected due times for today must be in the future.');
+          return;
+        }
+      }
+    }
+
+    const taskDueTimes =
+      isDueDateToday && assigneeDueTimeMap.size > 0
+        ? Array.from(assigneeDueTimeMap.values()).map((tStr) => new Date(`${dueDate}T${tStr}`).getTime())
+        : [new Date(`${dueDate}T23:59`).getTime()];
+    const earliestDueMs = Math.min(...taskDueTimes);
+    const localDue = new Date(earliestDueMs);
+    if (isNaN(localDue.getTime()) || localDue.getTime() <= Date.now()) {
+      setFormError('Due date and time must be in the future.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await api.taskBoard.create({
+        title: finalTitle,
+        projectId: projectId || null,
+        priority,
+        dueAt: localDue.toISOString(),
+        items: items.map((it) => {
+          const itemTime = isDueDateToday ? assigneeDueTimeMap.get(it.assigneeId) || '23:59' : '23:59';
+          const parsedHours = parseFloat((it.hours || '').trim());
+          const allottedMinutes =
+            isDueDateFuture && Number.isFinite(parsedHours) && parsedHours > 0
+              ? Math.min(720, Math.round(parsedHours * 60))
+              : undefined;
+          return {
+            text: it.text.trim(),
+            ...(it.remark.trim() ? { remark: it.remark.trim() } : {}),
+            assigneeId: it.assigneeId,
+            dueAt: new Date(`${dueDate}T${itemTime}`).toISOString(),
+            ...(allottedMinutes && allottedMinutes > 0 ? { allottedMinutes } : {}),
+          };
+        }),
+      });
+      addToast('Task created successfully', 'success');
+      navigateBack();
+    } catch (err: any) {
+      setFormError(err?.message || 'Failed to create task');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (isSuperAdmin) {
+    return (
+      <Card className="p-8 text-center">
+        <AlertTriangle className="w-8 h-8 text-amber-400 mx-auto mb-2" />
+        <h2 className="text-lg font-bold text-[var(--text-primary)]">Access Restricted</h2>
+        <p className="text-sm text-[var(--text-secondary)] mt-1">
+          Master Admin does not have access to workspace Task Boards.
+        </p>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="tb-scope w-full lg:h-[calc(100dvh-7.5rem)] lg:flex lg:flex-col gap-4 pb-2">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={handleLeaveAttempt}
+            icon={<ArrowLeft className="w-4 h-4" />}
+          >
+            Back
+          </Button>
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-black text-[var(--tb-text-primary)] tracking-tight">
+              Create Task
+            </h1>
+            <p className="text-xs sm:text-sm text-[var(--tb-text-secondary)]">
+              Add checklist items, assign teammates with workload visibility, and set your schedule
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {loadingMeta ? (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div className="lg:col-span-2 h-80 rounded-2xl bg-slate-900/10 dark:bg-slate-800/40 animate-pulse" />
+          <div className="h-80 rounded-2xl bg-slate-900/10 dark:bg-slate-800/40 animate-pulse" />
+        </div>
+      ) : (
+        <form onSubmit={handleCreateSubmit} className="lg:flex-1 lg:min-h-0 flex flex-col gap-4">
+          {formError && (
+            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-600 dark:text-rose-400 shrink-0">
+              {formError}
+            </div>
+          )}
+
+          {/* Desktop 2 Columns: Left wider (Task Title + Task Checklist Items), Right (Project, Priority, Due Date, Due Time) */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch lg:flex-1 lg:min-h-0">
+            {/* Left Column (2/3) */}
+            <div className="lg:col-span-2 flex flex-col gap-4 min-w-0 lg:min-h-0">
+              {/* Task Title */}
+              <div ref={titleContainerRef} className="shrink-0">
+                <Card className="p-4 sm:p-5 space-y-2 rounded-2xl border border-[var(--border)]">
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                  Task Title <span className="text-rose-500">*</span>
+                </label>
+                <div className="relative">
+                  <Input
+                    value={titleInput}
+                    onFocus={() => setTitleDropdownOpen(true)}
+                    onChange={(e) => {
+                      setTitleInput(e.target.value);
+                      setTitleDropdownOpen(true);
+                    }}
+                    placeholder="Type to search existing titles or enter a new title..."
+                  />
+                  <ChevronDown className="w-4 h-4 text-[var(--text-muted)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+
+                {exactTitleMatch && titleInput.trim() !== exactTitleMatch.title && (
+                  <p className="text-xs text-brand-600 dark:text-brand-400">
+                    Matches existing title: <strong>{exactTitleMatch.title}</strong> (original casing preserved)
+                  </p>
+                )}
+
+                {titleDropdownOpen && (
+                  <div className="w-full max-h-48 overflow-y-auto rounded-xl border border-slate-200 dark:border-[#1E4D7B]/70 bg-white dark:bg-[#071528] shadow-xl p-1.5 space-y-0.5">
+                    {filteredTitles.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => {
+                          setTitleInput(t.title);
+                          setTitleDropdownOpen(false);
+                        }}
+                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-[var(--text-primary)] hover:bg-slate-100 dark:hover:bg-[#12315A] flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                      >
+                        <span className="truncate text-[var(--text-primary)]">{t.title}</span>
+                        {normalizeTitle(titleInput) === t.normalizedTitle && (
+                          <Check className="w-4 h-4 text-brand-500 shrink-0" />
+                        )}
+                      </button>
+                    ))}
+                    {titleInput.trim() && !exactTitleMatch && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTitleInput(titleInput.trim().replace(/\s+/g, ' '));
+                          setTitleDropdownOpen(false);
+                        }}
+                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-brand-600 dark:text-brand-300 hover:bg-slate-100 dark:hover:bg-[#12315A] flex items-center gap-2 transition-colors cursor-pointer"
+                      >
+                        <Plus className="w-4 h-4 shrink-0" />
+                        <span className="truncate">
+                          Create new title &ldquo;{titleInput.trim().replace(/\s+/g, ' ')}&rdquo;
+                        </span>
+                      </button>
+                    )}
+                    {filteredTitles.length === 0 && !titleInput.trim() && (
+                      <div className="px-3 py-2 text-xs text-[var(--text-muted)]">
+                        No titles yet. Type to create one.
+                      </div>
+                    )}
+                  </div>
+                )}
+                </Card>
+              </div>
+
+              {/* Task Checklist Items */}
+              <Card className="p-4 sm:p-5 flex flex-col gap-3 rounded-2xl border border-[var(--border)] lg:flex-1 lg:min-h-0">
+                <div className="flex items-center justify-between gap-2 shrink-0">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                    Task Checklist Items <span className="text-rose-500">*</span>
+                  </label>
+                  <span className="text-xs font-medium text-[var(--text-muted)]">
+                    {items.length} {items.length === 1 ? 'item' : 'items'}
+                  </span>
+                </div>
+
+                <div className="flex gap-2 shrink-0">
+                  <div className="flex-1 min-w-0">
+                    <Input
+                      value={newItemText}
+                      onChange={(e) => setNewItemText(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddItem();
+                        }
+                      }}
+                      placeholder="e.g. Login page design"
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={handleAddItem}
+                    icon={<Plus className="w-4 h-4" />}
+                  >
+                    Add
+                  </Button>
+                </div>
+
+                {items.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-[var(--border)] py-8 px-4 text-center text-xs text-[var(--text-muted)]">
+                    Add at least one checklist item above and assign it to a teammate.
+                  </div>
+                ) : (
+                  <div className="space-y-2.5 pt-1 lg:flex-1 lg:min-h-0 lg:overflow-y-auto pr-1">
+                    {items.map((item, idx) => {
+                      const isEditing = editingItemId === item.localId;
+                      const isRemarkOpen = openRemarkId === item.localId;
+                      const hasRemark = Boolean(item.remark.trim());
+                      const missingText = showItemErrors && !item.text.trim();
+                      const missingAssignee = showItemErrors && !item.assigneeId;
+                      const isFirstForAssignee =
+                        !item.assigneeId ||
+                        items.findIndex((other) => other.assigneeId === item.assigneeId) === idx;
+
+                      return (
+                        <div
+                          key={item.localId}
+                          className={cn(
+                            'rounded-xl border p-3.5 space-y-2.5 bg-[var(--surface-elevated)]',
+                            missingText || missingAssignee
+                              ? 'border-rose-500/60'
+                              : 'border-[var(--border)]'
+                          )}
+                        >
+                          {isEditing ? (
+                            <div className="space-y-2">
+                              <Input
+                                value={editingText}
+                                onChange={(e) => setEditingText(e.target.value)}
+                                placeholder="Checklist item text..."
+                              />
+                              <Textarea
+                                rows={2}
+                                value={editingRemark}
+                                onChange={(e) => setEditingRemark(e.target.value)}
+                                placeholder="Optional remark..."
+                              />
+                              <div className="flex justify-end gap-2">
+                                <Button
+                                  type="button"
+                                  variant="secondary"
+                                  size="sm"
+                                  onClick={() => {
+                                    setEditingItemId(null);
+                                    setEditingText('');
+                                    setEditingRemark('');
+                                  }}
+                                >
+                                  Cancel
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="primary"
+                                  size="sm"
+                                  onClick={() => handleSaveEditItem(item.localId)}
+                                >
+                                  Save
+                                </Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <>
+                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                                <div className="flex items-start gap-2.5 flex-1 min-w-0">
+                                  <input
+                                    type="checkbox"
+                                    disabled
+                                    checked={false}
+                                    aria-label="Checklist item checkbox (disabled during creation)"
+                                    className="mt-1 h-4 w-4 rounded border-[var(--border)] opacity-50 cursor-not-allowed shrink-0"
+                                  />
+                                  <span className="text-sm font-medium text-[var(--text-primary)] break-words">
+                                    {item.text}
+                                  </span>
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                                  {isDueDateToday && isFirstForAssignee && (
+                                    <div className="w-[145px]">
+                                      <TimePicker
+                                        size="sm"
+                                        placeholder="Due time..."
+                                        value={item.dueTime || ''}
+                                        onChange={(tVal) =>
+                                          setItems((prev) =>
+                                            prev.map((it) =>
+                                              it.localId === item.localId
+                                                ? { ...it, dueTime: tVal }
+                                                : it
+                                            )
+                                          )
+                                        }
+                                      />
+                                    </div>
+                                  )}
+                                  {isDueDateFuture && (
+                                    <input
+                                      type="text"
+                                      inputMode="decimal"
+                                      placeholder="Hours (optional)"
+                                      aria-label="Task hours (optional)"
+                                      value={item.hours || ''}
+                                      onChange={(e) => {
+                                        let val = e.target.value.replace(/[^0-9.]/g, '');
+                                        const parts = val.split('.');
+                                        if (parts.length > 2) {
+                                          val = `${parts[0]}.${parts.slice(1).join('')}`;
+                                        }
+                                        const num = parseFloat(val);
+                                        if (Number.isFinite(num) && num > 12) {
+                                          val = '12';
+                                        }
+                                        setItems((prev) =>
+                                          prev.map((it) =>
+                                            it.localId === item.localId ? { ...it, hours: val } : it
+                                          )
+                                        );
+                                      }}
+                                      className="w-28 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)]"
+                                    />
+                                  )}
+
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setOpenRemarkId(isRemarkOpen ? null : item.localId)
+                                    }
+                                    className="relative inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition-colors"
+                                  >
+                                    <MessageSquareText className="w-3.5 h-3.5" />
+                                    <span>Remark</span>
+                                    {hasRemark && (
+                                      <span
+                                        className="w-2 h-2 rounded-full bg-brand-500 shrink-0"
+                                        title="Remark saved"
+                                      />
+                                    )}
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => setDeleteConfirmId(item.localId)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors"
+                                    aria-label="Delete item"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                    <span>Delete</span>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditingItemId(item.localId);
+                                      setEditingText(item.text);
+                                      setEditingRemark(item.remark);
+                                      setOpenRemarkId(null);
+                                    }}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition-colors"
+                                  >
+                                    <Pencil className="w-3.5 h-3.5" />
+                                    <span>Edit</span>
+                                  </button>
+
+                                  <AssigneeWorkloadPicker
+                                    value={item.assigneeId}
+                                    members={assignees}
+                                    hasError={missingAssignee}
+                                    onChange={(aId) =>
+                                      setItems((prev) =>
+                                        prev.map((it) =>
+                                          it.localId === item.localId
+                                            ? { ...it, assigneeId: aId }
+                                            : it
+                                        )
+                                      )
+                                    }
+                                  />
+                                </div>
+                              </div>
+
+                              {isRemarkOpen && (
+                                <div className="pt-1">
+                                  <Textarea
+                                    rows={2}
+                                    value={item.remark}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      setItems((prev) =>
+                                        prev.map((it) =>
+                                          it.localId === item.localId
+                                            ? { ...it, remark: val }
+                                            : it
+                                        )
+                                      );
+                                    }}
+                                    placeholder="Add a remark for this item..."
+                                  />
+                                </div>
+                              )}
+
+                              {deleteConfirmId === item.localId && (
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] dark:border-[#7F1D1D] dark:bg-[#3B1418] px-3 py-2.5 text-xs">
+                                  <span className="font-medium text-[#991B1B] dark:text-[#FECACA]">
+                                    Delete this item? This cannot be undone.
+                                  </span>
+                                  <div className="flex items-center justify-end gap-2 shrink-0">
+                                    <button
+                                      type="button"
+                                      disabled={deletingItemId === item.localId}
+                                      onClick={() => setDeleteConfirmId(null)}
+                                      className="inline-flex items-center justify-center px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] active:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                    >
+                                      Cancel
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={deletingItemId === item.localId}
+                                      onClick={() => {
+                                        if (deletingItemId === item.localId) return;
+                                        setDeletingItemId(item.localId);
+                                        setItems((prev) =>
+                                          prev.filter((it) => it.localId !== item.localId)
+                                        );
+                                        setDeleteConfirmId(null);
+                                        setDeletingItemId(null);
+                                        if (openRemarkId === item.localId) setOpenRemarkId(null);
+                                      }}
+                                      className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg !bg-[#DC2626] hover:!bg-[#B91C1C] active:!bg-[#991B1B] !border !border-[#DC2626] disabled:opacity-75 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]/50 !text-white text-xs font-semibold transition-colors"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5 !text-white shrink-0" />
+                                      <span className="!text-white">
+                                        {deletingItemId === item.localId
+                                          ? 'Deleting...'
+                                          : 'Delete'}
+                                      </span>
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+
+                              {(missingText || missingAssignee) && (
+                                <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                                  {missingText ? 'Item text is required. ' : ''}
+                                  {missingAssignee
+                                    ? 'Please select an assignee for this item.'
+                                    : ''}
+                                </p>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </Card>
+            </div>
+
+            {/* Right Column (1/3): Project, Priority, Due Date, Team Workload */}
+            <div className="min-w-0 flex flex-col lg:min-h-0">
+              <Card className="p-5 sm:p-6 space-y-4 lg:h-[650px] rounded-2xl border border-[var(--border)] flex flex-col justify-start">
+                <div className="space-y-2 shrink-0">
+                  <label className="block text-xs sm:text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                    Project
+                  </label>
+                  <Select
+                    size="lg"
+                    value={projectId}
+                    onChange={(e) => setProjectId(e.target.value)}
+                    options={[
+                      { label: 'Without Project', value: '' },
+                      ...projects.map((p) => ({ label: p.name, value: p.id })),
+                    ]}
+                  />
+                </div>
+
+                <div className="space-y-2 shrink-0">
+                  <label className="block text-xs sm:text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                    Priority <span className="text-rose-500">*</span>
+                  </label>
+                  <Select
+                    size="lg"
+                    value={priority}
+                    onChange={(e) => setPriority(e.target.value as any)}
+                    options={[
+                      { label: 'Low', value: 'LOW' },
+                      { label: 'Medium', value: 'MEDIUM' },
+                      { label: 'High', value: 'HIGH' },
+                      { label: 'Urgent', value: 'URGENT' },
+                    ]}
+                  />
+                </div>
+
+                <div className="space-y-2 shrink-0">
+                  <label className="block text-xs sm:text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                    Due Date <span className="text-rose-500">*</span>
+                  </label>
+                  <DatePicker
+                    size="lg"
+                    menuPlacement="bottom"
+                    placeholder="Select due date..."
+                    value={dueDate}
+                    onChange={(val) => {
+                      setDueDate(val);
+                      if (val !== todayStr) setDueTime('');
+                    }}
+                  />
+                </div>
+
+                {/* Team Workload Panel */}
+                <div className="flex-1 min-h-0 flex flex-col gap-2.5 pt-3 border-t border-[var(--border)]">
+                  <div className="flex items-center justify-between gap-2 shrink-0">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                      <Users className="w-3.5 h-3.5 text-brand-500" />
+                      Team Workload
+                    </span>
+                    <span className="text-[11px] font-medium text-[var(--text-muted)]">
+                      {assignees.length} {assignees.length === 1 ? 'member' : 'members'}
+                    </span>
+                  </div>
+
+                  <div className="shrink-0">
+                    <Input
+                      value={workloadSearch}
+                      onChange={(e) => setWorkloadSearch(e.target.value)}
+                      placeholder="Search by name..."
+                      icon={<Search className="w-3.5 h-3.5" />}
+                    />
+                  </div>
+
+                  <div className="flex-1 min-h-0 max-h-[260px] lg:max-h-none overflow-y-auto space-y-1.5 pr-1">
+                    {(() => {
+                      const q = workloadSearch.trim().toLowerCase();
+                      const sorted = [...assignees]
+                        .filter((m) => {
+                          if (!q) return true;
+                          const nm = (m.name || m.fullName || '').toLowerCase();
+                          return nm.includes(q);
+                        })
+                        .sort((a, b) => {
+                          const ca = a.workload?.totalPending ?? 0;
+                          const cb = b.workload?.totalPending ?? 0;
+                          if (ca !== cb) return ca - cb;
+                          return (a.name || a.fullName || '').localeCompare(b.name || b.fullName || '');
+                        });
+
+                      if (sorted.length === 0) {
+                        return (
+                          <p className="text-xs text-[var(--text-muted)] text-center py-4">
+                            No matching teammates found.
+                          </p>
+                        );
+                      }
+
+                      return sorted.map((m) => {
+                        const count = m.workload?.totalPending ?? 0;
+                        const tasks = m.workload?.pendingTasks || [];
+                        const isExpanded = expandedWorkloadUserId === m.id;
+                        const roleLabel =
+                          m.role === 'ADMIN' ? 'Admin' : m.isSupervisor ? 'Supervisor' : 'User';
+
+                        const levelBadge =
+                          count === 0
+                            ? {
+                                label: 'Free',
+                                cls: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300',
+                              }
+                            : count <= 2
+                            ? {
+                                label: 'Light',
+                                cls: 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-500/40 dark:bg-blue-500/15 dark:text-blue-300',
+                              }
+                            : count <= 4
+                            ? {
+                                label: 'Busy',
+                                cls: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300',
+                              }
+                            : {
+                                label: 'Overloaded',
+                                cls: 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-300',
+                              };
+
+                        return (
+                          <div
+                            key={m.id}
+                            className="rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] overflow-hidden"
+                          >
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedWorkloadUserId(isExpanded ? null : m.id)
+                              }
+                              className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-[var(--surface-hover)] transition-colors"
+                            >
+                              <div className="min-w-0 flex items-center gap-1.5">
+                                <ChevronRight
+                                  className={cn(
+                                    'w-3.5 h-3.5 text-[var(--text-muted)] shrink-0 transition-transform',
+                                    isExpanded && 'rotate-90'
+                                  )}
+                                />
+                                <div className="min-w-0">
+                                  <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                                    {m.name || m.fullName}
+                                  </div>
+                                  <div className="text-[11px] text-[var(--text-muted)]">
+                                    {roleLabel}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <span className="text-xs font-bold text-[var(--text-primary)] tabular-nums">
+                                  {count}
+                                </span>
+                                <span
+                                  className={cn(
+                                    'px-2 py-0.5 rounded-full border text-[10px] font-bold',
+                                    levelBadge.cls
+                                  )}
+                                >
+                                  {levelBadge.label}
+                                </span>
+                              </div>
+                            </button>
+
+                            {isExpanded && (
+                              <div className="px-3 pb-2.5 pt-1.5 border-t border-[var(--border)] space-y-1.5 bg-[var(--surface)]">
+                                {tasks.length === 0 ? (
+                                  <p className="text-[11px] text-[var(--text-muted)]">
+                                    No active tasks assigned.
+                                  </p>
+                                ) : (
+                                  tasks.map((t) => {
+                                    const statusText =
+                                      t.status === 'TO_DO'
+                                        ? 'To Do'
+                                        : t.status === 'REASSIGNED'
+                                        ? 'Reassigned'
+                                        : 'In Progress';
+                                    const priorityText =
+                                      t.priority.charAt(0) + t.priority.slice(1).toLowerCase();
+                                    return (
+                                      <div
+                                        key={t.id}
+                                        className={cn(
+                                          'rounded-lg border px-2.5 py-1.5 text-[11px] space-y-0.5',
+                                          t.isOverdue
+                                            ? 'border-rose-500/40 bg-rose-50/70 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300'
+                                            : 'border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--text-primary)]'
+                                        )}
+                                      >
+                                        <div className="font-semibold truncate">{t.title}</div>
+                                        <div
+                                          className={cn(
+                                            'flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px]',
+                                            t.isOverdue
+                                              ? 'text-rose-600 dark:text-rose-300'
+                                              : 'text-[var(--text-secondary)]'
+                                          )}
+                                        >
+                                          <span>{statusText}</span>
+                                          <span>•</span>
+                                          <span>{priorityText}</span>
+                                          <span>•</span>
+                                          <span>
+                                            Due{' '}
+                                            {new Date(t.dueAt).toLocaleDateString('en-GB', {
+                                              day: '2-digit',
+                                              month: 'short',
+                                            })}
+                                            {t.isOverdue ? ' (Overdue)' : ''}
+                                          </span>
+                                        </div>
+                                      </div>
+                                    );
+                                  })
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      });
+                    })()}
+                  </div>
+                </div>
+              </Card>
+
+              {/* Action buttons directly below the right-side card */}
+              <div className="pt-3 shrink-0 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5">
+                <Button type="button" variant="secondary" onClick={handleLeaveAttempt}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="primary" isLoading={submitting}>
+                  Create Task
+                </Button>
+              </div>
+            </div>
+          </div>
+        </form>
+      )}
+
+      {/* Unsaved Changes Confirmation Modal */}
+      <Modal
+        isOpen={leaveConfirmOpen}
+        onClose={() => setLeaveConfirmOpen(false)}
+        title="Discard unsaved changes?"
+        maxWidth="sm"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-[var(--text-secondary)]">
+            You have unsaved task details. Are you sure you want to leave without creating this task?
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setLeaveConfirmOpen(false)}
+            >
+              Stay
+            </Button>
+            <Button type="button" variant="danger" onClick={navigateBack}>
+              Discard &amp; Leave
+            </Button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+}
+
+export default function CreateTaskBoardPage() {
+  return (
+    <Suspense fallback={<div className="h-72 rounded-2xl bg-slate-900/10 dark:bg-slate-800/40 animate-pulse" />}>
+      <CreateTaskBoardContent />
+    </Suspense>
+  );
+}

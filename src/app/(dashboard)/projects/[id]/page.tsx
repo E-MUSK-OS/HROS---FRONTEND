@@ -223,7 +223,7 @@ export default function ProjectDetailsPage() {
               <Button
                 variant="primary"
                 size="sm"
-                onClick={() => setIsAssignTaskOpen(true)}
+                onClick={() => router.push(`/task-board/create?projectId=${id}`)}
                 icon={<Plus className="w-3.5 h-3.5" />}
               >
                 Assign Task

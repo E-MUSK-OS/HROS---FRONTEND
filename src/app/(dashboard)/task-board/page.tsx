@@ -646,7 +646,7 @@ export default function TaskBoardPage() {
           </p>
         </div>
 
-        <Button variant="primary" onClick={() => setIsCreateOpen(true)} icon={<Plus className="w-4 h-4" />}>
+        <Button variant="primary" onClick={() => router.push('/task-board/create')} icon={<Plus className="w-4 h-4" />}>
           Create Task
         </Button>
       </div>
@@ -763,7 +763,7 @@ export default function TaskBoardPage() {
               : 'You have no personal tasks assigned only to yourself.'}
           </p>
           <div className="pt-1 flex justify-center">
-            <Button variant="primary" size="sm" onClick={() => setIsCreateOpen(true)} icon={<Plus className="w-4 h-4" />}>
+            <Button variant="primary" size="sm" onClick={() => router.push('/task-board/create')} icon={<Plus className="w-4 h-4" />}>
               Create Task
             </Button>
           </div>

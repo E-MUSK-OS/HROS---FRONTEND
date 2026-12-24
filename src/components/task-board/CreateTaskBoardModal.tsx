@@ -398,122 +398,6 @@ export function CreateTaskBoardModal({
               </div>
             )}
 
-            {/* Row 1: Task Title tile (2/3) + Project tile (1/3) */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-[14px]">
-              <div
-                ref={titleContainerRef}
-                className="md:col-span-2 rounded-[18px] p-4 border border-[var(--border)] bg-[var(--surface-elevated)]/60 space-y-1.5"
-              >
-                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                  Task Title <span className="text-rose-500">*</span>
-                </label>
-                <div className="relative">
-                  <Input
-                    value={titleInput}
-                    onFocus={() => setTitleDropdownOpen(true)}
-                    onChange={(e) => {
-                      setTitleInput(e.target.value);
-                      setTitleDropdownOpen(true);
-                    }}
-                    placeholder="Type to search existing titles or enter a new title..."
-                  />
-                  <ChevronDown className="w-4 h-4 text-[var(--text-muted)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
-
-                {exactTitleMatch && titleInput.trim() !== exactTitleMatch.title && (
-                  <p className="text-xs text-brand-600 dark:text-brand-400">
-                    Matches existing title: <strong>{exactTitleMatch.title}</strong> (original casing preserved)
-                  </p>
-                )}
-
-                {titleDropdownOpen && (
-                  <div className="w-full max-h-48 overflow-y-auto rounded-xl border border-slate-200 dark:border-[#1E4D7B]/70 bg-white dark:bg-[#071528] shadow-xl p-1.5 space-y-0.5">
-                    {filteredTitles.map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => {
-                          setTitleInput(t.title);
-                          setTitleDropdownOpen(false);
-                        }}
-                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-[var(--text-primary)] hover:bg-slate-100 dark:hover:bg-[#12315A] flex items-center justify-between gap-2 transition-colors cursor-pointer"
-                      >
-                        <span className="truncate text-[var(--text-primary)]">{t.title}</span>
-                        {normalizeTitle(titleInput) === t.normalizedTitle && (
-                          <Check className="w-4 h-4 text-brand-500 shrink-0" />
-                        )}
-                      </button>
-                    ))}
-                    {titleInput.trim() && !exactTitleMatch && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTitleInput(titleInput.trim().replace(/\s+/g, ' '));
-                          setTitleDropdownOpen(false);
-                        }}
-                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-brand-600 dark:text-brand-300 hover:bg-slate-100 dark:hover:bg-[#12315A] flex items-center gap-2 transition-colors cursor-pointer"
-                      >
-                        <Plus className="w-4 h-4 shrink-0" />
-                        <span className="truncate">
-                          Create new title &ldquo;{titleInput.trim().replace(/\s+/g, ' ')}&rdquo;
-                        </span>
-                      </button>
-                    )}
-                    {filteredTitles.length === 0 && !titleInput.trim() && (
-                      <div className="px-3 py-2 text-xs text-[var(--text-muted)]">No titles yet. Type to create one.</div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <div className="rounded-[18px] p-4 border border-[var(--border)] bg-[var(--surface-elevated)]/60 space-y-1.5">
-                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                  Project
-                </label>
-                <Select
-                  value={projectId}
-                  onChange={(e) => setProjectId(e.target.value)}
-                  options={[
-                    { label: 'Without Project', value: '' },
-                    ...projects.map((p) => ({ label: p.name, value: p.id })),
-                  ]}
-                />
-              </div>
-            </div>
-
-            {/* Row 2: Priority, Due Date, Due Time in three equal tiles */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-[14px]">
-              <div className="rounded-[18px] p-4 border border-[var(--border)] bg-[var(--surface-elevated)]/60 space-y-1.5">
-                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                  Priority <span className="text-rose-500">*</span>
-                </label>
-                <Select
-                  value={priority}
-                  onChange={(e) => setPriority(e.target.value as any)}
-                  options={[
-                    { label: 'Low', value: 'LOW' },
-                    { label: 'Medium', value: 'MEDIUM' },
-                    { label: 'High', value: 'HIGH' },
-                    { label: 'Urgent', value: 'URGENT' },
-                  ]}
-                />
-              </div>
-
-              <div className="rounded-[18px] p-4 border border-[var(--border)] bg-[var(--surface-elevated)]/60 space-y-1.5">
-                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                  Due Date <span className="text-rose-500">*</span>
-                </label>
-                <DatePicker placeholder="Select due date..." value={dueDate} onChange={setDueDate} />
-              </div>
-
-              <div className="rounded-[18px] p-4 border border-[var(--border)] bg-[var(--surface-elevated)]/60 space-y-1.5">
-                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                  Due Time <span className="text-rose-500">*</span>
-                </label>
-                <TimePicker placeholder="Select due time..." value={dueTime} onChange={setDueTime} />
-              </div>
-            </div>
-
             {/* Row 3: Task Checklist Items full-width tile */}
             <div className="rounded-[18px] p-4 border border-[var(--border)] bg-[var(--surface-elevated)]/60 space-y-2.5">
               <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
@@ -733,6 +617,122 @@ export function CreateTaskBoardModal({
                 </div>
               )}
             </div>
+            {/* Row 1: Task Title tile (2/3) + Project tile (1/3) */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-[14px]">
+              <div
+                ref={titleContainerRef}
+                className="md:col-span-2 rounded-[18px] p-4 border border-[var(--border)] bg-[var(--surface-elevated)]/60 space-y-1.5"
+              >
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                  Task Title <span className="text-rose-500">*</span>
+                </label>
+                <div className="relative">
+                  <Input
+                    value={titleInput}
+                    onFocus={() => setTitleDropdownOpen(true)}
+                    onChange={(e) => {
+                      setTitleInput(e.target.value);
+                      setTitleDropdownOpen(true);
+                    }}
+                    placeholder="Type to search existing titles or enter a new title..."
+                  />
+                  <ChevronDown className="w-4 h-4 text-[var(--text-muted)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+
+                {exactTitleMatch && titleInput.trim() !== exactTitleMatch.title && (
+                  <p className="text-xs text-brand-600 dark:text-brand-400">
+                    Matches existing title: <strong>{exactTitleMatch.title}</strong> (original casing preserved)
+                  </p>
+                )}
+
+                {titleDropdownOpen && (
+                  <div className="w-full max-h-48 overflow-y-auto rounded-xl border border-slate-200 dark:border-[#1E4D7B]/70 bg-white dark:bg-[#071528] shadow-xl p-1.5 space-y-0.5">
+                    {filteredTitles.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => {
+                          setTitleInput(t.title);
+                          setTitleDropdownOpen(false);
+                        }}
+                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-[var(--text-primary)] hover:bg-slate-100 dark:hover:bg-[#12315A] flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                      >
+                        <span className="truncate text-[var(--text-primary)]">{t.title}</span>
+                        {normalizeTitle(titleInput) === t.normalizedTitle && (
+                          <Check className="w-4 h-4 text-brand-500 shrink-0" />
+                        )}
+                      </button>
+                    ))}
+                    {titleInput.trim() && !exactTitleMatch && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTitleInput(titleInput.trim().replace(/\s+/g, ' '));
+                          setTitleDropdownOpen(false);
+                        }}
+                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-brand-600 dark:text-brand-300 hover:bg-slate-100 dark:hover:bg-[#12315A] flex items-center gap-2 transition-colors cursor-pointer"
+                      >
+                        <Plus className="w-4 h-4 shrink-0" />
+                        <span className="truncate">
+                          Create new title &ldquo;{titleInput.trim().replace(/\s+/g, ' ')}&rdquo;
+                        </span>
+                      </button>
+                    )}
+                    {filteredTitles.length === 0 && !titleInput.trim() && (
+                      <div className="px-3 py-2 text-xs text-[var(--text-muted)]">No titles yet. Type to create one.</div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-[18px] p-4 border border-[var(--border)] bg-[var(--surface-elevated)]/60 space-y-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                  Project
+                </label>
+                <Select
+                  value={projectId}
+                  onChange={(e) => setProjectId(e.target.value)}
+                  options={[
+                    { label: 'Without Project', value: '' },
+                    ...projects.map((p) => ({ label: p.name, value: p.id })),
+                  ]}
+                />
+              </div>
+            </div>
+
+            {/* Row 2: Priority, Due Date, Due Time in three equal tiles */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-[14px]">
+              <div className="rounded-[18px] p-4 border border-[var(--border)] bg-[var(--surface-elevated)]/60 space-y-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                  Priority <span className="text-rose-500">*</span>
+                </label>
+                <Select
+                  value={priority}
+                  onChange={(e) => setPriority(e.target.value as any)}
+                  options={[
+                    { label: 'Low', value: 'LOW' },
+                    { label: 'Medium', value: 'MEDIUM' },
+                    { label: 'High', value: 'HIGH' },
+                    { label: 'Urgent', value: 'URGENT' },
+                  ]}
+                />
+              </div>
+
+              <div className="rounded-[18px] p-4 border border-[var(--border)] bg-[var(--surface-elevated)]/60 space-y-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                  Due Date <span className="text-rose-500">*</span>
+                </label>
+                <DatePicker placeholder="Select due date..." value={dueDate} onChange={setDueDate} />
+              </div>
+
+              <div className="rounded-[18px] p-4 border border-[var(--border)] bg-[var(--surface-elevated)]/60 space-y-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                  Due Time <span className="text-rose-500">*</span>
+                </label>
+                <TimePicker placeholder="Select due time..." value={dueTime} onChange={setDueTime} />
+              </div>
+            </div>
+
           </div>
 
           {/* Cancel and Create Task, bottom right */}

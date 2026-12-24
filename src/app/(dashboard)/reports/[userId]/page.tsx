@@ -65,6 +65,9 @@ function toDateOnlyMs(value: string | Date): number {
 }
 
 function getCompletionTimeliness(task: any): 'BEFORE_DUE' | 'ON_TIME' | 'OVERDUE' | null {
+  if (task.timelinessOverride === 'BEFORE_DUE') return 'BEFORE_DUE';
+  if (task.timelinessOverride === 'DUE') return 'ON_TIME';
+  if (task.timelinessOverride === 'OVERDUE') return 'OVERDUE';
   if (task.status !== 'COMPLETED' || !task.dueDate) return null;
   const doneAt = task.completedAt || task.updatedAt;
   if (!doneAt) return null;
@@ -967,39 +970,6 @@ export default function UserReportDetailPage() {
                         }`}
                       />
                     </div>
-
-                    {reviewTargetReport && reviewTargetReport.status !== 'APPROVED' && (
-                      group.creatorId === currentUser?.id ? (
-                        <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
-                          <button
-                            type="button"
-                            disabled={reviewingReportId === reviewTargetReport.id}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleReportReview(reviewTargetReport.id, 'APPROVED');
-                            }}
-                            className="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-semibold hover:bg-emerald-500/25 transition disabled:opacity-50 cursor-pointer"
-                          >
-                            Approve (Complete)
-                          </button>
-                          <button
-                            type="button"
-                            disabled={reviewingReportId === reviewTargetReport.id}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleReportReview(reviewTargetReport.id, 'CHANGES_REQUESTED');
-                            }}
-                            className="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 text-xs font-semibold hover:bg-amber-500/25 transition disabled:opacity-50 cursor-pointer"
-                          >
-                            Request Changes
-                          </button>
-                        </div>
-                      ) : group.creatorName ? (
-                        <span className="text-[11px] font-medium text-slate-400 shrink-0">
-                          Review: {group.creatorName} only
-                        </span>
-                      ) : null
-                    )}
                   </div>
 
                   {isExpanded && (

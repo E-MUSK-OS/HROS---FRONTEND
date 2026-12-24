@@ -12,6 +12,7 @@ import { Input, Textarea, Select } from '@/components/ui/Input';
 import { DatePicker } from '@/components/ui/DatePicker';
 import { TimePicker } from '@/components/ui/TimePicker';
 import { Modal } from '@/components/ui/Modal';
+import { AssigneeWorkloadPicker } from '@/components/task-board/AssigneeWorkloadPicker';
 import { Badge, PriorityBadge } from '@/components/ui/Badge';
 import { useToast } from '@/components/ui/Toast';
 import { cn } from '@/lib/utils';
@@ -54,6 +55,41 @@ const STATUS_VARIANTS: Record<string, 'slate' | 'info' | 'warning' | 'danger' | 
 const ALL_STATUSES = ['TO_DO', 'IN_PROGRESS', 'REVIEW', 'COMPLETED'] as const;
 const ASSIGNEE_STATUSES = ['TO_DO', 'IN_PROGRESS', 'REVIEW'] as const;
 
+function formatTimerHHMMSS(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const hrs = Math.floor(safe / 3600);
+  const mins = Math.floor((safe % 3600) / 60);
+  const secs = safe % 60;
+  return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function formatHoursMinutes(totalMinutes: number): string {
+  const safe = Math.max(0, Math.round(totalMinutes));
+  const hrs = Math.floor(safe / 60);
+  const mins = safe % 60;
+  if (hrs > 0 && mins > 0) return `${hrs}h ${mins}m`;
+  if (hrs > 0) return `${hrs}h`;
+  return `${mins}m`;
+}
+
+function getLiveElapsedSeconds(timer: any, nowMs: number): number {
+  const base = Number(timer?.accumulatedSeconds) || 0;
+  if (timer?.isRunning && timer?.startedAt) {
+    return base + Math.max(0, Math.floor((nowMs - new Date(timer.startedAt).getTime()) / 1000));
+  }
+  return base;
+}
+
+function getTimerColorClass(remainingSeconds: number): string {
+  if (remainingSeconds < 0) {
+    return 'border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300';
+  }
+  if (remainingSeconds <= 15 * 60) {
+    return 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300';
+  }
+  return 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300';
+}
+
 export default function TaskBoardDetailPage() {
   const params = useParams();
   const id = String(params?.id || '');
@@ -70,8 +106,9 @@ export default function TaskBoardDetailPage() {
   const [newItemText, setNewItemText] = useState('');
   const [addItemOpen, setAddItemOpen] = useState(false);
   const [draftAddItems, setDraftAddItems] = useState<
-    Array<{ localId: string; text: string; remark: string; assigneeId: string }>
+    Array<{ localId: string; text: string; remark: string; assigneeId: string; dueTime?: string; hours?: string }>
   >([]);
+  const [nowTick, setNowTick] = useState<number>(() => Date.now());
   const [draftRemarkOpenId, setDraftRemarkOpenId] = useState<string | null>(null);
   const [draftEditId, setDraftEditId] = useState<string | null>(null);
   const [draftEditText, setDraftEditText] = useState('');
@@ -154,6 +191,15 @@ export default function TaskBoardDetailPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const userTimers: any[] = Array.isArray(task?.userTimers) ? task.userTimers : [];
+  const hasRunningTimer = userTimers.some((tm) => tm.isRunning);
+  useEffect(() => {
+    if (!hasRunningTimer) return;
+    setNowTick(Date.now());
+    const interval = setInterval(() => setNowTick(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, [hasRunningTimer]);
 
   useEffect(() => {
     if (!socket) return;
@@ -408,20 +454,89 @@ export default function TaskBoardDetailPage() {
                     day: '2-digit',
                     month: 'short',
                     year: 'numeric',
-                  })}{' '}
-                  •{' '}
-                  {new Date(task.dueAt).toLocaleTimeString('en-US', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    hour12: true,
                   })}
+                  {!(
+                    (task.items || []).some((it: any) => Number(it.allottedMinutes) > 0) ||
+                    userTimers.some((tm) => Number(tm.allottedMinutes) > 0)
+                  ) && (
+                    <>
+                      {' '}
+                      •{' '}
+                      {new Date(task.dueAt).toLocaleTimeString('en-US', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        hour12: true,
+                      })}
+                    </>
+                  )}
                 </strong>
               </span>
             </div>
+            {isAssigner && userTimers.some((tm) => Number(tm.allottedMinutes) > 0) && (
+              <div className="flex flex-wrap items-center gap-2 pt-1.5">
+                {userTimers
+                  .filter((tm) => Number(tm.allottedMinutes) > 0)
+                  .map((tm) => {
+                    const elapsed = getLiveElapsedSeconds(tm, nowTick);
+                    const allottedSecs = Number(tm.allottedMinutes) * 60;
+                    const remaining = allottedSecs - elapsed;
+                    const takenStr = tm.isRunning
+                      ? formatTimerHHMMSS(elapsed)
+                      : formatHoursMinutes(Math.floor(elapsed / 60));
+                    const allottedStr = formatHoursMinutes(tm.allottedMinutes);
+                    const statusLabel = tm.allDone
+                      ? tm.result === 'BEFORE_DUE'
+                        ? 'Before due'
+                        : tm.result === 'DUE'
+                        ? 'Due'
+                        : 'Overdue'
+                      : tm.isRunning
+                      ? 'Running'
+                      : 'Not started';
+                    return (
+                      <span
+                        key={tm.userId}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium tabular-nums',
+                          tm.allDone || tm.isRunning
+                            ? getTimerColorClass(remaining)
+                            : 'border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--text-secondary)]'
+                        )}
+                      >
+                        <Clock className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          {tm.userName}: {takenStr} / {allottedStr} - {statusLabel}
+                        </span>
+                      </span>
+                    );
+                  })}
+              </div>
+            )}
           </div>
 
           {(isAssigner || isAssignee) && (
             <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {(() => {
+                const myTimer = userTimers.find((tm) => tm.userId === user?.id);
+                if (!isAssignee || !myTimer || Number(myTimer.allottedMinutes) <= 0) return null;
+                const elapsed = getLiveElapsedSeconds(myTimer, nowTick);
+                const allottedSecs = Number(myTimer.allottedMinutes) * 60;
+                const remaining = allottedSecs - elapsed;
+                return (
+                  <span
+                    className={cn(
+                      'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold tabular-nums',
+                      getTimerColorClass(remaining)
+                    )}
+                    title={`Allotted time: ${formatHoursMinutes(myTimer.allottedMinutes)}`}
+                  >
+                    <Clock className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {formatTimerHHMMSS(elapsed)} / {formatTimerHHMMSS(allottedSecs)}
+                    </span>
+                  </span>
+                );
+              })()}
               {isAssignee && effectiveStatus !== 'COMPLETED' && !allMyItemsSubmitted && (
                 <Button
                   variant="secondary"
@@ -479,17 +594,29 @@ export default function TaskBoardDetailPage() {
                 </Button>
               )}
 
-              <div className="w-40">
+              <div
+                className="w-40"
+                title={
+                  !isAssigner
+                    ? 'Status updates automatically based on your task progress'
+                    : !(items.length > 0 && items.every((it: any) => Boolean(it.isCompleted)))
+                    ? 'All checklist items must be ticked before changing status manually'
+                    : undefined
+                }
+              >
                 <Select
                   value={effectiveStatus}
-                  disabled={busy || isTaskLocked || (!isAssigner && allMyItemsSubmitted)}
+                  disabled={
+                    busy ||
+                    isTaskLocked ||
+                    !isAssigner ||
+                    !(items.length > 0 && items.every((it: any) => Boolean(it.isCompleted)))
+                  }
                   onChange={(e) => {
                     const nextSt = e.target.value;
-                    const relevantItems = isAssigner ? items : myItems;
-                    const allRelevantTicked =
-                      relevantItems.length > 0 && relevantItems.every((it: any) => it.isCompleted);
-                    if ((nextSt === 'REVIEW' || nextSt === 'COMPLETED') && !allRelevantTicked) {
-                      addToast('All checklist items must be ticked before marking as Review or Completed', 'error');
+                    const allTicked = items.length > 0 && items.every((it: any) => Boolean(it.isCompleted));
+                    if (!allTicked) {
+                      addToast('All checklist items must be ticked before changing status manually', 'error');
                       return;
                     }
                     runUpdate({ status: nextSt }, 'Status updated');
@@ -614,15 +741,11 @@ export default function TaskBoardDetailPage() {
                             onChange={(e) => setEditingItemRemark(e.target.value)}
                             placeholder="Optional remark..."
                           />
-                          <Select
+                          <AssigneeWorkloadPicker
                             value={editingItemAssigneeId}
-                            onChange={(e) => setEditingItemAssigneeId(e.target.value)}
-                            options={assignees.map((m) => ({
-                              label: `${m.name || m.fullName} (${
-                                m.role === 'ADMIN' ? 'Admin' : m.isSupervisor ? 'Supervisor' : 'User'
-                              })`,
-                              value: m.id,
-                            }))}
+                            members={assignees}
+                            onChange={setEditingItemAssigneeId}
+                            className="w-full max-w-full sm:max-w-full"
                           />
                           <div className="flex items-center gap-2 justify-end">
                             <Button
@@ -685,6 +808,12 @@ export default function TaskBoardDetailPage() {
                           <UserIcon className="w-3 h-3 text-[var(--text-muted)]" />
                           {item.assignee?.name || 'Unassigned'}
                         </span>
+                        {Number(item.allottedMinutes) > 0 && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--surface)] text-[11px] font-medium text-[var(--text-secondary)]">
+                            <Clock className="w-3 h-3 text-[var(--text-muted)]" />
+                            {formatHoursMinutes(item.allottedMinutes)}
+                          </span>
+                        )}
 
                         <Badge variant={STATUS_VARIANTS[itemStatus] || 'slate'} size="sm">
                           {STATUS_LABELS[itemStatus] || itemStatus}
@@ -807,43 +936,67 @@ export default function TaskBoardDetailPage() {
         {isAssigner && (
           <div className="space-y-3 pt-4 border-t border-[var(--border)]">
             <h2 className="text-base font-bold text-[var(--text-primary)]">Task Settings (Assigner)</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <Select
-                menuPlacement="top"
-                value={editPriority}
-                onChange={(e) => setEditPriority(e.target.value)}
-                options={[
-                  { label: 'Low', value: 'LOW' },
-                  { label: 'Medium', value: 'MEDIUM' },
-                  { label: 'High', value: 'HIGH' },
-                  { label: 'Urgent', value: 'URGENT' },
-                ]}
-              />
+            <div className="flex flex-col md:flex-row md:items-center gap-3">
+              <div className="flex-1 min-w-0">
+                <Select
+                  menuPlacement="top"
+                  value={editPriority}
+                  onChange={(e) => setEditPriority(e.target.value)}
+                  options={[
+                    { label: 'Low', value: 'LOW' },
+                    { label: 'Medium', value: 'MEDIUM' },
+                    { label: 'High', value: 'HIGH' },
+                    { label: 'Urgent', value: 'URGENT' },
+                  ]}
+                />
+              </div>
 
-              <DatePicker value={editDueDate} onChange={setEditDueDate} />
+              <div className="flex-1 min-w-0">
+                <DatePicker value={editDueDate} onChange={setEditDueDate} />
+              </div>
 
-              <TimePicker value={editDueTime} onChange={setEditDueTime} />
-            </div>
-            <div className="flex justify-end">
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={busy}
-                onClick={() => {
-                  const localDue = new Date(`${editDueDate}T${editDueTime}`);
-                  runUpdate(
-                    {
-                      priority: editPriority,
-                      ...(editDueDate && editDueTime && !isNaN(localDue.getTime())
-                        ? { dueAt: localDue.toISOString() }
-                        : {}),
-                    },
-                    'Task settings updated'
-                  );
-                }}
-              >
-                Save Changes
-              </Button>
+              {(() => {
+                const nowLocalStr = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`;
+                const hasTaskHours =
+                  (task.items || []).some((it: any) => Number(it.allottedMinutes) > 0) ||
+                  userTimers.some((tm) => Number(tm.allottedMinutes) > 0);
+                const isEditDueFuture = Boolean(editDueDate && editDueDate > nowLocalStr);
+                if (hasTaskHours || isEditDueFuture) return null;
+                return (
+                  <div className="flex-1 min-w-0">
+                    <TimePicker value={editDueTime} onChange={setEditDueTime} />
+                  </div>
+                );
+              })()}
+
+              <div className="shrink-0">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={busy}
+                  className="w-full md:w-auto"
+                  onClick={() => {
+                    const nowLocalStr = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`;
+                    const hasTaskHours =
+                      (task.items || []).some((it: any) => Number(it.allottedMinutes) > 0) ||
+                      userTimers.some((tm) => Number(tm.allottedMinutes) > 0);
+                    const isEditDueFuture = Boolean(editDueDate && editDueDate > nowLocalStr);
+                    const timeToSave = !hasTaskHours && !isEditDueFuture ? editDueTime || '23:59' : '23:59';
+                    const localDue = new Date(`${editDueDate}T${timeToSave}`);
+                    runUpdate(
+                      {
+                        priority: editPriority,
+                        ...(editDueDate && !isNaN(localDue.getTime())
+                          ? { dueAt: localDue.toISOString() }
+                          : {}),
+                      },
+                      'Task settings updated'
+                    );
+                  }}
+                >
+                  Save Changes
+                </Button>
+              </div>
             </div>
           </div>
         )}
@@ -1009,8 +1162,7 @@ export default function TaskBoardDetailPage() {
         isOpen={addItemOpen}
         onClose={() => setAddItemOpen(false)}
         title="Add Checklist Items"
-        maxWidth="2xl"
-        className="min-h-[420px]"
+        maxWidth="xl"
       >
         <form
           onSubmit={async (e) => {
@@ -1024,14 +1176,39 @@ export default function TaskBoardDetailPage() {
               addToast('Every item needs text and an assignee', 'error');
               return;
             }
+            const taskDueLocal = task?.dueAt ? new Date(task.dueAt) : null;
+            const nowLocal = new Date();
+            const isTaskDueToday = Boolean(
+              taskDueLocal &&
+                taskDueLocal.getFullYear() === nowLocal.getFullYear() &&
+                taskDueLocal.getMonth() === nowLocal.getMonth() &&
+                taskDueLocal.getDate() === nowLocal.getDate()
+            );
+            const isTaskDueFuture = Boolean(
+              taskDueLocal &&
+                new Date(taskDueLocal.getFullYear(), taskDueLocal.getMonth(), taskDueLocal.getDate()).getTime() >
+                  new Date(nowLocal.getFullYear(), nowLocal.getMonth(), nowLocal.getDate()).getTime()
+            );
             setBusy(true);
             try {
+              const dueDatePrefix = taskDueLocal
+                ? `${taskDueLocal.getFullYear()}-${String(taskDueLocal.getMonth() + 1).padStart(2, '0')}-${String(taskDueLocal.getDate()).padStart(2, '0')}`
+                : '';
               for (const it of draftAddItems) {
+                const parsedHours = parseFloat((it.hours || '').trim());
+                const allottedMinutes =
+                  isTaskDueFuture && Number.isFinite(parsedHours) && parsedHours > 0
+                    ? Math.min(720, Math.round(parsedHours * 60))
+                    : undefined;
                 await api.taskBoard.update(id, {
                   addItem: {
                     text: it.text.trim(),
                     remark: it.remark.trim() || undefined,
                     assigneeId: it.assigneeId,
+                    ...(isTaskDueToday && it.dueTime && dueDatePrefix
+                      ? { dueAt: new Date(`${dueDatePrefix}T${it.dueTime}`).toISOString() }
+                      : {}),
+                    ...(allottedMinutes && allottedMinutes > 0 ? { allottedMinutes } : {}),
                   },
                 });
               }
@@ -1046,7 +1223,7 @@ export default function TaskBoardDetailPage() {
           }}
           className="flex flex-col max-h-[78dvh]"
         >
-          <div className="space-y-3 overflow-y-auto pr-1 flex-1 min-h-0">
+          <div className="space-y-3 overflow-y-auto p-1 flex-1 min-h-0">
             <div className="space-y-2">
               <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                 Task Checklist Items *
@@ -1174,6 +1351,68 @@ export default function TaskBoardDetailPage() {
                             </div>
 
                             <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                              {(() => {
+                                const td = task?.dueAt ? new Date(task.dueAt) : null;
+                                const nl = new Date();
+                                const dueToday = Boolean(
+                                  td &&
+                                    td.getFullYear() === nl.getFullYear() &&
+                                    td.getMonth() === nl.getMonth() &&
+                                    td.getDate() === nl.getDate()
+                                );
+                                const dueFuture = Boolean(
+                                  td &&
+                                    new Date(td.getFullYear(), td.getMonth(), td.getDate()).getTime() >
+                                      new Date(nl.getFullYear(), nl.getMonth(), nl.getDate()).getTime()
+                                );
+                                if (dueToday) {
+                                  return (
+                                    <div className="w-[140px]">
+                                      <TimePicker
+                                        size="sm"
+                                        placeholder="Due time..."
+                                        value={it.dueTime || ''}
+                                        onChange={(tVal) =>
+                                          setDraftAddItems((prev) =>
+                                            prev.map((x) =>
+                                              x.localId === it.localId ? { ...x, dueTime: tVal } : x
+                                            )
+                                          )
+                                        }
+                                      />
+                                    </div>
+                                  );
+                                }
+                                if (dueFuture) {
+                                  return (
+                                    <input
+                                      type="text"
+                                      inputMode="decimal"
+                                      placeholder="Hours (optional)"
+                                      aria-label="Task hours (optional)"
+                                      value={it.hours || ''}
+                                      onChange={(e) => {
+                                        let v = e.target.value.replace(/[^0-9.]/g, '');
+                                        const parts = v.split('.');
+                                        if (parts.length > 2) {
+                                          v = `${parts[0]}.${parts.slice(1).join('')}`;
+                                        }
+                                        const num = parseFloat(v);
+                                        if (Number.isFinite(num) && num > 12) {
+                                          v = '12';
+                                        }
+                                        setDraftAddItems((prev) =>
+                                          prev.map((x) =>
+                                            x.localId === it.localId ? { ...x, hours: v } : x
+                                          )
+                                        );
+                                      }}
+                                      className="w-28 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)]"
+                                    />
+                                  );
+                                }
+                                return null;
+                              })()}
                               <button
                                 type="button"
                                 onClick={() => setDraftRemarkOpenId(isRemarkOpen ? null : it.localId)}
@@ -1207,25 +1446,18 @@ export default function TaskBoardDetailPage() {
                                 <span>Edit</span>
                               </button>
 
-                              <div className="w-44">
-                                <Select
-                                  value={it.assigneeId}
-                                  placeholder="Assign to..."
-                                  onChange={(e) =>
-                                    setDraftAddItems((prev) =>
-                                      prev.map((x) =>
-                                        x.localId === it.localId ? { ...x, assigneeId: e.target.value } : x
-                                      )
+                              <AssigneeWorkloadPicker
+                                value={it.assigneeId}
+                                members={assignees}
+                                hasError={missingAssignee}
+                                onChange={(aId) =>
+                                  setDraftAddItems((prev) =>
+                                    prev.map((x) =>
+                                      x.localId === it.localId ? { ...x, assigneeId: aId } : x
                                     )
-                                  }
-                                  options={assignees.map((m) => ({
-                                    label: `${m.name || m.fullName} (${
-                                      m.role === 'ADMIN' ? 'Admin' : m.isSupervisor ? 'Supervisor' : 'User'
-                                    })`,
-                                    value: m.id,
-                                  }))}
-                                />
-                              </div>
+                                  )
+                                }
+                              />
                             </div>
                           </div>
 

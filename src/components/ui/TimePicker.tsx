@@ -26,6 +26,7 @@ export interface TimePickerProps {
   name?: string;
   clearable?: boolean;
   size?: 'sm' | 'md' | 'lg';
+  menuPlacement?: 'auto' | 'top';
 }
 
 function padZero(num: number): string {
@@ -101,6 +102,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
   name,
   clearable = true,
   size = 'md',
+  menuPlacement = 'auto',
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -258,7 +260,10 @@ export const TimePicker: React.FC<TimePickerProps> = ({
     const popoverWidth = Math.min(320, boundsRight - boundsLeft);
     const spaceBelow = boundsBottom - rect.bottom - 6;
     const spaceAbove = rect.top - boundsTop - 6;
-    const shouldOpenUpward = spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
+    const shouldOpenUpward =
+      menuPlacement === 'top'
+        ? spaceAbove >= 160 || spaceAbove > spaceBelow
+        : spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
     const available = shouldOpenUpward ? spaceAbove : spaceBelow;
 
     const alignRight =

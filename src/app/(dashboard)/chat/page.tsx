@@ -3,6 +3,7 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { api } from '@/lib/api';
+import { compressImageIfNeeded } from '@/lib/imageCompress';
 import {
   openProxiedDocument as openDocumentInline,
   downloadProxiedDocument as downloadDocumentFile,
@@ -297,6 +298,11 @@ export default function ChatPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sending, setSending] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [msgPage, setMsgPage] = useState(1);
+  const [hasMoreMessages, setHasMoreMessages] = useState(false);
+  const [loadingOlderMessages, setLoadingOlderMessages] = useState(false);
+  const feedScrollRef = useRef<HTMLDivElement>(null);
 
   // WhatsApp Tab filter: 'ALL' | 'UNREAD' | 'GROUP'
   const [activeTab, setActiveTab] = useState<'ALL' | 'UNREAD' | 'GROUP'>('ALL');
@@ -862,13 +868,16 @@ export default function ChatPage() {
         if (!messagesCacheRef.current[targetConvId]) {
           setLoadingMessages(true);
         }
-        const res = await api.conversations.getMessages(targetConvId);
+        setMsgPage(1);
+        setHasMoreMessages(false);
+        const res = await api.conversations.getMessages(targetConvId, 1, 30);
         if (isCancelled || activeConversationRef.current?.id !== targetConvId) return;
         const loadedMsgs = (res.messages || []).filter(
           (m: any) => !m.conversationId || m.conversationId === targetConvId
         );
         messagesCacheRef.current[targetConvId] = loadedMsgs;
         setMessages(loadedMsgs);
+        setHasMoreMessages((res.pagination?.page || 1) < (res.pagination?.pages || 1));
 
         // Join room in Socket.IO and mark messages as seen
         if (socket && isConnected) {
@@ -1322,15 +1331,140 @@ export default function ChatPage() {
     }
   };
 
+  const loadOlderMessages = async () => {
+    if (!activeConversation?.id || !hasMoreMessages || loadingOlderMessages) return;
+    const convId = activeConversation.id;
+    const nextPage = msgPage + 1;
+    const container = feedScrollRef.current;
+    const prevScrollHeight = container?.scrollHeight || 0;
+    try {
+      setLoadingOlderMessages(true);
+      const res = await api.conversations.getMessages(convId, nextPage, 30);
+      if (activeConversationRef.current?.id !== convId) return;
+      const older = (res.messages || []).filter(
+        (m: any) => !m.conversationId || m.conversationId === convId
+      );
+      setMsgPage(nextPage);
+      setHasMoreMessages((res.pagination?.page || nextPage) < (res.pagination?.pages || 1));
+      setMessages((prev) => {
+        const existingIds = new Set(prev.map((m) => m.id));
+        const uniqueOlder = older.filter((m: any) => !existingIds.has(m.id));
+        const merged = [...uniqueOlder, ...prev];
+        messagesCacheRef.current[convId] = merged;
+        return merged;
+      });
+      requestAnimationFrame(() => {
+        if (container) {
+          container.scrollTop = container.scrollHeight - prevScrollHeight;
+        }
+      });
+    } catch {
+      // ignore scroll load failure
+    } finally {
+      setLoadingOlderMessages(false);
+    }
+  };
+
+  const dispatchOptimisticSend = async (
+    convId: string,
+    text: string,
+    fileToSend: File | null,
+    replyObj: any | null,
+    existingTempId?: string
+  ) => {
+    const tempId = existingTempId || `temp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const optimisticMsg = {
+      id: tempId,
+      conversationId: convId,
+      senderId: user?.id,
+      sender: {
+        id: user?.id,
+        fullName: user?.fullName || 'You',
+        avatarUrl: user?.avatarUrl || null,
+        role: user?.role,
+      },
+      content: text || (fileToSend ? `Sending ${fileToSend.name}...` : ''),
+      attachmentUrl: null,
+      replyTo: replyObj || null,
+      reactions: [],
+      isSeen: false,
+      createdAt: new Date().toISOString(),
+      _optimisticStatus: 'sending' as const,
+      _retryPayload: { convId, text, fileToSend, replyObj },
+    };
+
+    setMessages((prev) => {
+      if (existingTempId) {
+        return prev.map((m) => (m.id === existingTempId ? optimisticMsg : m));
+      }
+      return [...prev, optimisticMsg];
+    });
+
+    try {
+      let attachmentPayload: string | undefined = undefined;
+      if (fileToSend) {
+        setUploadingAttachment(true);
+        setUploadProgress(0);
+        const prepared = await compressImageIfNeeded(fileToSend);
+        const uploadRes = await api.uploads.uploadWithProgress(
+          prepared,
+          'CHAT',
+          convId,
+          setUploadProgress
+        );
+        const attachment = uploadRes.attachment;
+        attachmentPayload = JSON.stringify({
+          url: attachment.fileUrl,
+          name: attachment.fileName || prepared.name,
+          size: attachment.fileSize || prepared.size,
+          mime: attachment.mimeType || prepared.type,
+        });
+      }
+
+      const res = await api.conversations.sendMessage(convId, {
+        content: text,
+        attachmentUrl: attachmentPayload,
+        replyToId: replyObj?.id,
+      });
+
+      const sentMsg = res?.message;
+      if (sentMsg) {
+        setMessages((prev) => {
+          const alreadyHasReal = prev.some((m) => m.id === sentMsg.id);
+          if (alreadyHasReal) {
+            return prev.filter((m) => m.id !== tempId);
+          }
+          return prev.map((m) => (m.id === tempId ? sentMsg : m));
+        });
+        setConversations((prev) =>
+          prev.map((c) =>
+            c.id === convId
+              ? { ...c, messages: [sentMsg], updatedAt: new Date(), unreadCount: 0 }
+              : c
+          )
+        );
+      }
+    } catch (err: any) {
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === tempId ? { ...m, _optimisticStatus: 'failed' as const } : m
+        )
+      );
+      toastError(err?.message || 'Failed to send message');
+    } finally {
+      setUploadingAttachment(false);
+      setUploadProgress(0);
+    }
+  };
+
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if ((!newMessage.trim() && !stagedFile) || !activeConversation?.id) return;
 
-    try {
-      setSending(true);
-
-      // Handle message edit mode
-      if (editingMessage) {
+    // Handle message edit mode
+    if (editingMessage) {
+      try {
+        setSending(true);
         const text = newMessage.trim();
         if (!text) {
           toastError('Message content cannot be empty');
@@ -1347,58 +1481,24 @@ export default function ChatPage() {
         setEditingMessage(null);
         setNewMessage('');
         success('Message updated');
-        return;
+      } catch (err: any) {
+        toastError(err.message || 'Failed to update message');
+      } finally {
+        setSending(false);
       }
-
-      let attachmentPayload: string | undefined = undefined;
-
-      if (stagedFile) {
-        setUploadingAttachment(true);
-        const uploadRes = await api.uploads.upload(stagedFile, 'CHAT', activeConversation.id);
-        const attachment = uploadRes.attachment;
-        attachmentPayload = JSON.stringify({
-          url: attachment.fileUrl,
-          name: attachment.fileName || stagedFile.name,
-          size: attachment.fileSize || stagedFile.size,
-          mime: attachment.mimeType || stagedFile.type,
-        });
-      }
-
-      const text = newMessage.trim();
-      const replyId = replyingTo?.id;
-      setNewMessage('');
-      setReplyingTo(null);
-      clearStagedFile();
-
-      const res = await api.conversations.sendMessage(activeConversation.id, {
-        content: text,
-        attachmentUrl: attachmentPayload,
-        replyToId: replyId,
-      });
-
-      const sentMsg = res?.message;
-      if (sentMsg) {
-        setMessages((prev) => {
-          if (prev.some((m) => m.id === sentMsg.id)) return prev;
-          return [...prev, sentMsg];
-        });
-        setConversations((prev) =>
-          prev.map((c) =>
-            c.id === activeConversation.id
-              ? { ...c, messages: [sentMsg], updatedAt: new Date(), unreadCount: 0 }
-              : c
-          )
-        );
-      } else {
-        const refreshed = await api.conversations.getMessages(activeConversation.id);
-        setMessages(refreshed.messages || []);
-      }
-    } catch (err: any) {
-      toastError(err.message || 'Failed to send message');
-    } finally {
-      setSending(false);
-      setUploadingAttachment(false);
+      return;
     }
+
+    const convId = activeConversation.id;
+    const text = newMessage.trim();
+    const replyObj = replyingTo;
+    const fileToSend = stagedFile;
+
+    setNewMessage('');
+    setReplyingTo(null);
+    clearStagedFile();
+
+    await dispatchOptimisticSend(convId, text, fileToSend, replyObj);
   };
 
   const handleCreateGroupChat = async (e: React.FormEvent) => {
@@ -2394,7 +2494,22 @@ export default function ChatPage() {
               })()}
 
               {/* Message Feed */}
-              <div className="whatsapp-neutral-wallpaper flex-1 overflow-y-auto overflow-x-hidden px-2 py-2.5 sm:p-5 space-y-2 sm:space-y-3">
+              <div
+                ref={feedScrollRef}
+                onScroll={(e) => {
+                  if (e.currentTarget.scrollTop <= 60 && hasMoreMessages && !loadingOlderMessages) {
+                    loadOlderMessages();
+                  }
+                }}
+                className="whatsapp-neutral-wallpaper flex-1 overflow-y-auto overflow-x-hidden px-2 py-2.5 sm:p-5 space-y-2 sm:space-y-3"
+              >
+                {loadingOlderMessages && (
+                  <div className="flex justify-center py-2">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/80 dark:bg-slate-800/80 text-[11px] text-slate-600 dark:text-slate-300 shadow-xs">
+                      <Loader2 className="w-3 h-3 animate-spin" /> Loading older messages...
+                    </span>
+                  </div>
+                )}
                 {loadingMessages ? (
                   <div className="space-y-3">
                     {[1, 2, 3].map((i) => (
@@ -2702,15 +2817,42 @@ export default function ChatPage() {
 
                                         <span className="float-right ml-2.5 mt-1 -mb-0.5 inline-flex items-center justify-end gap-1 text-[11px] sm:text-[11.5px] text-slate-500 dark:text-slate-400 select-none">
                                           {m.isEdited && <span className="text-[9px] italic opacity-80">edited</span>}
-                                          <span>{formatWhatsAppTime(m.createdAt)}</span>
-                                          {isMe && !isDeletedMsg && (
-                                            <CheckCheck
-                                              className={`w-3.5 h-3.5 sm:w-4 sm:h-4 inline ${
-                                                m.isSeen
-                                                  ? 'text-[#0284C7] dark:text-[#38BDF8] stroke-[2.5]'
-                                                  : 'text-slate-400 dark:text-slate-500 stroke-[1.8]'
-                                              }`}
-                                            />
+                                          {m._optimisticStatus === 'sending' ? (
+                                            <span className="inline-flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400">
+                                              <Loader2 className="w-3 h-3 animate-spin" /> Sending
+                                            </span>
+                                          ) : m._optimisticStatus === 'failed' ? (
+                                            <button
+                                              type="button"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                if (m._retryPayload) {
+                                                  dispatchOptimisticSend(
+                                                    m._retryPayload.convId,
+                                                    m._retryPayload.text,
+                                                    m._retryPayload.fileToSend,
+                                                    m._retryPayload.replyObj,
+                                                    m.id
+                                                  );
+                                                }
+                                              }}
+                                              className="inline-flex items-center gap-1 text-[10px] font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                                            >
+                                              Failed - Retry
+                                            </button>
+                                          ) : (
+                                            <>
+                                              <span>{formatWhatsAppTime(m.createdAt)}</span>
+                                              {isMe && !isDeletedMsg && (
+                                                <CheckCheck
+                                                  className={`w-3.5 h-3.5 sm:w-4 sm:h-4 inline ${
+                                                    m.isSeen
+                                                      ? 'text-[#0284C7] dark:text-[#38BDF8] stroke-[2.5]'
+                                                      : 'text-slate-400 dark:text-slate-500 stroke-[1.8]'
+                                                  }`}
+                                                />
+                                              )}
+                                            </>
                                           )}
                                         </span>
                                       </div>
@@ -3091,9 +3233,17 @@ export default function ChatPage() {
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {uploadingAttachment && (
-                      <span className="flex items-center gap-1.5 text-[11px] text-brand-400 font-medium">
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" /> Uploading...
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <div className="w-20 h-1.5 rounded-full bg-slate-700 overflow-hidden">
+                          <div
+                            className="h-full bg-brand-500 transition-all duration-150"
+                            style={{ width: `${uploadProgress}%` }}
+                          />
+                        </div>
+                        <span className="text-[11px] text-brand-400 font-medium tabular-nums">
+                          {uploadProgress}%
+                        </span>
+                      </div>
                     )}
                     <button
                       type="button"
