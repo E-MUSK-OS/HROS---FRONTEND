@@ -319,7 +319,7 @@ function CreateTaskBoardContent() {
   }
 
   return (
-    <div className="tb-scope w-full lg:h-[calc(100dvh-7.5rem)] lg:flex lg:flex-col gap-4 pb-2">
+    <div className="tb-scope w-full xl:min-h-[calc(100dvh-7.5rem)] xl:flex xl:flex-col gap-4 pb-2">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
@@ -344,22 +344,22 @@ function CreateTaskBoardContent() {
       </div>
 
       {loadingMeta ? (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="lg:col-span-2 h-80 rounded-2xl bg-slate-900/10 dark:bg-slate-800/40 animate-pulse" />
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+          <div className="xl:col-span-2 h-80 rounded-2xl bg-slate-900/10 dark:bg-slate-800/40 animate-pulse" />
           <div className="h-80 rounded-2xl bg-slate-900/10 dark:bg-slate-800/40 animate-pulse" />
         </div>
       ) : (
-        <form onSubmit={handleCreateSubmit} className="lg:flex-1 lg:min-h-0 flex flex-col gap-4">
+        <form onSubmit={handleCreateSubmit} className="xl:flex-1 xl:min-h-0 flex flex-col gap-4">
           {formError && (
             <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-600 dark:text-rose-400 shrink-0">
               {formError}
             </div>
           )}
 
-          {/* Desktop 2 Columns: Left wider (Task Title + Task Checklist Items), Right (Project, Priority, Due Date, Due Time) */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch lg:flex-1 lg:min-h-0">
+          {/* Desktop 2 Columns: Left wider (Task Title + Task Checklist Items), Right (Project, Priority, Due Date, Team Workload) */}
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 items-stretch xl:flex-1 xl:min-h-0">
             {/* Left Column (2/3) */}
-            <div className="lg:col-span-2 flex flex-col gap-4 min-w-0 lg:min-h-0">
+            <div className="xl:col-span-2 flex flex-col gap-4 min-w-0 xl:min-h-0">
               {/* Task Title */}
               <div ref={titleContainerRef} className="shrink-0">
                 <Card className="p-4 sm:p-5 space-y-2 rounded-2xl border border-[var(--border)]">
@@ -724,8 +724,8 @@ function CreateTaskBoardContent() {
             </div>
 
             {/* Right Column (1/3): Project, Priority, Due Date, Team Workload */}
-            <div className="min-w-0 flex flex-col lg:min-h-0">
-              <Card className="p-5 sm:p-6 space-y-4 lg:h-[650px] rounded-2xl border border-[var(--border)] flex flex-col justify-start">
+            <div className="min-w-0 flex flex-col xl:min-h-0">
+              <Card className="p-5 sm:p-6 space-y-4 xl:min-h-[650px] xl:max-h-[760px] rounded-2xl border border-[var(--border)] flex flex-col justify-start">
                 <div className="space-y-2 shrink-0">
                   <label className="block text-xs sm:text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                     Project
@@ -795,7 +795,7 @@ function CreateTaskBoardContent() {
                     />
                   </div>
 
-                  <div className="flex-1 min-h-0 max-h-[260px] lg:max-h-none overflow-y-auto space-y-1.5 pr-1">
+                  <div className="flex-1 min-h-0 max-h-[260px] xl:max-h-none overflow-y-auto space-y-1.5 pr-1">
                     {(() => {
                       const q = workloadSearch.trim().toLowerCase();
                       const sorted = [...assignees]

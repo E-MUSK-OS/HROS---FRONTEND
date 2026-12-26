@@ -166,15 +166,15 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
 
   return (
     <>
-      <header className="min-h-14 sm:min-h-16 hros-glass-nav border-b px-3 sm:px-5 md:px-6 py-2 flex items-center justify-between gap-2 sticky top-0 z-20">
+      <header className="min-h-14 sm:min-h-16 hros-glass-nav border-b px-2.5 sm:px-5 md:px-6 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] flex items-center justify-between gap-2 sticky top-0 z-20">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           {onMobileMenuToggle && (
             <button
               onClick={onMobileMenuToggle}
-              className="lg:hidden w-9 h-9 flex items-center justify-center text-[#052659] dark:text-[#C1E8FF] hover:bg-[#C1E8FF]/40 dark:hover:bg-white/10 rounded-xl border border-[#7DA0CA]/40 dark:border-white/15 shrink-0 transition-colors touch-manipulation"
+              className="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center text-[#052659] dark:text-[#C1E8FF] hover:bg-[#C1E8FF]/40 dark:hover:bg-white/10 rounded-xl border border-[#7DA0CA]/40 dark:border-white/15 shrink-0 transition-colors touch-manipulation"
               aria-label="Open mobile navigation menu"
             >
-              <Menu className="w-4 h-4" />
+              <Menu className="w-5 h-5" />
             </button>
           )}
 
@@ -204,7 +204,7 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
               setIsNotifOpen(true);
               setUnreadCount(0);
             }}
-            className="relative w-9 h-9 sm:w-auto sm:h-auto sm:p-2.5 flex items-center justify-center text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-800 transition shadow-sm shrink-0 touch-manipulation"
+            className="relative min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:p-2.5 flex items-center justify-center text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-800 transition shadow-sm shrink-0 touch-manipulation"
             title="Notifications"
             aria-label="Notifications"
           >
@@ -224,7 +224,7 @@ export function TopNav({ onMobileMenuToggle }: { onMobileMenuToggle?: () => void
             <button
               type="button"
               onClick={handleHeaderInstall}
-              className="relative w-9 h-9 sm:w-auto sm:h-auto sm:p-2.5 flex items-center justify-center text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-800 transition shadow-sm shrink-0 touch-manipulation cursor-pointer"
+              className="relative min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:p-2.5 flex items-center justify-center text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-800 transition shadow-sm shrink-0 touch-manipulation cursor-pointer"
               title="Install HROS / Create Shortcut"
               aria-label="Install HROS App"
             >

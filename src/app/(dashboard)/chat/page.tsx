@@ -2675,7 +2675,7 @@ export default function ChatPage() {
                                       <div className={hasText ? 'mb-1.5' : ''}>
                                         {/* WhatsApp Image Display: Prominent, perfectly proportioned on mobile and desktop */}
                                         {attachment.type === 'image' && (
-                                          <div className="relative overflow-hidden rounded-xl group w-[260px] xs:w-[290px] sm:w-[330px] md:w-[360px] max-w-full">
+                                          <div className="relative overflow-hidden rounded-xl group w-full max-w-[240px] xs:max-w-[280px] sm:max-w-[330px] md:max-w-[360px]">
                                             <img
                                               src={attachment.url}
                                               alt={attachment.name || 'Chat photo'}
@@ -2709,7 +2709,7 @@ export default function ChatPage() {
                                         )}
 
                                         {attachment.type === 'video' && (
-                                          <div className="w-[260px] xs:w-[290px] sm:w-[330px] md:w-[360px] max-w-full rounded-xl overflow-hidden bg-black">
+                                          <div className="w-full max-w-[240px] xs:max-w-[280px] sm:max-w-[330px] md:max-w-[360px] rounded-xl overflow-hidden bg-black">
                                             <video
                                               src={attachment.url}
                                               controls
@@ -3338,7 +3338,7 @@ export default function ChatPage() {
               <form
                 onSubmit={handleSendMessage}
                 onPaste={handlePaste}
-                className="w-full px-3 py-2 sm:px-4 sm:py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 flex items-center gap-1.5 sm:gap-2.5 min-w-0 relative select-none"
+                className="w-full px-3 py-2 sm:px-4 sm:py-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 flex items-center gap-1.5 sm:gap-2.5 min-w-0 relative select-none shrink-0"
               >
                 {/* Desktop WhatsApp Emoji Popover Card (Anchored Above Input, Never Cut Off) */}
                 {isInputEmojiPickerOpen && (
@@ -3420,7 +3420,7 @@ export default function ChatPage() {
                       ? 'Add a caption...'
                       : 'Type a message'
                   }
-                  className="flex-1 min-w-0 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-lg px-3.5 sm:px-4 py-2 sm:py-2.5 text-[15px] sm:text-sm text-black dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-brand-500 transition shadow-2xs"
+                  className="flex-1 min-w-0 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-lg px-3.5 sm:px-4 py-2 sm:py-2.5 text-base sm:text-sm text-black dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-brand-500 transition shadow-2xs"
                 />
 
                 {/* WhatsApp Circular Send Button */}

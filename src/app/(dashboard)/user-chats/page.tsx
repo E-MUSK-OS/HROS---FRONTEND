@@ -315,7 +315,7 @@ export default function UserChatsAuditPage() {
 
   if (authLoading || (!isAdmin || isSuperAdmin)) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center">
+      <div className="min-h-[60dvh] flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
       </div>
     );
@@ -758,7 +758,7 @@ export default function UserChatsAuditPage() {
             </div>
 
             {/* WhatsApp Chat Viewport with Doodle Wallpaper */}
-            <div className="whatsapp-chat-viewport p-4 sm:p-6 min-h-[500px] max-h-[720px] overflow-y-auto space-y-2">
+            <div className="whatsapp-chat-viewport p-3 sm:p-6 min-h-[300px] sm:min-h-[420px] max-h-[65dvh] overflow-y-auto space-y-2">
               {displayedMessages.length === 0 ? (
                 <div className="min-h-[320px] flex flex-col items-center justify-center text-center p-6 select-none">
                   <div className="w-12 h-12 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center text-[#8696a0] mb-2">

@@ -75,15 +75,15 @@ export function TaskCard({
       }}
       onDragEnd={onDragEnd}
       onClick={onClick}
-      className={`flex flex-col justify-between p-3 bg-slate-850 border border-slate-700/80 shadow-md gap-2 ${
+      className={`min-w-0 overflow-hidden flex flex-col justify-between p-3 bg-slate-850 border border-slate-700/80 shadow-md gap-2 ${
         canDrag ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
       } hover:border-brand-500/60 hover:shadow-lg transition group ${
         isDragged ? 'opacity-50 scale-[0.98]' : ''
       } ${className}`}
     >
-      <div className="space-y-1.5">
-        <div className="flex items-start justify-between gap-2">
-          <span className="text-xs font-bold text-[#021024] dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-300 transition line-clamp-2">
+      <div className="space-y-1.5 min-w-0">
+        <div className="flex flex-wrap items-start justify-between gap-2 min-w-0">
+          <span className="flex-1 min-w-[110px] text-xs font-bold text-[#021024] dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-300 transition line-clamp-2 break-words">
             {t.title}
           </span>
           <PriorityBadge priority={t.priority} />
@@ -126,11 +126,11 @@ export function TaskCard({
         )}
       </div>
 
-      <div className="mt-auto space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/80 dark:border-slate-800/60 text-[10px] text-[#1E4D7B] dark:text-slate-400">
-          <span className="flex items-center gap-1 whitespace-nowrap shrink-0">
+      <div className="mt-auto space-y-2 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/80 dark:border-slate-800/60 text-[10px] text-[#1E4D7B] dark:text-slate-400 min-w-0">
+          <span className="flex items-center gap-1 min-w-0 break-words">
             <Calendar className="w-3 h-3 text-slate-500 shrink-0" />
-            {formatDueDate(t.dueDate)}
+            <span className="break-words">{formatDueDate(t.dueDate)}</span>
           </span>
           <span className="text-[#052659] dark:text-slate-300 font-medium min-w-0 flex items-center gap-1.5">
             <span className="truncate">{t.assignee?.fullName || 'Unassigned'}</span>

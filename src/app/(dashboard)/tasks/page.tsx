@@ -549,8 +549,8 @@ export default function TasksPage() {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <form onSubmit={handleSearch} className="flex-1 relative">
+      <div className="flex flex-col xl:flex-row gap-3">
+        <form onSubmit={handleSearch} className="flex-1 min-w-0 xl:min-w-[260px] relative">
           <Input
             placeholder="Search tasks by title or details..."
             value={search}
@@ -604,14 +604,14 @@ export default function TasksPage() {
 
       {/* Tasks View: Kanban or Table */}
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="h-96 bg-slate-900/60 rounded-2xl animate-pulse" />
           ))}
         </div>
       ) : viewMode === 'kanban' ? (
         /* Kanban Board View */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-stretch">
           {KANBAN_COLUMNS.map((col) => {
             const rawColTasks = displayedTasks.filter((t) => t.status === col.key);
             const colTasks = [...rawColTasks].sort((a, b) => {

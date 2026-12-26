@@ -8,31 +8,27 @@ import styles from './landing.module.css';
 const FAQS = [
   {
     q: 'What is HROS?',
-    a: 'HROS is a centralized business workspace for managing employees, departments, projects, tasks, leave requests, attendance & salary calculations, and team communication in one application.',
+    a: 'HROS is a centralized workplace platform for managing tasks with workload & hour tracking, real-time team chat, projects, leave approvals, biometric attendance & salary calculations, and performance reports.',
   },
   {
-    q: 'Which businesses can use HROS?',
-    a: 'Growing teams, agencies, software companies, and small-to-midsize businesses that want to manage people, projects, and internal communication without juggling multiple disconnected tools.',
+    q: 'How do Task Board, Team Workload, and Task Hours work?',
+    a: 'Assigners create checklist tasks and view each teammate’s active workload (Free, Light, Busy, or Overloaded) before assigning. Items due today support due times, while future-due items support optional Task Hours with a live HH:MM:SS timer, forwarding, reassignment, and approval.',
   },
   {
-    q: 'Can administrators assign projects and tasks to employees?',
-    a: 'Yes. Admins can create projects and tasks, assign team members, set priority levels and deadlines, track subtask checklists, and manage work across Kanban columns.',
+    q: 'How does real-time team chat work?',
+    a: 'Direct and group conversations deliver messages in real time over WebSockets with instant optimistic sending, replies, emoji reactions, read receipts, scroll-up history, and file/image uploads with progress tracking.',
   },
   {
     q: 'How do attendance and salary calculations work?',
-    a: 'HROS tracks approved leave days and supports uploading monthly punching sheets (CSV/TSV or biometric Excel) in the Salary & Payroll module to calculate worked hours, short hours, overtime pay, and net payable salary.',
-  },
-  {
-    q: 'How does leave management work for employees and managers?',
-    a: 'Employees can submit leave requests directly from their workspace, and administrators can review, approve, or reject them with clear status tracking and real-time notifications.',
+    a: 'HROS tracks approved leave days and supports importing monthly punching sheets (Excel, CSV, or TSV) in the Salary & Payroll module to calculate worked hours, short hours, overtime pay, and net payable salary.',
   },
   {
     q: 'How are employee permissions and workspace data protected?',
-    a: 'HROS uses role-based access control (Master Admin, Company Admin, and Employee), workspace-level isolation, bcrypt password hashing, login lockout protection with email OTP verification, and audit logs.',
+    a: 'HROS enforces role-based access control (Master Admin, Company Admin, Supervisor, and Team Member), workspace-level isolation, bcrypt password hashing, JWT httpOnly cookie sessions, 20-minute brute-force lockout with 6-digit email OTP verification, and audit logs.',
   },
   {
-    q: 'Can I use HROS on mobile, tablet, and desktop?',
-    a: 'Yes. HROS is responsive across mobile phones, tablets, laptops, and desktop monitors, with dedicated mobile navigation drawers and scrollable data tables.',
+    q: 'Can I install HROS as an app and use Light or Dark mode?',
+    a: 'Yes. HROS is an installable Progressive Web App (PWA) with Web Push notifications, Light/Dark/System theme switching, and responsive layouts from 320px phones up to 2560px desktop monitors.',
   },
 ];
 

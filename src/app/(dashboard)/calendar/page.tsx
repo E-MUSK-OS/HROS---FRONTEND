@@ -984,7 +984,7 @@ export default function CalendarPage() {
             </div>
 
             {/* Day Reminders List */}
-            <div className="space-y-3 min-h-[300px]">
+            <div className="space-y-3 min-h-[180px] sm:min-h-[260px]">
               {loading ? (
                 <div className="space-y-3">
                   <div className="h-16 rounded-xl bg-slate-200 dark:bg-slate-800/60 animate-pulse" />

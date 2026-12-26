@@ -146,7 +146,7 @@ export default function ReportsPage() {
 
       {/* User Cards Grid */}
       {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <div
               key={i}
@@ -165,7 +165,7 @@ export default function ReportsPage() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {users.map((u) => (
             <div
               key={u.id}
@@ -254,30 +254,31 @@ export default function ReportsPage() {
 
                 {/* Quick Task Snapshot */}
                 <div className="grid grid-cols-3 gap-1.5 sm:gap-2 pt-3 border-t border-slate-800">
-                  <div className="rounded-xl bg-slate-850 border border-slate-800 p-2 sm:p-2.5 text-center">
-                    <p className="text-[10px] sm:text-[11px] font-semibold text-slate-400">
+                  <div className="min-w-0 rounded-xl bg-slate-850 border border-slate-800 px-1.5 py-2 sm:p-2.5 text-center">
+                    <p className="text-[10px] sm:text-[11px] font-semibold text-slate-400 whitespace-nowrap">
                       Total
                     </p>
                     <p className="text-sm sm:text-base font-extrabold text-white mt-0.5 tabular-nums">
                       {u.taskStats.total}
                     </p>
                   </div>
-                  <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/20 p-2 sm:p-2.5 text-center">
-                    <p className="text-[10px] sm:text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-1">
-                      <CheckCircle2 className="w-3 h-3 shrink-0" /> Done
+                  <div className="min-w-0 rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-2 sm:p-2.5 text-center">
+                    <p className="text-[10px] sm:text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-1 whitespace-nowrap">
+                      <CheckCircle2 className="w-3 h-3 shrink-0" />
+                      <span>Done</span>
                     </p>
                     <p className="text-sm sm:text-base font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5 tabular-nums">
                       {u.taskStats.completed}
                     </p>
                   </div>
-                  <div className="rounded-xl bg-rose-500/10 border border-rose-500/20 p-2 sm:p-2.5 text-center">
-                    <p className="text-[10px] sm:text-[11px] font-semibold text-rose-600 dark:text-rose-400 flex items-center justify-center gap-1">
+                  <div className="min-w-0 rounded-xl bg-rose-500/10 border border-rose-500/20 px-1.5 py-2 sm:p-2.5 text-center">
+                    <p className="text-[10px] sm:text-[11px] font-semibold text-rose-600 dark:text-rose-400 flex items-center justify-center gap-1 whitespace-nowrap">
                       {u.taskStats.overdue > 0 ? (
                         <AlertTriangle className="w-3 h-3 shrink-0" />
                       ) : (
                         <Clock className="w-3 h-3 shrink-0" />
                       )}
-                      Overdue
+                      <span>Overdue</span>
                     </p>
                     <p className="text-sm sm:text-base font-extrabold text-rose-600 dark:text-rose-400 mt-0.5 tabular-nums">
                       {u.taskStats.overdue}
