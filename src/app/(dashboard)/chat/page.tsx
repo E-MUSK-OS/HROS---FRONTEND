@@ -145,6 +145,7 @@ function parseAttachment(raw: string | null | undefined): ParsedAttachment | nul
   }
 
   const ext = (name.split('.').pop() || '').toLowerCase();
+  const isTypeScriptFile = ext === 'ts' || ext === 'tsx' || ext === 'mts' || ext === 'cts';
   let type: ParsedAttachment['type'] = 'file';
 
   if (
@@ -153,8 +154,10 @@ function parseAttachment(raw: string | null | undefined): ParsedAttachment | nul
   ) {
     type = 'image';
   } else if (
-    (mime && mime.startsWith('video/')) ||
-    ['mp4', 'webm', 'ogg', 'mov', 'm4v', 'avi', 'mkv'].includes(ext)
+    !isTypeScriptFile &&
+    mime !== 'video/mp2t' &&
+    ((mime && mime.startsWith('video/')) ||
+      ['mp4', 'webm', 'ogg', 'mov', 'm4v', 'avi', 'mkv'].includes(ext))
   ) {
     type = 'video';
   } else if (
@@ -203,7 +206,11 @@ function getMessageSnippet(msg: any): string {
       if (parsed.mime?.startsWith('image/') || attName.match(/\.(jpg|jpeg|png|gif|webp|svg)$/i)) {
         return `📷 Photo${msg.content && msg.content !== 'Sent an attachment' ? ` • ${msg.content}` : ''}`;
       }
-      if (parsed.mime?.startsWith('video/') || attName.match(/\.(mp4|webm|mov)$/i)) {
+      if (
+        !attName.match(/\.(ts|tsx|mts|cts)$/i) &&
+        parsed.mime !== 'video/mp2t' &&
+        (parsed.mime?.startsWith('video/') || attName.match(/\.(mp4|webm|mov)$/i))
+      ) {
         return `🎬 Video${msg.content && msg.content !== 'Sent an attachment' ? ` • ${msg.content}` : ''}`;
       }
       return `📎 ${attName}${msg.content && msg.content !== 'Sent an attachment' ? ` • ${msg.content}` : ''}`;
@@ -3209,7 +3216,9 @@ export default function ChatPage() {
                         alt="Preview"
                         className="w-11 h-11 object-cover rounded-lg border border-slate-700/70 shrink-0"
                       />
-                    ) : stagedFile.type.startsWith('video/') ? (
+                    ) : stagedFile.type.startsWith('video/') &&
+                      stagedFile.type !== 'video/mp2t' &&
+                      !/\.(ts|tsx|mts|cts)$/i.test(stagedFile.name) ? (
                       <div className="w-11 h-11 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
                         <Film className="w-5 h-5" />
                       </div>
