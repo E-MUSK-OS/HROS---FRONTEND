@@ -7,6 +7,7 @@ import { ConfirmProvider } from '@/components/ui/ConfirmModal';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { APP_NAME, APP_TAGLINE } from '@/config/app';
 import { PwaInstallPrompt } from '@/components/pwa/PwaInstallPrompt';
+import { ConnectionStatusMonitor } from '@/components/pwa/ConnectionStatusMonitor';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -83,6 +84,7 @@ export default function RootLayout({
                 <SocketProvider>
                   {children}
                   <PwaInstallPrompt />
+                  <ConnectionStatusMonitor />
                 </SocketProvider>
               </AuthProvider>
             </ConfirmProvider>

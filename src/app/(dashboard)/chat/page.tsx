@@ -59,6 +59,7 @@ import {
   FolderOpen,
   ShieldAlert,
   Lock,
+  Eye,
 } from 'lucide-react';
 import { WhatsAppEmojiPicker } from '@/components/chat/WhatsAppEmojiPicker';
 import { WhatsAppReactionsModal } from '@/components/chat/WhatsAppReactionsModal';
@@ -119,6 +120,29 @@ interface ParsedAttachment {
   type: 'image' | 'video' | 'audio' | 'pdf' | 'file';
 }
 
+const IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp', 'avif', 'ico']);
+const VIDEO_EXTS = new Set(['mp4', 'webm', 'mov', 'm4v', 'avi', 'mkv', '3gp', 'ogv']);
+const AUDIO_EXTS = new Set(['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'opus', 'weba']);
+
+function detectAttachmentType(fileName: string, mime?: string): ParsedAttachment['type'] {
+  const parts = fileName.split('.');
+  const ext = parts.length > 1 ? (parts.pop() || '').toLowerCase() : '';
+
+  if (ext) {
+    if (IMAGE_EXTS.has(ext)) return 'image';
+    if (VIDEO_EXTS.has(ext)) return 'video';
+    if (AUDIO_EXTS.has(ext)) return 'audio';
+    if (ext === 'pdf') return 'pdf';
+    return 'file';
+  }
+
+  if (mime?.startsWith('image/')) return 'image';
+  if (mime?.startsWith('video/')) return 'video';
+  if (mime?.startsWith('audio/')) return 'audio';
+  if (mime === 'application/pdf') return 'pdf';
+  return 'file';
+}
+
 function parseAttachment(raw: string | null | undefined): ParsedAttachment | null {
   if (!raw) return null;
   let url = raw;
@@ -144,27 +168,7 @@ function parseAttachment(raw: string | null | undefined): ParsedAttachment | nul
     name = decodeURIComponent(last.split('?')[0]);
   }
 
-  const ext = (name.split('.').pop() || '').toLowerCase();
-  let type: ParsedAttachment['type'] = 'file';
-
-  if (
-    (mime && mime.startsWith('image/')) ||
-    ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp', 'avif'].includes(ext)
-  ) {
-    type = 'image';
-  } else if (
-    (mime && mime.startsWith('video/')) ||
-    ['mp4', 'webm', 'ogg', 'mov', 'm4v', 'avi', 'mkv'].includes(ext)
-  ) {
-    type = 'video';
-  } else if (
-    (mime && mime.startsWith('audio/')) ||
-    ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'].includes(ext)
-  ) {
-    type = 'audio';
-  } else if (mime === 'application/pdf' || ext === 'pdf') {
-    type = 'pdf';
-  }
+  const type = detectAttachmentType(name, mime);
 
   return { url, name, size, mime, type };
 }
@@ -197,19 +201,18 @@ function renderMessageWithLinks(content: string | null | undefined) {
 function getMessageSnippet(msg: any): string {
   if (!msg) return '';
   if (msg.attachmentUrl) {
-    try {
-      const parsed = JSON.parse(msg.attachmentUrl);
+    const parsed = parseAttachment(msg.attachmentUrl);
+    if (parsed) {
       const attName = parsed.name || 'File';
-      if (parsed.mime?.startsWith('image/') || attName.match(/\.(jpg|jpeg|png|gif|webp|svg)$/i)) {
+      if (parsed.type === 'image') {
         return `📷 Photo${msg.content && msg.content !== 'Sent an attachment' ? ` • ${msg.content}` : ''}`;
       }
-      if (parsed.mime?.startsWith('video/') || attName.match(/\.(mp4|webm|mov)$/i)) {
+      if (parsed.type === 'video') {
         return `🎬 Video${msg.content && msg.content !== 'Sent an attachment' ? ` • ${msg.content}` : ''}`;
       }
       return `📎 ${attName}${msg.content && msg.content !== 'Sent an attachment' ? ` • ${msg.content}` : ''}`;
-    } catch {
-      return `📎 Attachment${msg.content && msg.content !== 'Sent an attachment' ? ` • ${msg.content}` : ''}`;
     }
+    return `📎 Attachment${msg.content && msg.content !== 'Sent an attachment' ? ` • ${msg.content}` : ''}`;
   }
   return msg.content || '';
 }
@@ -546,6 +549,7 @@ export default function ChatPage() {
   const [deletingMessage, setDeletingMessage] = useState(false);
   const [activeReactionPicker, setActiveReactionPicker] = useState<string | null>(null);
   const [activeActionMenu, setActiveActionMenu] = useState<string | null>(null);
+  const [activeMobileActionMsgId, setActiveMobileActionMsgId] = useState<string | null>(null);
   const [actionMenuDirection, setActionMenuDirection] = useState<'down' | 'up'>('down');
   const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(null);
 
@@ -708,6 +712,7 @@ export default function ChatPage() {
       }
       setActiveActionMenu(null);
       setActiveReactionPicker(null);
+      setActiveMobileActionMsgId(null);
       setIsInputEmojiPickerOpen(false);
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -1280,12 +1285,6 @@ export default function ChatPage() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 25 * 1024 * 1024) {
-      toastError('File size exceeds the 25MB limit');
-      if (fileInputRef.current) fileInputRef.current.value = '';
-      return;
-    }
-
     setStagedFile(file);
     if (file.type.startsWith('image/')) {
       const previewUrl = URL.createObjectURL(file);
@@ -1314,10 +1313,6 @@ export default function ChatPage() {
       if (items[i].kind === 'file') {
         const file = items[i].getAsFile();
         if (file) {
-          if (file.size > 25 * 1024 * 1024) {
-            toastError('File size exceeds the 25MB limit');
-            return;
-          }
           setStagedFile(file);
           if (file.type.startsWith('image/')) {
             setStagedPreview(URL.createObjectURL(file));
@@ -2253,13 +2248,13 @@ export default function ChatPage() {
           {activeConversation ? (
             <>
               {/* Active Chat Header */}
-              <div className="h-15 sm:h-16 px-3 sm:px-4 bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0 select-none">
-                <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+              <div className="h-14 sm:h-16 px-2.5 sm:px-4 bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0 select-none">
+                <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1">
                   {/* Mobile Back Button to Return to Chat List */}
                   <button
                     type="button"
                     onClick={() => selectConversation(null)}
-                    className="md:hidden p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 transition shrink-0 flex items-center"
+                    className="md:hidden p-1.5 sm:p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 transition shrink-0 flex items-center"
                     title="Back to conversations"
                     aria-label="Back to conversations"
                   >
@@ -2268,7 +2263,7 @@ export default function ChatPage() {
 
                   <div
                     onClick={() => setIsInfoDrawerOpen((prev) => !prev)}
-                    className="flex items-center gap-3 min-w-0 cursor-pointer group rounded-xl py-1 pr-2 transition"
+                    className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 cursor-pointer group rounded-xl py-1 pr-1.5 transition"
                     title="Click to view contact info, shared photos, documents & links"
                   >
                     {/* WhatsApp Circular Avatar in Header */}
@@ -2281,21 +2276,21 @@ export default function ChatPage() {
                               src={otherMember.avatarUrl}
                               alt={otherMember.fullName}
                               onError={() => setAvatarErrors((prev) => ({ ...prev, [otherMember.id]: true }))}
-                              className="w-10 h-10 rounded-full object-cover border border-slate-200 dark:border-slate-700 shadow-xs shrink-0"
+                              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover border border-slate-200 dark:border-slate-700 shadow-xs shrink-0"
                             />
                           ) : (
-                            <div className="w-10 h-10 rounded-full bg-brand-600 dark:bg-brand-600 flex items-center justify-center font-bold text-xs text-white avatar-badge chat-avatar-badge shadow-xs border border-brand-400/30 shrink-0">
+                            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-brand-600 dark:bg-brand-600 flex items-center justify-center font-bold text-[11px] sm:text-xs text-white avatar-badge chat-avatar-badge shadow-xs border border-brand-400/30 shrink-0">
                               <span className="text-white avatar-badge chat-avatar-initials font-bold" data-avatar-initials="true" style={{ color: '#FFFFFF', WebkitTextFillColor: '#FFFFFF' }}>{getInitials(getConversationTitle(activeConversation))}</span>
                             </div>
                           );
                         })()
                       ) : activeConversation.type === 'PROJECT' ? (
-                        <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center shrink-0">
-                          <Hash className="w-5 h-5" />
+                        <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center shrink-0">
+                          <Hash className="w-4 h-4" />
                         </div>
                       ) : (
-                        <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center shrink-0">
-                          <Users className="w-5 h-5" />
+                        <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center shrink-0">
+                          <Users className="w-4 h-4" />
                         </div>
                       )}
                     </div>
@@ -2565,6 +2560,11 @@ export default function ChatPage() {
 
                         <div
                           id={`msg-${m.id}`}
+                          onClick={(e) => {
+                            if (typeof window !== 'undefined' && window.innerWidth >= 640) return;
+                            e.stopPropagation();
+                            setActiveMobileActionMsgId((prev) => (prev === m.id ? null : m.id));
+                          }}
                           className={`flex gap-2 group relative transition-all duration-200 ${
                             isMe ? 'justify-end' : 'justify-start'
                           } ${
@@ -2595,7 +2595,11 @@ export default function ChatPage() {
 
                           <div className={`max-w-[88%] xs:max-w-[85%] sm:max-w-[75%] md:max-w-md lg:max-w-lg ${isMe ? 'items-end' : 'items-start'} flex flex-col relative`}>
                             {/* Message Bubble + Action Toolbar Row */}
-                            <div className={`relative flex items-center gap-1.5 ${isMe ? 'flex-row-reverse' : 'flex-row'}`}>
+                            <div
+                              className={`relative flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 max-w-full ${
+                                isMe ? 'items-end sm:flex-row-reverse' : 'items-start sm:flex-row'
+                              }`}
+                            >
                               {/* Message Bubble */}
                               <div
                                 className={`${isImageOnly ? 'p-1' : 'px-3 py-2 sm:px-3.5 sm:py-2'} text-[15px] sm:text-[14.5px] leading-[22px] sm:leading-relaxed transition-all relative ${
@@ -2716,8 +2720,8 @@ export default function ChatPage() {
                                               preload="metadata"
                                               className="w-full h-auto min-h-[180px] sm:min-h-[220px] max-h-[380px] rounded-t-xl bg-black"
                                             />
-                                            <div className="p-2 flex items-center justify-between gap-2 text-[11px] bg-slate-950/60">
-                                              <span className="truncate text-slate-200 font-medium" title={attachment.name}>
+                                            <div className="px-2.5 py-2 flex items-center justify-between gap-2 text-[11px] bg-[#F0F8FF] dark:bg-[#071528] border-t border-[#C1E8FF] dark:border-slate-700/80">
+                                              <span className="truncate text-[#021024] dark:text-white font-semibold" title={attachment.name}>
                                                 {attachment.name}
                                               </span>
                                               <button
@@ -2730,7 +2734,7 @@ export default function ChatPage() {
                                                     toastError(err?.message || 'Failed to download video')
                                                   )
                                                 }
-                                                className="p-1 rounded hover:bg-white/10 text-slate-300 hover:text-white transition shrink-0"
+                                                className="p-1.5 rounded-lg border border-[#7DA0CA]/60 dark:border-slate-600/80 bg-white dark:bg-[#0B2545] text-[#052659] dark:text-white hover:bg-[#EAF4FC] dark:hover:bg-slate-700 transition shrink-0 cursor-pointer"
                                                 title="Download video"
                                               >
                                                 <Download className="w-3.5 h-3.5" />
@@ -2749,63 +2753,128 @@ export default function ChatPage() {
                                           </div>
                                         )}
 
-                                        {(attachment.type === 'pdf' || attachment.type === 'file') && (
-                                          <div
-                                            onClick={() => {
-                                              openDocumentInline(
-                                                attachment.url,
-                                                attachment.name,
-                                                attachment.mime
-                                              ).catch((err: any) =>
-                                                toastError(err?.message || 'Failed to open document')
-                                              );
-                                            }}
-                                            className={`flex items-center gap-3 p-2.5 rounded-xl border cursor-pointer hover:opacity-95 transition ${
-                                              isMe
-                                                ? 'bg-sky-200/50 dark:bg-sky-950/50 border-sky-300/60 dark:border-sky-800'
-                                                : 'bg-slate-100 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80'
-                                            }`}
-                                          >
+                                        {(attachment.type === 'pdf' || attachment.type === 'file') && (() => {
+                                          const isTypeScriptFile = /\.(ts|tsx|mts|cts)$/i.test(attachment.name);
+                                          if (isTypeScriptFile) {
+                                            return (
+                                              <div
+                                                className={`w-full min-w-[215px] sm:min-w-[260px] flex flex-wrap sm:flex-nowrap items-center gap-2.5 p-2.5 rounded-xl border max-w-full shadow-xs ${
+                                                  isMe
+                                                    ? 'bg-white/90 dark:bg-[#0B2545]/95 border-sky-200 dark:border-sky-400/30'
+                                                    : 'bg-slate-50 dark:bg-slate-800/95 border-slate-200 dark:border-slate-700'
+                                                }`}
+                                              >
+                                                <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-blue-500/15 text-blue-600 dark:text-blue-300 border border-blue-500/30 text-[11px] font-extrabold">
+                                                  TS
+                                                </div>
+                                                <div className="min-w-0 flex-1">
+                                                  <p className="font-semibold text-xs sm:text-sm truncate text-[#021024] dark:text-white" title={attachment.name}>
+                                                    {attachment.name}
+                                                  </p>
+                                                  <p className="text-[11px] font-medium text-[#1E4D7B] dark:text-[#C1E8FF]/90 mt-0.5 truncate">
+                                                    TypeScript file{attachment.size ? ` • ${formatFileSize(attachment.size)}` : ''}
+                                                  </p>
+                                                </div>
+                                                <div className="flex items-center gap-1.5 shrink-0 w-full sm:w-auto justify-end">
+                                                  <button
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                      e.stopPropagation();
+                                                      openDocumentInline(
+                                                        attachment.url,
+                                                        attachment.name,
+                                                        'text/plain'
+                                                      ).catch((err: any) =>
+                                                        toastError(err?.message || 'Failed to open file')
+                                                      );
+                                                    }}
+                                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300/70 dark:border-slate-600/80 bg-white/80 dark:bg-slate-900/70 text-[11px] font-semibold text-slate-800 dark:text-slate-100 hover:bg-white dark:hover:bg-slate-900 transition cursor-pointer"
+                                                    title="Open in new tab"
+                                                  >
+                                                    <Eye className="w-3.5 h-3.5 shrink-0" />
+                                                    <span>View</span>
+                                                  </button>
+                                                  <button
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                      e.stopPropagation();
+                                                      downloadDocumentFile(
+                                                        attachment.url,
+                                                        attachment.name,
+                                                        'text/plain'
+                                                      ).catch((err: any) =>
+                                                        toastError(err?.message || 'Failed to download file')
+                                                      );
+                                                    }}
+                                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300/70 dark:border-slate-600/80 bg-white/80 dark:bg-slate-900/70 text-[11px] font-semibold text-slate-800 dark:text-slate-100 hover:bg-white dark:hover:bg-slate-900 transition cursor-pointer"
+                                                    title="Download attachment"
+                                                  >
+                                                    <Download className="w-3.5 h-3.5 shrink-0" />
+                                                    <span className="hidden sm:inline">Download</span>
+                                                  </button>
+                                                </div>
+                                              </div>
+                                            );
+                                          }
+
+                                          return (
                                             <div
-                                              className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
-                                                attachment.type === 'pdf'
-                                                  ? 'bg-rose-500/20 text-rose-500 dark:text-rose-300 border border-rose-500/30'
-                                                  : 'bg-indigo-500/20 text-indigo-500 dark:text-indigo-300 border border-indigo-500/30'
-                                              }`}
-                                            >
-                                              {attachment.type === 'pdf' ? (
-                                                <FileText className="w-5 h-5" />
-                                              ) : (
-                                                <FileIcon className="w-5 h-5" />
-                                              )}
-                                            </div>
-                                            <div className="min-w-0 flex-1">
-                                              <p className="font-semibold text-xs sm:text-sm truncate" title={attachment.name}>
-                                                {attachment.name}
-                                              </p>
-                                              <p className="text-[10px] opacity-75 mt-0.5">
-                                                {attachment.size ? formatFileSize(attachment.size) : 'File attachment'} • Click to open
-                                              </p>
-                                            </div>
-                                            <button
-                                              type="button"
-                                              onClick={(e) => {
-                                                e.stopPropagation();
-                                                downloadDocumentFile(
+                                              onClick={() => {
+                                                openDocumentInline(
                                                   attachment.url,
                                                   attachment.name,
                                                   attachment.mime
                                                 ).catch((err: any) =>
-                                                  toastError(err?.message || 'Failed to download document')
+                                                  toastError(err?.message || 'Failed to open document')
                                                 );
                                               }}
-                                              className="p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition shrink-0"
-                                              title="Download attachment"
+                                              className={`w-full min-w-[215px] sm:min-w-[260px] flex items-center gap-2.5 sm:gap-3 p-2.5 rounded-xl border cursor-pointer hover:opacity-95 transition shadow-xs ${
+                                                isMe
+                                                  ? 'bg-white/90 dark:bg-[#0B2545]/95 border-sky-200 dark:border-sky-400/30'
+                                                  : 'bg-slate-50 dark:bg-slate-800/95 border-slate-200 dark:border-slate-700'
+                                              }`}
                                             >
-                                              <Download className="w-4 h-4" />
-                                            </button>
-                                          </div>
-                                        )}
+                                              <div
+                                                className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
+                                                  attachment.type === 'pdf'
+                                                    ? 'bg-rose-500/20 text-rose-600 dark:text-rose-300 border border-rose-500/30'
+                                                    : 'bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 border border-indigo-500/30'
+                                                }`}
+                                              >
+                                                {attachment.type === 'pdf' ? (
+                                                  <FileText className="w-5 h-5" />
+                                                ) : (
+                                                  <FileIcon className="w-5 h-5" />
+                                                )}
+                                              </div>
+                                              <div className="min-w-0 flex-1">
+                                                <p className="font-semibold text-xs sm:text-sm truncate text-[#021024] dark:text-white" title={attachment.name}>
+                                                  {attachment.name}
+                                                </p>
+                                                <p className="text-[11px] font-medium text-[#1E4D7B] dark:text-[#C1E8FF]/90 mt-0.5 truncate">
+                                                  {attachment.size ? formatFileSize(attachment.size) : 'File'} • Tap to open
+                                                </p>
+                                              </div>
+                                              <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                  e.stopPropagation();
+                                                  downloadDocumentFile(
+                                                    attachment.url,
+                                                    attachment.name,
+                                                    attachment.mime
+                                                  ).catch((err: any) =>
+                                                    toastError(err?.message || 'Failed to download document')
+                                                  );
+                                                }}
+                                                className="p-2 rounded-lg border border-slate-200/80 dark:border-slate-600/80 bg-slate-100/80 dark:bg-slate-800 text-[#052659] dark:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition shrink-0"
+                                                title="Download attachment"
+                                              >
+                                                <Download className="w-4 h-4" />
+                                              </button>
+                                            </div>
+                                          );
+                                        })()}
                                       </div>
                                     )}
 
@@ -2904,10 +2973,12 @@ export default function ChatPage() {
                                 </div>
                               ) : (
                                 <div
-                                  className={`flex items-center gap-1 transition-opacity duration-150 shrink-0 ${
-                                    activeActionMenu === m.id || activeReactionPicker === m.id
-                                      ? 'opacity-100 pointer-events-auto'
-                                      : 'opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto'
+                                  className={`items-center gap-1 transition-opacity duration-150 shrink-0 ${
+                                    activeActionMenu === m.id ||
+                                    activeReactionPicker === m.id ||
+                                    activeMobileActionMsgId === m.id
+                                      ? 'flex opacity-100 pointer-events-auto'
+                                      : 'hidden sm:flex sm:opacity-0 sm:group-hover:opacity-100 sm:pointer-events-none sm:group-hover:pointer-events-auto'
                                   }`}
                                 >
                                   <button
@@ -3209,11 +3280,11 @@ export default function ChatPage() {
                         alt="Preview"
                         className="w-11 h-11 object-cover rounded-lg border border-slate-700/70 shrink-0"
                       />
-                    ) : stagedFile.type.startsWith('video/') ? (
+                    ) : detectAttachmentType(stagedFile.name, stagedFile.type) === 'video' ? (
                       <div className="w-11 h-11 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
                         <Film className="w-5 h-5" />
                       </div>
-                    ) : stagedFile.type.startsWith('audio/') ? (
+                    ) : detectAttachmentType(stagedFile.name, stagedFile.type) === 'audio' ? (
                       <div className="w-11 h-11 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
                         <Music className="w-5 h-5" />
                       </div>
@@ -4402,7 +4473,7 @@ export default function ChatPage() {
                   Delete for Me
                 </Button>
                 <Button
-                  variant="ghost"
+                  variant="secondary"
                   size="sm"
                   disabled={deletingMessage}
                   onClick={() => setDeleteModal({ isOpen: false, message: null })}

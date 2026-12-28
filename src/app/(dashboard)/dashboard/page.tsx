@@ -139,7 +139,7 @@ export default function DashboardPage() {
           className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] h-44 rounded-full bg-[#2563EB]/20 blur-3xl"
         />
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
+          <div className="min-w-0 flex-1">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#2563EB]/10 border border-[#2563EB]/25 text-[#2563EB] dark:text-[#C1E8FF] text-xs font-bold uppercase tracking-wider mb-2.5">
               <span>HROS Platform</span>
               <span className="w-1 h-1 rounded-full bg-[#2563EB] dark:bg-[#C1E8FF]" />
@@ -266,9 +266,9 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <Link href="/profile">
-            <Button variant="outline" size="sm" icon={<User className="w-4 h-4" />}>
+        <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+          <Link href="/profile" className="w-full sm:w-auto">
+            <Button variant="outline" size="sm" icon={<User className="w-4 h-4" />} className="w-full sm:w-auto justify-center">
               Account Settings
             </Button>
           </Link>
@@ -312,7 +312,7 @@ export default function DashboardPage() {
                   return (
                     <div
                       key={holiday.id}
-                      className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-850 border border-slate-800"
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 p-3.5 rounded-xl bg-slate-850 border border-slate-800 min-w-0"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         {holiday.user?.avatarUrl ? (
@@ -338,7 +338,7 @@ export default function DashboardPage() {
                         </div>
                       </div>
                       <span
-                        className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider shrink-0 ${
+                        className={`self-start sm:self-center px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider shrink-0 ${
                           isPending
                             ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30'
                             : isTodayOnLeave
@@ -457,21 +457,21 @@ export default function DashboardPage() {
                   <p className="text-xs text-slate-400 py-6 text-center">No assigned workload yet</p>
                 )}
                 {data?.workload?.map((m: any) => (
-                  <div key={m.id} className="flex items-center justify-between p-2 rounded-xl bg-slate-950/40">
-                    <div className="flex items-center gap-2.5">
+                  <div key={m.id} className="flex items-center justify-between gap-2.5 p-2 rounded-xl bg-slate-950/40 min-w-0">
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       {m.avatar ? (
-                        <img src={m.avatar} alt={m.name} className="w-7 h-7 rounded-lg object-cover" />
+                        <img src={m.avatar} alt={m.name} className="w-7 h-7 rounded-lg object-cover shrink-0" />
                       ) : (
-                        <div className="w-7 h-7 rounded-lg bg-brand-600 text-brand-text flex items-center justify-center text-[10px] font-bold shadow-sm">
+                        <div className="w-7 h-7 rounded-lg bg-brand-600 text-brand-text flex items-center justify-center text-[10px] font-bold shadow-sm shrink-0">
                           {getInitials(m.name)}
                         </div>
                       )}
-                      <div>
-                        <p className="text-xs font-semibold text-white">{m.name}</p>
-                        <p className="text-[10px] text-slate-300">{m.title}</p>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-semibold text-white truncate" title={m.name}>{m.name}</p>
+                        <p className="text-[10px] text-slate-300 truncate" title={m.title}>{m.title}</p>
                       </div>
                     </div>
-                    <span className="text-xs font-bold px-2.5 py-0.5 rounded-md bg-slate-100 text-[#052659] dark:bg-brand-500/20 dark:!text-sky-200 border border-slate-200 dark:border-brand-400/30">
+                    <span className="text-xs font-bold px-2.5 py-0.5 rounded-md bg-[#EAF4FC] text-[#052659] dark:bg-brand-500/20 dark:!text-sky-200 border border-[#C1E8FF] dark:border-brand-400/30 shrink-0 whitespace-nowrap">
                       {m.taskCount} {m.taskCount === 1 ? 'task' : 'tasks'}
                     </span>
                   </div>
@@ -547,7 +547,7 @@ export default function DashboardPage() {
                     <tbody className="divide-y divide-[#C1E8FF]/50 dark:divide-slate-800/60">
                       {data.upcomingTasks.map((task: any) => (
                         <tr key={task.id} className="hover:bg-[#EAF4FC]/70 dark:hover:bg-slate-800/30 transition-colors">
-                          <td className="py-3 px-3.5 font-medium text-white max-w-[200px] truncate">{task.title}</td>
+                          <td className="py-3 px-3.5 font-medium text-white max-w-[200px] truncate" title={task.title}>{task.title}</td>
                           <td className="py-3 px-3.5 text-slate-300">{task.project?.name || '—'}</td>
                           <td className="py-3 px-3.5">
                             <PriorityBadge priority={task.priority} />

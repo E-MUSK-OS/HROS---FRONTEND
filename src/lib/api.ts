@@ -122,11 +122,25 @@ async function fetcher<T = any>(endpoint: string, options: RequestInit = {}): Pr
   }
 
   const runFetch = async (): Promise<T> => {
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-      ...options,
-      headers,
-      credentials: 'include', // sends cookies
-    });
+    let response: Response;
+    try {
+      response = await fetch(`${API_BASE_URL}${endpoint}`, {
+        ...options,
+        headers,
+        credentials: 'include', // sends cookies
+      });
+    } catch (networkErr) {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('hros_health_check_now'));
+      }
+      throw networkErr;
+    }
+
+    if (response.status === 502 || response.status === 503 || response.status === 504) {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('hros_health_check_now'));
+      }
+    }
 
     const json: ApiResponse<T> = await response.json().catch(() => ({
       success: false,

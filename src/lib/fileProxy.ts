@@ -1,6 +1,7 @@
 import { getApiBaseUrl, getStoredAuthToken } from '@/lib/api';
 
 function resolveMimeType(name?: string, mime?: string, fallbackType?: string): string | undefined {
+  if (/\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/i.test(name || '')) return 'text/plain';
   if (mime && mime !== 'application/octet-stream') return mime;
   if (/\.pdf$/i.test(name || '')) return 'application/pdf';
   if (/\.docx$/i.test(name || '')) {
@@ -130,4 +131,20 @@ export async function downloadProxiedDocument(url: string, name: string, mime?: 
   if (objectUrl.startsWith('blob:')) {
     setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
   }
+}
+
+export async function fetchProxiedText(url: string, name: string, mime?: string): Promise<string> {
+  if (!url) throw new Error('File URL is missing');
+  const targetUrl = url.includes('res.cloudinary.com')
+    ? getProxiedFileUrl(url, name, mime || 'text/plain', 'inline')
+    : url;
+  const token = getStoredAuthToken();
+  const res = await fetch(targetUrl, {
+    credentials: 'include',
+    headers: token && url.includes('res.cloudinary.com') ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) {
+    throw new Error(`Unable to load file (${res.status})`);
+  }
+  return res.text();
 }

@@ -305,11 +305,9 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
           {/* Desktop Notification Quick Access Bar */}
           <div className="px-4 py-2 border-b border-slate-200 dark:border-slate-800 bg-[#F0F8FF] dark:bg-slate-950/70 flex items-center justify-between text-xs">
             <div className="flex items-center gap-2">
-              <span
-                className={`w-2 h-2 rounded-full shrink-0 ${
-                  desktopPerm === 'granted' ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
-                }`}
-              />
+              {desktopPerm !== 'granted' && (
+                <span className="w-2 h-2 rounded-full shrink-0 bg-amber-500" />
+              )}
               <span className="font-bold text-[#052659] dark:text-slate-200">
                 {desktopPerm === 'granted'
                   ? 'Desktop Alerts Active'

@@ -327,7 +327,7 @@ export default function StageTasksPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
             <Link
               href="/tasks"
               aria-label="Back to Task Operations"
@@ -336,23 +336,23 @@ export default function StageTasksPage() {
             >
               <ArrowLeft className="w-4 h-4" />
             </Link>
-            <h2 className="text-xl sm:text-2xl font-black text-[#021024] dark:text-white tracking-tight flex items-center gap-2.5">
-              <CheckSquare className="w-6 h-6 text-brand-500 dark:text-brand-400" />
-              <span>{stageMeta.label} Tasks</span>
-              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-brand-500/10 dark:bg-slate-800 text-[#052659] dark:text-slate-300 border border-[#7DA0CA]/40 dark:border-slate-700">
+            <h2 className="text-xl sm:text-2xl font-black text-[#021024] dark:text-white tracking-tight flex flex-wrap items-center gap-2 min-w-0">
+              <CheckSquare className="w-6 h-6 text-brand-500 dark:text-brand-400 shrink-0" />
+              <span className="truncate">{stageMeta.label} Tasks</span>
+              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-brand-500/10 dark:bg-slate-800 text-[#052659] dark:text-slate-300 border border-[#7DA0CA]/40 dark:border-slate-700 shrink-0">
                 {tasks.length}
               </span>
             </h2>
           </div>
-          <p className="text-xs sm:text-sm text-[#1E4D7B] dark:text-slate-400 pl-11">
+          <p className="text-xs sm:text-sm text-[#1E4D7B] dark:text-slate-400 pl-0 sm:pl-11">
             Showing all tasks in {stageMeta.label.toLowerCase()} stage
           </p>
         </div>
       </div>
 
       {/* Filter Bar (Search, Priority, Project) */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <form onSubmit={handleSearch} className="flex-1 relative">
+      <div className="flex flex-col lg:flex-row gap-3">
+        <form onSubmit={handleSearch} className="flex-1 min-w-0 relative">
           <Input
             placeholder={`Search ${stageMeta.label.toLowerCase()} tasks...`}
             value={search}
@@ -361,7 +361,7 @@ export default function StageTasksPage() {
           />
         </form>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:w-[34rem]">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full lg:w-[32rem] xl:w-[36rem] shrink-0">
           <Select
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value)}
@@ -405,7 +405,7 @@ export default function StageTasksPage() {
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {[1, 2, 3, 4, 5, 6].map((i) => (
               <div key={i} className="h-44 bg-slate-800/60 rounded-2xl animate-pulse" />
             ))}
@@ -416,7 +416,7 @@ export default function StageTasksPage() {
           </div>
         ) : (
           <div className="max-h-[580px] overflow-y-auto px-0.5 py-1 pb-2 pr-1.5">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 auto-rows-fr items-stretch">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 auto-rows-fr items-stretch">
               {tasks
                 .filter((t) => {
                   if (!dateFilter) return true;
@@ -463,39 +463,46 @@ export default function StageTasksPage() {
         onClose={() => setIsForwardModalOpen(false)}
         title="Forward Task to Colleague"
       >
-        <form onSubmit={handleConfirmForward} className="space-y-4">
-          {forwardTaskTarget && (
-            <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl text-xs">
-              <p className="text-slate-400 font-medium">Forwarding Task:</p>
-              <p className="text-white font-bold mt-0.5">{forwardTaskTarget.title}</p>
-            </div>
-          )}
+        <form onSubmit={handleConfirmForward} className="flex flex-col">
+          <div className="space-y-4 max-h-[68dvh] overflow-y-auto pr-1">
+            {forwardTaskTarget && (
+              <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl text-xs">
+                <p className="text-slate-400 font-medium">Forwarding Task:</p>
+                <p className="text-white font-bold mt-0.5 break-words">{forwardTaskTarget.title}</p>
+              </div>
+            )}
 
-          <Select
-            label="Select Colleague to Forward To"
-            required
-            value={forwardToUserId}
-            onChange={(e) => setForwardToUserId(e.target.value)}
-            options={[
-              { label: 'Choose a team member...', value: '' },
-              ...usersList
-                .filter((u) => u.id !== forwardTaskTarget?.assigneeId)
-                .map((u) => ({
-                  label: `${u.fullName}${u.userCode ? ` (${u.userCode})` : ''}`,
-                  value: u.id,
-                })),
-            ]}
-          />
+            <Select
+              label="Select Colleague to Forward To"
+              required
+              value={forwardToUserId}
+              onChange={(e) => setForwardToUserId(e.target.value)}
+              options={[
+                { label: 'Choose a team member...', value: '' },
+                ...usersList
+                  .filter((u) => u.id !== forwardTaskTarget?.assigneeId)
+                  .map((u) => ({
+                    label: `${u.fullName}${u.userCode ? ` (${u.userCode})` : ''}`,
+                    value: u.id,
+                  })),
+              ]}
+            />
 
-          <Input
-            label="Forwarding Note / Reason (Optional)"
-            placeholder="e.g. Passing over for review or workload balance..."
-            value={forwardReason}
-            onChange={(e) => setForwardReason(e.target.value)}
-          />
+            <Input
+              label="Forwarding Note / Reason (Optional)"
+              placeholder="e.g. Passing over for review or workload balance..."
+              value={forwardReason}
+              onChange={(e) => setForwardReason(e.target.value)}
+            />
+          </div>
 
-          <div className="flex justify-end gap-2 pt-4 border-t border-slate-800">
-            <Button type="button" variant="ghost" onClick={() => setIsForwardModalOpen(false)}>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-2 pt-4 mt-4 border-t border-slate-800">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setIsForwardModalOpen(false)}
+              className="w-full sm:w-auto justify-center"
+            >
               Cancel
             </Button>
             <Button
@@ -503,6 +510,7 @@ export default function StageTasksPage() {
               variant="primary"
               isLoading={forwarding}
               icon={<Forward className="w-4 h-4" />}
+              className="w-full sm:w-auto justify-center"
             >
               Forward Task
             </Button>
@@ -520,20 +528,21 @@ export default function StageTasksPage() {
         title="Confirm Task Deletion"
       >
         <div className="space-y-4">
-          <div className="p-3.5 bg-rose-950/30 border border-rose-500/30 rounded-xl text-xs text-rose-200 leading-relaxed">
+          <div className="p-3.5 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-500/30 rounded-xl text-xs text-rose-800 dark:text-rose-200 leading-relaxed break-words">
             Are you sure you want to permanently delete the task{' '}
-            <strong className="text-white">"{taskToDelete?.title}"</strong>? All checklists and
+            <strong className="text-rose-950 dark:text-white">"{taskToDelete?.title}"</strong>? All checklists and
             comments inside this task will also be deleted. This action cannot be undone.
           </div>
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-2 pt-2 border-t border-slate-800">
             <Button
               type="button"
-              variant="ghost"
+              variant="secondary"
               onClick={() => {
                 setIsDeleteModalOpen(false);
                 setTaskToDelete(null);
               }}
+              className="w-full sm:w-auto justify-center"
             >
               Cancel
             </Button>
@@ -543,6 +552,7 @@ export default function StageTasksPage() {
               isLoading={deleting}
               onClick={handleDeleteTask}
               icon={<Trash2 className="w-4 h-4" />}
+              className="w-full sm:w-auto justify-center"
             >
               Delete Task
             </Button>

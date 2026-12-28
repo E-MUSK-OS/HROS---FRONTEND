@@ -400,7 +400,7 @@ export default function TaskBoardDetailPage() {
           Back to Task Board
         </Button>
 
-        {isAssigner && (
+        {isAssigner && !isPastDue && (
           <Button
             variant="danger"
             size="sm"
@@ -429,7 +429,7 @@ export default function TaskBoardDetailPage() {
                   Reassigned {task.reassignCount}x
                 </Badge>
               )}
-              {isPastDue && (
+              {isPastDue && effectiveStatus !== 'COMPLETED' && (
                 <Badge variant="danger" size="sm" className="gap-1">
                   <AlertTriangle className="w-3 h-3" />
                   Overdue
@@ -537,7 +537,7 @@ export default function TaskBoardDetailPage() {
                   </span>
                 );
               })()}
-              {isAssignee && effectiveStatus !== 'COMPLETED' && !allMyItemsSubmitted && (
+              {isAssignee && !isPastDue && effectiveStatus !== 'COMPLETED' && !allMyItemsSubmitted && (
                 <Button
                   variant="secondary"
                   size="sm"
@@ -554,7 +554,7 @@ export default function TaskBoardDetailPage() {
                 </Button>
               )}
 
-              {isAssignee && myItems.some((it: any) => it.status === 'TO_DO') && (
+              {isAssignee && !isPastDue && myItems.some((it: any) => it.status === 'TO_DO') && (
                 <Button
                   variant="primary"
                   size="sm"
@@ -567,6 +567,7 @@ export default function TaskBoardDetailPage() {
               )}
 
               {isAssignee &&
+                !isPastDue &&
                 myItems.some((it: any) => it.status !== 'COMPLETED') && (
                   <Button
                     variant="primary"
@@ -582,7 +583,7 @@ export default function TaskBoardDetailPage() {
                   </Button>
                 )}
 
-              {isAssigner && (pendingApproveCount > 2 || (effectiveStatus === 'REVIEW' && pendingApproveCount > 0)) && (
+              {isAssigner && !isPastDue && (pendingApproveCount > 2 || (effectiveStatus === 'REVIEW' && pendingApproveCount > 0)) && (
                 <Button
                   variant="primary"
                   size="sm"
@@ -649,7 +650,7 @@ export default function TaskBoardDetailPage() {
               <span className="text-xs text-[var(--text-secondary)]">
                 {visibleItems.filter((i: any) => i.isCompleted).length}/{visibleItems.length} completed
               </span>
-              {isAssigner && (
+              {isAssigner && !isPastDue && (
                 <Button
                   type="button"
                   variant="primary"
@@ -694,12 +695,15 @@ export default function TaskBoardDetailPage() {
                         type="button"
                         disabled={
                           !isItemOwner ||
+                          isPastDue ||
                           itemStatus === 'TO_DO' ||
                           itemStatus === 'COMPLETED' ||
                           busy
                         }
                         title={
-                          !isItemOwner
+                          isPastDue
+                            ? 'Task is past its due date (view only)'
+                            : !isItemOwner
                             ? `Only ${item.assignee?.name || 'this item’s assignee'} can tick this item`
                             : itemStatus === 'TO_DO'
                             ? 'Click Start My Items before checking off this item'
@@ -711,6 +715,7 @@ export default function TaskBoardDetailPage() {
                         className={cn(
                           'shrink-0 mt-0.5',
                           (!isItemOwner ||
+                            isPastDue ||
                             itemStatus === 'TO_DO' ||
                             itemStatus === 'COMPLETED') &&
                             'opacity-60 cursor-not-allowed'
@@ -825,7 +830,7 @@ export default function TaskBoardDetailPage() {
                           </Badge>
                         )}
 
-                        {isItemOwner && itemStatus !== 'COMPLETED' && (
+                        {isItemOwner && !isPastDue && itemStatus !== 'COMPLETED' && (
                           <Button
                             type="button"
                             variant="secondary"
@@ -845,7 +850,7 @@ export default function TaskBoardDetailPage() {
                             Forward
                           </Button>
                         )}
-                        {isAssigner && (itemStatus === 'REVIEW' || itemStatus === 'COMPLETED') && !item.approvedAt && (
+                        {isAssigner && !isPastDue && (itemStatus === 'REVIEW' || itemStatus === 'COMPLETED') && !item.approvedAt && (
                           <Button
                             type="button"
                             variant="primary"
@@ -864,7 +869,7 @@ export default function TaskBoardDetailPage() {
                           </Badge>
                         )}
 
-                        {isAssigner && (
+                        {isAssigner && !isPastDue && (
                           <>
                             {item.isCompleted && !isTaskLocked && (
                               <Button
@@ -933,7 +938,7 @@ export default function TaskBoardDetailPage() {
         </div>
 
         {/* Assigner Settings */}
-        {isAssigner && (
+        {isAssigner && !isPastDue && (
           <div className="space-y-3 pt-4 border-t border-[var(--border)]">
             <h2 className="text-base font-bold text-[var(--text-primary)]">Task Settings (Assigner)</h2>
             <div className="flex flex-col md:flex-row md:items-center gap-3">
@@ -1010,7 +1015,7 @@ export default function TaskBoardDetailPage() {
             <div className="space-y-2.5">
               {(task.reports || []).map((rep: any) => {
                 const imgs = Array.isArray(rep.attachments) ? rep.attachments : [];
-                const canModifyReport = rep.submitterId === user?.id && task.status !== 'COMPLETED';
+                const canModifyReport = !isPastDue && rep.submitterId === user?.id && task.status !== 'COMPLETED';
                 const isConfirmingDelete = confirmDeleteReportId === rep.id;
                 return (
                   <div

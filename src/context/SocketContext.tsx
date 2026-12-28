@@ -226,6 +226,9 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             `[${new Date().toISOString()}] [Socket.IO] engine_closed`,
             { socketId: newSocket.id, reason, details: details || null }
           );
+          if (typeof window !== 'undefined' && reason !== 'forced close') {
+            window.dispatchEvent(new CustomEvent('hros_health_check_now'));
+          }
         });
       });
 
@@ -262,6 +265,9 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         );
         setIsConnected(false);
         setIsRealtimeEnabled(false);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('hros_health_check_now'));
+        }
       });
 
       newSocket.io.on('reconnect_attempt', (attempt) => {

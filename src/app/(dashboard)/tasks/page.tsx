@@ -659,7 +659,7 @@ export default function TasksPage() {
                     }
                   }
                 }}
-                className={`h-full bg-slate-900/60 border rounded-2xl p-3 sm:p-4 flex flex-col transition-all duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] ${
+                className={`h-full min-w-0 bg-slate-900/60 border rounded-2xl p-3 sm:p-4 flex flex-col transition-all duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] ${
                   isDropTarget
                     ? 'border-brand-500 ring-2 ring-brand-500/40 bg-brand-500/5'
                     : 'border-slate-800'
@@ -794,7 +794,7 @@ export default function TasksPage() {
                         <td className="py-3.5 px-4 font-bold text-white max-w-[220px] truncate">
                           {task.title}
                         </td>
-                        <td className="py-3.5 px-4 text-slate-300">{task.project?.name || '—'}</td>
+                        <td className="py-3.5 px-4 text-slate-300 max-w-[180px] truncate">{task.project?.name || '—'}</td>
                         <td className="py-3.5 px-4 text-slate-300">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="font-semibold text-slate-200">{task.assignee?.fullName || 'Unassigned'}</span>
@@ -909,43 +909,50 @@ export default function TasksPage() {
         title="Forward Task to Colleague"
         description="Transfer this task to another active team member with an optional handoff reason"
       >
-        <form onSubmit={handleConfirmForward} className="space-y-4">
-          <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-xs">
-            <p className="text-slate-400">
-              Task to forward: <strong className="text-white">{forwardTaskTarget?.title}</strong>
-            </p>
-            <p className="text-slate-400 mt-1">
-              Currently assigned to:{' '}
-              <strong className="text-brand-300">{forwardTaskTarget?.assignee?.fullName || 'Current user'}</strong>
-            </p>
+        <form onSubmit={handleConfirmForward} className="flex flex-col">
+          <div className="space-y-4 max-h-[68dvh] overflow-y-auto pr-1">
+            <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-xs">
+              <p className="text-slate-400">
+                Task to forward: <strong className="text-white">{forwardTaskTarget?.title}</strong>
+              </p>
+              <p className="text-slate-400 mt-1">
+                Currently assigned to:{' '}
+                <strong className="text-brand-300">{forwardTaskTarget?.assignee?.fullName || 'Current user'}</strong>
+              </p>
+            </div>
+
+            <Select
+              label="Select Colleague to Take Over"
+              required
+              value={forwardToUserId}
+              onChange={(e) => setForwardToUserId(e.target.value)}
+              options={[
+                { label: 'Choose team member...', value: '' },
+                ...usersList
+                  .filter((u) => u.role !== 'ADMIN' && !u.isSuperAdmin && u.id !== forwardTaskTarget?.assigneeId)
+                  .map((u) => ({
+                    label: `${u.fullName}${u.userCode ? ` (${u.userCode})` : ''}`,
+                    value: u.id,
+                  })),
+              ]}
+            />
+
+            <Textarea
+              label="Handoff Reason / Note (Optional)"
+              rows={3}
+              value={forwardReason}
+              onChange={(e) => setForwardReason(e.target.value)}
+              placeholder="e.g. Currently occupied with urgent tasks; transferring for quick completion..."
+            />
           </div>
 
-          <Select
-            label="Select Colleague to Take Over"
-            required
-            value={forwardToUserId}
-            onChange={(e) => setForwardToUserId(e.target.value)}
-            options={[
-              { label: 'Choose team member...', value: '' },
-              ...usersList
-                .filter((u) => u.role !== 'ADMIN' && !u.isSuperAdmin && u.id !== forwardTaskTarget?.assigneeId)
-                .map((u) => ({
-                  label: `${u.fullName}${u.userCode ? ` (${u.userCode})` : ''}`,
-                  value: u.id,
-                })),
-            ]}
-          />
-
-          <Textarea
-            label="Handoff Reason / Note (Optional)"
-            rows={3}
-            value={forwardReason}
-            onChange={(e) => setForwardReason(e.target.value)}
-            placeholder="e.g. Currently occupied with urgent tasks; transferring for quick completion..."
-          />
-
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
-            <Button variant="ghost" onClick={() => setIsForwardModalOpen(false)}>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 mt-4 border-t border-slate-800">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setIsForwardModalOpen(false)}
+              className="w-full sm:w-auto justify-center"
+            >
               Cancel
             </Button>
             <Button
@@ -953,6 +960,7 @@ export default function TasksPage() {
               variant="primary"
               isLoading={forwarding}
               icon={<Forward className="w-4 h-4" />}
+              className="w-full sm:w-auto justify-center"
             >
               Confirm Forward
             </Button>
@@ -967,8 +975,9 @@ export default function TasksPage() {
         title="Create & Assign Task"
         description="Configure instructions, priority, project association, and assign to a team member"
       >
-        <form onSubmit={handleCreateTask} className="space-y-4">
-          <Input
+        <form onSubmit={handleCreateTask} className="flex flex-col">
+          <div className="space-y-4 max-h-[68dvh] overflow-y-auto pr-1">
+            <Input
             label="Task Title"
             required
             autoComplete="off"
@@ -1089,12 +1098,23 @@ export default function TasksPage() {
               </div>
             ))}
           </div>
+          </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
-            <Button variant="ghost" onClick={() => setIsModalOpen(false)}>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 mt-4 border-t border-slate-800">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setIsModalOpen(false)}
+              className="w-full sm:w-auto justify-center"
+            >
               Cancel
             </Button>
-            <Button type="submit" variant="primary" isLoading={creating}>
+            <Button
+              type="submit"
+              variant="primary"
+              isLoading={creating}
+              className="w-full sm:w-auto justify-center"
+            >
               Create Task
             </Button>
           </div>
@@ -1109,22 +1129,23 @@ export default function TasksPage() {
         description="Are you sure you want to permanently delete this task? This action cannot be undone."
       >
         <div className="space-y-4">
-          <div className="p-3.5 bg-rose-950/40 border border-rose-800/60 rounded-xl text-rose-200 text-xs leading-relaxed flex items-start gap-2.5">
-            <Trash2 className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold text-rose-100">Permanent Action</p>
-              <p className="mt-0.5 text-rose-300/90">
+          <div className="p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 rounded-xl text-rose-800 dark:text-rose-200 text-xs leading-relaxed flex items-start gap-2.5">
+            <Trash2 className="w-4 h-4 text-rose-500 dark:text-rose-400 shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <p className="font-semibold text-rose-900 dark:text-rose-100">Permanent Action</p>
+              <p className="mt-0.5 text-rose-700 dark:text-rose-300/90 break-words">
                 Deleting &ldquo;{taskToDelete?.title}&rdquo; will remove all associated checklist items, activities, reports, and comments.
               </p>
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-2 border-t border-slate-800">
             <Button
               type="button"
-              variant="ghost"
+              variant="secondary"
               disabled={deleting}
               onClick={() => setIsDeleteModalOpen(false)}
+              className="w-full sm:w-auto justify-center"
             >
               Cancel
             </Button>
@@ -1134,7 +1155,7 @@ export default function TasksPage() {
               isLoading={deleting}
               onClick={handleDeleteTask}
               icon={<Trash2 className="w-4 h-4" />}
-              className="bg-rose-600 hover:bg-rose-500 text-white font-semibold"
+              className="w-full sm:w-auto justify-center bg-rose-600 hover:bg-rose-500 text-white font-semibold"
             >
               Yes, Delete Task
             </Button>

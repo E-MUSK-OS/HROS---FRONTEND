@@ -40,10 +40,18 @@ self.addEventListener('fetch', (event) => {
 
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req).catch(async () => {
-        const cachedOffline = await caches.match(OFFLINE_URL);
-        return cachedOffline || Response.error();
-      })
+      fetch(req)
+        .then(async (res) => {
+          if (res.status === 502 || res.status === 503 || res.status === 504) {
+            const cachedOffline = await caches.match(OFFLINE_URL);
+            if (cachedOffline) return cachedOffline;
+          }
+          return res;
+        })
+        .catch(async () => {
+          const cachedOffline = await caches.match(OFFLINE_URL);
+          return cachedOffline || Response.error();
+        })
     );
   }
 });

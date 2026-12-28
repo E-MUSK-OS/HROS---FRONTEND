@@ -159,6 +159,12 @@ export function AssigneeWorkloadPicker({
       return;
     }
     updatePos();
+    const scrollHost = (triggerRef.current?.closest('main') as HTMLElement | null) || null;
+    const prevHostOverflow = scrollHost ? scrollHost.style.overflow : '';
+    const prevBodyOverflow = document.body.style.overflow;
+    if (scrollHost) scrollHost.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+
     const onOutside = (e: MouseEvent) => {
       const target = e.target as Node;
       if (
@@ -180,6 +186,8 @@ export function AssigneeWorkloadPicker({
     window.addEventListener('resize', onScrollOrResize);
     window.addEventListener('scroll', onScrollOrResize, { capture: true, passive: true });
     return () => {
+      if (scrollHost) scrollHost.style.overflow = prevHostOverflow;
+      document.body.style.overflow = prevBodyOverflow;
       document.removeEventListener('mousedown', onOutside);
       window.removeEventListener('resize', onScrollOrResize);
       window.removeEventListener('scroll', onScrollOrResize, { capture: true });
@@ -239,7 +247,7 @@ export function AssigneeWorkloadPicker({
               />
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto space-y-1 pr-0.5">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-1 pr-0.5">
               {filtered.map((member) => {
                 const isSelected = member.id === value;
                 const displayName = member.name || member.fullName || 'Teammate';

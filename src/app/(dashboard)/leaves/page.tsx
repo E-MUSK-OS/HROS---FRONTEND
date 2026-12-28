@@ -1062,11 +1062,11 @@ export default function LeavesPage() {
 
                             {isMyLeave && isPending && !isLeaveDatePassed && (
                               <Button
-                                variant="ghost"
+                                variant="outline"
                                 size="sm"
                                 onClick={() => handleDeleteLeave(leave.id)}
                                 icon={<Trash2 className="w-3.5 h-3.5 text-rose-500" />}
-                                className="text-xs text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg px-2.5 py-1.5"
+                                className="text-xs border-rose-300 dark:border-rose-800/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg px-2.5 py-1.5"
                               >
                                 Cancel
                               </Button>
@@ -1252,7 +1252,7 @@ export default function LeavesPage() {
           <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-800">
             <Button
               type="button"
-              variant="ghost"
+              variant="secondary"
               disabled={submitting}
               onClick={() => setIsApplyModalOpen(false)}
             >
@@ -1313,7 +1313,7 @@ export default function LeavesPage() {
           <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-800">
             <Button
               type="button"
-              variant="ghost"
+              variant="secondary"
               disabled={rejecting}
               onClick={() => setIsRejectModalOpen(false)}
             >
@@ -1474,7 +1474,7 @@ export default function LeavesPage() {
                     </Button>
                   </>
                 )}
-              <Button variant="ghost" size="sm" onClick={() => setDetailLeave(null)}>
+              <Button variant="secondary" size="sm" onClick={() => setDetailLeave(null)}>
                 Close
               </Button>
             </div>
@@ -1567,7 +1567,7 @@ export default function LeavesPage() {
           <div className="flex justify-end gap-2.5 pt-2 border-t border-slate-800">
             <Button
               type="button"
-              variant="ghost"
+              variant="secondary"
               size="sm"
               onClick={() => setIsCancelModalOpen(false)}
               disabled={cancelling}

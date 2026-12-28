@@ -1312,16 +1312,17 @@ export default function CalendarPage() {
           </div>
 
           {/* Submit Actions */}
-          <div className="flex flex-wrap justify-end gap-2.5 pt-3 pb-1 border-t border-[#C1E8FF]/40 dark:border-white/10">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-3 pb-1 border-t border-[#C1E8FF]/40 dark:border-white/10">
             <Button
               type="button"
-              variant="ghost"
+              variant="secondary"
               disabled={saving}
               onClick={() => setIsModalOpen(false)}
+              className="w-full sm:w-auto justify-center"
             >
               Cancel
             </Button>
-            <Button type="submit" variant="primary" isLoading={saving}>
+            <Button type="submit" variant="primary" isLoading={saving} className="w-full sm:w-auto justify-center">
               {editingEvent ? 'Save Changes' : 'Schedule Reminder'}
             </Button>
           </div>

@@ -587,46 +587,48 @@ function CreateTaskBoardContent() {
                                     />
                                   )}
 
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setOpenRemarkId(isRemarkOpen ? null : item.localId)
-                                    }
-                                    className="relative inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition-colors"
-                                  >
-                                    <MessageSquareText className="w-3.5 h-3.5" />
-                                    <span>Remark</span>
-                                    {hasRemark && (
-                                      <span
-                                        className="w-2 h-2 rounded-full bg-brand-500 shrink-0"
-                                        title="Remark saved"
-                                      />
-                                    )}
-                                  </button>
+                                  <div className="flex items-center gap-1.5 flex-nowrap shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setOpenRemarkId(isRemarkOpen ? null : item.localId)
+                                      }
+                                      className="relative inline-flex items-center gap-1 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[11px] sm:text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition-colors whitespace-nowrap"
+                                    >
+                                      <MessageSquareText className="w-3.5 h-3.5" />
+                                      <span>Remark</span>
+                                      {hasRemark && (
+                                        <span
+                                          className="w-2 h-2 rounded-full bg-brand-500 shrink-0"
+                                          title="Remark saved"
+                                        />
+                                      )}
+                                    </button>
 
-                                  <button
-                                    type="button"
-                                    onClick={() => setDeleteConfirmId(item.localId)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors"
-                                    aria-label="Delete item"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                    <span>Delete</span>
-                                  </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setDeleteConfirmId(item.localId)}
+                                      className="inline-flex items-center gap-1 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap"
+                                      aria-label="Delete item"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                      <span>Delete</span>
+                                    </button>
 
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setEditingItemId(item.localId);
-                                      setEditingText(item.text);
-                                      setEditingRemark(item.remark);
-                                      setOpenRemarkId(null);
-                                    }}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition-colors"
-                                  >
-                                    <Pencil className="w-3.5 h-3.5" />
-                                    <span>Edit</span>
-                                  </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingItemId(item.localId);
+                                        setEditingText(item.text);
+                                        setEditingRemark(item.remark);
+                                        setOpenRemarkId(null);
+                                      }}
+                                      className="inline-flex items-center gap-1 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[11px] sm:text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition-colors whitespace-nowrap"
+                                    >
+                                      <Pencil className="w-3.5 h-3.5" />
+                                      <span>Edit</span>
+                                    </button>
+                                  </div>
 
                                   <AssigneeWorkloadPicker
                                     value={item.assigneeId}

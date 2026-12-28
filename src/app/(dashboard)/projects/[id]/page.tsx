@@ -154,9 +154,9 @@ export default function ProjectDetailsPage() {
   return (
     <div className="space-y-6">
       {/* Top Actions */}
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2">
         {(isAdmin || (isSupervisor && (project.creatorId === user?.id || project.ownerId === user?.id))) && (
-          <div className="w-40">
+          <div className="w-full sm:w-44">
             <Select
               size="sm"
               value={project.status}
@@ -171,7 +171,13 @@ export default function ProjectDetailsPage() {
           </div>
         )}
         {(isAdmin || (isSupervisor && (project.creatorId === user?.id || project.ownerId === user?.id))) && (
-          <Button variant="secondary" size="sm" onClick={openMemberModal} icon={<Users className="w-4 h-4" />}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={openMemberModal}
+            icon={<Users className="w-4 h-4" />}
+            className="w-full sm:w-auto justify-center"
+          >
             Manage Team
           </Button>
         )}
@@ -180,8 +186,8 @@ export default function ProjectDetailsPage() {
       {/* Overview Card */}
       <Card className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 min-w-0">
               <Link
                 href="/projects"
                 title="Back to Projects"
@@ -190,15 +196,19 @@ export default function ProjectDetailsPage() {
               >
                 <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
               </Link>
-              <h2 className="text-2xl font-black text-white tracking-tight">{project.name}</h2>
-              <StatusBadge status={project.status} />
+              <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight break-words min-w-0">
+                {project.name}
+              </h2>
+              <div className="shrink-0">
+                <StatusBadge status={project.status} />
+              </div>
             </div>
-            <p className="text-sm text-slate-300 mt-2 leading-relaxed max-w-3xl">
+            <p className="text-sm text-slate-300 mt-2 leading-relaxed max-w-3xl break-words">
               {project.description || 'No description provided.'}
             </p>
           </div>
 
-          <div className="flex flex-wrap sm:flex-col items-start sm:items-end gap-x-4 gap-y-1.5 text-xs text-[#1E4D7B] dark:text-slate-400">
+          <div className="flex flex-wrap sm:flex-col items-start sm:items-end gap-x-4 gap-y-1.5 text-xs text-[#1E4D7B] dark:text-slate-400 shrink-0">
             <span className="flex items-center gap-1.5">
               <Calendar className="w-4 h-4 text-[#5483B3] dark:text-slate-500 shrink-0" />
               <span>Deadline:</span>
@@ -211,12 +221,12 @@ export default function ProjectDetailsPage() {
         </div>
       </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Project Tasks */}
-        <div className="lg:col-span-2 space-y-4">
-          <div className="flex items-center justify-between">
+        <div className="xl:col-span-2 space-y-4 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <CheckSquare className="w-5 h-5 text-brand-400" />
+              <CheckSquare className="w-5 h-5 text-brand-400 shrink-0" />
               Project Tasks ({project.tasks?.length || 0})
             </h3>
             {(isAdmin || (isSupervisor && (project.creatorId === user?.id || project.ownerId === user?.id))) && (
@@ -225,6 +235,7 @@ export default function ProjectDetailsPage() {
                 size="sm"
                 onClick={() => router.push(`/task-board/create?projectId=${id}`)}
                 icon={<Plus className="w-3.5 h-3.5" />}
+                className="w-full sm:w-auto justify-center"
               >
                 Assign Task
               </Button>
@@ -242,12 +253,13 @@ export default function ProjectDetailsPage() {
                   key={task.id}
                   hoverEffect
                   onClick={() => router.push(task.isTaskBoard ? `/task-board/${task.id}` : `/tasks/${task.id}`)}
-                  className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer hover:border-brand-500/50 transition"
+                  className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer hover:border-brand-500/50 transition min-w-0"
                 >
                   <div className="flex-1 min-w-0">
                     <Link
                       href={task.isTaskBoard ? `/task-board/${task.id}` : `/tasks/${task.id}`}
                       onClick={(e) => e.stopPropagation()}
+                      title={task.title}
                       className="text-sm font-semibold text-[#021024] dark:text-white hover:text-brand-500 dark:hover:text-brand-300 transition truncate block"
                     >
                       {task.title}
@@ -255,7 +267,7 @@ export default function ProjectDetailsPage() {
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1.5 text-xs text-[#1E4D7B] dark:text-slate-400">
                       <span className="whitespace-nowrap">Due: {formatDate(task.dueDate)}</span>
                       <span className="hidden sm:inline">•</span>
-                      <span className="whitespace-nowrap">
+                      <span className="truncate max-w-full">
                         Assignee: {task.assignee?.fullName || 'Unassigned'}
                         {task.assignee?.userCode ? ` (${task.assignee.userCode})` : ''}
                       </span>
@@ -304,10 +316,10 @@ export default function ProjectDetailsPage() {
           const assignedTeam = Array.from(workingMembersMap.values());
 
           return (
-            <div className="lg:col-span-1 space-y-4">
+            <div className="xl:col-span-1 space-y-4 min-w-0">
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <Users className="w-5 h-5 text-brand-400" />
+                  <Users className="w-5 h-5 text-brand-400 shrink-0" />
                   Assigned Team ({assignedTeam.length})
                 </h3>
               </div>
@@ -319,11 +331,11 @@ export default function ProjectDetailsPage() {
                   </p>
                 ) : (
                   assignedTeam.map((member) => (
-                    <div key={member.id} className="flex items-center gap-3 p-2 rounded-xl bg-slate-950/40">
+                    <div key={member.id} className="flex items-center gap-3 p-2 rounded-xl bg-slate-950/40 border border-slate-800/60 min-w-0">
                       {member.avatarUrl ? (
-                        <img src={member.avatarUrl} alt={member.fullName} className="w-8 h-8 rounded-lg object-cover" />
+                        <img src={member.avatarUrl} alt={member.fullName} className="w-8 h-8 rounded-lg object-cover shrink-0" />
                       ) : (
-                        <div className="w-8 h-8 rounded-lg bg-brand-600 text-brand-text flex items-center justify-center text-xs font-bold shadow-sm">
+                        <div className="w-8 h-8 rounded-lg bg-brand-600 text-brand-text flex items-center justify-center text-xs font-bold shadow-sm shrink-0">
                           {getInitials(member.fullName || 'HR')}
                         </div>
                       )}
@@ -348,39 +360,49 @@ export default function ProjectDetailsPage() {
         description="Select employees permitted to access and work on this project"
       >
         <div className="space-y-4">
-          <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
+          <div className="max-h-[55dvh] overflow-y-auto space-y-2 pr-1">
             {allUsers.map((u) => {
               const isSelected = selectedUserIds.includes(u.id);
               return (
                 <div
                   key={u.id}
                   onClick={() => handleToggleMember(u.id)}
-                  className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition ${
+                  className={`flex items-center justify-between gap-3 p-3 rounded-xl border cursor-pointer transition min-w-0 ${
                     isSelected
-                      ? 'bg-brand-950/50 border-brand-500/50 text-white'
+                      ? 'bg-[#EAF4FC] dark:bg-brand-950/50 border-[#2563EB]/60 dark:border-brand-500/50 text-[#021024] dark:text-white'
                       : 'bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-700'
                   }`}
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="w-7 h-7 rounded-lg bg-slate-800 flex items-center justify-center text-xs font-bold text-slate-200">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div className="w-7 h-7 rounded-lg bg-slate-800 flex items-center justify-center text-xs font-bold text-slate-200 shrink-0">
                       {getInitials(u.fullName)}
                     </div>
-                    <div>
-                      <p className="text-xs font-semibold">{u.fullName}</p>
-                      <p className="text-[10px] text-slate-400">{u.jobTitle || u.department || u.email}</p>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold truncate">{u.fullName}</p>
+                      <p className="text-[10px] text-slate-400 truncate">{u.jobTitle || u.department || u.email}</p>
                     </div>
                   </div>
-                  {isSelected && <UserCheck className="w-4 h-4 text-brand-400" />}
+                  {isSelected && <UserCheck className="w-4 h-4 text-[#2563EB] dark:text-brand-400 shrink-0" />}
                 </div>
               );
             })}
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
-            <Button variant="ghost" onClick={() => setIsMemberModalOpen(false)}>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-slate-800">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setIsMemberModalOpen(false)}
+              className="w-full sm:w-auto justify-center"
+            >
               Cancel
             </Button>
-            <Button variant="primary" onClick={handleSaveMembers} isLoading={savingMembers}>
+            <Button
+              variant="primary"
+              onClick={handleSaveMembers}
+              isLoading={savingMembers}
+              className="w-full sm:w-auto justify-center"
+            >
               Save Team Changes
             </Button>
           </div>

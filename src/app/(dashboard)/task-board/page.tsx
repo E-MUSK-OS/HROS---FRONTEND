@@ -653,7 +653,33 @@ export default function TaskBoardPage() {
 
       {/* Three Primary Tabs using Tasks Kanban/Table toggle pill design */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="view-toggle-container inline-flex items-center rounded-xl p-1 gap-1 border overflow-x-auto max-w-full">
+        {/* Mobile Dropdown */}
+        <div className="w-full sm:hidden">
+          <Select
+            value={showAllWorkspace && isAdmin ? 'ALL_WORKSPACE' : tab}
+            onChange={(e) => {
+              const val = e.target.value;
+              if (val === 'ALL_WORKSPACE') {
+                setShowAllWorkspace(true);
+              } else {
+                setShowAllWorkspace(false);
+                setTab(val as any);
+              }
+            }}
+            options={[
+              ...(isAdmin
+                ? [{ label: `All Workspace (${allTasks.length})`, value: 'ALL_WORKSPACE' }]
+                : []),
+              ...tabsMeta.map((t) => ({
+                label: `${t.label} (${t.count})`,
+                value: t.key,
+              })),
+            ]}
+          />
+        </div>
+
+        {/* Desktop / Tablet Tab Pills */}
+        <div className="view-toggle-container hidden sm:inline-flex items-center rounded-xl p-1 gap-1 border max-w-full">
           {isAdmin && (
             <button
               type="button"

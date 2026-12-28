@@ -390,11 +390,11 @@ export default function AnnouncementsPage() {
             )}
           </div>
 
-          <div className="flex flex-wrap justify-end gap-3 pt-4 border-t border-slate-800">
-            <Button variant="ghost" onClick={() => setIsModalOpen(false)} className="shrink-0 whitespace-nowrap">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-slate-800">
+            <Button variant="secondary" onClick={() => setIsModalOpen(false)} className="w-full sm:w-auto shrink-0 whitespace-nowrap">
               Cancel
             </Button>
-            <Button type="submit" variant="primary" isLoading={submitting}>
+            <Button type="submit" variant="primary" isLoading={submitting} className="w-full sm:w-auto">
               {publishMode === 'SCHEDULE' ? 'Schedule Announcement' : 'Publish Announcement'}
             </Button>
           </div>
@@ -420,11 +420,12 @@ export default function AnnouncementsPage() {
             </p>
           </div>
 
-          <div className="flex justify-end gap-3 pt-2 border-t border-slate-800">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-2 border-t border-slate-800">
             <Button
-              variant="ghost"
+              variant="secondary"
               onClick={() => setAnnouncementToDelete(null)}
               disabled={deleting}
+              className="w-full sm:w-auto"
             >
               Cancel
             </Button>
@@ -432,6 +433,7 @@ export default function AnnouncementsPage() {
               variant="danger"
               onClick={handleDeleteAnnouncement}
               isLoading={deleting}
+              className="w-full sm:w-auto"
               icon={<Trash2 className="w-4 h-4" />}
             >
               Delete Announcement
