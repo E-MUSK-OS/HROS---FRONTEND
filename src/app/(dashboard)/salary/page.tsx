@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
 import { AttendanceImportPreviewModal } from '@/components/salary/AttendanceImportPreviewModal';
+import { ExcelUploadErrorModal } from '@/components/ui/ExcelUploadErrorModal';
 import { getInitials } from '@/lib/utils';
 import {
   Wallet,
@@ -456,6 +457,7 @@ export default function SalaryPage() {
   const [loading, setLoading] = useState(true);
   const [savingUserId, setSavingUserId] = useState<string | null>(null);
   const [uploadingSheet, setUploadingSheet] = useState(false);
+  const [excelErrorModal, setExcelErrorModal] = useState<{ fileName?: string; message: string } | null>(null);
   const [previewData, setPreviewData] = useState<any | null>(null);
   const [previewFile, setPreviewFile] = useState<File | null>(null);
   const [committingImport, setCommittingImport] = useState(false);
@@ -668,7 +670,10 @@ export default function SalaryPage() {
       const text = await file.text();
       const parsedRows = parsePunchingSheetCsv(text);
       if (parsedRows.length === 0) {
-        toastError('Could not read punching rows. Please upload a biometric .xls/.xlsx sheet or CSV.');
+        setExcelErrorModal({
+          fileName: file.name,
+          message: 'Could not read punching rows. Please upload a biometric .xls/.xlsx sheet or CSV.',
+        });
         return;
       }
 
@@ -687,7 +692,10 @@ export default function SalaryPage() {
         success(`Punching sheet imported! Updated ${res.matchedCount} employee(s) for ${MONTHS[month - 1]} ${year}.`);
       }
     } catch (err: any) {
-      toastError(err.message || 'Failed to import punching sheet');
+      setExcelErrorModal({
+        fileName: file.name,
+        message: err.message || 'Failed to import punching sheet',
+      });
     } finally {
       setUploadingSheet(false);
       if (sheetInputRef.current) {
@@ -1009,7 +1017,7 @@ export default function SalaryPage() {
                     <Calendar className="w-4 h-4 text-brand-500 shrink-0" />
                     <span>Monthly Salary History</span>
                   </h2>
-                  <span className="text-[11px] text-slate-400">Click any month to view full breakdown</span>
+                  <span className="text-[11px] text-slate-400"></span>
                 </div>
 
                 {/* Mobile Card View */}
@@ -1737,6 +1745,14 @@ export default function SalaryPage() {
           </div>
         </div>
       </Modal>
+
+      <ExcelUploadErrorModal
+        isOpen={!!excelErrorModal}
+        onClose={() => setExcelErrorModal(null)}
+        title="Attendance Excel Upload Issue"
+        fileName={excelErrorModal?.fileName}
+        message={excelErrorModal?.message || ''}
+      />
     </div>
   );
 }

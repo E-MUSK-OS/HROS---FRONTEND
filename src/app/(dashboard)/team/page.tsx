@@ -13,6 +13,7 @@ import { useToast } from '@/components/ui/Toast';
 import { formatDate, getInitials } from '@/lib/utils';
 import Link from 'next/link';
 import { TeamUserCodeModal } from '@/components/auth/TeamUserCodeModal';
+import { ExcelUploadErrorModal } from '@/components/ui/ExcelUploadErrorModal';
 import {
   Users,
   Search,
@@ -46,6 +47,7 @@ export default function TeamPage() {
   const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
   const [downloadingExcel, setDownloadingExcel] = useState(false);
   const [uploadingExcel, setUploadingExcel] = useState(false);
+  const [excelErrorModal, setExcelErrorModal] = useState<{ fileName?: string; message: string } | null>(null);
   const teamExcelInputRef = useRef<HTMLInputElement | null>(null);
 
   // Edit Employee modal state
@@ -342,7 +344,10 @@ export default function TeamPage() {
 
     const lower = file.name.toLowerCase();
     if (!lower.endsWith('.xlsx') && !lower.endsWith('.xls')) {
-      toastError('Only Excel files (.xlsx or .xls) are allowed.');
+      setExcelErrorModal({
+        fileName: file.name,
+        message: 'Only Excel files (.xlsx or .xls) are allowed.',
+      });
       return;
     }
 
@@ -357,7 +362,10 @@ export default function TeamPage() {
       setSelectedMemberIds([]);
       fetchMembers(true);
     } catch (err: any) {
-      toastError(err.message || 'Failed to upload team edit Excel sheet');
+      setExcelErrorModal({
+        fileName: file.name,
+        message: err.message || 'Failed to upload team edit Excel sheet',
+      });
     } finally {
       setUploadingExcel(false);
     }
@@ -1194,6 +1202,14 @@ export default function TeamPage() {
           setInviteUserCode(`${newPrefix}-002`);
           setIsInviteModalOpen(true);
         }}
+      />
+
+      <ExcelUploadErrorModal
+        isOpen={!!excelErrorModal}
+        onClose={() => setExcelErrorModal(null)}
+        title="Team Excel Upload Issue"
+        fileName={excelErrorModal?.fileName}
+        message={excelErrorModal?.message || ''}
       />
     </div>
   );

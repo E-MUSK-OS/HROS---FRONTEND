@@ -306,27 +306,43 @@ export function NotificationSettingsModal({ isOpen, onClose }: NotificationSetti
           </div>
 
           {/* Section 2: Notification Chime Sound */}
-          <div className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F0F8FF] dark:bg-slate-950/40">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
+          <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F0F8FF] dark:bg-slate-950/40">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div
+                className={`p-2 rounded-lg border shrink-0 transition-colors ${
+                  soundEnabled
+                    ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
+                    : 'bg-slate-500/10 text-slate-500 dark:text-slate-400 border-slate-400/25'
+                }`}
+              >
                 {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
               </div>
-              <div>
-                <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">Audio Chime</h4>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+              <div className="min-w-0">
+                <h4 className="text-sm font-bold text-[#021024] dark:text-slate-100">Audio Chime</h4>
+                <p className="text-xs text-[#1E4D7B] dark:text-slate-400">
                   Play a pleasant harmonic chime when a notification arrives
                 </p>
               </div>
             </div>
             <button
               type="button"
+              role="switch"
+              aria-checked={soundEnabled}
+              aria-label={`Audio Chime: ${soundEnabled ? 'On' : 'Off'}`}
               onClick={handleToggleSound}
-              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                soundEnabled ? 'bg-brand-600' : 'bg-slate-300 dark:bg-slate-700'
-              }`}
+              ref={(el) => {
+                if (!el) return;
+                el.style.setProperty(
+                  'background-color',
+                  soundEnabled ? '#10B981' : '#94A3B8',
+                  'important'
+                );
+                el.style.setProperty('border-color', 'transparent', 'important');
+              }}
+              className="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
             >
               <span
-                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                   soundEnabled ? 'translate-x-5' : 'translate-x-0'
                 }`}
               />
@@ -339,7 +355,7 @@ export function NotificationSettingsModal({ isOpen, onClose }: NotificationSetti
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold rounded-xl bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700 transition cursor-pointer"
+            className="px-4 py-2 text-xs font-semibold rounded-xl bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 !text-[#052659] dark:!text-slate-200 border border-[#7DA0CA]/60 dark:border-slate-700 transition cursor-pointer"
           >
             Cancel
           </button>

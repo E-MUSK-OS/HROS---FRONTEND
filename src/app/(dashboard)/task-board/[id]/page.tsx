@@ -72,12 +72,12 @@ function formatHoursMinutes(totalMinutes: number): string {
   return `${mins}m`;
 }
 
-function getLiveElapsedSeconds(timer: any, nowMs: number): number {
-  const base = Number(timer?.accumulatedSeconds) || 0;
-  if (timer?.isRunning && timer?.startedAt) {
-    return base + Math.max(0, Math.floor((nowMs - new Date(timer.startedAt).getTime()) / 1000));
+function getLiveElapsedSeconds(timer: any, nowMs: number, syncedAtMs: number): number {
+  const serverElapsed = Number(timer?.elapsedSeconds ?? timer?.accumulatedSeconds) || 0;
+  if (timer?.isRunning) {
+    return serverElapsed + Math.max(0, Math.floor((nowMs - syncedAtMs) / 1000));
   }
-  return base;
+  return serverElapsed;
 }
 
 function getTimerColorClass(remainingSeconds: number): string {
@@ -109,6 +109,7 @@ export default function TaskBoardDetailPage() {
     Array<{ localId: string; text: string; remark: string; assigneeId: string; dueTime?: string; hours?: string }>
   >([]);
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
+  const [timerSyncedAtMs, setTimerSyncedAtMs] = useState<number>(() => Date.now());
   const [draftRemarkOpenId, setDraftRemarkOpenId] = useState<string | null>(null);
   const [draftEditId, setDraftEditId] = useState<string | null>(null);
   const [draftEditText, setDraftEditText] = useState('');
@@ -168,6 +169,9 @@ export default function TaskBoardDetailPage() {
         api.taskBoard.get(id),
         api.taskBoard.assignees(),
       ]);
+      const syncNow = Date.now();
+      setTimerSyncedAtMs(syncNow);
+      setNowTick(syncNow);
       setTask(t);
       const members = Array.isArray(assigneesRes) ? assigneesRes : [];
       setAssignees(members);
@@ -222,6 +226,9 @@ export default function TaskBoardDetailPage() {
     setBusy(true);
     try {
       const updated = await api.taskBoard.update(id, payload);
+      const syncNow = Date.now();
+      setTimerSyncedAtMs(syncNow);
+      setNowTick(syncNow);
       setTask((prev: any) => ({ ...prev, ...updated }));
       await loadData();
       if (successMsg) addToast(successMsg, 'success');
@@ -390,17 +397,8 @@ export default function TaskBoardDetailPage() {
 
   return (
     <div className="tb-scope space-y-6 w-full">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => router.push('/task-board')}
-          icon={<ArrowLeft className="w-4 h-4" />}
-        >
-          Back to Task Board
-        </Button>
-
-        {isAssigner && !isPastDue && (
+      {isAssigner && !isPastDue && (
+        <div className="flex flex-wrap items-center justify-end gap-3">
           <Button
             variant="danger"
             size="sm"
@@ -410,15 +408,26 @@ export default function TaskBoardDetailPage() {
           >
             Delete Task
           </Button>
-        )}
-      </div>
+        </div>
+      )}
 
       <Card className="p-5 sm:p-6 space-y-5 min-h-[calc(100dvh-11rem)]">
         <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
           <div className="space-y-2 min-w-0">
-            <h1 className="text-xl sm:text-2xl font-black text-[var(--text-primary)] break-words">
-              {task.title}
-            </h1>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <button
+                type="button"
+                onClick={() => router.push('/task-board')}
+                title="Back to Task Board"
+                aria-label="Back to Task Board"
+                className="w-8 h-8 rounded-xl inline-flex items-center justify-center shrink-0 bg-[#EAF4FC]/70 dark:bg-slate-850 border border-[#7DA0CA]/40 dark:border-slate-700/70 text-[#052659] dark:text-[#C1E8FF] hover:border-[#2563EB]/60 hover:bg-[#EAF4FC] dark:hover:bg-slate-800 transition-all group cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
+              </button>
+              <h1 className="text-xl sm:text-2xl font-black text-[var(--text-primary)] break-words min-w-0">
+                {task.title}
+              </h1>
+            </div>
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <PriorityBadge priority={task.priority} />
               <Badge variant={STATUS_VARIANTS[effectiveStatus] || 'slate'} size="sm">
@@ -477,7 +486,7 @@ export default function TaskBoardDetailPage() {
                 {userTimers
                   .filter((tm) => Number(tm.allottedMinutes) > 0)
                   .map((tm) => {
-                    const elapsed = getLiveElapsedSeconds(tm, nowTick);
+                    const elapsed = getLiveElapsedSeconds(tm, nowTick, timerSyncedAtMs);
                     const allottedSecs = Number(tm.allottedMinutes) * 60;
                     const remaining = allottedSecs - elapsed;
                     const takenStr = tm.isRunning
@@ -519,7 +528,7 @@ export default function TaskBoardDetailPage() {
               {(() => {
                 const myTimer = userTimers.find((tm) => tm.userId === user?.id);
                 if (!isAssignee || !myTimer || Number(myTimer.allottedMinutes) <= 0) return null;
-                const elapsed = getLiveElapsedSeconds(myTimer, nowTick);
+                const elapsed = getLiveElapsedSeconds(myTimer, nowTick, timerSyncedAtMs);
                 const allottedSecs = Number(myTimer.allottedMinutes) * 60;
                 const remaining = allottedSecs - elapsed;
                 return (
@@ -541,8 +550,14 @@ export default function TaskBoardDetailPage() {
                 <Button
                   variant="secondary"
                   size="sm"
-                  disabled={busy}
+                  disabled={busy || myItems.some((it: any) => it.status === 'TO_DO')}
+                  title={
+                    myItems.some((it: any) => it.status === 'TO_DO')
+                      ? 'Click Start My Items first before submitting a report'
+                      : undefined
+                  }
                   onClick={() => {
+                    if (myItems.some((it: any) => it.status === 'TO_DO')) return;
                     setEditingReportId(null);
                     setReportSummary('');
                     setReportImages([]);
@@ -796,10 +811,19 @@ export default function TaskBoardDetailPage() {
                             </span>
                             {Array.isArray(item.forwardHistory) && item.forwardHistory.length > 0 && (
                               <span className="inline-flex flex-wrap items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)]">
-                                {[
-                                  task.assigner?.name || item.forwardHistory[0]?.fromName || 'Assigner',
-                                  ...item.forwardHistory.map((fh: any) => fh.toName).filter(Boolean),
-                                ].join(' → ')}
+                                {(() => {
+                                  const assignerName = task.assigner?.name || '';
+                                  const firstFrom = item.forwardHistory[0]?.fromName || '';
+                                  const chain: string[] = [];
+                                  if (assignerName) chain.push(assignerName);
+                                  if (firstFrom && firstFrom !== assignerName) chain.push(firstFrom);
+                                  for (const fh of item.forwardHistory) {
+                                    if (fh?.toName && chain[chain.length - 1] !== fh.toName) {
+                                      chain.push(fh.toName);
+                                    }
+                                  }
+                                  return chain.join(' → ');
+                                })()}
                               </span>
                             )}
                           </div>
@@ -830,7 +854,7 @@ export default function TaskBoardDetailPage() {
                           </Badge>
                         )}
 
-                        {isItemOwner && !isPastDue && itemStatus !== 'COMPLETED' && (
+                        {isItemOwner && !isPastDue && itemStatus === 'TO_DO' && (
                           <Button
                             type="button"
                             variant="secondary"

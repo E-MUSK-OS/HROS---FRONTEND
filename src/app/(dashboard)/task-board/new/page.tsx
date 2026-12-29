@@ -173,7 +173,7 @@ export default function NewTaskBoardPage() {
         })),
       });
       addToast('Task created successfully', 'success');
-      router.push(`/task-board/${created.id}`);
+      router.push('/task-board');
     } catch (err: any) {
       setError(err?.message || 'Failed to create task');
     } finally {

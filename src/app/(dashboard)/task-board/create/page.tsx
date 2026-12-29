@@ -298,7 +298,7 @@ function CreateTaskBoardContent() {
         }),
       });
       addToast('Task created successfully', 'success');
-      navigateBack();
+      router.push('/task-board');
     } catch (err: any) {
       setFormError(err?.message || 'Failed to create task');
     } finally {
@@ -386,16 +386,21 @@ function CreateTaskBoardContent() {
                 )}
 
                 {titleDropdownOpen && (
-                  <div className="w-full max-h-48 overflow-y-auto rounded-xl border border-slate-200 dark:border-[#1E4D7B]/70 bg-white dark:bg-[#071528] shadow-xl p-1.5 space-y-0.5">
+                  <div
+                    role="listbox"
+                    className="w-full max-h-48 overflow-y-auto rounded-xl border border-slate-200 dark:border-[#1E4D7B]/70 bg-white dark:bg-[#071528] shadow-xl p-1.5 space-y-0.5"
+                  >
                     {filteredTitles.map((t) => (
                       <button
                         key={t.id}
                         type="button"
+                        role="option"
+                        aria-selected={normalizeTitle(titleInput) === t.normalizedTitle}
                         onClick={() => {
                           setTitleInput(t.title);
                           setTitleDropdownOpen(false);
                         }}
-                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-[var(--text-primary)] hover:bg-slate-100 dark:hover:bg-[#12315A] flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-[var(--text-primary)] hover:bg-[#EAF4FC] dark:hover:bg-[#12315A] flex items-center justify-between gap-2 transition-colors cursor-pointer"
                       >
                         <span className="truncate text-[var(--text-primary)]">{t.title}</span>
                         {normalizeTitle(titleInput) === t.normalizedTitle && (
@@ -406,11 +411,13 @@ function CreateTaskBoardContent() {
                     {titleInput.trim() && !exactTitleMatch && (
                       <button
                         type="button"
+                        role="option"
+                        aria-selected={false}
                         onClick={() => {
                           setTitleInput(titleInput.trim().replace(/\s+/g, ' '));
                           setTitleDropdownOpen(false);
                         }}
-                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-brand-600 dark:text-brand-300 hover:bg-slate-100 dark:hover:bg-[#12315A] flex items-center gap-2 transition-colors cursor-pointer"
+                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-brand-600 dark:text-brand-300 hover:bg-[#EAF4FC] dark:hover:bg-[#12315A] flex items-center gap-2 transition-colors cursor-pointer"
                       >
                         <Plus className="w-4 h-4 shrink-0" />
                         <span className="truncate">

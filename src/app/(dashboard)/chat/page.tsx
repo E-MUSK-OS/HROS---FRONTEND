@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
+import { ChatVideoPlayer } from '@/components/chat/ChatVideoPlayer';
 import { formatDateTime, getInitials, formatFileSize } from '@/lib/utils';
 import {
   MessageSquare,
@@ -2713,14 +2714,21 @@ export default function ChatPage() {
                                         )}
 
                                         {attachment.type === 'video' && (
-                                          <div className="w-full max-w-[240px] xs:max-w-[280px] sm:max-w-[330px] md:max-w-[360px] rounded-xl overflow-hidden bg-black">
-                                            <video
-                                              src={attachment.url}
-                                              controls
-                                              preload="metadata"
-                                              className="w-full h-auto min-h-[180px] sm:min-h-[220px] max-h-[380px] rounded-t-xl bg-black"
-                                            />
-                                            <div className="px-2.5 py-2 flex items-center justify-between gap-2 text-[11px] bg-[#F0F8FF] dark:bg-[#071528] border-t border-[#C1E8FF] dark:border-slate-700/80">
+                                          <div className="w-full max-w-[240px] xs:max-w-[280px] sm:max-w-[330px] md:max-w-[360px] rounded-xl bg-black">
+                                            <div className="rounded-t-xl overflow-visible bg-black">
+                                              <ChatVideoPlayer
+                                                src={attachment.url}
+                                                onDownload={() =>
+                                                  downloadDocumentFile(
+                                                    attachment.url,
+                                                    attachment.name || 'video'
+                                                  ).catch((err: any) =>
+                                                    toastError(err?.message || 'Failed to download video')
+                                                  )
+                                                }
+                                              />
+                                            </div>
+                                            <div className="px-2.5 py-2 flex items-center justify-between gap-2 text-[11px] rounded-b-xl bg-[#F0F8FF] dark:bg-[#071528] border-t border-[#C1E8FF] dark:border-slate-700/80">
                                               <span className="truncate text-[#021024] dark:text-white font-semibold" title={attachment.name}>
                                                 {attachment.name}
                                               </span>
@@ -4638,18 +4646,18 @@ export default function ChatPage() {
                 className="max-h-[65vh] w-auto max-w-full object-contain rounded-lg shadow-2xl"
               />
             </div>
-            <div className="flex items-center justify-between pt-2 border-t border-slate-800">
-              <span className="text-xs text-slate-400 truncate max-w-md">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2 border-t border-slate-800">
+              <span className="text-xs text-slate-400 truncate min-w-0 flex-1">
                 {activeImagePreview.name}
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
                 <a
                   href={activeImagePreview.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 transition font-medium"
+                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 transition font-medium whitespace-nowrap"
                 >
-                  <ExternalLink className="w-3.5 h-3.5" /> Open in New Tab
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0" /> Open in New Tab
                 </a>
                 <button
                   type="button"
@@ -4661,9 +4669,9 @@ export default function ChatPage() {
                       toastError(err?.message || 'Failed to download image')
                     )
                   }
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-500 text-xs !text-white transition font-semibold"
+                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-lg bg-brand-600 hover:bg-brand-500 text-xs !text-white transition font-semibold whitespace-nowrap"
                 >
-                  <Download className="w-3.5 h-3.5" /> Download
+                  <Download className="w-3.5 h-3.5 shrink-0" /> Download
                 </button>
               </div>
             </div>

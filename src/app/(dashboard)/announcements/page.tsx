@@ -12,7 +12,7 @@ import { DatePicker } from '@/components/ui/DatePicker';
 import { TimePicker } from '@/components/ui/TimePicker';
 import { useToast } from '@/components/ui/Toast';
 import { formatDate, cn } from '@/lib/utils';
-import { Megaphone, Plus, AlertCircle, Clock, CheckCircle2, Trash2, Calendar as CalendarIcon } from 'lucide-react';
+import { Megaphone, Plus, AlertCircle, Clock, CheckCircle2, Trash2, Calendar as CalendarIcon, ChevronDown } from 'lucide-react';
 
 function formatDisplayTime(time24?: string): string {
   if (!time24) return '';
@@ -34,6 +34,25 @@ export default function AnnouncementsPage() {
 
   const [announcements, setAnnouncements] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [openIds, setOpenIds] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    setOpenIds((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const ann of announcements) {
+        if (!(ann.id in next)) {
+          next[ann.id] = ann.priority === 'URGENT';
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [announcements]);
+
+  const toggleItem = (id: string) => {
+    setOpenIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   // Delete Announcement state
   const [announcementToDelete, setAnnouncementToDelete] = useState<any | null>(null);
@@ -208,87 +227,127 @@ export default function AnnouncementsPage() {
         </Card>
       ) : (
         <div className="md:max-h-[650px] md:overflow-y-auto md:pr-1">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
-            {announcements.map((ann) => (
-              <Card
-                key={ann.id}
-                className={`!p-0 overflow-hidden border border-slate-800/80 bg-slate-950/35 shadow-sm transition-colors hover:border-slate-700/90 flex flex-col ${
-                  ann.priority === 'URGENT'
-                    ? 'border-l-4 border-l-amber-400 bg-amber-950/10'
-                    : 'border-l-4 border-l-slate-700'
-                }`}
-              >
-                <div className="p-6 flex flex-col gap-4">
-                  <div className="min-w-0 space-y-2">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 space-y-1.5">
-                        {(ann.priority === 'URGENT' || (ann.status === 'DRAFT' && ann.scheduledFor)) && (
-                          <div className="flex flex-wrap items-center gap-2">
-                            {ann.priority === 'URGENT' && (
-                              <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-800 dark:bg-amber-500/15 border border-amber-300 dark:border-amber-500/30 dark:text-amber-300">
-                                <AlertCircle className="w-3.5 h-3.5" /> Urgent
-                              </span>
-                            )}
-                            {ann.status === 'DRAFT' && ann.scheduledFor && (
-                              <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-md bg-sky-500/10 border border-sky-500/20 text-sky-300">
-                                <Clock className="w-3.5 h-3.5" /> Scheduled
-                              </span>
-                            )}
-                          </div>
-                        )}
-                        <h3 className="text-xl font-bold tracking-tight text-white break-words" title={ann.title}>
-                          {ann.title}
-                        </h3>
-                      </div>
+          <div className="flex flex-col gap-3">
+            {announcements.map((ann) => {
+              const isOpen = Boolean(openIds[ann.id]);
+              return (
+                <Card
+                  key={ann.id}
+                  className={`!p-0 overflow-hidden border border-slate-800/80 bg-slate-950/35 shadow-sm transition-colors hover:border-slate-700/90 flex flex-col ${
+                    ann.priority === 'URGENT'
+                      ? 'border-l-4 border-l-amber-400 bg-amber-950/10'
+                      : 'border-l-4 border-l-slate-700'
+                  }`}
+                >
+                  <div className="p-4 sm:p-5 flex flex-col">
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        onClick={() => toggleItem(ann.id)}
+                        ref={(el) => {
+                          if (!el) return;
+                          el.style.setProperty('background-color', 'transparent', 'important');
+                          el.style.setProperty('border-color', 'transparent', 'important');
+                          el.style.setProperty('box-shadow', 'none', 'important');
+                        }}
+                        className="flex-1 min-w-0 w-full text-left p-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded-lg"
+                      >
+                        <div className="min-w-0 space-y-1.5">
+                          {(ann.priority === 'URGENT' || (ann.status === 'DRAFT' && ann.scheduledFor)) && (
+                            <div className="flex flex-wrap items-center gap-2">
+                              {ann.priority === 'URGENT' && (
+                                <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-800 dark:bg-amber-500/15 border border-amber-300 dark:border-amber-500/30 dark:text-amber-300">
+                                  <AlertCircle className="w-3.5 h-3.5" /> Urgent
+                                </span>
+                              )}
+                              {ann.status === 'DRAFT' && ann.scheduledFor && (
+                                <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-md bg-sky-100 dark:bg-sky-500/10 border border-sky-300 dark:border-sky-500/20 text-sky-800 dark:text-sky-300">
+                                  <Clock className="w-3.5 h-3.5" /> Scheduled
+                                </span>
+                              )}
+                            </div>
+                          )}
+                          <h3 className="text-lg sm:text-xl font-bold tracking-tight text-white break-words" title={ann.title}>
+                            {ann.title}
+                          </h3>
+                          <p className="text-xs sm:text-sm text-slate-400 break-words">
+                            {ann.status === 'DRAFT' && ann.scheduledFor
+                              ? `Scheduled by ${ann.author?.fullName} for ${formatDate(ann.scheduledFor)}`
+                              : `Published by ${ann.author?.fullName} on ${formatDate(ann.publishedAt || ann.createdAt)}`}
+                          </p>
+                        </div>
+                      </button>
 
-                      {(isAdmin || isSuperAdmin || user?.id === ann.authorId) && (
+                      <div className="flex items-center justify-end gap-2 w-full sm:w-auto shrink-0 pt-1 sm:pt-0 border-t border-slate-800/40 sm:border-t-0">
                         <button
-                          onClick={() => setAnnouncementToDelete(ann)}
-                          className="shrink-0 text-xs sm:text-sm font-medium text-slate-400 hover:text-rose-300 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-transparent hover:border-rose-500/20 hover:bg-rose-500/5 transition cursor-pointer"
-                          title="Delete announcement"
-                          aria-label="Delete announcement"
+                          type="button"
+                          aria-expanded={isOpen}
+                          onClick={() => toggleItem(ann.id)}
+                          className="flex-1 sm:flex-initial justify-center shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#7DA0CA]/40 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/50 text-[#052659] dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 transition cursor-pointer"
                         >
-                          <Trash2 className="w-4 h-4" />
-                          <span>Delete</span>
+                          <span>{isOpen ? 'Collapse' : 'Expand'}</span>
+                          <ChevronDown
+                            className={cn(
+                              'w-3.5 h-3.5 transition-transform duration-200',
+                              isOpen ? 'rotate-180' : 'rotate-0'
+                            )}
+                          />
                         </button>
-                      )}
+
+                        {(isAdmin || isSuperAdmin || user?.id === ann.authorId) && (
+                          <button
+                            type="button"
+                            onClick={() => setAnnouncementToDelete(ann)}
+                            className="flex-1 sm:flex-initial justify-center shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-500/25 bg-white/80 dark:bg-slate-900/50 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition cursor-pointer"
+                            title="Delete announcement"
+                            aria-label="Delete announcement"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Delete</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
 
-                    <p className="text-xs sm:text-sm text-slate-400 break-words">
-                      {ann.status === 'DRAFT' && ann.scheduledFor
-                        ? `Scheduled by ${ann.author?.fullName} for ${formatDate(ann.scheduledFor)}`
-                        : `Published by ${ann.author?.fullName} on ${formatDate(ann.publishedAt || ann.createdAt)}`}
-                    </p>
-                  </div>
+                    <div
+                      className={cn(
+                        'grid transition-[grid-template-rows,opacity] duration-200 ease-out',
+                        isOpen ? 'grid-rows-[1fr] opacity-100 mt-4' : 'grid-rows-[0fr] opacity-0 mt-0'
+                      )}
+                    >
+                      <div className="overflow-hidden flex flex-col gap-4">
+                        <div className="rounded-xl bg-slate-900/45 border border-slate-800/70 p-3.5 flex items-start">
+                          <p className="text-sm sm:text-base text-slate-200 leading-relaxed whitespace-pre-wrap break-words w-full">
+                            {ann.content}
+                          </p>
+                        </div>
 
-                  <div className="rounded-xl bg-slate-900/45 border border-slate-800/70 p-3.5 flex items-start">
-                    <p className="text-sm sm:text-base text-slate-200 leading-relaxed whitespace-pre-wrap break-words w-full">
-                      {ann.content}
-                    </p>
+                        <div className="border-t border-slate-800/70 pt-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-400">
+                          {isAdmin ? (
+                            <>
+                              <span>Read by {ann.readCount || 0} team members</span>
+                              <span>Status: {ann.status}</span>
+                            </>
+                          ) : !ann.isReadByMe ? (
+                            <button
+                              onClick={() => handleMarkRead(ann.id)}
+                              className="text-xs sm:text-sm font-medium text-sky-700 dark:text-sky-300 hover:text-sky-800 dark:hover:text-sky-200 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700/80 bg-slate-900/60 hover:bg-slate-800/80 transition cursor-pointer"
+                            >
+                              <CheckCircle2 className="w-4 h-4" /> Mark as Read
+                            </button>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
+                              <CheckCircle2 className="w-4 h-4" /> Read
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
                   </div>
-
-                  <div className="border-t border-slate-800/70 pt-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-400">
-                    {isAdmin ? (
-                      <>
-                        <span>Read by {ann.readCount || 0} team members</span>
-                        <span>Status: {ann.status}</span>
-                      </>
-                    ) : !ann.isReadByMe ? (
-                      <button
-                        onClick={() => handleMarkRead(ann.id)}
-                        className="text-xs sm:text-sm font-medium text-sky-300 hover:text-sky-200 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700/80 bg-slate-900/60 hover:bg-slate-800/80 transition cursor-pointer"
-                      >
-                        <CheckCircle2 className="w-4 h-4" /> Mark as Read
-                      </button>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
-                        <CheckCircle2 className="w-4 h-4" /> Read
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </Card>
-            ))}
+                </Card>
+              );
+            })}
           </div>
         </div>
       )}

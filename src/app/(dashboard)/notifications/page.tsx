@@ -150,14 +150,31 @@ export default function NotificationsPage() {
       );
     };
 
+    const handleAnnouncementDeleted = (payload?: { id?: string }) => {
+      if (!payload?.id) return;
+      setNotifications((prev) =>
+        prev.filter((n) => (n.metadata as any)?.announcementId !== payload.id)
+      );
+    };
+
+    const handleTaskBoardUpdated = (payload?: any) => {
+      if (payload?.deleted || payload?.taskId) {
+        fetchNotifications(page);
+      }
+    };
+
     socket.on('notification', handleNotif);
     socket.on('unread_count', handleUnreadCount);
     socket.on('messages_seen', handleMessagesSeen);
+    socket.on('announcement_deleted', handleAnnouncementDeleted);
+    socket.on('task_board_updated', handleTaskBoardUpdated);
 
     return () => {
       socket.off('notification', handleNotif);
       socket.off('unread_count', handleUnreadCount);
       socket.off('messages_seen', handleMessagesSeen);
+      socket.off('announcement_deleted', handleAnnouncementDeleted);
+      socket.off('task_board_updated', handleTaskBoardUpdated);
     };
   }, [socket]);
 

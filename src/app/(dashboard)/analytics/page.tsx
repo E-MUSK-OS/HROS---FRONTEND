@@ -146,16 +146,18 @@ export default function AnalyticsPage() {
                   </div>
                   <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
                     <div
-                      className={`h-2 rounded-full transition-all duration-500 ${
-                        prio === 'URGENT'
-                          ? 'bg-rose-500'
-                          : prio === 'HIGH'
-                          ? 'bg-amber-500'
-                          : prio === 'MEDIUM'
-                          ? 'bg-sky-500'
-                          : 'bg-slate-500'
-                      }`}
-                      style={{ width: `${pct}%` }}
+                      className="h-2 rounded-full transition-all duration-500"
+                      style={{
+                        width: `${pct}%`,
+                        backgroundColor:
+                          prio === 'URGENT'
+                            ? '#E11D48'
+                            : prio === 'HIGH'
+                            ? '#D97706'
+                            : prio === 'MEDIUM'
+                            ? '#0284C7'
+                            : '#64748B',
+                      }}
                     />
                   </div>
                 </div>

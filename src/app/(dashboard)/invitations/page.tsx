@@ -12,6 +12,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/ConfirmModal';
 import { formatDateTime } from '@/lib/utils';
 import { TeamUserCodeModal } from '@/components/auth/TeamUserCodeModal';
+import { ExcelUploadErrorModal } from '@/components/ui/ExcelUploadErrorModal';
 import {
   UserPlus,
   Mail,
@@ -53,6 +54,7 @@ export default function InvitationsPage() {
   const [jobTitle, setJobTitle] = useState('');
   const [sending, setSending] = useState(false);
   const [uploadingExcel, setUploadingExcel] = useState(false);
+  const [excelErrorModal, setExcelErrorModal] = useState<{ fileName?: string; message: string } | null>(null);
   const [downloadingSample, setDownloadingSample] = useState(false);
   const excelInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -250,7 +252,10 @@ export default function InvitationsPage() {
 
     const lower = file.name.toLowerCase();
     if (!lower.endsWith('.xlsx') && !lower.endsWith('.xls')) {
-      toastError('Only Excel files (.xlsx or .xls) are allowed.');
+      setExcelErrorModal({
+        fileName: file.name,
+        message: 'Only Excel files (.xlsx or .xls) are allowed.',
+      });
       return;
     }
 
@@ -260,7 +265,10 @@ export default function InvitationsPage() {
       success(`Successfully sent ${res.createdCount} invitation(s) from Excel.`);
       fetchInvitations();
     } catch (err: any) {
-      toastError(err.message || 'Failed to upload invitation Excel sheet');
+      setExcelErrorModal({
+        fileName: file.name,
+        message: err.message || 'Failed to upload invitation Excel sheet',
+      });
     } finally {
       setUploadingExcel(false);
     }
@@ -746,6 +754,14 @@ export default function InvitationsPage() {
           setUserCode(`${newPrefix}-002`);
           setIsModalOpen(true);
         }}
+      />
+
+      <ExcelUploadErrorModal
+        isOpen={!!excelErrorModal}
+        onClose={() => setExcelErrorModal(null)}
+        title="Invitation Excel Upload Issue"
+        fileName={excelErrorModal?.fileName}
+        message={excelErrorModal?.message || ''}
       />
     </div>
   );

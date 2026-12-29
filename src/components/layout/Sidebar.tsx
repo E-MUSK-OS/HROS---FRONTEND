@@ -64,6 +64,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
   const [unreadLeaveCount, setUnreadLeaveCount] = useState<number>(0);
   const [unreadCalendarCount, setUnreadCalendarCount] = useState<number>(0);
   const [unreadTeamCount, setUnreadTeamCount] = useState<number>(0);
+  const lastClearedPathRef = React.useRef<string>('');
 
   const fetchBadges = (force = false) => {
     api.notifications
@@ -114,9 +115,11 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
   // Auto-mark category notifications as read when the user opens that feature route
   useEffect(() => {
     if (!pathname) return;
+    if (lastClearedPathRef.current === pathname) return;
 
     let categoryToClear: string | null = null;
     if (pathname.startsWith('/task-board/')) {
+      lastClearedPathRef.current = pathname;
       fetchBadges(true);
     } else if (pathname === '/reports' || pathname.startsWith('/reports/')) {
       if (unreadReportCount > 0) {
@@ -149,9 +152,12 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
         setUnreadCalendarCount(0);
         setUnreadTeamCount(0);
       }
+    } else {
+      lastClearedPathRef.current = '';
     }
 
     if (categoryToClear) {
+      lastClearedPathRef.current = pathname;
       api.notifications
         .markAllRead(categoryToClear)
         .then(() => fetchBadges(true))
@@ -433,12 +439,12 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
                     <Link
                       href={item.href}
                       onClick={() => onClose?.()}
-                      className={`sidebar-liquid-item relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] hover:-translate-y-0.5 ${active
-                          ? 'bg-[#C1E8FF]/85 dark:bg-[#2563EB]/25 text-[#021024] dark:text-white border border-[#5483B3]/60 dark:border-[#7DA0CA]/45 backdrop-blur-md font-bold shadow-[0_6px_18px_-6px_rgba(37,99,235,0.35)]'
+                      className={`sidebar-liquid-item relative flex items-center px-3 py-2.5 rounded-xl text-sm transition-all duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] hover:-translate-y-0.5 ${active
+                          ? 'bg-[#C1E8FF] dark:bg-[#2563EB]/30 text-[#021024] dark:text-white border border-[#5483B3]/70 dark:border-[#7DA0CA]/50 backdrop-blur-md font-bold shadow-[0_6px_18px_-6px_rgba(37,99,235,0.35)]'
                           : 'text-[#1E4D7B] dark:text-[#7DA0CA] font-medium hover:text-[#021024] dark:hover:text-white hover:bg-[#C1E8FF]/45 dark:hover:bg-white/10 hover:border-[#7DA0CA]/35 dark:hover:border-white/15 border border-transparent'
-                        } ${collapsed ? 'justify-center' : ''}`}
+                        } ${collapsed ? 'justify-center gap-0' : 'gap-3'}`}
                     >
-                      {active && !collapsed && (
+                      {active && (
                         <span
                           aria-hidden="true"
                           className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-[#052659] dark:bg-[#C1E8FF]"
@@ -473,12 +479,12 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
                         onClick={() => onClose?.()}
                         onMouseEnter={(e) => handleNavMouseEnter(e, item.name)}
                         onMouseLeave={handleNavMouseLeave}
-                        className={`sidebar-liquid-item relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] hover:-translate-y-0.5 ${active
-                            ? 'bg-[#C1E8FF]/85 dark:bg-[#2563EB]/25 text-[#021024] dark:text-white border border-[#5483B3]/60 dark:border-[#7DA0CA]/45 backdrop-blur-md font-bold shadow-[0_6px_18px_-6px_rgba(37,99,235,0.35)]'
+                        className={`sidebar-liquid-item relative flex items-center px-3 py-2.5 rounded-xl text-sm transition-all duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] hover:-translate-y-0.5 ${active
+                            ? 'bg-[#C1E8FF] dark:bg-[#2563EB]/30 text-[#021024] dark:text-white border border-[#5483B3]/70 dark:border-[#7DA0CA]/50 backdrop-blur-md font-bold shadow-[0_6px_18px_-6px_rgba(37,99,235,0.35)]'
                             : 'text-[#1E4D7B] dark:text-[#7DA0CA] font-medium hover:text-[#021024] dark:hover:text-white hover:bg-[#C1E8FF]/45 dark:hover:bg-white/10 hover:border-[#7DA0CA]/35 dark:hover:border-white/15 border border-transparent'
-                          } ${collapsed ? 'justify-center' : ''}`}
+                          } ${collapsed ? 'justify-center gap-0' : 'gap-3'}`}
                       >
-                        {active && !collapsed && (
+                        {active && (
                           <span
                             aria-hidden="true"
                             className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-[#052659] dark:bg-[#C1E8FF]"
@@ -519,12 +525,12 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
                           onClick={() => onClose?.()}
                           onMouseEnter={(e) => handleNavMouseEnter(e, item.name)}
                           onMouseLeave={handleNavMouseLeave}
-                          className={`sidebar-liquid-item relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] hover:-translate-y-0.5 ${active
-                              ? 'bg-[#C1E8FF]/85 dark:bg-[#2563EB]/25 text-[#021024] dark:text-white border border-[#5483B3]/60 dark:border-[#7DA0CA]/45 backdrop-blur-md font-bold shadow-[0_6px_18px_-6px_rgba(37,99,235,0.35)]'
+                          className={`sidebar-liquid-item relative flex items-center px-3 py-2.5 rounded-xl text-sm transition-all duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] hover:-translate-y-0.5 ${active
+                              ? 'bg-[#C1E8FF] dark:bg-[#2563EB]/30 text-[#021024] dark:text-white border border-[#5483B3]/70 dark:border-[#7DA0CA]/50 backdrop-blur-md font-bold shadow-[0_6px_18px_-6px_rgba(37,99,235,0.35)]'
                               : 'text-[#1E4D7B] dark:text-[#7DA0CA] font-medium hover:text-[#021024] dark:hover:text-white hover:bg-[#C1E8FF]/45 dark:hover:bg-white/10 hover:border-[#7DA0CA]/35 dark:hover:border-white/15 border border-transparent'
-                            } ${collapsed ? 'justify-center' : ''}`}
+                            } ${collapsed ? 'justify-center gap-0' : 'gap-3'}`}
                         >
-                          {active && !collapsed && (
+                          {active && (
                             <span
                               aria-hidden="true"
                               className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-[#052659] dark:bg-[#C1E8FF]"

@@ -55,6 +55,51 @@ if (typeof window !== 'undefined') {
   }
 }
 
+async function fetchBlobWithAuth(
+  endpoint: string,
+  options: RequestInit,
+  fallbackError: string
+): Promise<Blob> {
+  const buildHeaders = () => {
+    const headers = new Headers(options.headers || {});
+    const token = getStoredAuthToken();
+    if (token && !headers.has('Authorization')) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
+    return headers;
+  };
+
+  let response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    ...options,
+    headers: buildHeaders(),
+    credentials: 'include',
+  });
+
+  if (response.status === 401) {
+    const refreshRes = await fetch(`${API_BASE_URL}/auth/refresh`, {
+      method: 'POST',
+      credentials: 'include',
+    }).catch(() => null);
+    if (refreshRes?.ok) {
+      const refreshJson = await refreshRes.json().catch(() => null);
+      if (refreshJson?.data?.token) {
+        setStoredAuthToken(refreshJson.data.token);
+      }
+      response = await fetch(`${API_BASE_URL}${endpoint}`, {
+        ...options,
+        headers: buildHeaders(),
+        credentials: 'include',
+      });
+    }
+  }
+
+  if (!response.ok) {
+    const json = await response.json().catch(() => null);
+    throw new Error(json?.error?.message || fallbackError);
+  }
+  return response.blob();
+}
+
 export interface ApiResponse<T = any> {
   success: boolean;
   data: T;
@@ -292,17 +337,8 @@ export const api = {
         { method: 'POST', body: JSON.stringify({ token }) }
       ),
     accept: (data: any) => fetcher<{ user: any; token: string }>('/invitations/accept', { method: 'POST', body: JSON.stringify(data) }),
-    downloadSampleExcel: async (): Promise<Blob> => {
-      const response = await fetch(`${API_BASE_URL}/invitations/sample-excel`, {
-        method: 'GET',
-        credentials: 'include',
-      });
-      if (!response.ok) {
-        const json = await response.json().catch(() => null);
-        throw new Error(json?.error?.message || 'Failed to download sample Excel');
-      }
-      return response.blob();
-    },
+    downloadSampleExcel: async (): Promise<Blob> =>
+      fetchBlobWithAuth('/invitations/sample-excel', { method: 'GET' }, 'Failed to download sample Excel'),
     bulkUpload: (file: File) => {
       const formData = new FormData();
       formData.append('file', file);
@@ -336,19 +372,16 @@ export const api = {
     updateStatus: (id: string, status: string) =>
       fetcher<{ user: any }>(`/users/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
     delete: (id: string) => fetcher<{ message: string }>(`/users/${id}`, { method: 'DELETE' }),
-    exportExcel: async (userIds: string[]): Promise<Blob> => {
-      const response = await fetch(`${API_BASE_URL}/users/export-excel`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ userIds }),
-      });
-      if (!response.ok) {
-        const json = await response.json().catch(() => null);
-        throw new Error(json?.error?.message || 'Failed to download team members Excel');
-      }
-      return response.blob();
-    },
+    exportExcel: async (userIds: string[]): Promise<Blob> =>
+      fetchBlobWithAuth(
+        '/users/export-excel',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userIds }),
+        },
+        'Failed to download team members Excel'
+      ),
     bulkImport: (file: File, userIds?: string[]) => {
       const formData = new FormData();
       formData.append('file', file);

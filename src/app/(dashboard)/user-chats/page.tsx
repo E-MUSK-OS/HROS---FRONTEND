@@ -8,6 +8,7 @@ import { openProxiedDocument } from '@/lib/fileProxy';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
+import { ChatVideoPlayer } from '@/components/chat/ChatVideoPlayer';
 import { formatDateTime, formatDate, getInitials } from '@/lib/utils';
 import {
   MessagesSquare,
@@ -913,14 +914,11 @@ export default function UserChatsAuditPage() {
                               )}
 
                               {attachment.type === 'video' && (
-                                <div className="max-w-xs sm:max-w-sm rounded-md overflow-hidden bg-black">
-                                  <video
-                                    src={attachment.url}
-                                    controls
-                                    controlsList="nodownload"
-                                    onContextMenu={(e) => e.preventDefault()}
-                                    className="w-full max-h-64 bg-black rounded-md"
-                                  />
+                                <div
+                                  onContextMenu={(e) => e.preventDefault()}
+                                  className="max-w-xs sm:max-w-sm rounded-md overflow-visible bg-black"
+                                >
+                                  <ChatVideoPlayer src={attachment.url} allowDownload={false} />
                                 </div>
                               )}
 

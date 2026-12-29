@@ -124,12 +124,30 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadChange }: Notifica
       onUnreadChange?.(count);
     };
 
+    const handleTaskBoardUpdated = (payload?: any) => {
+      if (payload?.deleted || payload?.taskId) {
+        fetchNotifications();
+      }
+    };
+
+    const handleAnnouncementDeleted = (payload?: { id?: string }) => {
+      if (!payload?.id) return;
+      setNotifications((prev) =>
+        prev.filter((n) => (n.metadata as any)?.announcementId !== payload.id)
+      );
+      if (isOpen) fetchNotifications();
+    };
+
     socket.on('notification', handleNotif);
     socket.on('unread_count', handleUnreadCount);
+    socket.on('task_board_updated', handleTaskBoardUpdated);
+    socket.on('announcement_deleted', handleAnnouncementDeleted);
 
     return () => {
       socket.off('notification', handleNotif);
       socket.off('unread_count', handleUnreadCount);
+      socket.off('task_board_updated', handleTaskBoardUpdated);
+      socket.off('announcement_deleted', handleAnnouncementDeleted);
     };
   }, [socket, onUnreadChange]);
 
