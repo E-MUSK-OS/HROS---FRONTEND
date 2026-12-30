@@ -1058,7 +1058,7 @@ export const api = {
       fetcher<any[]>(`/task-board/tasks${buildQueryString(params)}`),
     get: (id: string) => fetcher<any>(`/task-board/tasks/${id}`),
     create: (data: {
-      title: string;
+      title?: string;
       projectId?: string | null;
       priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
       dueAt: string;

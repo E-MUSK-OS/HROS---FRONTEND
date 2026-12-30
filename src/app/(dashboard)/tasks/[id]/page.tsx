@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useSocket } from '@/context/SocketContext';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { BackButton } from '@/components/ui/BackButton';
 import { Input, Textarea, Select } from '@/components/ui/Input';
 import { StatusBadge, PriorityBadge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
@@ -562,14 +563,7 @@ export default function TaskDetailsPage() {
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href="/tasks"
-                title="Back to Tasks"
-                aria-label="Back to Tasks"
-                className="w-8 h-8 rounded-xl inline-flex items-center justify-center shrink-0 bg-[#EAF4FC]/70 dark:bg-slate-850 border border-[#7DA0CA]/40 dark:border-slate-700/70 text-[#052659] dark:text-[#C1E8FF] hover:border-[#2563EB]/60 hover:bg-[#EAF4FC] dark:hover:bg-slate-800 transition-all group"
-              >
-                <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
-              </Link>
+              <BackButton href="/tasks" title="Back to Tasks" ariaLabel="Back to Tasks" iconOnly />
               <PriorityBadge priority={task.priority} />
               <StatusBadge status={task.status} />
 

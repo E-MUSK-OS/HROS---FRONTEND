@@ -10,6 +10,7 @@ import { useToast } from '@/components/ui/Toast';
 import { StatusBadge, PriorityBadge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { DatePicker } from '@/components/ui/DatePicker';
+import { BackButton } from '@/components/ui/BackButton';
 import { formatDate, formatDateTime, formatDueDate, getInitials } from '@/lib/utils';
 import {
   Chart as ChartJS,
@@ -539,14 +540,7 @@ export default function UserReportDetailPage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-4 min-w-0">
             <div className="flex items-center gap-3 shrink-0">
-              <Link
-                href="/reports"
-                title="Back to Users"
-                aria-label="Back to Users"
-                className="w-9 h-9 rounded-xl inline-flex items-center justify-center shrink-0 bg-[#EAF4FC]/70 dark:bg-slate-850 border border-[#7DA0CA]/40 dark:border-slate-700/70 text-[#052659] dark:text-[#C1E8FF] hover:border-[#2563EB]/60 hover:bg-[#EAF4FC] dark:hover:bg-slate-800 transition-all group"
-              >
-                <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
-              </Link>
+              <BackButton href="/reports" ariaLabel="Back to Users" title="Back to Users" iconOnly />
 
               {targetUser.avatarUrl ? (
                 <img
@@ -1038,7 +1032,6 @@ export default function UserReportDetailPage() {
                                       {rep.submitter.userCode ? ` (${rep.submitter.userCode})` : ''}
                                     </span>
                                   )}
-                                  <StatusBadge status={rep.status} />
                                   <span className="text-[11px] text-slate-400">
                                     Submitted {formatDateTime(rep.createdAt)}
                                   </span>

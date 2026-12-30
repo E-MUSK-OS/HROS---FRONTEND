@@ -384,6 +384,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
       {/* Hidden input for native form submission */}
       <input
         type="hidden"
+        hidden
         id={generatedId}
         name={name}
         value={internalValue}
@@ -401,7 +402,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
           'bg-white/85 dark:bg-[#021024]/70 backdrop-blur-md border text-[#021024] dark:text-white',
           'hover:border-brand-500/80 dark:hover:border-brand-500/80',
           size === 'sm' && 'px-3 py-1.5 text-xs',
-          size === 'md' && 'px-3.5 py-2.5 text-sm',
+          size === 'md' && 'px-3.5 py-2.5 text-sm min-h-[42px]',
           size === 'lg' && 'px-4 py-3 text-base',
           isOpen
             ? 'border-brand-500 ring-2 ring-brand-500/20 shadow-md'

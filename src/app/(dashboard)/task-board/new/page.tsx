@@ -6,6 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { BackButton } from '@/components/ui/BackButton';
 import { Input, Select } from '@/components/ui/Input';
 import { DatePicker } from '@/components/ui/DatePicker';
 import { TimePicker } from '@/components/ui/TimePicker';
@@ -200,14 +201,7 @@ export default function NewTaskBoardPage() {
       {/* Header matching Tasks page */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => router.push('/task-board')}
-            icon={<ArrowLeft className="w-4 h-4" />}
-          >
-            Back
-          </Button>
+          <BackButton onClick={() => router.push('/task-board')} label="Back" />
           <div>
             <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center gap-2">
               <ClipboardList className="w-6 h-6 text-brand-400" />

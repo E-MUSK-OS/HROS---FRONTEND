@@ -1,18 +1,20 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { useSocket } from '@/context/SocketContext';
 import { Button } from '@/components/ui/Button';
+import { BackButton } from '@/components/ui/BackButton';
 import { Input, Select } from '@/components/ui/Input';
 import { DatePicker } from '@/components/ui/DatePicker';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
-import { TaskCard } from '@/components/tasks/TaskCard';
-import { ArrowLeft, CheckSquare, Search, Forward, Trash2 } from 'lucide-react';
+import { TaskStageTable } from '@/components/tasks/TaskStageTable';
+import { cn } from '@/lib/utils';
+import { ArrowLeft, CheckSquare, Search, Forward, Trash2, User, X } from 'lucide-react';
 
 const STAGE_META: Record<string, { apiStatus: string; label: string; dotClass: string }> = {
   todo: { apiStatus: 'TODO', label: 'To Do', dotClass: 'bg-slate-400' },
@@ -37,6 +39,10 @@ export default function StageTasksPage() {
 
   // Filters
   const [search, setSearch] = useState('');
+  const [searchDropdownOpen, setSearchDropdownOpen] = useState(false);
+  const [searchActiveIndex, setSearchActiveIndex] = useState(-1);
+  const [tbItemSuggestions, setTbItemSuggestions] = useState<string[]>([]);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
   const [priorityFilter, setPriorityFilter] = useState('');
   const [projectIdFilter, setProjectIdFilter] = useState('');
   const [dateFilter, setDateFilter] = useState('');
@@ -44,6 +50,7 @@ export default function StageTasksPage() {
   // Reference data
   const [projectsList, setProjectsList] = useState<any[]>([]);
   const [usersList, setUsersList] = useState<any[]>([]);
+  const [allWorkspaceUsers, setAllWorkspaceUsers] = useState<any[]>([]);
 
   // Forward modal
   const [isForwardModalOpen, setIsForwardModalOpen] = useState(false);
@@ -57,13 +64,14 @@ export default function StageTasksPage() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  const fetchStageTasks = async (silent = false) => {
+  const fetchStageTasks = async (silent = false, searchOverride?: string) => {
     if (!stageMeta) {
       setLoading(false);
       return;
     }
     try {
       if (!silent) setLoading(true);
+      const activeSearch = (searchOverride !== undefined ? searchOverride : search).trim();
       const mapTbStatus = (s: string): string => {
         if (s === 'COMPLETED') return 'COMPLETED';
         if (s === 'REVIEW') return 'IN_REVIEW';
@@ -74,15 +82,15 @@ export default function StageTasksPage() {
       const [res, tbList] = await Promise.all([
         api.tasks.list({
           status: stageMeta.apiStatus,
-          search: search || undefined,
+          search: activeSearch || undefined,
           priority: priorityFilter || undefined,
           projectId: projectIdFilter || undefined,
         }),
         isAdmin
-          ? api.taskBoard.list({ tab: 'all', priority: priorityFilter || undefined, q: search || undefined }).catch(() => [])
+          ? api.taskBoard.list({ tab: 'all', priority: priorityFilter || undefined, q: activeSearch || undefined }).catch(() => [])
           : Promise.all([
-              api.taskBoard.list({ tab: 'assigned', priority: priorityFilter || undefined, q: search || undefined }).catch(() => []),
-              api.taskBoard.list({ tab: 'created', priority: priorityFilter || undefined, q: search || undefined }).catch(() => []),
+              api.taskBoard.list({ tab: 'assigned', priority: priorityFilter || undefined, q: activeSearch || undefined }).catch(() => []),
+              api.taskBoard.list({ tab: 'created', priority: priorityFilter || undefined, q: activeSearch || undefined }).catch(() => []),
             ]).then(([a, c]) => [...(a || []), ...(c || [])]),
       ]);
 
@@ -107,10 +115,9 @@ export default function StageTasksPage() {
         }
 
         for (const [groupAssigneeId, groupItems] of groupedByAssignee.entries()) {
-          const isSelfAssignedGroup = tbTask.assignerId === groupAssigneeId;
           const itemStatuses = groupItems.map((it) => {
             const rawSt = it.status || (it.isCompleted ? 'COMPLETED' : 'TO_DO');
-            if (rawSt === 'COMPLETED' && !isSelfAssignedGroup && !it.approvedAt) return 'REVIEW';
+            if (rawSt === 'COMPLETED' && !it.approvedAt) return 'REVIEW';
             return rawSt;
           });
           let groupRawStatus = 'TO_DO';
@@ -157,7 +164,21 @@ export default function StageTasksPage() {
         }
       }
 
-      const combined = [...tbMappedCards, ...(res.tasks || [])];
+      const activeQueryLower = activeSearch.toLowerCase();
+      const filteredTbCards = activeQueryLower
+        ? tbMappedCards.filter((card) => {
+            const titleMatch = (card.title || '').toLowerCase().includes(activeQueryLower);
+            const descMatch = (card.description || '').toLowerCase().includes(activeQueryLower);
+            const assigneeMatch = (card.assignee?.fullName || '').toLowerCase().includes(activeQueryLower);
+            const creatorMatch = (card.creator?.fullName || '').toLowerCase().includes(activeQueryLower);
+            const checklistMatch = (card.checklists || []).some((c: any) =>
+              (c.title || '').toLowerCase().includes(activeQueryLower)
+            );
+            return titleMatch || descMatch || assigneeMatch || creatorMatch || checklistMatch;
+          })
+        : tbMappedCards;
+
+      const combined = [...filteredTbCards, ...(res.tasks || [])];
       const sorted = combined.sort((a, b) => {
         const aTime = new Date(
           stageMeta.apiStatus === 'COMPLETED'
@@ -187,6 +208,7 @@ export default function StageTasksPage() {
       ]);
       setProjectsList(projRes.projects || []);
       const rawUsers = usersRes.users || [];
+      setAllWorkspaceUsers(rawUsers);
       setUsersList(
         !isAdmin
           ? rawUsers.filter((u: any) => {
@@ -211,6 +233,105 @@ export default function StageTasksPage() {
     loadReferenceData();
   }, []);
 
+  // Fetch workspace checklist/title suggestions when typing in search bar
+  useEffect(() => {
+    const trimmed = search.trim();
+    if (!trimmed) {
+      setTbItemSuggestions([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.taskBoard.titles(trimmed);
+        if (!cancelled && Array.isArray(res)) {
+          setTbItemSuggestions(res.map((r: any) => String(r?.title || '').trim()).filter(Boolean));
+        }
+      } catch {
+        if (!cancelled) setTbItemSuggestions([]);
+      }
+    }, 120);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [search]);
+
+  // Close search suggestion dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target as Node)) {
+        setSearchDropdownOpen(false);
+        setSearchActiveIndex(-1);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const searchSuggestions = React.useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return [];
+
+    const userMatches = allWorkspaceUsers
+      .filter((u) => (u.fullName || '').toLowerCase().includes(q))
+      .sort((a, b) => {
+        const aStarts = (a.fullName || '').toLowerCase().startsWith(q) ? 0 : 1;
+        const bStarts = (b.fullName || '').toLowerCase().startsWith(q) ? 0 : 1;
+        return aStarts - bStarts || (a.fullName || '').localeCompare(b.fullName || '');
+      })
+      .slice(0, 6)
+      .map((u) => ({
+        type: 'user' as const,
+        label: u.fullName as string,
+        sublabel: (u.userCode || u.role || 'Member') as string,
+        value: u.fullName as string,
+      }));
+
+    const itemDedup = new Map<string, string>();
+    for (const s of tbItemSuggestions) {
+      const clean = s.trim();
+      if (clean && clean.toLowerCase().includes(q) && !itemDedup.has(clean.toLowerCase())) {
+        itemDedup.set(clean.toLowerCase(), clean);
+      }
+    }
+    for (const t of tasks) {
+      const tTitle = (t.title || '').trim();
+      if (tTitle && tTitle.toLowerCase().includes(q) && !itemDedup.has(tTitle.toLowerCase())) {
+        itemDedup.set(tTitle.toLowerCase(), tTitle);
+      }
+      for (const c of t.checklists || []) {
+        const cTitle = (c.title || '').trim();
+        if (cTitle && cTitle.toLowerCase().includes(q) && !itemDedup.has(cTitle.toLowerCase())) {
+          itemDedup.set(cTitle.toLowerCase(), cTitle);
+        }
+      }
+    }
+
+    const itemMatches = Array.from(itemDedup.values())
+      .sort((a, b) => {
+        const aStarts = a.toLowerCase().startsWith(q) ? 0 : 1;
+        const bStarts = b.toLowerCase().startsWith(q) ? 0 : 1;
+        return aStarts - bStarts || a.localeCompare(b);
+      })
+      .slice(0, 8)
+      .map((txt) => ({
+        type: 'item' as const,
+        label: txt,
+        sublabel: 'Checklist item',
+        value: txt,
+      }));
+
+    return [...userMatches, ...itemMatches];
+  }, [search, allWorkspaceUsers, tbItemSuggestions, tasks]);
+
+  const applySearchQuery = (val: string) => {
+    setSearch(val);
+    setSearchDropdownOpen(false);
+    setSearchActiveIndex(-1);
+    fetchStageTasks(false, val);
+  };
+
   useEffect(() => {
     if (!socket) return;
     const handleLiveUpdate = () => fetchStageTasks(true);
@@ -228,7 +349,13 @@ export default function StageTasksPage() {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    fetchStageTasks();
+    if (searchDropdownOpen && searchActiveIndex >= 0 && searchSuggestions[searchActiveIndex]) {
+      applySearchQuery(searchSuggestions[searchActiveIndex].value);
+      return;
+    }
+    setSearchDropdownOpen(false);
+    setSearchActiveIndex(-1);
+    fetchStageTasks(false, search);
   };
 
   const handleStatusChange = async (taskId: string, newStatus: string) => {
@@ -328,14 +455,12 @@ export default function StageTasksPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Link
+            <BackButton
               href="/tasks"
-              aria-label="Back to Task Operations"
+              ariaLabel="Back to Task Operations"
               title="Back to Task Operations"
-              className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[#7DA0CA]/50 dark:border-slate-700 bg-white/90 dark:bg-slate-800/80 !text-[#052659] dark:!text-slate-200 hover:bg-[#EAF4FC] dark:hover:bg-slate-700 hover:!text-[#021024] dark:hover:!text-white hover:border-[#052659]/50 dark:hover:border-slate-500 transition shadow-xs shrink-0"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </Link>
+              iconOnly
+            />
             <h2 className="text-xl sm:text-2xl font-black text-[#021024] dark:text-white tracking-tight flex flex-wrap items-center gap-2 min-w-0">
               <CheckSquare className="w-6 h-6 text-brand-500 dark:text-brand-400 shrink-0" />
               <span className="truncate">{stageMeta.label} Tasks</span>
@@ -352,14 +477,131 @@ export default function StageTasksPage() {
 
       {/* Filter Bar (Search, Priority, Project) */}
       <div className="flex flex-col lg:flex-row gap-3">
-        <form onSubmit={handleSearch} className="flex-1 min-w-0 relative">
-          <Input
-            placeholder={`Search ${stageMeta.label.toLowerCase()} tasks...`}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            icon={<Search className="w-4 h-4" />}
-          />
-        </form>
+        <div ref={searchContainerRef} className="flex-1 min-w-0 relative">
+          <form onSubmit={handleSearch} className="flex items-center gap-2">
+            <div className="relative flex-1 min-w-0">
+              <Input
+                placeholder={`Search ${stageMeta.label.toLowerCase()} by user or checklist item...`}
+                value={search}
+                onFocus={() => {
+                  if (search.trim()) setSearchDropdownOpen(true);
+                }}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSearch(val);
+                  setSearchActiveIndex(-1);
+                  setSearchDropdownOpen(Boolean(val.trim()));
+                  if (val === '') {
+                    fetchStageTasks(false, '');
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (!searchDropdownOpen || searchSuggestions.length === 0) return;
+                  if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    setSearchActiveIndex((prev) => {
+                      const next = (prev + 1) % searchSuggestions.length;
+                      searchContainerRef.current
+                        ?.querySelectorAll('[role="option"]')
+                        [next]?.scrollIntoView({ block: 'nearest' });
+                      return next;
+                    });
+                  } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    setSearchActiveIndex((prev) => {
+                      const next = prev <= 0 ? searchSuggestions.length - 1 : prev - 1;
+                      searchContainerRef.current
+                        ?.querySelectorAll('[role="option"]')
+                        [next]?.scrollIntoView({ block: 'nearest' });
+                      return next;
+                    });
+                  } else if (e.key === 'Escape') {
+                    setSearchDropdownOpen(false);
+                    setSearchActiveIndex(-1);
+                  }
+                }}
+                icon={<Search className="w-4 h-4" />}
+              />
+              {search && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => applySearchQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-[#4F759B] hover:text-[#021024] dark:text-slate-400 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+            <Button type="submit" variant="primary" size="md" className="shrink-0">
+              Search
+            </Button>
+          </form>
+
+          {searchDropdownOpen && search.trim() && searchSuggestions.length > 0 && (
+            <div
+              role="listbox"
+              className={cn(
+                'absolute left-0 right-0 top-full mt-1.5 z-40 p-1.5 rounded-2xl overscroll-contain',
+                'bg-white/98 dark:bg-[#061229]/95 backdrop-blur-2xl',
+                'border border-[#7DA0CA]/50 dark:border-[#C1E8FF]/20',
+                'shadow-[0_20px_50px_-12px_rgba(2,16,36,0.18)] dark:shadow-[0_25px_55px_-12px_rgba(0,0,0,0.75)]',
+                'animate-in fade-in-0 zoom-in-95 duration-150 ease-out'
+              )}
+            >
+              <div className="max-h-72 overflow-y-auto overscroll-contain space-y-1 px-0.5 py-0.5 custom-scrollbar">
+                {searchSuggestions.some((s) => s.type === 'user') && (
+                  <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#5483B3] dark:text-[#7DA0CA]">
+                    Workspace Users
+                  </div>
+                )}
+                {searchSuggestions.map((item, idx) => {
+                  const isFirstItemGroup =
+                    item.type === 'item' && (idx === 0 || searchSuggestions[idx - 1].type !== 'item');
+                  return (
+                    <React.Fragment key={`${item.type}-${item.value}`}>
+                      {isFirstItemGroup && (
+                        <div className="px-2.5 py-1 mt-1 border-t border-[#7DA0CA]/25 dark:border-[#C1E8FF]/10 text-[10px] font-bold uppercase tracking-wider text-[#5483B3] dark:text-[#7DA0CA]">
+                          Checklist Items &amp; Tasks
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={idx === searchActiveIndex}
+                        onMouseEnter={() => setSearchActiveIndex(idx)}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          applySearchQuery(item.value);
+                        }}
+                        className={cn(
+                          'w-full px-3 py-2 rounded-xl text-left text-xs flex items-center justify-between gap-2 transition-all duration-150 cursor-pointer',
+                          idx === searchActiveIndex
+                            ? 'bg-[#D8EAFF] text-[#021024] font-bold dark:bg-[#2563EB]/30 dark:text-white'
+                            : 'text-[#052659] dark:text-slate-200 hover:bg-[#EAF4FC] hover:text-[#021024] dark:hover:bg-[#1E3A5F]/50 dark:hover:text-white'
+                        )}
+                      >
+                        <span className="flex items-center gap-2 min-w-0">
+                          {item.type === 'user' ? (
+                            <User className="w-3.5 h-3.5 text-brand-500 shrink-0" />
+                          ) : (
+                            <CheckSquare className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                          )}
+                          <span className="font-semibold truncate">{item.label}</span>
+                        </span>
+                        {item.sublabel && (
+                          <span className="text-[10px] text-[#5483B3] dark:text-[#7DA0CA] shrink-0">
+                            {item.sublabel}
+                          </span>
+                        )}
+                      </button>
+                    </React.Fragment>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full lg:w-[32rem] xl:w-[36rem] shrink-0">
           <Select
@@ -384,7 +626,6 @@ export default function StageTasksPage() {
           />
 
           <DatePicker
-            size="sm"
             clearable
             placeholder="Filter by date..."
             value={dateFilter}
@@ -415,31 +656,35 @@ export default function StageTasksPage() {
             No {stageMeta.label.toLowerCase()} tasks match your current filters.
           </div>
         ) : (
-          <div className="max-h-[580px] overflow-y-auto px-0.5 py-1 pb-2 pr-1.5">
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 auto-rows-fr items-stretch">
-              {tasks
-                .filter((t) => {
-                  if (!dateFilter) return true;
-                  const toKey = (raw?: string | null) => {
-                    if (!raw) return '';
-                    const dt = new Date(raw);
-                    if (Number.isNaN(dt.getTime())) return '';
-                    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-                  };
-                  return (
-                    toKey(t.dueDate) === dateFilter ||
-                    toKey(t.startedAt) === dateFilter ||
-                    toKey(t.createdAt) === dateFilter
-                  );
-                })
-                .map((t) => (
-                <TaskCard
-                  key={t.id}
-                  task={t}
+          (() => {
+            const visibleStageTasks = tasks.filter((t) => {
+              if (!dateFilter) return true;
+              const toKey = (raw?: string | null) => {
+                if (!raw) return '';
+                const dt = new Date(raw);
+                if (Number.isNaN(dt.getTime())) return '';
+                return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+              };
+              return (
+                toKey(t.dueDate) === dateFilter ||
+                toKey(t.startedAt) === dateFilter ||
+                toKey(t.createdAt) === dateFilter
+              );
+            });
+            if (visibleStageTasks.length === 0) {
+              return (
+                <div className="text-center py-16 text-sm text-slate-600 dark:text-slate-400">
+                  No {stageMeta.label.toLowerCase()} tasks match your current filters.
+                </div>
+              );
+            }
+            return (
+              <div className="max-h-[580px] overflow-y-auto">
+                <TaskStageTable
+                  tasks={visibleStageTasks}
                   currentUserId={user?.id}
                   isAdmin={isAdmin}
-                  className="h-full"
-                  onClick={() =>
+                  onRowClick={(t) =>
                     router.push(t.isTaskBoardItem ? `/task-board/${t.taskBoardId}` : `/tasks/${t.id}`)
                   }
                   onStart={handleStartTask}
@@ -449,11 +694,10 @@ export default function StageTasksPage() {
                     setTaskToDelete(task);
                     setIsDeleteModalOpen(true);
                   }}
-                  onStatusChange={handleStatusChange}
                 />
-              ))}
-            </div>
-          </div>
+              </div>
+            );
+          })()
         )}
       </div>
 

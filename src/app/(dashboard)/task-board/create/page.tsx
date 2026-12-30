@@ -7,6 +7,7 @@ import { useSocket } from '@/context/SocketContext';
 import { api } from '@/lib/api';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { BackButton } from '@/components/ui/BackButton';
 import { Input, Select, Textarea } from '@/components/ui/Input';
 import { DatePicker } from '@/components/ui/DatePicker';
 import { TimePicker } from '@/components/ui/TimePicker';
@@ -61,10 +62,6 @@ function CreateTaskBoardContent() {
   const [projects, setProjects] = useState<Array<{ id: string; name: string }>>([]);
   const [loadingMeta, setLoadingMeta] = useState(true);
 
-  const [titleInput, setTitleInput] = useState('');
-  const [titleDropdownOpen, setTitleDropdownOpen] = useState(false);
-  const titleContainerRef = useRef<HTMLDivElement>(null);
-
   const [projectId, setProjectId] = useState(defaultProjectId);
   const [priority, setPriority] = useState<'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'>('MEDIUM');
   const [dueDate, setDueDate] = useState('');
@@ -72,6 +69,12 @@ function CreateTaskBoardContent() {
 
   const [items, setItems] = useState<DraftChecklistItem[]>([]);
   const [newItemText, setNewItemText] = useState('');
+  const [itemDropdownOpen, setItemDropdownOpen] = useState(false);
+  const [itemActiveIndex, setItemActiveIndex] = useState(-1);
+  const addItemContainerRef = useRef<HTMLDivElement>(null);
+  const [editDropdownOpen, setEditDropdownOpen] = useState(false);
+  const [editActiveIndex, setEditActiveIndex] = useState(-1);
+  const editItemContainerRef = useRef<HTMLDivElement>(null);
   const [openRemarkId, setOpenRemarkId] = useState<string | null>(null);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [editingText, setEditingText] = useState('');
@@ -134,8 +137,13 @@ function CreateTaskBoardContent() {
 
   useEffect(() => {
     const onClickOutside = (e: MouseEvent) => {
-      if (titleContainerRef.current && !titleContainerRef.current.contains(e.target as Node)) {
-        setTitleDropdownOpen(false);
+      if (addItemContainerRef.current && !addItemContainerRef.current.contains(e.target as Node)) {
+        setItemDropdownOpen(false);
+        setItemActiveIndex(-1);
+      }
+      if (editItemContainerRef.current && !editItemContainerRef.current.contains(e.target as Node)) {
+        setEditDropdownOpen(false);
+        setEditActiveIndex(-1);
       }
     };
     document.addEventListener('mousedown', onClickOutside);
@@ -144,15 +152,14 @@ function CreateTaskBoardContent() {
 
   const hasUnsavedChanges = useMemo(() => {
     return Boolean(
-      titleInput.trim() ||
-        newItemText.trim() ||
+      newItemText.trim() ||
         items.length > 0 ||
         dueDate ||
         dueTime ||
         priority !== 'MEDIUM' ||
         projectId !== defaultProjectId
     );
-  }, [titleInput, newItemText, items.length, dueDate, dueTime, priority, projectId, defaultProjectId]);
+  }, [newItemText, items.length, dueDate, dueTime, priority, projectId, defaultProjectId]);
 
   useEffect(() => {
     if (!hasUnsavedChanges || submitting) return;
@@ -164,38 +171,57 @@ function CreateTaskBoardContent() {
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [hasUnsavedChanges, submitting]);
 
-  const filteredTitles = useMemo(() => {
-    const norm = normalizeTitle(titleInput);
-    if (!norm) return existingTitles;
+  const filteredItemSuggestions = useMemo(() => {
+    const norm = normalizeTitle(newItemText);
+    if (!norm) return [];
     return existingTitles.filter((t) => t.normalizedTitle.includes(norm));
-  }, [existingTitles, titleInput]);
+  }, [existingTitles, newItemText]);
 
-  const exactTitleMatch = useMemo(() => {
-    const norm = normalizeTitle(titleInput);
-    if (!norm) return null;
-    return existingTitles.find((t) => t.normalizedTitle === norm) || null;
-  }, [existingTitles, titleInput]);
+  const filteredEditSuggestions = useMemo(() => {
+    const norm = normalizeTitle(editingText);
+    if (!norm) return [];
+    return existingTitles.filter((t) => t.normalizedTitle.includes(norm));
+  }, [existingTitles, editingText]);
 
   const handleAddItem = () => {
-    const trimmed = newItemText.trim();
+    const trimmed = newItemText.trim().replace(/\s+/g, ' ');
     if (!trimmed) return;
+    const norm = normalizeTitle(trimmed);
+    if (items.some((it) => normalizeTitle(it.text) === norm)) {
+      setFormError(`"${trimmed}" is already added to this task.`);
+      return;
+    }
+    const exact = existingTitles.find((t) => t.normalizedTitle === norm);
+    const finalText = exact ? exact.title : trimmed;
     const localId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    setItems((prev) => [...prev, { localId, text: trimmed, remark: '', assigneeId: '' }]);
+    setItems((prev) => [...prev, { localId, text: finalText, remark: '', assigneeId: '' }]);
     setNewItemText('');
+    setItemDropdownOpen(false);
+    setItemActiveIndex(-1);
     setFormError(null);
   };
 
   const handleSaveEditItem = (localId: string) => {
-    const trimmed = editingText.trim();
+    const trimmed = editingText.trim().replace(/\s+/g, ' ');
     if (!trimmed) return;
+    const norm = normalizeTitle(trimmed);
+    if (items.some((it) => it.localId !== localId && normalizeTitle(it.text) === norm)) {
+      setFormError(`"${trimmed}" is already added to this task.`);
+      return;
+    }
+    const exact = existingTitles.find((t) => t.normalizedTitle === norm);
+    const finalText = exact ? exact.title : trimmed;
     setItems((prev) =>
       prev.map((it) =>
-        it.localId === localId ? { ...it, text: trimmed, remark: editingRemark.trim() } : it
+        it.localId === localId ? { ...it, text: finalText, remark: editingRemark.trim() } : it
       )
     );
     setEditingItemId(null);
     setEditingText('');
     setEditingRemark('');
+    setEditDropdownOpen(false);
+    setEditActiveIndex(-1);
+    setFormError(null);
   };
 
   const navigateBack = () => {
@@ -226,13 +252,6 @@ function CreateTaskBoardContent() {
     setFormError(null);
     setShowItemErrors(true);
 
-    const finalTitle = exactTitleMatch
-      ? exactTitleMatch.title
-      : titleInput.trim().replace(/\s+/g, ' ');
-    if (!finalTitle) {
-      setFormError('Please enter or select a task title.');
-      return;
-    }
     if (!dueDate) {
       setFormError('Please select a due date.');
       return;
@@ -247,57 +266,56 @@ function CreateTaskBoardContent() {
       return;
     }
 
-    const assigneeDueTimeMap = new Map<string, string>();
     if (isDueDateToday) {
       for (const it of items) {
-        if (!assigneeDueTimeMap.has(it.assigneeId) && it.dueTime) {
-          assigneeDueTimeMap.set(it.assigneeId, it.dueTime);
-        }
-      }
-      for (const [, tStr] of assigneeDueTimeMap.entries()) {
-        const dt = new Date(`${dueDate}T${tStr}`);
-        if (isNaN(dt.getTime()) || dt.getTime() <= Date.now()) {
-          setFormError('All selected due times for today must be in the future.');
-          return;
+        if (it.dueTime) {
+          const dt = new Date(`${dueDate}T${it.dueTime}`);
+          if (isNaN(dt.getTime()) || dt.getTime() <= Date.now()) {
+            setFormError(`Due time for "${it.text.trim()}" must be in the future.`);
+            return;
+          }
         }
       }
     }
 
-    const taskDueTimes =
-      isDueDateToday && assigneeDueTimeMap.size > 0
-        ? Array.from(assigneeDueTimeMap.values()).map((tStr) => new Date(`${dueDate}T${tStr}`).getTime())
-        : [new Date(`${dueDate}T23:59`).getTime()];
-    const earliestDueMs = Math.min(...taskDueTimes);
-    const localDue = new Date(earliestDueMs);
-    if (isNaN(localDue.getTime()) || localDue.getTime() <= Date.now()) {
+    const defaultDue = new Date(`${dueDate}T23:59`);
+    if (isNaN(defaultDue.getTime()) || defaultDue.getTime() <= Date.now()) {
       setFormError('Due date and time must be in the future.');
       return;
     }
 
     setSubmitting(true);
     try {
-      await api.taskBoard.create({
-        title: finalTitle,
-        projectId: projectId || null,
-        priority,
-        dueAt: localDue.toISOString(),
-        items: items.map((it) => {
-          const itemTime = isDueDateToday ? assigneeDueTimeMap.get(it.assigneeId) || '23:59' : '23:59';
+      await Promise.all(
+        items.map((it) => {
+          const itemTime = isDueDateToday && it.dueTime ? it.dueTime : '23:59';
+          const itemDue = new Date(`${dueDate}T${itemTime}`);
           const parsedHours = parseFloat((it.hours || '').trim());
           const allottedMinutes =
             isDueDateFuture && Number.isFinite(parsedHours) && parsedHours > 0
               ? Math.min(720, Math.round(parsedHours * 60))
               : undefined;
-          return {
-            text: it.text.trim(),
-            ...(it.remark.trim() ? { remark: it.remark.trim() } : {}),
-            assigneeId: it.assigneeId,
-            dueAt: new Date(`${dueDate}T${itemTime}`).toISOString(),
-            ...(allottedMinutes && allottedMinutes > 0 ? { allottedMinutes } : {}),
-          };
-        }),
-      });
-      addToast('Task created successfully', 'success');
+
+          return api.taskBoard.create({
+            projectId: projectId || null,
+            priority,
+            dueAt: itemDue.toISOString(),
+            items: [
+              {
+                text: it.text.trim(),
+                ...(it.remark.trim() ? { remark: it.remark.trim() } : {}),
+                assigneeId: it.assigneeId,
+                dueAt: itemDue.toISOString(),
+                ...(allottedMinutes && allottedMinutes > 0 ? { allottedMinutes } : {}),
+              },
+            ],
+          });
+        })
+      );
+      addToast(
+        items.length === 1 ? 'Task created successfully' : `${items.length} tasks created successfully`,
+        'success'
+      );
       router.push('/task-board');
     } catch (err: any) {
       setFormError(err?.message || 'Failed to create task');
@@ -323,15 +341,7 @@ function CreateTaskBoardContent() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={handleLeaveAttempt}
-            icon={<ArrowLeft className="w-4 h-4" />}
-          >
-            Back
-          </Button>
+          <BackButton onClick={handleLeaveAttempt} label="Back" />
           <div className="min-w-0">
             <h1 className="text-xl sm:text-2xl font-black text-[var(--tb-text-primary)] tracking-tight">
               Create Task
@@ -356,85 +366,10 @@ function CreateTaskBoardContent() {
             </div>
           )}
 
-          {/* Desktop 2 Columns: Left wider (Task Title + Task Checklist Items), Right (Project, Priority, Due Date, Team Workload) */}
+          {/* Desktop 2 Columns: Left wider (Task Checklist Items), Right (Project, Priority, Due Date, Team Workload) */}
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 items-stretch xl:flex-1 xl:min-h-0">
             {/* Left Column (2/3) */}
             <div className="xl:col-span-2 flex flex-col gap-4 min-w-0 xl:min-h-0">
-              {/* Task Title */}
-              <div ref={titleContainerRef} className="shrink-0">
-                <Card className="p-4 sm:p-5 space-y-2 rounded-2xl border border-[var(--border)]">
-                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                  Task Title <span className="text-rose-500">*</span>
-                </label>
-                <div className="relative">
-                  <Input
-                    value={titleInput}
-                    onFocus={() => setTitleDropdownOpen(true)}
-                    onChange={(e) => {
-                      setTitleInput(e.target.value);
-                      setTitleDropdownOpen(true);
-                    }}
-                    placeholder="Type to search existing titles or enter a new title..."
-                  />
-                  <ChevronDown className="w-4 h-4 text-[var(--text-muted)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
-
-                {exactTitleMatch && titleInput.trim() !== exactTitleMatch.title && (
-                  <p className="text-xs text-brand-600 dark:text-brand-400">
-                    Matches existing title: <strong>{exactTitleMatch.title}</strong> (original casing preserved)
-                  </p>
-                )}
-
-                {titleDropdownOpen && (
-                  <div
-                    role="listbox"
-                    className="w-full max-h-48 overflow-y-auto rounded-xl border border-slate-200 dark:border-[#1E4D7B]/70 bg-white dark:bg-[#071528] shadow-xl p-1.5 space-y-0.5"
-                  >
-                    {filteredTitles.map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        role="option"
-                        aria-selected={normalizeTitle(titleInput) === t.normalizedTitle}
-                        onClick={() => {
-                          setTitleInput(t.title);
-                          setTitleDropdownOpen(false);
-                        }}
-                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-[var(--text-primary)] hover:bg-[#EAF4FC] dark:hover:bg-[#12315A] flex items-center justify-between gap-2 transition-colors cursor-pointer"
-                      >
-                        <span className="truncate text-[var(--text-primary)]">{t.title}</span>
-                        {normalizeTitle(titleInput) === t.normalizedTitle && (
-                          <Check className="w-4 h-4 text-brand-500 shrink-0" />
-                        )}
-                      </button>
-                    ))}
-                    {titleInput.trim() && !exactTitleMatch && (
-                      <button
-                        type="button"
-                        role="option"
-                        aria-selected={false}
-                        onClick={() => {
-                          setTitleInput(titleInput.trim().replace(/\s+/g, ' '));
-                          setTitleDropdownOpen(false);
-                        }}
-                        className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-brand-600 dark:text-brand-300 hover:bg-[#EAF4FC] dark:hover:bg-[#12315A] flex items-center gap-2 transition-colors cursor-pointer"
-                      >
-                        <Plus className="w-4 h-4 shrink-0" />
-                        <span className="truncate">
-                          Create new title &ldquo;{titleInput.trim().replace(/\s+/g, ' ')}&rdquo;
-                        </span>
-                      </button>
-                    )}
-                    {filteredTitles.length === 0 && !titleInput.trim() && (
-                      <div className="px-3 py-2 text-xs text-[var(--text-muted)]">
-                        No titles yet. Type to create one.
-                      </div>
-                    )}
-                  </div>
-                )}
-                </Card>
-              </div>
-
               {/* Task Checklist Items */}
               <Card className="p-4 sm:p-5 flex flex-col gap-3 rounded-2xl border border-[var(--border)] lg:flex-1 lg:min-h-0">
                 <div className="flex items-center justify-between gap-2 shrink-0">
@@ -446,28 +381,107 @@ function CreateTaskBoardContent() {
                   </span>
                 </div>
 
-                <div className="flex gap-2 shrink-0">
-                  <div className="flex-1 min-w-0">
-                    <Input
-                      value={newItemText}
-                      onChange={(e) => setNewItemText(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          handleAddItem();
-                        }
-                      }}
-                      placeholder="e.g. Login page design"
-                    />
+                <div ref={addItemContainerRef} className="relative shrink-0 space-y-1.5">
+                  <div className="flex gap-2">
+                    <div className="flex-1 min-w-0">
+                      <Input
+                        value={newItemText}
+                        onFocus={() => {
+                          if (newItemText.trim()) setItemDropdownOpen(true);
+                        }}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setNewItemText(val);
+                          setItemActiveIndex(-1);
+                          setItemDropdownOpen(Boolean(val.trim()));
+                          if (formError) setFormError(null);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'ArrowDown') {
+                            if (filteredItemSuggestions.length > 0) {
+                              e.preventDefault();
+                              setItemDropdownOpen(true);
+                              setItemActiveIndex((prev) =>
+                                prev < filteredItemSuggestions.length - 1 ? prev + 1 : 0
+                              );
+                            }
+                            return;
+                          }
+                          if (e.key === 'ArrowUp') {
+                            if (filteredItemSuggestions.length > 0) {
+                              e.preventDefault();
+                              setItemDropdownOpen(true);
+                              setItemActiveIndex((prev) =>
+                                prev > 0 ? prev - 1 : filteredItemSuggestions.length - 1
+                              );
+                            }
+                            return;
+                          }
+                          if (e.key === 'Escape') {
+                            setItemDropdownOpen(false);
+                            setItemActiveIndex(-1);
+                            return;
+                          }
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            if (
+                              itemDropdownOpen &&
+                              itemActiveIndex >= 0 &&
+                              filteredItemSuggestions[itemActiveIndex]
+                            ) {
+                              setNewItemText(filteredItemSuggestions[itemActiveIndex].title);
+                              setItemDropdownOpen(false);
+                              setItemActiveIndex(-1);
+                            } else {
+                              handleAddItem();
+                            }
+                          }
+                        }}
+                        placeholder="e.g. Login page design"
+                      />
+                    </div>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={handleAddItem}
+                      icon={<Plus className="w-4 h-4" />}
+                    >
+                      Add
+                    </Button>
                   </div>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={handleAddItem}
-                    icon={<Plus className="w-4 h-4" />}
-                  >
-                    Add
-                  </Button>
+
+                  {itemDropdownOpen && filteredItemSuggestions.length > 0 && (
+                    <div
+                      role="listbox"
+                      className="w-full max-h-48 overflow-y-auto rounded-xl border border-slate-200 dark:border-[#1E4D7B]/70 bg-white dark:bg-[#071528] shadow-xl p-1.5 space-y-0.5"
+                    >
+                      {filteredItemSuggestions.map((s, sIdx) => {
+                        const isHighlighted = sIdx === itemActiveIndex;
+                        const isSelected = normalizeTitle(newItemText) === s.normalizedTitle;
+                        return (
+                          <button
+                            key={s.id}
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected || isHighlighted}
+                            onMouseEnter={() => setItemActiveIndex(sIdx)}
+                            onClick={() => {
+                              setNewItemText(s.title);
+                              setItemDropdownOpen(false);
+                              setItemActiveIndex(-1);
+                            }}
+                            className={cn(
+                              'w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-[var(--text-primary)] hover:bg-[#EAF4FC] dark:hover:bg-[#12315A] flex items-center justify-between gap-2 transition-colors cursor-pointer',
+                              isHighlighted && 'bg-[#EAF4FC] dark:bg-[#12315A]'
+                            )}
+                          >
+                            <span className="truncate text-[var(--text-primary)]">{s.title}</span>
+                            {isSelected && <Check className="w-4 h-4 text-brand-500 shrink-0" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 {items.length === 0 ? (
@@ -497,12 +511,96 @@ function CreateTaskBoardContent() {
                           )}
                         >
                           {isEditing ? (
-                            <div className="space-y-2">
-                              <Input
-                                value={editingText}
-                                onChange={(e) => setEditingText(e.target.value)}
-                                placeholder="Checklist item text..."
-                              />
+                            <div ref={editItemContainerRef} className="space-y-2">
+                              <div className="space-y-1.5">
+                                <Input
+                                  value={editingText}
+                                  onFocus={() => {
+                                    if (editingText.trim()) setEditDropdownOpen(true);
+                                  }}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    setEditingText(val);
+                                    setEditActiveIndex(-1);
+                                    setEditDropdownOpen(Boolean(val.trim()));
+                                    if (formError) setFormError(null);
+                                  }}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'ArrowDown') {
+                                      if (filteredEditSuggestions.length > 0) {
+                                        e.preventDefault();
+                                        setEditDropdownOpen(true);
+                                        setEditActiveIndex((prev) =>
+                                          prev < filteredEditSuggestions.length - 1 ? prev + 1 : 0
+                                        );
+                                      }
+                                      return;
+                                    }
+                                    if (e.key === 'ArrowUp') {
+                                      if (filteredEditSuggestions.length > 0) {
+                                        e.preventDefault();
+                                        setEditDropdownOpen(true);
+                                        setEditActiveIndex((prev) =>
+                                          prev > 0 ? prev - 1 : filteredEditSuggestions.length - 1
+                                        );
+                                      }
+                                      return;
+                                    }
+                                    if (e.key === 'Escape') {
+                                      setEditDropdownOpen(false);
+                                      setEditActiveIndex(-1);
+                                      return;
+                                    }
+                                    if (e.key === 'Enter') {
+                                      e.preventDefault();
+                                      if (
+                                        editDropdownOpen &&
+                                        editActiveIndex >= 0 &&
+                                        filteredEditSuggestions[editActiveIndex]
+                                      ) {
+                                        setEditingText(filteredEditSuggestions[editActiveIndex].title);
+                                        setEditDropdownOpen(false);
+                                        setEditActiveIndex(-1);
+                                      } else {
+                                        handleSaveEditItem(item.localId);
+                                      }
+                                    }
+                                  }}
+                                  placeholder="Checklist item text..."
+                                />
+                                {editDropdownOpen && filteredEditSuggestions.length > 0 && (
+                                  <div
+                                    role="listbox"
+                                    className="w-full max-h-40 overflow-y-auto rounded-xl border border-slate-200 dark:border-[#1E4D7B]/70 bg-white dark:bg-[#071528] shadow-xl p-1.5 space-y-0.5"
+                                  >
+                                    {filteredEditSuggestions.map((s, sIdx) => {
+                                      const isHighlighted = sIdx === editActiveIndex;
+                                      const isSelected = normalizeTitle(editingText) === s.normalizedTitle;
+                                      return (
+                                        <button
+                                          key={s.id}
+                                          type="button"
+                                          role="option"
+                                          aria-selected={isSelected || isHighlighted}
+                                          onMouseEnter={() => setEditActiveIndex(sIdx)}
+                                          onClick={() => {
+                                            setEditingText(s.title);
+                                            setEditDropdownOpen(false);
+                                            setEditActiveIndex(-1);
+                                          }}
+                                          className={cn(
+                                            'w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-[var(--text-primary)] hover:bg-[#EAF4FC] dark:hover:bg-[#12315A] flex items-center justify-between gap-2 transition-colors cursor-pointer',
+                                            isHighlighted && 'bg-[#EAF4FC] dark:bg-[#12315A]'
+                                          )}
+                                        >
+                                          <span className="truncate text-[var(--text-primary)]">{s.title}</span>
+                                          {isSelected && <Check className="w-4 h-4 text-brand-500 shrink-0" />}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+                              </div>
                               <Textarea
                                 rows={2}
                                 value={editingRemark}
@@ -518,6 +616,8 @@ function CreateTaskBoardContent() {
                                     setEditingItemId(null);
                                     setEditingText('');
                                     setEditingRemark('');
+                                    setEditDropdownOpen(false);
+                                    setEditActiveIndex(-1);
                                   }}
                                 >
                                   Cancel
@@ -549,10 +649,11 @@ function CreateTaskBoardContent() {
                                 </div>
 
                                 <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                                  {isDueDateToday && isFirstForAssignee && (
+                                  {isDueDateToday && (
                                     <div className="w-[145px]">
                                       <TimePicker
                                         size="sm"
+                                        hoursOnly
                                         placeholder="Due time..."
                                         value={item.dueTime || ''}
                                         onChange={(tVal) =>
@@ -775,6 +876,7 @@ function CreateTaskBoardContent() {
                     size="lg"
                     menuPlacement="bottom"
                     placeholder="Select due date..."
+                    min={todayStr}
                     value={dueDate}
                     onChange={(val) => {
                       setDueDate(val);

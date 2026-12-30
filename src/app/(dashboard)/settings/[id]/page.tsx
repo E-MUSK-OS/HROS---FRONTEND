@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { getInitials, cn } from '@/lib/utils';
+import { BackButton } from '@/components/ui/BackButton';
 import {
   ArrowLeft,
   ShieldCheck,
@@ -144,13 +145,7 @@ const SUPERVISOR_DEFAULT_KEYS = new Set([
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Link
-            href="/settings"
-            aria-label="Back to Settings"
-            className="manage-access-back-btn w-9 h-9 rounded-xl border flex items-center justify-center transition shadow-xs"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </Link>
+          <BackButton href="/settings" ariaLabel="Back to Settings" iconOnly />
           <div>
             <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
               Manage User Access

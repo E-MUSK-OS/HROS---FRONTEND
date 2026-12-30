@@ -30,6 +30,9 @@ import {
   Trash2,
   Pencil,
   MessageSquareText,
+  User,
+  CheckSquare,
+  X,
 } from 'lucide-react';
 
 type TabKey = 'assigned_to_me' | 'assigned_by_me' | 'my_tasks';
@@ -66,8 +69,7 @@ function getEffectiveTaskStatus(task: any, userId?: string, isAdmin?: boolean): 
     if (task.manualStatusSetById) return task.status;
     const statuses = allItems.map((it: any) => {
       const raw = it.status || (it.isCompleted ? 'COMPLETED' : 'TO_DO');
-      const isSelf = (it.assigneeId || task.assigneeId) === task.assignerId;
-      if (raw === 'COMPLETED' && !isSelf && !it.approvedAt) {
+      if (raw === 'COMPLETED' && !it.approvedAt) {
         return 'REVIEW';
       }
       return raw;
@@ -82,10 +84,9 @@ function getEffectiveTaskStatus(task: any, userId?: string, isAdmin?: boolean): 
     (it: any) => it.assigneeId === userId || (!it.assigneeId && task.assigneeId === userId)
   );
   if (myItems.length === 0) return task.status;
-  const isSelfAssigned = task.assignerId === userId;
   const statuses = myItems.map((it: any) => {
     const raw = it.status || (it.isCompleted ? 'COMPLETED' : 'TO_DO');
-    if (raw === 'COMPLETED' && !isSelfAssigned && !it.approvedAt) {
+    if (raw === 'COMPLETED' && !it.approvedAt) {
       return 'REVIEW';
     }
     return raw;
@@ -329,6 +330,11 @@ export default function TaskBoardPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('');
   const [search, setSearch] = useState('');
+  const [searchDropdownOpen, setSearchDropdownOpen] = useState(false);
+  const [searchActiveIndex, setSearchActiveIndex] = useState(-1);
+  const [allWorkspaceUsers, setAllWorkspaceUsers] = useState<any[]>([]);
+  const [tbItemSuggestions, setTbItemSuggestions] = useState<string[]>([]);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
   const [allTasks, setAllTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -592,6 +598,110 @@ export default function TaskBoardPage() {
     return myTasks;
   }, [showAllWorkspace, isAdmin, allTasks, tab, assignedToMeTasks, assignedByMeTasks, myTasks]);
 
+  useEffect(() => {
+    if (isSuperAdmin) return;
+    api.users
+      .selectList()
+      .then((res) => setAllWorkspaceUsers(Array.isArray(res?.users) ? res.users : []))
+      .catch(() => {});
+  }, [isSuperAdmin]);
+
+  useEffect(() => {
+    const trimmed = search.trim();
+    if (!trimmed) {
+      setTbItemSuggestions([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.taskBoard.titles(trimmed);
+        if (!cancelled && Array.isArray(res)) {
+          setTbItemSuggestions(res.map((r: any) => String(r?.title || '').trim()).filter(Boolean));
+        }
+      } catch {
+        if (!cancelled) setTbItemSuggestions([]);
+      }
+    }, 120);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [search]);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target as Node)) {
+        setSearchDropdownOpen(false);
+        setSearchActiveIndex(-1);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const searchSuggestions = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return [];
+
+    const userMatches = allWorkspaceUsers
+      .filter((u) => (u.fullName || '').toLowerCase().includes(q))
+      .sort((a, b) => {
+        const aStarts = (a.fullName || '').toLowerCase().startsWith(q) ? 0 : 1;
+        const bStarts = (b.fullName || '').toLowerCase().startsWith(q) ? 0 : 1;
+        return aStarts - bStarts || (a.fullName || '').localeCompare(b.fullName || '');
+      })
+      .slice(0, 6)
+      .map((u) => ({
+        type: 'user' as const,
+        label: u.fullName as string,
+        sublabel: (u.userCode || u.role || 'Member') as string,
+        value: u.fullName as string,
+      }));
+
+    const itemDedup = new Map<string, string>();
+    for (const s of tbItemSuggestions) {
+      const clean = s.trim();
+      if (clean && clean.toLowerCase().includes(q) && !itemDedup.has(clean.toLowerCase())) {
+        itemDedup.set(clean.toLowerCase(), clean);
+      }
+    }
+    for (const t of allTasks) {
+      const tTitle = String(t.title || '').trim();
+      if (tTitle && tTitle.toLowerCase().includes(q) && !itemDedup.has(tTitle.toLowerCase())) {
+        itemDedup.set(tTitle.toLowerCase(), tTitle);
+      }
+      for (const it of t.items || []) {
+        const itText = String(it?.text || '').trim();
+        if (itText && itText.toLowerCase().includes(q) && !itemDedup.has(itText.toLowerCase())) {
+          itemDedup.set(itText.toLowerCase(), itText);
+        }
+      }
+    }
+
+    const itemMatches = Array.from(itemDedup.values())
+      .sort((a, b) => {
+        const aStarts = a.toLowerCase().startsWith(q) ? 0 : 1;
+        const bStarts = b.toLowerCase().startsWith(q) ? 0 : 1;
+        return aStarts - bStarts || a.localeCompare(b);
+      })
+      .slice(0, 8)
+      .map((txt) => ({
+        type: 'item' as const,
+        label: txt,
+        sublabel: 'Checklist item',
+        value: txt,
+      }));
+
+    return [...userMatches, ...itemMatches];
+  }, [search, allWorkspaceUsers, tbItemSuggestions, allTasks]);
+
+  const applySearchQuery = (val: string) => {
+    setSearch(val);
+    setSearchDropdownOpen(false);
+    setSearchActiveIndex(-1);
+  };
+
   const filteredTasks = useMemo(() => {
     const qLower = search.trim().toLowerCase();
     return activeBucketTasks
@@ -609,7 +719,17 @@ export default function TaskBoardPage() {
           }
         }
         if (priorityFilter && t.priority !== priorityFilter) return false;
-        if (qLower && !String(t.title || '').toLowerCase().includes(qLower)) return false;
+        if (qLower) {
+          const titleMatches = String(t.title || '').toLowerCase().includes(qLower);
+          const itemMatches = (t.items || []).some(
+            (it: any) =>
+              String(it?.text || '').toLowerCase().includes(qLower) ||
+              String(it?.assignee?.fullName || '').toLowerCase().includes(qLower)
+          );
+          const assignerMatches = String(t.assigner?.fullName || '').toLowerCase().includes(qLower);
+          const assigneeMatches = String(t.assignee?.fullName || '').toLowerCase().includes(qLower);
+          if (!titleMatches && !itemMatches && !assignerMatches && !assigneeMatches) return false;
+        }
         return true;
       })
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -722,13 +842,138 @@ export default function TaskBoardPage() {
 
       {/* Search & Filters */}
       <div className="flex flex-col lg:flex-row gap-3">
-        <div className="flex-1 min-w-0">
-          <Input
-            placeholder="Search tasks by title..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            icon={<Search className="w-4 h-4" />}
-          />
+        <div ref={searchContainerRef} className="flex-1 min-w-0 relative">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (searchDropdownOpen && searchActiveIndex >= 0 && searchSuggestions[searchActiveIndex]) {
+                applySearchQuery(searchSuggestions[searchActiveIndex].value);
+              } else {
+                setSearchDropdownOpen(false);
+                setSearchActiveIndex(-1);
+              }
+            }}
+            className="flex items-center gap-2"
+          >
+            <div className="relative flex-1 min-w-0">
+              <Input
+                placeholder="Search by user name or checklist item..."
+                value={search}
+                onFocus={() => {
+                  if (search.trim()) setSearchDropdownOpen(true);
+                }}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSearch(val);
+                  setSearchActiveIndex(-1);
+                  setSearchDropdownOpen(Boolean(val.trim()));
+                }}
+                onKeyDown={(e) => {
+                  if (!searchDropdownOpen || searchSuggestions.length === 0) return;
+                  if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    setSearchActiveIndex((prev) => {
+                      const next = (prev + 1) % searchSuggestions.length;
+                      searchContainerRef.current
+                        ?.querySelectorAll('[role="option"]')
+                        [next]?.scrollIntoView({ block: 'nearest' });
+                      return next;
+                    });
+                  } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    setSearchActiveIndex((prev) => {
+                      const next = prev <= 0 ? searchSuggestions.length - 1 : prev - 1;
+                      searchContainerRef.current
+                        ?.querySelectorAll('[role="option"]')
+                        [next]?.scrollIntoView({ block: 'nearest' });
+                      return next;
+                    });
+                  } else if (e.key === 'Escape') {
+                    setSearchDropdownOpen(false);
+                    setSearchActiveIndex(-1);
+                  }
+                }}
+                icon={<Search className="w-4 h-4" />}
+              />
+              {search && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => applySearchQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-[#4F759B] hover:text-[#021024] dark:text-slate-400 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+            <Button type="submit" variant="primary" size="md" className="shrink-0">
+              Search
+            </Button>
+          </form>
+
+          {searchDropdownOpen && search.trim() && searchSuggestions.length > 0 && (
+            <div
+              role="listbox"
+              className={cn(
+                'absolute left-0 right-0 top-full mt-1.5 z-40 p-1.5 rounded-2xl overscroll-contain',
+                'bg-white/98 dark:bg-[#061229]/95 backdrop-blur-2xl',
+                'border border-[#7DA0CA]/50 dark:border-[#C1E8FF]/20',
+                'shadow-[0_20px_50px_-12px_rgba(2,16,36,0.18)] dark:shadow-[0_25px_55px_-12px_rgba(0,0,0,0.75)]',
+                'animate-in fade-in-0 zoom-in-95 duration-150 ease-out'
+              )}
+            >
+              <div className="max-h-72 overflow-y-auto overscroll-contain space-y-1 px-0.5 py-0.5 custom-scrollbar">
+                {searchSuggestions.some((s) => s.type === 'user') && (
+                  <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#5483B3] dark:text-[#7DA0CA]">
+                    Workspace Users
+                  </div>
+                )}
+                {searchSuggestions.map((item, idx) => {
+                  const isFirstItemGroup =
+                    item.type === 'item' && (idx === 0 || searchSuggestions[idx - 1].type !== 'item');
+                  return (
+                    <React.Fragment key={`${item.type}-${item.value}`}>
+                      {isFirstItemGroup && (
+                        <div className="px-2.5 py-1 mt-1 border-t border-[#7DA0CA]/25 dark:border-[#C1E8FF]/10 text-[10px] font-bold uppercase tracking-wider text-[#5483B3] dark:text-[#7DA0CA]">
+                          Checklist Items &amp; Tasks
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={idx === searchActiveIndex}
+                        onMouseEnter={() => setSearchActiveIndex(idx)}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          applySearchQuery(item.value);
+                        }}
+                        className={cn(
+                          'w-full px-3 py-2 rounded-xl text-left text-xs flex items-center justify-between gap-2 transition-all duration-150 cursor-pointer',
+                          idx === searchActiveIndex
+                            ? 'bg-[#D8EAFF] text-[#021024] font-bold dark:bg-[#2563EB]/30 dark:text-white'
+                            : 'text-[#052659] dark:text-slate-200 hover:bg-[#EAF4FC] hover:text-[#021024] dark:hover:bg-[#1E3A5F]/50 dark:hover:text-white'
+                        )}
+                      >
+                        <span className="flex items-center gap-2 min-w-0">
+                          {item.type === 'user' ? (
+                            <User className="w-3.5 h-3.5 text-brand-500 shrink-0" />
+                          ) : (
+                            <CheckSquare className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                          )}
+                          <span className="font-semibold truncate">{item.label}</span>
+                        </span>
+                        {item.sublabel && (
+                          <span className="text-[10px] text-[#5483B3] dark:text-[#7DA0CA] shrink-0">
+                            {item.sublabel}
+                          </span>
+                        )}
+                      </button>
+                    </React.Fragment>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 lg:w-[360px]">

@@ -56,8 +56,8 @@ export function TaskCard({
     t.status !== 'CANCELLED';
   const canFwd =
     (isAdmin || currentUserId === t.assigneeId) &&
-    t.status !== 'COMPLETED' &&
-    t.status !== 'CANCELLED';
+    t.status === 'TODO' &&
+    !t.startedAt;
 
   const canDrag =
     draggableEnabled &&

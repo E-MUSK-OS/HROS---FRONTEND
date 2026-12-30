@@ -27,6 +27,7 @@ export interface TimePickerProps {
   clearable?: boolean;
   size?: 'sm' | 'md' | 'lg';
   menuPlacement?: 'auto' | 'top';
+  hoursOnly?: boolean;
 }
 
 function padZero(num: number): string {
@@ -103,6 +104,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
   clearable = true,
   size = 'md',
   menuPlacement = 'auto',
+  hoursOnly = false,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -120,6 +122,10 @@ export const TimePicker: React.FC<TimePickerProps> = ({
   const hourScrollRef = useRef<HTMLDivElement>(null);
   const minuteScrollRef = useRef<HTMLDivElement>(null);
   const isScrollingWrapRef = useRef(false);
+  const typeBufferRef = useRef<{ digits: string; timer: ReturnType<typeof setTimeout> | null }>({
+    digits: '',
+    timer: null,
+  });
 
   const [internalValue, setInternalValue] = useState<string>(
     value !== undefined ? value : defaultValue || ''
@@ -140,11 +146,11 @@ export const TimePicker: React.FC<TimePickerProps> = ({
       if (!isNaN(h24) && !isNaN(m)) {
         const period: 'AM' | 'PM' = h24 >= 12 ? 'PM' : 'AM';
         const hour12 = h24 % 12 === 0 ? 12 : h24 % 12;
-        return { hour12, minute: m, period };
+        return { hour12, minute: hoursOnly ? 0 : m, period };
       }
     }
     return { hour12: 9, minute: 0, period: 'AM' as const };
-  }, [internalValue]);
+  }, [internalValue, hoursOnly]);
 
   // Center the selected hour and minute in the middle cycle (h-36 is 144px, center offset: (144-36)/2 = 54px)
   const centerSelectedTime = useCallback(
@@ -257,7 +263,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
     const boundsLeft = dialogRect ? Math.max(8, dialogRect.left + 8) : 8;
     const boundsRight = dialogRect ? Math.min(window.innerWidth - 8, dialogRect.right - 8) : window.innerWidth - 8;
 
-    const popoverWidth = Math.min(320, boundsRight - boundsLeft);
+    const popoverWidth = Math.min(hoursOnly ? 236 : 320, boundsRight - boundsLeft);
     const spaceBelow = boundsBottom - rect.bottom - 6;
     const spaceAbove = rect.top - boundsTop - 6;
     const shouldOpenUpward =
@@ -325,7 +331,8 @@ export const TimePicker: React.FC<TimePickerProps> = ({
   }, [isOpen]);
 
   const updateTime = (newHour12: number, newMin: number, newPeriod: 'AM' | 'PM') => {
-    const time24 = to24HourString(newHour12, newMin, newPeriod);
+    const effectiveMin = hoursOnly ? 0 : newMin;
+    const time24 = to24HourString(newHour12, effectiveMin, newPeriod);
     setInternalValue(time24);
     onChange?.(time24);
   };
@@ -357,7 +364,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
   const handleSetNow = () => {
     const now = new Date();
     const h24 = now.getHours();
-    const m = now.getMinutes();
+    const m = hoursOnly ? 0 : now.getMinutes();
     const time24 = `${padZero(h24)}:${padZero(m)}`;
     setInternalValue(time24);
     onChange?.(time24);
@@ -365,6 +372,65 @@ export const TimePicker: React.FC<TimePickerProps> = ({
     const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
     centerSelectedTime(h12, m, true);
   };
+
+  // Allow typing an hour (1-12) directly on keyboard when open in hoursOnly mode
+  useEffect(() => {
+    if (!isOpen || !hoursOnly) {
+      typeBufferRef.current.digits = '';
+      if (typeBufferRef.current.timer) {
+        clearTimeout(typeBufferRef.current.timer);
+        typeBufferRef.current.timer = null;
+      }
+      return;
+    }
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const activeTag = document.activeElement?.tagName;
+      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+
+      if (e.key === 'Enter' || e.key === 'Escape') {
+        e.preventDefault();
+        setIsOpen(false);
+        return;
+      }
+
+      if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        if (typeBufferRef.current.timer) {
+          clearTimeout(typeBufferRef.current.timer);
+        }
+
+        let nextDigits = `${typeBufferRef.current.digits}${e.key}`;
+        if (nextDigits.length > 2) {
+          nextDigits = e.key;
+        }
+        let num = parseInt(nextDigits, 10);
+        if (nextDigits.length === 2 && (num < 1 || num > 12)) {
+          nextDigits = e.key;
+          num = parseInt(e.key, 10);
+        }
+
+        typeBufferRef.current.digits = nextDigits;
+        if (num >= 1 && num <= 12) {
+          const time24 = to24HourString(num, 0, parsedTime.period);
+          setInternalValue(time24);
+          onChange?.(time24);
+          centerSelectedTime(num, 0, true);
+        }
+
+        typeBufferRef.current.timer = setTimeout(() => {
+          typeBufferRef.current.digits = '';
+          typeBufferRef.current.timer = null;
+        }, 800);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, hoursOnly, parsedTime.period, onChange, centerSelectedTime]);
 
   const handleApplyPreset = (timeStr: string) => {
     setInternalValue(timeStr);
@@ -393,6 +459,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
       {/* Hidden input for form submission */}
       <input
         type="hidden"
+        hidden
         id={generatedId}
         name={name}
         value={internalValue}
@@ -410,7 +477,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
           'bg-white/85 dark:bg-[#021024]/70 backdrop-blur-md border text-[#021024] dark:text-white',
           'hover:border-blue-500/80 dark:hover:border-blue-500/80',
           size === 'sm' && 'px-3 py-1.5 text-xs',
-          size === 'md' && 'px-3.5 py-2.5 text-sm',
+          size === 'md' && 'px-3.5 py-2.5 text-sm min-h-[42px]',
           size === 'lg' && 'px-4 py-3 text-base',
           isOpen
             ? 'border-blue-600 ring-2 ring-blue-500/20 shadow-md'
@@ -477,7 +544,8 @@ export const TimePicker: React.FC<TimePickerProps> = ({
               zIndex: 9999,
             }}
             className={cn(
-              'tp-popover w-72 sm:w-80 max-w-[calc(100vw-16px)] overflow-y-auto p-3 rounded-2xl shadow-2xl backdrop-blur-xl border space-y-2',
+              'tp-popover max-w-[calc(100vw-16px)] overflow-y-auto p-3 rounded-2xl shadow-2xl backdrop-blur-xl border space-y-2',
+              hoursOnly ? 'w-[236px]' : 'w-72 sm:w-80',
               'animate-in fade-in zoom-in-95 duration-150',
               popoverCoords.openUpward ? 'origin-bottom' : 'origin-top'
             )}
@@ -523,29 +591,24 @@ export const TimePicker: React.FC<TimePickerProps> = ({
             </div>
           </div>
 
-          {/* 2 Columns with Circular Infinite Scroll: Hour & Minute */}
-          <div className="grid grid-cols-2 gap-2.5 py-0.5">
-            {/* COLUMN 1: HOURS (Circular Infinite 1 to 12) */}
-            <div className="flex flex-col">
+          {hoursOnly ? (
+            /* Compact 4x3 Hour Grid (01 to 12, minutes locked to 00) */
+            <div className="py-0.5 space-y-1.5">
               <div className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center pb-1 border-b border-slate-100 dark:border-slate-800">
-                Hour
+                Select Hour
               </div>
-              <div
-                ref={hourScrollRef}
-                onScroll={handleHourScroll}
-                className="h-28 overflow-y-auto time-scroll-col pr-1 pt-1 flex flex-col gap-1"
-              >
-                {REPEATED_HOURS.map(({ hour, uniqueKey }) => {
+              <div className="grid grid-cols-4 gap-1.5">
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((hour) => {
                   const isSelected = parsedTime.hour12 === hour;
                   return (
                     <button
-                      key={uniqueKey}
+                      key={hour}
                       type="button"
-                      onClick={(e) => handleSelectHour(hour, e)}
+                      onClick={() => handleSelectHour(hour)}
                       className={cn(
-                        'w-full h-8 shrink-0 text-xs font-mono font-bold rounded-lg flex items-center justify-center transition-all duration-150',
+                        'h-8 text-xs font-mono font-bold rounded-lg flex items-center justify-center transition-all duration-150 cursor-pointer',
                         isSelected
-                          ? 'tp-btn-active shadow-md scale-105 z-10'
+                          ? 'tp-btn-active shadow-md'
                           : 'tp-btn-inactive hover:brightness-95'
                       )}
                     >
@@ -555,45 +618,79 @@ export const TimePicker: React.FC<TimePickerProps> = ({
                 })}
               </div>
             </div>
-
-            {/* COLUMN 2: MINUTES (Circular Infinite 00 to 59) */}
-            <div className="flex flex-col">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center pb-1 border-b border-slate-100 dark:border-slate-800">
-                Minute
+          ) : (
+            /* 2 Columns with Circular Infinite Scroll: Hour & Minute */
+            <div className="grid grid-cols-2 gap-2.5 py-0.5">
+              {/* COLUMN 1: HOURS (Circular Infinite 1 to 12) */}
+              <div className="flex flex-col">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center pb-1 border-b border-slate-100 dark:border-slate-800">
+                  Hour
+                </div>
+                <div
+                  ref={hourScrollRef}
+                  onScroll={handleHourScroll}
+                  className="h-28 overflow-y-auto time-scroll-col pr-1 pt-1 flex flex-col gap-1"
+                >
+                  {REPEATED_HOURS.map(({ hour, uniqueKey }) => {
+                    const isSelected = parsedTime.hour12 === hour;
+                    return (
+                      <button
+                        key={uniqueKey}
+                        type="button"
+                        onClick={(e) => handleSelectHour(hour, e)}
+                        className={cn(
+                          'w-full h-8 shrink-0 text-xs font-mono font-bold rounded-lg flex items-center justify-center transition-all duration-150',
+                          isSelected
+                            ? 'tp-btn-active shadow-md scale-105 z-10'
+                            : 'tp-btn-inactive hover:brightness-95'
+                        )}
+                      >
+                        {padZero(hour)}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <div
-                ref={minuteScrollRef}
-                onScroll={handleMinuteScroll}
-                className="h-28 overflow-y-auto time-scroll-col pr-1 pt-1 flex flex-col gap-1"
-              >
-                {REPEATED_MINUTES.map(({ minute, uniqueKey }) => {
-                  const isSelected = parsedTime.minute === minute;
-                  return (
-                    <button
-                      key={uniqueKey}
-                      type="button"
-                      onClick={(e) => handleSelectMinute(minute, e)}
-                      className={cn(
-                        'w-full h-8 shrink-0 text-xs font-mono font-bold rounded-lg flex items-center justify-center transition-all duration-150',
-                        isSelected
-                          ? 'tp-btn-active shadow-md scale-105 z-10'
-                          : 'tp-btn-inactive hover:brightness-95'
-                      )}
-                    >
-                      {padZero(minute)}
-                    </button>
-                  );
-                })}
+
+              {/* COLUMN 2: MINUTES (Circular Infinite 00 to 59) */}
+              <div className="flex flex-col">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 text-center pb-1 border-b border-slate-100 dark:border-slate-800">
+                  Minute
+                </div>
+                <div
+                  ref={minuteScrollRef}
+                  onScroll={handleMinuteScroll}
+                  className="h-28 overflow-y-auto time-scroll-col pr-1 pt-1 flex flex-col gap-1"
+                >
+                  {REPEATED_MINUTES.map(({ minute, uniqueKey }) => {
+                    const isSelected = parsedTime.minute === minute;
+                    return (
+                      <button
+                        key={uniqueKey}
+                        type="button"
+                        onClick={(e) => handleSelectMinute(minute, e)}
+                        className={cn(
+                          'w-full h-8 shrink-0 text-xs font-mono font-bold rounded-lg flex items-center justify-center transition-all duration-150',
+                          isSelected
+                            ? 'tp-btn-active shadow-md scale-105 z-10'
+                            : 'tp-btn-inactive hover:brightness-95'
+                        )}
+                      >
+                        {padZero(minute)}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           {/* Quick Presets Bar */}
           <div className="pt-1.5 border-t border-slate-200 dark:border-slate-800">
             <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
               Quick Select
             </span>
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className={cn('grid gap-1.5', hoursOnly ? 'grid-cols-2' : 'grid-cols-4')}>
               {COMMON_PRESETS.map((preset) => {
                 const isSelected = internalValue === preset.time;
                 return (
