@@ -88,7 +88,7 @@ export function TaskStageTable({
               Started
             </th>
             {showActions && (
-              <th className="w-[13%] py-3 px-4 font-bold uppercase tracking-wider text-xs text-right">
+              <th className="w-[13%] py-3 px-4 font-bold uppercase tracking-wider text-xs text-center">
                 Actions
               </th>
             )}
@@ -106,7 +106,7 @@ export function TaskStageTable({
                 {/* Checklist Item */}
                 <td className="py-3.5 px-4 align-middle">
                   <div className="min-w-0 space-y-0.5">
-                    <div className="text-sm font-bold text-[#021024] dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-300 transition truncate">
+                    <div className="text-sm font-bold text-[#021024] dark:text-white truncate">
                       {t.title}
                     </div>
                     {t.project && (
@@ -181,8 +181,8 @@ export function TaskStageTable({
 
                 {/* Actions */}
                 {showActions && (
-                <td className="py-3.5 px-4 align-middle text-right whitespace-nowrap">
-                  <div className="inline-flex items-center justify-end gap-1.5">
+                <td className="py-3.5 px-4 align-middle text-center whitespace-nowrap">
+                  <div className="inline-flex items-center justify-center gap-1.5">
                     {canStart && onStart && (
                       <button
                         type="button"

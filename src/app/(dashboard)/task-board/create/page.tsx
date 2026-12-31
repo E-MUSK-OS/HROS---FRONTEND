@@ -171,15 +171,21 @@ function CreateTaskBoardContent() {
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [hasUnsavedChanges, submitting]);
 
+  useEffect(() => {
+    if (!formError) return;
+    const timer = setTimeout(() => setFormError(null), 5000);
+    return () => clearTimeout(timer);
+  }, [formError]);
+
   const filteredItemSuggestions = useMemo(() => {
     const norm = normalizeTitle(newItemText);
-    if (!norm) return [];
+    if (!norm) return existingTitles;
     return existingTitles.filter((t) => t.normalizedTitle.includes(norm));
   }, [existingTitles, newItemText]);
 
   const filteredEditSuggestions = useMemo(() => {
     const norm = normalizeTitle(editingText);
-    if (!norm) return [];
+    if (!norm) return existingTitles;
     return existingTitles.filter((t) => t.normalizedTitle.includes(norm));
   }, [existingTitles, editingText]);
 
@@ -272,6 +278,24 @@ function CreateTaskBoardContent() {
           const dt = new Date(`${dueDate}T${it.dueTime}`);
           if (isNaN(dt.getTime()) || dt.getTime() <= Date.now()) {
             setFormError(`Due time for "${it.text.trim()}" must be in the future.`);
+            return;
+          }
+        }
+      }
+    }
+
+    if (isDueDateFuture) {
+      for (const it of items) {
+        const rawHours = (it.hours || '').trim();
+        if (rawHours) {
+          const validFormat = /^\d+(\.\d{1,2})?$/.test(rawHours);
+          const num = parseFloat(rawHours);
+          const dec = rawHours.includes('.') ? rawHours.split('.')[1].padEnd(2, '0') : '00';
+          const validQuarter = dec === '00' || dec === '25' || dec === '50' || dec === '75';
+          if (!validFormat || !Number.isFinite(num) || num <= 0 || num > 12 || !validQuarter) {
+            const msg = 'Invalid hours. Only whole numbers or .25 (15m), .50 (30m), .75 (45m) decimals are allowed.';
+            setFormError(msg);
+            addToast(msg, 'error');
             return;
           }
         }
@@ -387,13 +411,13 @@ function CreateTaskBoardContent() {
                       <Input
                         value={newItemText}
                         onFocus={() => {
-                          if (newItemText.trim()) setItemDropdownOpen(true);
+                          if (existingTitles.length > 0) setItemDropdownOpen(true);
                         }}
                         onChange={(e) => {
                           const val = e.target.value;
                           setNewItemText(val);
                           setItemActiveIndex(-1);
-                          setItemDropdownOpen(Boolean(val.trim()));
+                          setItemDropdownOpen(existingTitles.length > 0);
                           if (formError) setFormError(null);
                         }}
                         onKeyDown={(e) => {
@@ -516,13 +540,13 @@ function CreateTaskBoardContent() {
                                 <Input
                                   value={editingText}
                                   onFocus={() => {
-                                    if (editingText.trim()) setEditDropdownOpen(true);
+                                    if (existingTitles.length > 0) setEditDropdownOpen(true);
                                   }}
                                   onChange={(e) => {
                                     const val = e.target.value;
                                     setEditingText(val);
                                     setEditActiveIndex(-1);
-                                    setEditDropdownOpen(Boolean(val.trim()));
+                                    setEditDropdownOpen(existingTitles.length > 0);
                                     if (formError) setFormError(null);
                                   }}
                                   onKeyDown={(e) => {
@@ -650,10 +674,11 @@ function CreateTaskBoardContent() {
 
                                 <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                                   {isDueDateToday && (
-                                    <div className="w-[145px]">
+                                    <div className="w-[172px]">
                                       <TimePicker
                                         size="sm"
                                         hoursOnly
+                                        disablePastTimes={isDueDateToday}
                                         placeholder="Due time..."
                                         value={item.dueTime || ''}
                                         onChange={(tVal) =>
@@ -690,6 +715,17 @@ function CreateTaskBoardContent() {
                                             it.localId === item.localId ? { ...it, hours: val } : it
                                           )
                                         );
+                                      }}
+                                      onBlur={(e) => {
+                                        const raw = e.target.value.trim();
+                                        if (!raw) return;
+                                        const validFormat = /^\d+(\.\d{1,2})?$/.test(raw);
+                                        const num = parseFloat(raw);
+                                        const dec = raw.includes('.') ? raw.split('.')[1].padEnd(2, '0') : '00';
+                                        const validQuarter = dec === '00' || dec === '25' || dec === '50' || dec === '75';
+                                        if (!validFormat || !Number.isFinite(num) || num <= 0 || num > 12 || !validQuarter) {
+                                          addToast('Invalid hours. Only whole numbers or .25 (15m), .50 (30m), .75 (45m) decimals are allowed.', 'error');
+                                        }
                                       }}
                                       className="w-28 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)]"
                                     />
@@ -874,7 +910,7 @@ function CreateTaskBoardContent() {
                   </label>
                   <DatePicker
                     size="lg"
-                    menuPlacement="bottom"
+                    menuPlacement="auto"
                     placeholder="Select due date..."
                     min={todayStr}
                     value={dueDate}

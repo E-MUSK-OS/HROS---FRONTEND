@@ -391,6 +391,8 @@ export default function TaskBoardDetailPage() {
   })();
   const isPastDue = new Date(task.dueAt).getTime() <= Date.now();
   const isTaskLocked = effectiveStatus === 'COMPLETED';
+  const allItemsApproved = items.length > 0 && items.every((it: any) => Boolean(it.approvedAt));
+  const isFinalizedLocked = isPastDue && effectiveStatus === 'COMPLETED' && allItemsApproved;
   const statusOptions = isAssigner ? ALL_STATUSES : ASSIGNEE_STATUSES;
   const taskAssignees: any[] = task.assignees?.length ? task.assignees : task.assignee ? [task.assignee] : [];
   const visibleAssignees = isAssigner
@@ -399,7 +401,7 @@ export default function TaskBoardDetailPage() {
 
   return (
     <div className="tb-scope space-y-6 w-full">
-      {isAssigner && (
+      {isAssigner && !isFinalizedLocked && (
         <div className="flex flex-wrap items-center justify-end gap-3">
           <Button
             variant="danger"
@@ -632,7 +634,7 @@ export default function TaskBoardDetailPage() {
               <span className="text-xs text-[var(--text-secondary)]">
                 {visibleItems.filter((i: any) => i.isCompleted).length}/{visibleItems.length} completed
               </span>
-              {isAssigner && (
+              {isAssigner && !isFinalizedLocked && (
                 <Button
                   type="button"
                   variant="primary"
@@ -856,7 +858,7 @@ export default function TaskBoardDetailPage() {
                           </Badge>
                         )}
 
-                        {isAssigner && (
+                        {isAssigner && !isFinalizedLocked && (
                           <>
                             {(item.isCompleted || itemStatus === 'REVIEW' || itemStatus === 'COMPLETED') && (!isTaskLocked || !item.approvedAt) && (
                               <Button
@@ -925,7 +927,7 @@ export default function TaskBoardDetailPage() {
         </div>
 
         {/* Assigner Settings */}
-        {isAssigner && (
+        {isAssigner && !isFinalizedLocked && (
           <div className="space-y-3 pt-4 border-t border-[var(--border)]">
             <h2 className="text-base font-bold text-[var(--text-primary)]">Task Settings (Assigner)</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center">
@@ -958,22 +960,32 @@ export default function TaskBoardDetailPage() {
                   return (
                     <div className="min-w-0">
                       <input
-                        type="number"
-                        min="0.5"
-                        max="12"
-                        step="0.5"
+                        type="text"
+                        inputMode="decimal"
                         placeholder="Hours (optional)"
                         aria-label="Task hours (optional)"
                         value={editTaskHours}
                         onChange={(e) => {
-                          const val = e.target.value;
-                          if (val === '') {
-                            setEditTaskHours('');
-                            return;
+                          let val = e.target.value.replace(/[^0-9.]/g, '');
+                          const parts = val.split('.');
+                          if (parts.length > 2) {
+                            val = `${parts[0]}.${parts.slice(1).join('')}`;
                           }
                           const num = parseFloat(val);
-                          if (!isNaN(num) && num <= 12) {
-                            setEditTaskHours(val);
+                          if (Number.isFinite(num) && num > 12) {
+                            val = '12';
+                          }
+                          setEditTaskHours(val);
+                        }}
+                        onBlur={(e) => {
+                          const raw = e.target.value.trim();
+                          if (!raw) return;
+                          const validFormat = /^\d+(\.\d{1,2})?$/.test(raw);
+                          const num = parseFloat(raw);
+                          const dec = raw.includes('.') ? raw.split('.')[1].padEnd(2, '0') : '00';
+                          const validQuarter = dec === '00' || dec === '25' || dec === '50' || dec === '75';
+                          if (!validFormat || !Number.isFinite(num) || num <= 0 || num > 12 || !validQuarter) {
+                            addToast('Invalid hours. Only whole numbers or .25 (15m), .50 (30m), .75 (45m) decimals are allowed.', 'error');
                           }
                         }}
                         className="w-full h-[42px] px-3.5 text-sm rounded-xl bg-white/85 dark:bg-[#021024]/70 border border-slate-300 dark:border-slate-700/80 text-[#021024] dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 shadow-sm"
@@ -983,7 +995,12 @@ export default function TaskBoardDetailPage() {
                 }
                 return (
                   <div className="min-w-0">
-                    <TimePicker hoursOnly value={editDueTime} onChange={setEditDueTime} />
+                    <TimePicker
+                      hoursOnly
+                      disablePastTimes={!editDueDate || editDueDate <= nowLocalStr}
+                      value={editDueTime}
+                      onChange={setEditDueTime}
+                    />
                   </div>
                 );
               })()}
@@ -1003,15 +1020,23 @@ export default function TaskBoardDetailPage() {
                     const isEditDueFuture = Boolean(editDueDate && editDueDate > nowLocalStr);
                     let allottedMinutesToSave: number | null = null;
                     if (isEditDueFuture && editTaskHours.trim()) {
-                      const parsed = parseFloat(editTaskHours.trim());
-                      if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 12) {
-                        addToast('Task hours must be between 0.5 and 12 hours', 'error');
+                      const raw = editTaskHours.trim();
+                      const validFormat = /^\d+(\.\d{1,2})?$/.test(raw);
+                      const parsed = parseFloat(raw);
+                      const dec = raw.includes('.') ? raw.split('.')[1].padEnd(2, '0') : '00';
+                      const validQuarter = dec === '00' || dec === '25' || dec === '50' || dec === '75';
+                      if (!validFormat || !Number.isFinite(parsed) || parsed <= 0 || parsed > 12 || !validQuarter) {
+                        addToast('Invalid hours. Only whole numbers or .25 (15m), .50 (30m), .75 (45m) decimals are allowed.', 'error');
                         return;
                       }
                       allottedMinutesToSave = Math.min(720, Math.round(parsed * 60));
                     }
                     const timeToSave = !isEditDueFuture ? editDueTime || '23:59' : '23:59';
                     const localDue = new Date(`${editDueDate}T${timeToSave}`);
+                    if (!isEditDueFuture && editDueDate === nowLocalStr && editDueTime && !isNaN(localDue.getTime()) && localDue.getTime() <= Date.now()) {
+                      addToast('Due time must be in the future', 'error');
+                      return;
+                    }
                     runUpdate(
                       {
                         priority: editPriority,
@@ -1040,7 +1065,7 @@ export default function TaskBoardDetailPage() {
             <div className="space-y-2.5">
               {(task.reports || []).map((rep: any) => {
                 const imgs = Array.isArray(rep.attachments) ? rep.attachments : [];
-                const canModifyReport = rep.submitterId === user?.id && task.status !== 'COMPLETED';
+                const canModifyReport = !isFinalizedLocked && rep.submitterId === user?.id && task.status !== 'COMPLETED';
                 const isConfirmingDelete = confirmDeleteReportId === rep.id;
                 return (
                   <div
@@ -1219,6 +1244,36 @@ export default function TaskBoardDetailPage() {
                 new Date(taskDueLocal.getFullYear(), taskDueLocal.getMonth(), taskDueLocal.getDate()).getTime() >
                   new Date(nowLocal.getFullYear(), nowLocal.getMonth(), nowLocal.getDate()).getTime()
             );
+            if (isTaskDueFuture) {
+              for (const it of draftAddItems) {
+                const rawH = (it.hours || '').trim();
+                if (rawH) {
+                  const validFormat = /^\d+(\.\d{1,2})?$/.test(rawH);
+                  const num = parseFloat(rawH);
+                  const dec = rawH.includes('.') ? rawH.split('.')[1].padEnd(2, '0') : '00';
+                  const validQuarter = dec === '00' || dec === '25' || dec === '50' || dec === '75';
+                  if (!validFormat || !Number.isFinite(num) || num <= 0 || num > 12 || !validQuarter) {
+                    addToast('Invalid hours. Only whole numbers or .25 (15m), .50 (30m), .75 (45m) decimals are allowed.', 'error');
+                    return;
+                  }
+                }
+              }
+            }
+            if (isTaskDueFuture) {
+              for (const it of draftAddItems) {
+                const rawH = (it.hours || '').trim();
+                if (rawH) {
+                  const validFormat = /^\d+(\.\d{1,2})?$/.test(rawH);
+                  const num = parseFloat(rawH);
+                  const dec = rawH.includes('.') ? rawH.split('.')[1].padEnd(2, '0') : '00';
+                  const validQuarter = dec === '00' || dec === '25' || dec === '50' || dec === '75';
+                  if (!validFormat || !Number.isFinite(num) || num <= 0 || num > 12 || !validQuarter) {
+                    addToast('Invalid hours. Only whole numbers or .25 (15m), .50 (30m), .75 (45m) decimals are allowed.', 'error');
+                    return;
+                  }
+                }
+              }
+            }
             setBusy(true);
             try {
               const dueDatePrefix = taskDueLocal
@@ -1397,10 +1452,11 @@ export default function TaskBoardDetailPage() {
                                 );
                                 if (dueToday) {
                                   return (
-                                    <div className="w-[140px]">
+                                    <div className="w-[172px]">
                                       <TimePicker
                                         size="sm"
                                         hoursOnly
+                                        disablePastTimes={dueToday}
                                         placeholder="Due time..."
                                         value={it.dueTime || ''}
                                         onChange={(tVal) =>
@@ -1437,6 +1493,17 @@ export default function TaskBoardDetailPage() {
                                             x.localId === it.localId ? { ...x, hours: v } : x
                                           )
                                         );
+                                      }}
+                                      onBlur={(e) => {
+                                        const raw = e.target.value.trim();
+                                        if (!raw) return;
+                                        const validFormat = /^\d+(\.\d{1,2})?$/.test(raw);
+                                        const num = parseFloat(raw);
+                                        const dec = raw.includes('.') ? raw.split('.')[1].padEnd(2, '0') : '00';
+                                        const validQuarter = dec === '00' || dec === '25' || dec === '50' || dec === '75';
+                                        if (!validFormat || !Number.isFinite(num) || num <= 0 || num > 12 || !validQuarter) {
+                                          addToast('Invalid hours. Only whole numbers or .25 (15m), .50 (30m), .75 (45m) decimals are allowed.', 'error');
+                                        }
                                       }}
                                       className="w-28 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)]"
                                     />
@@ -1927,7 +1994,15 @@ export default function TaskBoardDetailPage() {
                 onChange={setReassignDueDate}
                 min={`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`}
               />
-              <TimePicker value={reassignDueTime} onChange={setReassignDueTime} />
+              <TimePicker
+                hoursOnly
+                disablePastTimes={
+                  !reassignDueDate ||
+                  reassignDueDate <= `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`
+                }
+                value={reassignDueTime}
+                onChange={setReassignDueTime}
+              />
             </div>
           </div>
 

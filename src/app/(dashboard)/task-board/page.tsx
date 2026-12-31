@@ -608,21 +608,17 @@ export default function TaskBoardPage() {
 
   useEffect(() => {
     const trimmed = search.trim();
-    if (!trimmed) {
-      setTbItemSuggestions([]);
-      return;
-    }
     let cancelled = false;
     const timer = setTimeout(async () => {
       try {
-        const res = await api.taskBoard.titles(trimmed);
+        const res = await api.taskBoard.titles(trimmed || undefined);
         if (!cancelled && Array.isArray(res)) {
           setTbItemSuggestions(res.map((r: any) => String(r?.title || '').trim()).filter(Boolean));
         }
       } catch {
         if (!cancelled) setTbItemSuggestions([]);
       }
-    }, 120);
+    }, trimmed ? 120 : 0);
     return () => {
       cancelled = true;
       clearTimeout(timer);
@@ -642,7 +638,6 @@ export default function TaskBoardPage() {
 
   const searchSuggestions = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return [];
 
     const userMatches = allWorkspaceUsers
       .filter((u) => (u.fullName || '').toLowerCase().includes(q))
@@ -860,13 +855,13 @@ export default function TaskBoardPage() {
                 placeholder="Search by user name or checklist item..."
                 value={search}
                 onFocus={() => {
-                  if (search.trim()) setSearchDropdownOpen(true);
+                  setSearchDropdownOpen(true);
                 }}
                 onChange={(e) => {
                   const val = e.target.value;
                   setSearch(val);
                   setSearchActiveIndex(-1);
-                  setSearchDropdownOpen(Boolean(val.trim()));
+                  setSearchDropdownOpen(true);
                 }}
                 onKeyDown={(e) => {
                   if (!searchDropdownOpen || searchSuggestions.length === 0) return;
@@ -911,7 +906,7 @@ export default function TaskBoardPage() {
             </Button>
           </form>
 
-          {searchDropdownOpen && search.trim() && searchSuggestions.length > 0 && (
+          {searchDropdownOpen && searchSuggestions.length > 0 && (
             <div
               role="listbox"
               className={cn(
@@ -1240,7 +1235,7 @@ export default function TaskBoardPage() {
           </div>
 
           {/* Mobile Cards View */}
-          <div className="md:hidden divide-y divide-[var(--tb-divider)]">
+          <div className="md:hidden divide-y-2 divide-[#7DA0CA]/70 dark:divide-slate-600/80">
             {paginatedTasks.map((task) => {
               const effectiveStatus = getEffectiveTaskStatus(task, user?.id, isAdmin);
               const dueDate = new Date(task.dueAt);
@@ -1280,7 +1275,7 @@ export default function TaskBoardPage() {
                 <div
                   key={task.id}
                   onClick={() => router.push(`/task-board/${task.id}`)}
-                  className="p-4 space-y-3 cursor-pointer hover:bg-[var(--tb-row-hover)] transition-colors"
+                  className="p-4 space-y-3 cursor-pointer"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5 min-w-0">
@@ -1352,19 +1347,12 @@ export default function TaskBoardPage() {
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1">
-                    {showAssignedByCol ? (
-                      <div className="flex items-center gap-1.5">
-                        <span className="tb-avatar w-6 h-6 rounded-full text-[10px] font-bold inline-flex items-center justify-center">
-                          {getInitials(assignerName)}
-                        </span>
-                        <span className="text-[var(--tb-text-secondary)]">{assignerName}</span>
-                      </div>
-                    ) : showAssignedToCol ? (
+                    {wsRelation.label === 'Assigned by Me' || (!showAssignedByCol && showAssignedToCol) ? (
                       <div
-                        className="flex items-center gap-1"
+                        className="flex items-center gap-1.5 min-w-0"
                         title={taskAssignees.map((a) => a.name).join(', ')}
                       >
-                        <div className="flex -space-x-1.5">
+                        <div className="flex -space-x-1.5 shrink-0">
                           {taskAssignees.slice(0, 2).map((a) => (
                             <span
                               key={a.id}
@@ -1374,11 +1362,20 @@ export default function TaskBoardPage() {
                             </span>
                           ))}
                         </div>
-                        {taskAssignees.length > 2 && (
-                          <span className="text-[10px] font-bold text-[var(--tb-text-secondary)]">
-                            +{taskAssignees.length - 2}
-                          </span>
-                        )}
+                        <span className="text-[var(--tb-text-secondary)] truncate">
+                          {taskAssignees.length > 0
+                            ? taskAssignees.length === 1
+                              ? taskAssignees[0].name
+                              : `${taskAssignees[0].name} +${taskAssignees.length - 1}`
+                            : 'Unassigned'}
+                        </span>
+                      </div>
+                    ) : showAssignedByCol ? (
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="tb-avatar w-6 h-6 rounded-full text-[10px] font-bold inline-flex items-center justify-center shrink-0">
+                          {getInitials(assignerName)}
+                        </span>
+                        <span className="text-[var(--tb-text-secondary)] truncate">{assignerName}</span>
                       </div>
                     ) : (
                       <span />

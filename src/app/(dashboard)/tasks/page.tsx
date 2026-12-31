@@ -297,24 +297,20 @@ export default function TasksPage() {
     loadReferenceData();
   }, []);
 
-  // Fetch workspace checklist/title suggestions when typing in search bar
+  // Fetch workspace checklist/title suggestions for search bar
   useEffect(() => {
     const trimmed = search.trim();
-    if (!trimmed) {
-      setTbItemSuggestions([]);
-      return;
-    }
     let cancelled = false;
     const timer = setTimeout(async () => {
       try {
-        const res = await api.taskBoard.titles(trimmed);
+        const res = await api.taskBoard.titles(trimmed || undefined);
         if (!cancelled && Array.isArray(res)) {
           setTbItemSuggestions(res.map((r: any) => String(r?.title || '').trim()).filter(Boolean));
         }
       } catch {
         if (!cancelled) setTbItemSuggestions([]);
       }
-    }, 120);
+    }, trimmed ? 120 : 0);
     return () => {
       cancelled = true;
       clearTimeout(timer);
@@ -335,7 +331,6 @@ export default function TasksPage() {
 
   const searchSuggestions = React.useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return [];
 
     const userMatches = allWorkspaceUsers
       .filter((u) => (u.fullName || '').toLowerCase().includes(q))
@@ -630,7 +625,7 @@ export default function TasksPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-w-0">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -653,13 +648,13 @@ export default function TasksPage() {
                 placeholder="Search by user name or checklist item..."
                 value={search}
                 onFocus={() => {
-                  if (search.trim()) setSearchDropdownOpen(true);
+                  setSearchDropdownOpen(true);
                 }}
                 onChange={(e) => {
                   const val = e.target.value;
                   setSearch(val);
                   setSearchActiveIndex(-1);
-                  setSearchDropdownOpen(Boolean(val.trim()));
+                  setSearchDropdownOpen(true);
                   if (val === '') {
                     fetchTasks(false, '');
                   }
@@ -707,7 +702,7 @@ export default function TasksPage() {
             </Button>
           </form>
 
-          {searchDropdownOpen && search.trim() && searchSuggestions.length > 0 && (
+          {searchDropdownOpen && searchSuggestions.length > 0 && (
             <div
               role="listbox"
               className={cn(

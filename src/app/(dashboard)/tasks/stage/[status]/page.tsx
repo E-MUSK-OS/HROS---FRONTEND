@@ -233,24 +233,20 @@ export default function StageTasksPage() {
     loadReferenceData();
   }, []);
 
-  // Fetch workspace checklist/title suggestions when typing in search bar
+  // Fetch workspace checklist/title suggestions for search bar
   useEffect(() => {
     const trimmed = search.trim();
-    if (!trimmed) {
-      setTbItemSuggestions([]);
-      return;
-    }
     let cancelled = false;
     const timer = setTimeout(async () => {
       try {
-        const res = await api.taskBoard.titles(trimmed);
+        const res = await api.taskBoard.titles(trimmed || undefined);
         if (!cancelled && Array.isArray(res)) {
           setTbItemSuggestions(res.map((r: any) => String(r?.title || '').trim()).filter(Boolean));
         }
       } catch {
         if (!cancelled) setTbItemSuggestions([]);
       }
-    }, 120);
+    }, trimmed ? 120 : 0);
     return () => {
       cancelled = true;
       clearTimeout(timer);
@@ -271,7 +267,6 @@ export default function StageTasksPage() {
 
   const searchSuggestions = React.useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return [];
 
     const userMatches = allWorkspaceUsers
       .filter((u) => (u.fullName || '').toLowerCase().includes(q))
@@ -484,13 +479,13 @@ export default function StageTasksPage() {
                 placeholder={`Search ${stageMeta.label.toLowerCase()} by user or checklist item...`}
                 value={search}
                 onFocus={() => {
-                  if (search.trim()) setSearchDropdownOpen(true);
+                  setSearchDropdownOpen(true);
                 }}
                 onChange={(e) => {
                   const val = e.target.value;
                   setSearch(val);
                   setSearchActiveIndex(-1);
-                  setSearchDropdownOpen(Boolean(val.trim()));
+                  setSearchDropdownOpen(true);
                   if (val === '') {
                     fetchStageTasks(false, '');
                   }
@@ -538,7 +533,7 @@ export default function StageTasksPage() {
             </Button>
           </form>
 
-          {searchDropdownOpen && search.trim() && searchSuggestions.length > 0 && (
+          {searchDropdownOpen && searchSuggestions.length > 0 && (
             <div
               role="listbox"
               className={cn(
@@ -634,8 +629,8 @@ export default function StageTasksPage() {
         </div>
       </div>
 
-      {/* Scrollable 3x2 Grid */}
-      <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 sm:p-5">
+      {/* Stage Tasks Table */}
+      <div className="min-w-0 bg-slate-900/60 border border-slate-800 rounded-2xl p-4 sm:p-5">
         <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
             {stageMeta.label}

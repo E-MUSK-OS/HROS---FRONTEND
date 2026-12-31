@@ -206,7 +206,7 @@ export function AssigneeWorkloadPicker({
         type="button"
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          'px-2.5 py-1.5 rounded-lg border text-xs flex items-center justify-between gap-1.5 min-w-[165px] max-w-full sm:max-w-[230px] bg-[var(--input-bg)] transition-colors',
+          'px-2.5 py-1.5 rounded-lg border text-xs flex items-center justify-between gap-1.5 w-full sm:w-[215px] shrink-0 bg-[var(--input-bg)] transition-colors',
           hasError
             ? 'border-rose-500 text-rose-600 dark:text-rose-400'
             : 'border-[var(--input-border)] hover:border-[var(--input-border-hover)] text-[var(--text-primary)]',

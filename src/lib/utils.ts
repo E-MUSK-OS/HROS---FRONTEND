@@ -35,6 +35,13 @@ export function hasExplicitDueTime(date: string | Date | null | undefined): bool
   if (!date) return false;
   const d = new Date(date);
   if (isNaN(d.getTime())) return false;
+  const istTime = d.toLocaleTimeString('en-GB', {
+    timeZone: IST,
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  if (istTime === '23:59') return false;
   return (
     d.getUTCHours() !== 0 ||
     d.getUTCMinutes() !== 0 ||

@@ -830,17 +830,17 @@ export default function UserReportDetailPage() {
                         <StatusBadge status={task.status} />
                         <PriorityBadge priority={task.priority} />
                         {timeliness === 'BEFORE_DUE' && (
-                          <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                          <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/20 dark:text-white border border-emerald-500/25 dark:border-emerald-400/40">
                             Before Due
                           </span>
                         )}
                         {timeliness === 'ON_TIME' && (
-                          <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                          <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-500/10 text-blue-700 dark:bg-blue-500/20 dark:text-white border border-blue-500/25 dark:border-blue-400/40">
                             On Time
                           </span>
                         )}
                         {timeliness === 'OVERDUE' && (
-                          <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+                          <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/10 text-rose-700 dark:bg-rose-500/20 dark:text-white border border-rose-500/25 dark:border-rose-400/40">
                             Overdue
                           </span>
                         )}
@@ -848,8 +848,8 @@ export default function UserReportDetailPage() {
                           <span
                             className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
                               task.creator.isSupervisor
-                                ? 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30'
-                                : 'bg-brand-500/10 text-brand-700 border-brand-500/25 dark:bg-brand-500/15 dark:text-brand-300 dark:border-brand-500/30'
+                                ? 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-500/20 dark:text-white dark:border-amber-400/40'
+                                : 'bg-brand-500/10 text-brand-700 border-brand-500/25 dark:bg-blue-500/20 dark:text-white dark:border-blue-400/40'
                             }`}
                           >
                             Assigned by {task.creator.isSupervisor ? `Supervisor (${task.creator.fullName})` : task.creator.fullName}
@@ -1027,7 +1027,7 @@ export default function UserReportDetailPage() {
                                     {rep.title}
                                   </span>
                                   {rep.submitter?.fullName && (
-                                    <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-brand-500/15 text-brand-300 border border-brand-500/30">
+                                    <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-brand-500/15 text-brand-700 dark:bg-blue-500/20 dark:text-white border border-brand-500/30 dark:border-blue-400/40">
                                       By {rep.submitter.fullName}
                                       {rep.submitter.userCode ? ` (${rep.submitter.userCode})` : ''}
                                     </span>

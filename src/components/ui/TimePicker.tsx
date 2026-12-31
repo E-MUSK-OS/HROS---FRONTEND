@@ -28,6 +28,7 @@ export interface TimePickerProps {
   size?: 'sm' | 'md' | 'lg';
   menuPlacement?: 'auto' | 'top';
   hoursOnly?: boolean;
+  disablePastTimes?: boolean;
 }
 
 function padZero(num: number): string {
@@ -105,6 +106,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
   size = 'md',
   menuPlacement = 'auto',
   hoursOnly = false,
+  disablePastTimes = false,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -137,6 +139,36 @@ export const TimePicker: React.FC<TimePickerProps> = ({
     }
   }, [value]);
 
+  const minHour24 = disablePastTimes ? Math.min(24, new Date().getHours() + 1) : -1;
+
+  const isHourDisabled = useCallback(
+    (h12: number, period: 'AM' | 'PM') => {
+      if (!disablePastTimes) return false;
+      let h24 = h12 % 12;
+      if (period === 'PM') h24 += 12;
+      return h24 < minHour24;
+    },
+    [disablePastTimes, minHour24]
+  );
+
+  const isPeriodDisabled = useCallback(
+    (period: 'AM' | 'PM') => {
+      if (!disablePastTimes) return false;
+      if (period === 'AM') return minHour24 >= 12;
+      return minHour24 >= 24;
+    },
+    [disablePastTimes, minHour24]
+  );
+
+  const isPresetDisabled = useCallback(
+    (timeStr: string) => {
+      if (!disablePastTimes) return false;
+      const h24 = parseInt(timeStr.split(':')[0], 10);
+      return !isNaN(h24) && h24 < minHour24;
+    },
+    [disablePastTimes, minHour24]
+  );
+
   // Parsed hour12, minute, period
   const parsedTime = useMemo(() => {
     if (internalValue && internalValue.includes(':')) {
@@ -149,8 +181,13 @@ export const TimePicker: React.FC<TimePickerProps> = ({
         return { hour12, minute: hoursOnly ? 0 : m, period };
       }
     }
+    if (disablePastTimes && minHour24 > 9) {
+      const period: 'AM' | 'PM' = minHour24 >= 12 ? 'PM' : 'AM';
+      const hour12 = minHour24 % 12 === 0 ? 12 : minHour24 % 12;
+      return { hour12, minute: 0, period };
+    }
     return { hour12: 9, minute: 0, period: 'AM' as const };
-  }, [internalValue, hoursOnly]);
+  }, [internalValue, hoursOnly, disablePastTimes, minHour24]);
 
   // Center the selected hour and minute in the middle cycle (h-36 is 144px, center offset: (144-36)/2 = 54px)
   const centerSelectedTime = useCallback(
@@ -338,6 +375,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
   };
 
   const handleSelectHour = (h: number, e?: React.MouseEvent<HTMLButtonElement>) => {
+    if (isHourDisabled(h, parsedTime.period)) return;
     updateTime(h, parsedTime.minute, parsedTime.period);
     if (e?.currentTarget) {
       e.currentTarget.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -352,7 +390,12 @@ export const TimePicker: React.FC<TimePickerProps> = ({
   };
 
   const handleTogglePeriod = (period: 'AM' | 'PM') => {
-    updateTime(parsedTime.hour12, parsedTime.minute, period);
+    if (isPeriodDisabled(period)) return;
+    let nextHour12 = parsedTime.hour12;
+    if (isHourDisabled(nextHour12, period) && minHour24 >= 0) {
+      nextHour12 = minHour24 % 12 === 0 ? 12 : minHour24 % 12;
+    }
+    updateTime(nextHour12, parsedTime.minute, period);
   };
 
   const handleClear = (e: React.MouseEvent) => {
@@ -363,7 +406,9 @@ export const TimePicker: React.FC<TimePickerProps> = ({
 
   const handleSetNow = () => {
     const now = new Date();
-    const h24 = now.getHours();
+    const rawH24 = now.getHours();
+    const h24 = disablePastTimes ? Math.min(23, rawH24 + 1) : rawH24;
+    if (disablePastTimes && rawH24 >= 23) return;
     const m = hoursOnly ? 0 : now.getMinutes();
     const time24 = `${padZero(h24)}:${padZero(m)}`;
     setInternalValue(time24);
@@ -412,7 +457,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
         }
 
         typeBufferRef.current.digits = nextDigits;
-        if (num >= 1 && num <= 12) {
+        if (num >= 1 && num <= 12 && !isHourDisabled(num, parsedTime.period)) {
           const time24 = to24HourString(num, 0, parsedTime.period);
           setInternalValue(time24);
           onChange?.(time24);
@@ -566,24 +611,30 @@ export const TimePicker: React.FC<TimePickerProps> = ({
             <div className="tp-toggle-container flex p-0.5 rounded-xl border">
               <button
                 type="button"
+                disabled={isPeriodDisabled('AM')}
                 onClick={() => handleTogglePeriod('AM')}
                 className={cn(
-                  'px-3 py-0.5 text-xs font-bold rounded-lg transition-all duration-150 cursor-pointer',
-                  parsedTime.period === 'AM'
-                    ? 'tp-btn-active bg-brand-600 shadow-md'
-                    : 'tp-btn-inactive'
+                  'px-3 py-0.5 text-xs font-bold rounded-lg transition-all duration-150',
+                  isPeriodDisabled('AM')
+                    ? 'tp-btn-inactive opacity-35 cursor-not-allowed'
+                    : parsedTime.period === 'AM'
+                    ? 'tp-btn-active bg-brand-600 shadow-md cursor-pointer'
+                    : 'tp-btn-inactive cursor-pointer'
                 )}
               >
                 AM
               </button>
               <button
                 type="button"
+                disabled={isPeriodDisabled('PM')}
                 onClick={() => handleTogglePeriod('PM')}
                 className={cn(
-                  'px-3 py-0.5 text-xs font-bold rounded-lg transition-all duration-150 cursor-pointer',
-                  parsedTime.period === 'PM'
-                    ? 'tp-btn-active bg-brand-600 shadow-md'
-                    : 'tp-btn-inactive'
+                  'px-3 py-0.5 text-xs font-bold rounded-lg transition-all duration-150',
+                  isPeriodDisabled('PM')
+                    ? 'tp-btn-inactive opacity-35 cursor-not-allowed'
+                    : parsedTime.period === 'PM'
+                    ? 'tp-btn-active bg-brand-600 shadow-md cursor-pointer'
+                    : 'tp-btn-inactive cursor-pointer'
                 )}
               >
                 PM
@@ -600,16 +651,20 @@ export const TimePicker: React.FC<TimePickerProps> = ({
               <div className="grid grid-cols-4 gap-1.5">
                 {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((hour) => {
                   const isSelected = parsedTime.hour12 === hour;
+                  const hourDisabled = isHourDisabled(hour, parsedTime.period);
                   return (
                     <button
                       key={hour}
                       type="button"
+                      disabled={hourDisabled}
                       onClick={() => handleSelectHour(hour)}
                       className={cn(
-                        'h-8 text-xs font-mono font-bold rounded-lg flex items-center justify-center transition-all duration-150 cursor-pointer',
-                        isSelected
-                          ? 'tp-btn-active shadow-md'
-                          : 'tp-btn-inactive hover:brightness-95'
+                        'h-8 text-xs font-mono font-bold rounded-lg flex items-center justify-center transition-all duration-150',
+                        hourDisabled
+                          ? 'tp-btn-inactive opacity-35 cursor-not-allowed'
+                          : isSelected
+                          ? 'tp-btn-active shadow-md cursor-pointer'
+                          : 'tp-btn-inactive hover:brightness-95 cursor-pointer'
                       )}
                     >
                       {padZero(hour)}
@@ -633,14 +688,18 @@ export const TimePicker: React.FC<TimePickerProps> = ({
                 >
                   {REPEATED_HOURS.map(({ hour, uniqueKey }) => {
                     const isSelected = parsedTime.hour12 === hour;
+                    const hourDisabled = isHourDisabled(hour, parsedTime.period);
                     return (
                       <button
                         key={uniqueKey}
                         type="button"
+                        disabled={hourDisabled}
                         onClick={(e) => handleSelectHour(hour, e)}
                         className={cn(
                           'w-full h-8 shrink-0 text-xs font-mono font-bold rounded-lg flex items-center justify-center transition-all duration-150',
-                          isSelected
+                          hourDisabled
+                            ? 'tp-btn-inactive opacity-35 cursor-not-allowed'
+                            : isSelected
                             ? 'tp-btn-active shadow-md scale-105 z-10'
                             : 'tp-btn-inactive hover:brightness-95'
                         )}
@@ -693,16 +752,20 @@ export const TimePicker: React.FC<TimePickerProps> = ({
             <div className={cn('grid gap-1.5', hoursOnly ? 'grid-cols-2' : 'grid-cols-4')}>
               {COMMON_PRESETS.map((preset) => {
                 const isSelected = internalValue === preset.time;
+                const presetDisabled = isPresetDisabled(preset.time);
                 return (
                   <button
                     key={preset.time}
                     type="button"
+                    disabled={presetDisabled}
                     onClick={() => handleApplyPreset(preset.time)}
                     className={cn(
                       'py-1 px-1 text-[10px] font-mono font-bold rounded-lg transition-all text-center',
-                      isSelected
-                        ? 'tp-btn-active shadow-sm'
-                        : 'tp-btn-inactive hover:brightness-95'
+                      presetDisabled
+                        ? 'tp-btn-inactive opacity-35 cursor-not-allowed'
+                        : isSelected
+                        ? 'tp-btn-active shadow-sm cursor-pointer'
+                        : 'tp-btn-inactive hover:brightness-95 cursor-pointer'
                     )}
                   >
                     {preset.label}
