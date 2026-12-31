@@ -880,6 +880,24 @@ export default function UserReportDetailPage() {
                             Completed: {formatDateTime(task.completedAt || task.updatedAt)}
                           </span>
                         )}
+                        {Number(task.durationSeconds) > 0 && (() => {
+                          const totalSecs = Math.floor(Number(task.durationSeconds));
+                          const hrs = Math.floor(totalSecs / 3600);
+                          const mins = Math.floor((totalSecs % 3600) / 60);
+                          const secs = totalSecs % 60;
+                          const label =
+                            hrs > 0
+                              ? `${hrs}h ${mins}m`
+                              : mins > 0
+                              ? `${mins}m ${secs}s`
+                              : `${secs}s`;
+                          return (
+                            <span className="inline-flex items-center gap-1 text-sky-600 dark:text-sky-400 font-semibold">
+                              <Clock className="w-3 h-3" />
+                              Duration: {label}
+                            </span>
+                          );
+                        })()}
                       </div>
                     </div>
                   </div>

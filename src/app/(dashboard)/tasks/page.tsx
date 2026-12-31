@@ -994,19 +994,6 @@ export default function TasksPage() {
                                 <Play className="w-3 h-3 fill-emerald-300" /> Start
                               </button>
                             )}
-                            {canUndoStart && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleUndoStart(task.id);
-                                }}
-                                className="px-2 py-1 rounded bg-amber-950/60 text-amber-300 hover:bg-amber-900/60 border border-amber-800/60 text-[11px] font-semibold transition flex items-center gap-1 whitespace-nowrap shrink-0"
-                                title="Undo Start - Reset to To Do"
-                              >
-                                <RotateCcw className="w-3 h-3" /> Undo Start
-                              </button>
-                            )}
                             {canFwd && (
                               <button
                                 type="button"

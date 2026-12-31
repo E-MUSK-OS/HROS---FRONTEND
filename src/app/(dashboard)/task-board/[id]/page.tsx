@@ -482,12 +482,29 @@ export default function TaskBoardDetailPage() {
                 </strong>
               </span>
             </div>
-            {isAssigner && userTimers.some((tm) => Number(tm.allottedMinutes) > 0) && (
+            {isAssigner && userTimers.some((tm) => Number(tm.allottedMinutes) > 0 || tm.isRunning || Number(tm.elapsedSeconds) > 0 || tm.startedAt) && (
               <div className="flex flex-wrap items-center gap-2 pt-1.5">
                 {userTimers
-                  .filter((tm) => Number(tm.allottedMinutes) > 0)
+                  .filter((tm) => Number(tm.allottedMinutes) > 0 || tm.isRunning || Number(tm.elapsedSeconds) > 0 || tm.startedAt)
                   .map((tm) => {
                     const elapsed = getLiveElapsedSeconds(tm, nowTick, timerSyncedAtMs);
+                    const hasAllotted = Number(tm.allottedMinutes) > 0;
+                    if (!hasAllotted) {
+                      const takenStr = tm.isRunning
+                        ? formatTimerHHMMSS(elapsed)
+                        : formatHoursMinutes(Math.floor(elapsed / 60)) || formatTimerHHMMSS(elapsed);
+                      return (
+                        <span
+                          key={tm.userId}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium tabular-nums border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--text-secondary)]"
+                        >
+                          <Clock className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            {tm.userName}: {takenStr}{tm.isRunning ? ' - Running' : tm.allDone ? ' - Recorded' : ''}
+                          </span>
+                        </span>
+                      );
+                    }
                     const allottedSecs = Number(tm.allottedMinutes) * 60;
                     const remaining = allottedSecs - elapsed;
                     const takenStr = tm.isRunning
@@ -528,9 +545,22 @@ export default function TaskBoardDetailPage() {
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               {(() => {
                 const myTimer = userTimers.find((tm) => tm.userId === user?.id);
-                if (!isAssignee || !myTimer || Number(myTimer.allottedMinutes) <= 0) return null;
+                if (!isAssignee || !myTimer) return null;
                 const elapsed = getLiveElapsedSeconds(myTimer, nowTick, timerSyncedAtMs);
-                const allottedSecs = Number(myTimer.allottedMinutes) * 60;
+                const allottedMins = Number(myTimer.allottedMinutes);
+                if (allottedMins <= 0) {
+                  if (!myTimer.isRunning && elapsed <= 0 && !myTimer.startedAt) return null;
+                  return (
+                    <span
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold tabular-nums border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--text-secondary)]"
+                      title="Recorded task duration"
+                    >
+                      <Clock className="w-3.5 h-3.5 shrink-0" />
+                      <span>Duration: {formatTimerHHMMSS(elapsed)}</span>
+                    </span>
+                  );
+                }
+                const allottedSecs = allottedMins * 60;
                 const remaining = allottedSecs - elapsed;
                 return (
                   <span

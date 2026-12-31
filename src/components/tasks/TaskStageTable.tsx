@@ -38,12 +38,6 @@ export function TaskStageTable({
     );
     const canStart =
       !isAdmin && currentUserId === t.assigneeId && t.status === 'TODO' && !t.startedAt;
-    const canUndoStart =
-      !isAdmin &&
-      currentUserId === t.assigneeId &&
-      (t.status === 'IN_PROGRESS' || Boolean(t.startedAt)) &&
-      t.status !== 'COMPLETED' &&
-      t.status !== 'CANCELLED';
     const canFwd =
       (isAdmin || currentUserId === t.assigneeId) &&
       t.status === 'TODO' &&
@@ -51,11 +45,10 @@ export function TaskStageTable({
     const canDelete = isCreator && t.status !== 'COMPLETED' && Boolean(onDelete);
     const hasActions = Boolean(
       (canStart && onStart) ||
-      (canUndoStart && onUndoStart) ||
       (canFwd && onForward) ||
       (canDelete && onDelete)
     );
-    return { t, fwdHistory, isFwded, canStart, canUndoStart, canFwd, canDelete, hasActions };
+    return { t, fwdHistory, isFwded, canStart, canFwd, canDelete, hasActions };
   });
 
   const showActions = rowMeta.some((r) => r.hasActions);
@@ -95,7 +88,7 @@ export function TaskStageTable({
           </tr>
         </thead>
         <tbody className="divide-y divide-[#7DA0CA]/25 dark:divide-slate-800/70">
-          {rowMeta.map(({ t, fwdHistory, isFwded, canStart, canUndoStart, canFwd, canDelete }) => {
+          {rowMeta.map(({ t, fwdHistory, isFwded, canStart, canFwd, canDelete }) => {
 
             return (
               <tr
@@ -193,19 +186,6 @@ export function TaskStageTable({
                         className="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-300 hover:bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800 dark:hover:bg-emerald-900 text-xs font-bold transition inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Play className="w-3 h-3 fill-current" /> Start
-                      </button>
-                    )}
-                    {canUndoStart && onUndoStart && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onUndoStart(t.id);
-                        }}
-                        className="px-2.5 py-1 rounded-md bg-amber-50 text-amber-700 border border-amber-300 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300 dark:hover:bg-amber-900/60 dark:border-amber-800/60 text-xs font-semibold transition inline-flex items-center gap-1 cursor-pointer"
-                        title="Undo Start - Reset to To Do"
-                      >
-                        <RotateCcw className="w-3 h-3" /> Undo Start
                       </button>
                     )}
                     {canFwd && onForward && (
