@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, Check, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useLockBackgroundScroll } from '@/hooks/useLockBackgroundScroll';
 
 export interface SelectOption {
   label: string;
@@ -214,11 +215,6 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         return;
       }
       updatePosition();
-      const prevBodyOverflow = document.body.style.overflow;
-      const mainEl = document.querySelector('main') as HTMLElement | null;
-      const prevMainOverflowY = mainEl ? mainEl.style.overflowY : '';
-      document.body.style.overflow = 'hidden';
-      if (mainEl) mainEl.style.overflowY = 'hidden';
 
       const handleScrollOrResize = (e: Event) => {
         if (listboxRef.current && e.target instanceof Node && listboxRef.current.contains(e.target)) {
@@ -230,12 +226,12 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       window.addEventListener('resize', handleScrollOrResize);
       window.addEventListener('scroll', handleScrollOrResize, { capture: true, passive: true });
       return () => {
-        document.body.style.overflow = prevBodyOverflow;
-        if (mainEl) mainEl.style.overflowY = prevMainOverflowY;
         window.removeEventListener('resize', handleScrollOrResize);
         window.removeEventListener('scroll', handleScrollOrResize, { capture: true });
       };
     }, [isOpen, updatePosition]);
+
+    useLockBackgroundScroll(isOpen, triggerRef, listboxRef);
 
     // Close on outside click
     useEffect(() => {

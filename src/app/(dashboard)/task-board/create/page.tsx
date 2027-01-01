@@ -11,6 +11,7 @@ import { BackButton } from '@/components/ui/BackButton';
 import { Input, Select, Textarea } from '@/components/ui/Input';
 import { DatePicker } from '@/components/ui/DatePicker';
 import { TimePicker } from '@/components/ui/TimePicker';
+import { DurationPicker } from '@/components/ui/DurationPicker';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
 import { cn } from '@/lib/utils';
@@ -45,6 +46,12 @@ function normalizeTitle(raw: string): string {
   return raw.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
+function formatMinutesToHoursInput(mins?: number | null): string {
+  if (!mins || mins <= 0) return '';
+  const hours = mins / 60;
+  return Number.isInteger(hours) ? String(hours) : String(Number(hours.toFixed(2)));
+}
+
 function CreateTaskBoardContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -56,7 +63,7 @@ function CreateTaskBoardContent() {
   const [expandedWorkloadUserId, setExpandedWorkloadUserId] = useState<string | null>(null);
 
   const [existingTitles, setExistingTitles] = useState<
-    Array<{ id: string; title: string; normalizedTitle: string }>
+    Array<{ id: string; title: string; normalizedTitle: string; defaultAllottedMinutes?: number | null }>
   >([]);
   const [assignees, setAssignees] = useState<WorkloadMember[]>([]);
   const [projects, setProjects] = useState<Array<{ id: string; name: string }>>([]);
@@ -72,9 +79,11 @@ function CreateTaskBoardContent() {
   const [itemDropdownOpen, setItemDropdownOpen] = useState(false);
   const [itemActiveIndex, setItemActiveIndex] = useState(-1);
   const addItemContainerRef = useRef<HTMLDivElement>(null);
+  const addItemInputRef = useRef<HTMLInputElement>(null);
   const [editDropdownOpen, setEditDropdownOpen] = useState(false);
   const [editActiveIndex, setEditActiveIndex] = useState(-1);
   const editItemContainerRef = useRef<HTMLDivElement>(null);
+  const editItemInputRef = useRef<HTMLInputElement>(null);
   const [openRemarkId, setOpenRemarkId] = useState<string | null>(null);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [editingText, setEditingText] = useState('');
@@ -199,10 +208,16 @@ function CreateTaskBoardContent() {
     }
     const exact = existingTitles.find((t) => t.normalizedTitle === norm);
     const finalText = exact ? exact.title : trimmed;
+    const defaultHours = formatMinutesToHoursInput(exact?.defaultAllottedMinutes);
     const localId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    setItems((prev) => [...prev, { localId, text: finalText, remark: '', assigneeId: '' }]);
+    setItems((prev) => [
+      ...prev,
+      { localId, text: finalText, remark: '', assigneeId: '', ...(defaultHours ? { hours: defaultHours } : {}) },
+    ]);
     setNewItemText('');
-    setItemDropdownOpen(false);
+    setItemDropdownOpen(
+      document.activeElement === addItemInputRef.current && existingTitles.length > 0
+    );
     setItemActiveIndex(-1);
     setFormError(null);
   };
@@ -217,9 +232,17 @@ function CreateTaskBoardContent() {
     }
     const exact = existingTitles.find((t) => t.normalizedTitle === norm);
     const finalText = exact ? exact.title : trimmed;
+    const defaultHours = formatMinutesToHoursInput(exact?.defaultAllottedMinutes);
     setItems((prev) =>
       prev.map((it) =>
-        it.localId === localId ? { ...it, text: finalText, remark: editingRemark.trim() } : it
+        it.localId === localId
+          ? {
+              ...it,
+              text: finalText,
+              remark: editingRemark.trim(),
+              hours: it.hours || defaultHours || '',
+            }
+          : it
       )
     );
     setEditingItemId(null);
@@ -252,6 +275,7 @@ function CreateTaskBoardContent() {
   }, []);
   const isDueDateToday = Boolean(dueDate && dueDate === todayStr);
   const isDueDateFuture = Boolean(dueDate && dueDate > todayStr);
+  const canSetItemHours = priority !== 'URGENT';
 
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -284,7 +308,7 @@ function CreateTaskBoardContent() {
       }
     }
 
-    if (isDueDateFuture) {
+    if (canSetItemHours) {
       for (const it of items) {
         const rawHours = (it.hours || '').trim();
         if (rawHours) {
@@ -312,11 +336,11 @@ function CreateTaskBoardContent() {
     try {
       await Promise.all(
         items.map((it) => {
-          const itemTime = isDueDateToday && it.dueTime ? it.dueTime : '23:59';
+          const itemTime = priority === 'URGENT' && it.dueTime ? it.dueTime : '23:59';
           const itemDue = new Date(`${dueDate}T${itemTime}`);
           const parsedHours = parseFloat((it.hours || '').trim());
           const allottedMinutes =
-            isDueDateFuture && Number.isFinite(parsedHours) && parsedHours > 0
+            canSetItemHours && Number.isFinite(parsedHours) && parsedHours > 0
               ? Math.min(720, Math.round(parsedHours * 60))
               : undefined;
 
@@ -409,8 +433,12 @@ function CreateTaskBoardContent() {
                   <div className="flex gap-2">
                     <div className="flex-1 min-w-0">
                       <Input
+                        ref={addItemInputRef}
                         value={newItemText}
                         onFocus={() => {
+                          if (existingTitles.length > 0) setItemDropdownOpen(true);
+                        }}
+                        onClick={() => {
                           if (existingTitles.length > 0) setItemDropdownOpen(true);
                         }}
                         onChange={(e) => {
@@ -489,10 +517,12 @@ function CreateTaskBoardContent() {
                             role="option"
                             aria-selected={isSelected || isHighlighted}
                             onMouseEnter={() => setItemActiveIndex(sIdx)}
+                            onMouseDown={(e) => e.preventDefault()}
                             onClick={() => {
                               setNewItemText(s.title);
                               setItemDropdownOpen(false);
                               setItemActiveIndex(-1);
+                              addItemInputRef.current?.focus();
                             }}
                             className={cn(
                               'w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-[var(--text-primary)] hover:bg-[#EAF4FC] dark:hover:bg-[#12315A] flex items-center justify-between gap-2 transition-colors cursor-pointer',
@@ -538,8 +568,12 @@ function CreateTaskBoardContent() {
                             <div ref={editItemContainerRef} className="space-y-2">
                               <div className="space-y-1.5">
                                 <Input
+                                  ref={editItemInputRef}
                                   value={editingText}
                                   onFocus={() => {
+                                    if (existingTitles.length > 0) setEditDropdownOpen(true);
+                                  }}
+                                  onClick={() => {
                                     if (existingTitles.length > 0) setEditDropdownOpen(true);
                                   }}
                                   onChange={(e) => {
@@ -607,10 +641,12 @@ function CreateTaskBoardContent() {
                                           role="option"
                                           aria-selected={isSelected || isHighlighted}
                                           onMouseEnter={() => setEditActiveIndex(sIdx)}
+                                          onMouseDown={(e) => e.preventDefault()}
                                           onClick={() => {
                                             setEditingText(s.title);
                                             setEditDropdownOpen(false);
                                             setEditActiveIndex(-1);
+                                            editItemInputRef.current?.focus();
                                           }}
                                           className={cn(
                                             'w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-[var(--text-primary)] hover:bg-[#EAF4FC] dark:hover:bg-[#12315A] flex items-center justify-between gap-2 transition-colors cursor-pointer',
@@ -673,12 +709,12 @@ function CreateTaskBoardContent() {
                                 </div>
 
                                 <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                                  {isDueDateToday && (
+                                  {priority === 'URGENT' && (
                                     <div className="w-[172px]">
                                       <TimePicker
                                         size="sm"
                                         hoursOnly
-                                        disablePastTimes={isDueDateToday}
+                                        disablePastTimes={!dueDate || isDueDateToday}
                                         placeholder="Due time..."
                                         value={item.dueTime || ''}
                                         onChange={(tVal) =>
@@ -693,41 +729,25 @@ function CreateTaskBoardContent() {
                                       />
                                     </div>
                                   )}
-                                  {isDueDateFuture && (
-                                    <input
-                                      type="text"
-                                      inputMode="decimal"
+                                  {canSetItemHours && (
+                                    <DurationPicker
+                                      size="sm"
+                                      className="w-[165px]"
                                       placeholder="Hours (optional)"
-                                      aria-label="Task hours (optional)"
                                       value={item.hours || ''}
-                                      onChange={(e) => {
-                                        let val = e.target.value.replace(/[^0-9.]/g, '');
-                                        const parts = val.split('.');
-                                        if (parts.length > 2) {
-                                          val = `${parts[0]}.${parts.slice(1).join('')}`;
-                                        }
-                                        const num = parseFloat(val);
-                                        if (Number.isFinite(num) && num > 12) {
-                                          val = '12';
-                                        }
+                                      onInvalidBlur={() =>
+                                        addToast(
+                                          'Invalid hours. Only whole numbers or .25 (15m), .50 (30m), .75 (45m) decimals are allowed.',
+                                          'error'
+                                        )
+                                      }
+                                      onChange={(val) =>
                                         setItems((prev) =>
                                           prev.map((it) =>
                                             it.localId === item.localId ? { ...it, hours: val } : it
                                           )
-                                        );
-                                      }}
-                                      onBlur={(e) => {
-                                        const raw = e.target.value.trim();
-                                        if (!raw) return;
-                                        const validFormat = /^\d+(\.\d{1,2})?$/.test(raw);
-                                        const num = parseFloat(raw);
-                                        const dec = raw.includes('.') ? raw.split('.')[1].padEnd(2, '0') : '00';
-                                        const validQuarter = dec === '00' || dec === '25' || dec === '50' || dec === '75';
-                                        if (!validFormat || !Number.isFinite(num) || num <= 0 || num > 12 || !validQuarter) {
-                                          addToast('Invalid hours. Only whole numbers or .25 (15m), .50 (30m), .75 (45m) decimals are allowed.', 'error');
-                                        }
-                                      }}
-                                      className="w-28 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)]"
+                                        )
+                                      }
                                     />
                                   )}
 
@@ -894,7 +914,15 @@ function CreateTaskBoardContent() {
                   <Select
                     size="lg"
                     value={priority}
-                    onChange={(e) => setPriority(e.target.value as any)}
+                    onChange={(e) => {
+                      const next = e.target.value as 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+                      setPriority(next);
+                      if (next === 'URGENT') {
+                        const now = new Date();
+                        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                        setDueDate(todayStr);
+                      }
+                    }}
                     options={[
                       { label: 'Low', value: 'LOW' },
                       { label: 'Medium', value: 'MEDIUM' },
@@ -913,6 +941,7 @@ function CreateTaskBoardContent() {
                     menuPlacement="auto"
                     placeholder="Select due date..."
                     min={todayStr}
+                    max={priority === 'URGENT' ? todayStr : undefined}
                     value={dueDate}
                     onChange={(val) => {
                       setDueDate(val);

@@ -15,10 +15,12 @@ import { useToast } from '@/components/ui/Toast';
 import { formatDate, formatDueDate, cn } from '@/lib/utils';
 import { TaskCard } from '@/components/tasks/TaskCard';
 import { TaskStageTable } from '@/components/tasks/TaskStageTable';
+import { TaskBoardView } from '@/components/task-board/TaskBoardView';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   CheckSquare,
+  ClipboardList,
   Plus,
   Search,
   Kanban,
@@ -38,15 +40,73 @@ import {
 
 export default function TasksPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user, isAdmin, isSupervisor } = useAuth();
   const isDeptSupervisor = !isAdmin && isSupervisor;
   const userDeptLower = (user?.department || '').trim().toLowerCase();
   const { socket } = useSocket();
   const { success, error: toastError } = useToast();
 
+  const [activeSection, setActiveSection] = useState<'operations' | 'board'>(
+    searchParams.get('tab') === 'board' ? 'board' : 'operations'
+  );
+
+  useEffect(() => {
+    setActiveSection(searchParams.get('tab') === 'board' ? 'board' : 'operations');
+  }, [searchParams]);
+
+  const switchSection = (next: 'operations' | 'board') => {
+    if (next !== 'operations') {
+      const hadSearch = Boolean(search);
+      setSearch('');
+      setSearchDropdownOpen(false);
+      setSearchActiveIndex(-1);
+      setStatusFilter('');
+      setPriorityFilter('');
+      setProjectIdFilter('');
+      setDateFilter('');
+      setDateFilterType('due');
+      if (hadSearch) {
+        fetchTasks(true, '');
+      }
+    }
+    setActiveSection(next);
+    router.replace(next === 'board' ? '/tasks?tab=board' : '/tasks', { scroll: false });
+  };
+
+  useEffect(() => {
+    if (!user?.id) return;
+    let cancelled = false;
+    const loadTaskBoardBadge = () => {
+      api.notifications
+        .badges(true)
+        .then((res) => {
+          if (!cancelled) setUnreadTaskBoardCount(res.unreadTaskBoard ?? 0);
+        })
+        .catch(() => {});
+    };
+    loadTaskBoardBadge();
+    if (!socket) return () => { cancelled = true; };
+    socket.on('notification:new', loadTaskBoardBadge);
+    socket.on('notification:unread_count', loadTaskBoardBadge);
+    socket.on('taskBoard:updated', loadTaskBoardBadge);
+    socket.on('task:updated', loadTaskBoardBadge);
+    socket.on('connect', loadTaskBoardBadge);
+    return () => {
+      cancelled = true;
+      socket.off('notification:new', loadTaskBoardBadge);
+      socket.off('notification:unread_count', loadTaskBoardBadge);
+      socket.off('taskBoard:updated', loadTaskBoardBadge);
+      socket.off('task:updated', loadTaskBoardBadge);
+      socket.off('connect', loadTaskBoardBadge);
+    };
+  }, [user?.id, socket, activeSection]);
+
   const [tasks, setTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [unreadTaskBoardCount, setUnreadTaskBoardCount] = useState(0);
   const [viewMode, setViewMode] = useState<'table' | 'kanban'>('kanban');
+  const [activeStage, setActiveStage] = useState<'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'COMPLETED'>('TODO');
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [dragOverCol, setDragOverCol] = useState<string | null>(null);
   const isDraggingRef = useRef(false);
@@ -61,6 +121,7 @@ export default function TasksPage() {
   const [priorityFilter, setPriorityFilter] = useState('');
   const [projectIdFilter, setProjectIdFilter] = useState('');
   const [dateFilter, setDateFilter] = useState('');
+  const [dateFilterType, setDateFilterType] = useState<'due' | 'assigned'>('due');
 
   // Dropdown reference data
   const [projectsList, setProjectsList] = useState<any[]>([]);
@@ -179,6 +240,16 @@ export default function TasksPage() {
           const completedCnt = groupItems.filter((it) => it.isCompleted).length;
           const firstItem = groupItems[0];
           const groupAssignee = firstItem?.assignee || tbTask.assignee;
+          const totalAllottedMinutes = groupItems.reduce(
+            (sum, it) => sum + (Number(it.allottedMinutes) || 0),
+            0
+          );
+          const userTimer = Array.isArray(tbTask.userTimers)
+            ? tbTask.userTimers.find((tm: any) => tm.userId === groupAssigneeId)
+            : null;
+          const durationSeconds = Number(userTimer?.elapsedSeconds || 0);
+          const isTimerRunning = Boolean(userTimer?.isRunning);
+          const timerFetchedAtMs = Date.now();
 
           tbMappedCards.push({
             id: `tb:${tbTask.id}:${groupAssigneeId}`,
@@ -190,6 +261,10 @@ export default function TasksPage() {
             description: groupItems.map((it) => it.remark || it.description).filter(Boolean).join(' • '),
             status: mappedStatus,
             priority: tbTask.priority,
+            allottedMinutes: totalAllottedMinutes,
+            durationSeconds,
+            isTimerRunning,
+            timerFetchedAtMs,
             progress: groupItems.length > 0 ? Math.round((completedCnt / groupItems.length) * 100) : 0,
             startedAt: groupRawStatus !== 'TO_DO' ? firstItem?.updatedAt || tbTask.createdAt : null,
             dueDate: tbTask.dueAt,
@@ -607,11 +682,10 @@ export default function TasksPage() {
   };
 
   const displayedTasks = dateFilter
-    ? tasks.filter(
-        (t) =>
-          toLocalDateKey(t.dueDate) === dateFilter ||
-          toLocalDateKey(t.startedAt) === dateFilter ||
-          toLocalDateKey(t.createdAt) === dateFilter
+    ? tasks.filter((t) =>
+        dateFilterType === 'assigned'
+          ? toLocalDateKey(t.createdAt) === dateFilter
+          : toLocalDateKey(t.dueDate) === dateFilter
       )
     : tasks;
 
@@ -630,14 +704,64 @@ export default function TasksPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center gap-2">
-            <CheckSquare className="w-6 h-6 text-brand-400" />
-            Task Operations
+            {activeSection === 'board' ? (
+              <ClipboardList className="w-6 h-6 text-brand-400" />
+            ) : (
+              <CheckSquare className="w-6 h-6 text-brand-400" />
+            )}
+            {activeSection === 'board' ? 'Task Board' : 'Task Operations'}
           </h2>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Organize workloads, track execution deadlines, and submit milestone evidence
+            {activeSection === 'board'
+              ? 'Create checklist tasks, assign items to teammates, and track progress'
+              : 'Organize workloads, track execution deadlines, and submit milestone evidence'}
           </p>
         </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            variant="primary"
+            onClick={() => router.push('/task-board/create')}
+            icon={<Plus className="w-4 h-4" />}
+          >
+            Create Task
+          </Button>
+          <div className="view-toggle-container inline-flex items-center rounded-xl p-1 gap-1 border">
+            <button
+              type="button"
+              onClick={() => switchSection('operations')}
+              className={cn(
+                'view-toggle-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5 transition-all duration-150 cursor-pointer',
+                activeSection === 'operations' ? 'view-toggle-active' : 'view-toggle-inactive'
+              )}
+            >
+              <CheckSquare className="w-3.5 h-3.5" />
+              <span>Task Operations</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => switchSection('board')}
+              className={cn(
+                'view-toggle-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5 transition-all duration-150 cursor-pointer',
+                activeSection === 'board' ? 'view-toggle-active' : 'view-toggle-inactive'
+              )}
+            >
+              <ClipboardList className="w-3.5 h-3.5" />
+              <span>Task Board</span>
+              {unreadTaskBoardCount > 0 && (
+                <span className="tb-notif-badge ml-0.5 px-1.5 py-0.5 min-w-[18px] text-center rounded-full text-[10px] font-bold bg-rose-600 text-white leading-none shadow-xs">
+                  {unreadTaskBoardCount > 99 ? '99+' : unreadTaskBoardCount}
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
       </div>
+
+      {activeSection === 'board' ? (
+        <TaskBoardView hideHeader />
+      ) : (
+        <>
 
       {/* Filter and Search Bar */}
       <div className="flex flex-col xl:flex-row gap-3">
@@ -770,7 +894,13 @@ export default function TasksPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
           <Select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => {
+              const val = e.target.value;
+              setStatusFilter(val);
+              if (val === 'TODO' || val === 'IN_PROGRESS' || val === 'IN_REVIEW' || val === 'COMPLETED') {
+                setActiveStage(val);
+              }
+            }}
             options={[
               { label: 'All Statuses', value: '' },
               { label: 'To Do', value: 'TODO' },
@@ -806,7 +936,68 @@ export default function TasksPage() {
             placeholder="Filter by date..."
             value={dateFilter}
             onChange={setDateFilter}
+            headerSlot={
+              <div className="view-toggle-container grid grid-cols-2 rounded-xl p-1 gap-1 border w-full">
+                <button
+                  type="button"
+                  onClick={() => setDateFilterType('due')}
+                  className={cn(
+                    'view-toggle-btn px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap text-center transition-all duration-150 cursor-pointer',
+                    dateFilterType === 'due' ? 'view-toggle-active' : 'view-toggle-inactive'
+                  )}
+                >
+                  Due Date
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDateFilterType('assigned')}
+                  className={cn(
+                    'view-toggle-btn px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap text-center transition-all duration-150 cursor-pointer',
+                    dateFilterType === 'assigned' ? 'view-toggle-active' : 'view-toggle-inactive'
+                  )}
+                >
+                  Assigned Date
+                </button>
+              </div>
+            }
           />
+        </div>
+      </div>
+
+      {/* Stage Switcher: To Do, In Progress, In Review, Completed */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="w-full sm:hidden">
+          <Select
+            value={activeStage}
+            onChange={(e) => setActiveStage(e.target.value as 'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'COMPLETED')}
+            options={KANBAN_COLUMNS.map((col) => ({
+              label: `${col.label} (${displayedTasks.filter((t) => t.status === col.key).length})`,
+              value: col.key,
+            }))}
+          />
+        </div>
+
+        <div className="view-toggle-container hidden sm:inline-flex items-center rounded-xl p-1 gap-1 border max-w-full">
+          {KANBAN_COLUMNS.map((col) => {
+            const count = displayedTasks.filter((t) => t.status === col.key).length;
+            const isActive = activeStage === col.key;
+            return (
+              <button
+                key={col.key}
+                type="button"
+                onClick={() => setActiveStage(col.key as 'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'COMPLETED')}
+                className={cn(
+                  'view-toggle-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap inline-flex items-center gap-2 transition-all duration-150 cursor-pointer',
+                  isActive ? 'view-toggle-active' : 'view-toggle-inactive'
+                )}
+              >
+                <span>{col.label}</span>
+                <span className="tb-tab-badge px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none">
+                  {count}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -818,9 +1009,9 @@ export default function TasksPage() {
           ))}
         </div>
       ) : viewMode === 'kanban' ? (
-        /* Kanban Board View (Horizontal Stage Rows) */
+        /* Selected Stage Table View */
         <div className="space-y-4">
-          {KANBAN_COLUMNS.map((col) => {
+          {KANBAN_COLUMNS.filter((col) => col.key === activeStage).map((col) => {
             const rawColTasks = displayedTasks.filter((t) => t.status === col.key);
             const colTasks = [...rawColTasks].sort((a, b) => {
               const aTime = new Date(
@@ -835,7 +1026,6 @@ export default function TasksPage() {
               ).getTime();
               return bTime - aTime;
             });
-            const visibleColTasks = colTasks.slice(0, KANBAN_PREVIEW_LIMIT);
             return (
               <div
                 key={col.key}
@@ -850,27 +1040,21 @@ export default function TasksPage() {
                       {colTasks.length}
                     </span>
                   </div>
-                  <Link
-                    href={`/tasks/stage/${col.slug}`}
-                    className="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-xl text-xs font-bold !text-[#052659] dark:!text-slate-300 hover:!text-[#021024] dark:hover:!text-white bg-[#EAF4FC]/70 hover:bg-[#D4E8FF] dark:bg-slate-800/50 dark:hover:bg-slate-800 border border-[#7DA0CA]/40 dark:border-slate-700/60 hover:border-brand-500/50 transition shrink-0"
-                  >
-                    <span>View More</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
                 </div>
 
-                {visibleColTasks.length === 0 ? (
+                {colTasks.length === 0 ? (
                   <div className="flex items-center justify-center text-center py-8 text-xs text-slate-600 dark:text-slate-400">
                     No tasks in this stage
                   </div>
                 ) : (
                   <TaskStageTable
-                    tasks={visibleColTasks}
+                    tasks={colTasks}
                     currentUserId={user?.id}
                     isAdmin={isAdmin}
                     onRowClick={(t) => {
                       router.push(t.isTaskBoardItem ? `/task-board/${t.taskBoardId}` : `/tasks/${t.id}`);
                     }}
+                    onDetail={() => {}}
                     onStart={handleStartTask}
                     onUndoStart={handleUndoStart}
                     onForward={handleOpenForwardModal}
@@ -1300,6 +1484,9 @@ export default function TasksPage() {
           </div>
         </div>
       </Modal>
+
+        </>
+      )}
     </div>
   );
 }

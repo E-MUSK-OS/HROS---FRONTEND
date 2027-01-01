@@ -1,15 +1,18 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { PriorityBadge } from '@/components/ui/Badge';
-import { formatDate, formatDueDate } from '@/lib/utils';
-import { Calendar, Play, RotateCcw, Forward, Trash2, User } from 'lucide-react';
+import { formatDate, formatDueDate, cn } from '@/lib/utils';
+import { useLockBackgroundScroll } from '@/hooks/useLockBackgroundScroll';
+import { Play, Forward, Trash2, User, Eye, X } from 'lucide-react';
 
 interface TaskStageTableProps {
   tasks: any[];
   currentUserId?: string;
   isAdmin?: boolean;
   onRowClick: (task: any) => void;
+  onDetail?: (task: any) => void;
   onStart?: (taskId: string) => void;
   onUndoStart?: (taskId: string) => void;
   onForward?: (task: any) => void;
@@ -21,11 +24,90 @@ export function TaskStageTable({
   currentUserId,
   isAdmin = false,
   onRowClick,
+  onDetail,
   onStart,
   onUndoStart,
   onForward,
   onDelete,
 }: TaskStageTableProps) {
+  const [openDetailTask, setOpenDetailTask] = useState<any | null>(null);
+  const [detailCoords, setDetailCoords] = useState<{
+    top?: number;
+    bottom?: number;
+    left: number;
+    maxHeight: number;
+    openUpward: boolean;
+  } | null>(null);
+  const [detailNowTick, setDetailNowTick] = useState<number>(() => Date.now());
+  const detailTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const detailMenuRef = useRef<HTMLDivElement | null>(null);
+
+  const updateDetailPlacement = useCallback(() => {
+    const el = detailTriggerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const edgePad = 24;
+    const popoverWidth = Math.min(390, window.innerWidth - edgePad * 2);
+    const estimatedHeight = 230;
+    const spaceBelow = window.innerHeight - edgePad - rect.bottom - 6;
+    const spaceAbove = rect.top - edgePad - 6;
+    const openUpward = spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
+    const available = openUpward ? spaceAbove : spaceBelow;
+    const left = Math.max(
+      edgePad,
+      Math.min(rect.right - popoverWidth, window.innerWidth - edgePad - popoverWidth)
+    );
+    setDetailCoords({
+      top: openUpward ? undefined : rect.bottom + 6,
+      bottom: openUpward ? window.innerHeight - rect.top + 6 : undefined,
+      left,
+      maxHeight: Math.max(160, available),
+      openUpward,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!openDetailTask) {
+      setDetailCoords(null);
+      return;
+    }
+    updateDetailPlacement();
+    const onResizeOrScroll = () => updateDetailPlacement();
+    const onOutside = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node;
+      if (
+        detailTriggerRef.current?.contains(target) ||
+        detailMenuRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setOpenDetailTask(null);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenDetailTask(null);
+    };
+    window.addEventListener('resize', onResizeOrScroll);
+    window.addEventListener('scroll', onResizeOrScroll, { capture: true, passive: true });
+    document.addEventListener('mousedown', onOutside);
+    document.addEventListener('touchstart', onOutside);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('resize', onResizeOrScroll);
+      window.removeEventListener('scroll', onResizeOrScroll, { capture: true });
+      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('touchstart', onOutside);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [openDetailTask, updateDetailPlacement]);
+
+  useEffect(() => {
+    if (!openDetailTask?.isTimerRunning) return;
+    setDetailNowTick(Date.now());
+    const id = setInterval(() => setDetailNowTick(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [openDetailTask]);
+
+  useLockBackgroundScroll(Boolean(openDetailTask), detailTriggerRef, detailMenuRef);
   const rowMeta = tasks.map((t) => {
     const fwdHistory = Array.isArray(t.forwardHistory)
       ? t.forwardHistory
@@ -44,6 +126,7 @@ export function TaskStageTable({
       !t.startedAt;
     const canDelete = isCreator && t.status !== 'COMPLETED' && Boolean(onDelete);
     const hasActions = Boolean(
+      onDetail ||
       (canStart && onStart) ||
       (canFwd && onForward) ||
       (canDelete && onDelete)
@@ -62,26 +145,20 @@ export function TaskStageTable({
       >
         <thead className="bg-[#EAF4FC] dark:bg-slate-950/70 border-b border-[#7DA0CA]/35 dark:border-slate-800 text-[#052659] dark:text-slate-300">
           <tr>
-            <th className={`${showActions ? 'w-[19%]' : 'w-[22%]'} py-3 px-4 font-bold uppercase tracking-wider text-xs`}>
+            <th className={`${showActions ? 'w-[28%]' : 'w-[32%]'} py-3 px-4 font-bold uppercase tracking-wider text-xs`}>
               Checklist Item
             </th>
-            <th className={`${showActions ? 'w-[9%]' : 'w-[11%]'} py-3 px-3 font-bold uppercase tracking-wider text-xs`}>
+            <th className={`${showActions ? 'w-[12%]' : 'w-[14%]'} py-3 px-3 font-bold uppercase tracking-wider text-xs`}>
               Priority
             </th>
-            <th className={`${showActions ? 'w-[14%]' : 'w-[16%]'} py-3 px-3 font-bold uppercase tracking-wider text-xs`}>
+            <th className={`${showActions ? 'w-[18%]' : 'w-[25%]'} py-3 px-3 font-bold uppercase tracking-wider text-xs`}>
               Assigned By
             </th>
-            <th className={`${showActions ? 'w-[15%]' : 'w-[17%]'} py-3 px-3 font-bold uppercase tracking-wider text-xs`}>
+            <th className={`${showActions ? 'w-[20%]' : 'w-[29%]'} py-3 px-3 font-bold uppercase tracking-wider text-xs`}>
               Assigned To
             </th>
-            <th className={`${showActions ? 'w-[17%]' : 'w-[19%]'} py-3 px-3 font-bold uppercase tracking-wider text-xs`}>
-              Due
-            </th>
-            <th className={`${showActions ? 'w-[13%]' : 'w-[15%]'} py-3 px-3 font-bold uppercase tracking-wider text-xs`}>
-              Started
-            </th>
             {showActions && (
-              <th className="w-[13%] py-3 px-4 font-bold uppercase tracking-wider text-xs text-center">
+              <th className="w-[22%] py-3 px-4 font-bold uppercase tracking-wider text-xs text-center">
                 Actions
               </th>
             )}
@@ -149,29 +226,6 @@ export function TaskStageTable({
                   </div>
                 </td>
 
-                {/* Due */}
-                <td className="py-3.5 px-3 align-middle whitespace-nowrap">
-                  <span className="inline-flex items-center gap-1.5 text-[13px] text-[#1E4D7B] dark:text-slate-300">
-                    <Calendar className="w-3.5 h-3.5 text-[#4F759B] dark:text-slate-400 shrink-0" />
-                    <span>{formatDueDate(t.dueDate)}</span>
-                  </span>
-                </td>
-
-                {/* Started */}
-                <td className="py-3.5 px-3 align-middle whitespace-nowrap">
-                  {t.startedAt ? (
-                    <span className="text-[13px] text-emerald-600 dark:text-emerald-400 font-semibold">
-                      Started {formatDate(t.startedAt)}
-                    </span>
-                  ) : t.status === 'TODO' ? (
-                    <span className="text-[13px] text-slate-600 dark:text-slate-400 font-medium">
-                      Not started yet
-                    </span>
-                  ) : (
-                    <span className="text-[13px] text-slate-500 dark:text-slate-400">—</span>
-                  )}
-                </td>
-
                 {/* Actions */}
                 {showActions && (
                 <td className="py-3.5 px-4 align-middle text-center whitespace-nowrap">
@@ -200,6 +254,29 @@ export function TaskStageTable({
                         <Forward className="w-3 h-3" /> Forward
                       </button>
                     )}
+                    {onDetail && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (openDetailTask?.id === t.id) {
+                            setOpenDetailTask(null);
+                            return;
+                          }
+                          detailTriggerRef.current = e.currentTarget;
+                          setOpenDetailTask(t);
+                        }}
+                        className={cn(
+                          'px-2.5 py-1 rounded-md border text-xs font-semibold transition inline-flex items-center gap-1 cursor-pointer',
+                          openDetailTask?.id === t.id
+                            ? 'bg-[#052659] text-white border-[#052659] dark:bg-sky-600 dark:border-sky-500'
+                            : 'bg-sky-50 text-[#052659] hover:bg-sky-100 border-[#7DA0CA]/60 dark:bg-slate-800 dark:text-sky-300 dark:hover:bg-slate-700 dark:border-slate-700'
+                        )}
+                        title="View Task Details"
+                      >
+                        <Eye className="w-3 h-3" /> Detail
+                      </button>
+                    )}
                     {canDelete && onDelete && (
                       <button
                         type="button"
@@ -221,6 +298,149 @@ export function TaskStageTable({
           })}
         </tbody>
       </table>
+
+      {openDetailTask &&
+        detailCoords &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={detailMenuRef}
+            onClick={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+            style={{
+              position: 'fixed',
+              top: detailCoords.top,
+              bottom: detailCoords.bottom,
+              left: detailCoords.left,
+              maxHeight: `${detailCoords.maxHeight}px`,
+              zIndex: 9999,
+            }}
+            className={cn(
+              'w-[390px] max-w-[calc(100vw-32px)] overflow-y-auto overflow-x-hidden rounded-2xl border border-[#7DA0CA]/50 dark:border-slate-700 bg-white dark:bg-[#071528] shadow-2xl p-4 space-y-3 text-sm animate-in fade-in zoom-in-95 duration-150',
+              detailCoords.openUpward ? 'origin-bottom-right' : 'origin-top-right'
+            )}
+          >
+            {(() => {
+              const baseSecs = Number(openDetailTask.durationSeconds || 0);
+              const liveSecs = openDetailTask.isTimerRunning
+                ? baseSecs +
+                  Math.max(
+                    0,
+                    Math.floor(
+                      (detailNowTick - Number(openDetailTask.timerFetchedAtMs || detailNowTick)) /
+                        1000
+                    )
+                  )
+                : baseSecs;
+              const allottedMins = Number(openDetailTask.allottedMinutes || 0);
+              const hasAllotted = allottedMins > 0;
+              const allottedHrs = String(Math.floor(allottedMins / 60)).padStart(2, '0');
+              const allottedRemMins = String(allottedMins % 60).padStart(2, '0');
+              const curHrs = String(Math.floor(liveSecs / 3600)).padStart(2, '0');
+              const curMins = String(Math.floor((liveSecs % 3600) / 60)).padStart(2, '0');
+              const curSecs = String(liveSecs % 60).padStart(2, '0');
+
+              return (
+                <>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#1E4D7B] dark:text-slate-400">
+                        Task Checklist Item
+                      </p>
+                      <p className="text-sm font-bold text-[#021024] dark:text-white mt-0.5 break-words">
+                        {openDetailTask.title || '—'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setOpenDetailTask(null)}
+                      className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
+                      aria-label="Close details"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 pt-2 border-t border-[#7DA0CA]/25 dark:border-slate-800">
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#1E4D7B] dark:text-slate-400">
+                        Due Date
+                      </p>
+                      <p className="text-xs font-semibold text-[#052659] dark:text-slate-200 mt-0.5">
+                        {openDetailTask.dueDate ? formatDueDate(openDetailTask.dueDate) : '—'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#1E4D7B] dark:text-slate-400">
+                        Assigned Date
+                      </p>
+                      <p className="text-xs font-semibold text-[#052659] dark:text-slate-200 mt-0.5">
+                        {openDetailTask.createdAt ? formatDate(openDetailTask.createdAt) : '—'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {hasAllotted ? (
+                    <div className="grid grid-cols-2 gap-3 pt-2 border-t border-[#7DA0CA]/25 dark:border-slate-800">
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#1E4D7B] dark:text-slate-400">
+                          Task Duration (HH : MM)
+                        </p>
+                        <p className="text-sm font-bold tabular-nums text-[#052659] dark:text-sky-400 mt-0.5">
+                          {allottedHrs} : {allottedRemMins}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#1E4D7B] dark:text-slate-400 whitespace-nowrap">
+                          Current Duration (HH : MM)
+                        </p>
+                        <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                          <p className="text-sm font-bold tabular-nums text-[#052659] dark:text-sky-400 whitespace-nowrap">
+                            {curHrs} : {curMins}
+                            {(openDetailTask.isTimerRunning || liveSecs > 0) && (
+                              <span className="text-xs font-semibold text-[#1E4D7B] dark:text-slate-400 ml-1">
+                                : {curSecs}
+                              </span>
+                            )}
+                          </p>
+                          {openDetailTask.isTimerRunning && (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap shrink-0 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                              Running
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="pt-2 border-t border-[#7DA0CA]/25 dark:border-slate-800">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#1E4D7B] dark:text-slate-400">
+                        Task Duration (HH : MM)
+                      </p>
+                      <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                        <p className="text-sm font-bold tabular-nums text-[#052659] dark:text-sky-400 whitespace-nowrap">
+                          {curHrs} : {curMins}
+                          {(openDetailTask.isTimerRunning || liveSecs > 0) && (
+                            <span className="text-xs font-semibold text-[#1E4D7B] dark:text-slate-400 ml-1">
+                              : {curSecs}
+                            </span>
+                          )}
+                        </p>
+                        {openDetailTask.isTimerRunning && (
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap shrink-0 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                            Running
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom';
 import { Input } from '@/components/ui/Input';
 import { cn } from '@/lib/utils';
+import { useLockBackgroundScroll } from '@/hooks/useLockBackgroundScroll';
 import { Search, ChevronDown, ChevronRight, Clock, AlertTriangle, Check } from 'lucide-react';
 
 export interface AssigneePendingTask {
@@ -84,6 +85,7 @@ interface AssigneeWorkloadPickerProps {
   hasError?: boolean;
   placeholder?: string;
   className?: string;
+  disabled?: boolean;
 }
 
 export function AssigneeWorkloadPicker({
@@ -93,6 +95,7 @@ export function AssigneeWorkloadPicker({
   hasError,
   placeholder = 'Assign to...',
   className,
+  disabled = false,
 }: AssigneeWorkloadPickerProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -159,11 +162,6 @@ export function AssigneeWorkloadPicker({
       return;
     }
     updatePos();
-    const scrollHost = (triggerRef.current?.closest('main') as HTMLElement | null) || null;
-    const prevHostOverflow = scrollHost ? scrollHost.style.overflow : '';
-    const prevBodyOverflow = document.body.style.overflow;
-    if (scrollHost) scrollHost.style.overflow = 'hidden';
-    document.body.style.overflow = 'hidden';
 
     const onOutside = (e: MouseEvent) => {
       const target = e.target as Node;
@@ -186,13 +184,13 @@ export function AssigneeWorkloadPicker({
     window.addEventListener('resize', onScrollOrResize);
     window.addEventListener('scroll', onScrollOrResize, { capture: true, passive: true });
     return () => {
-      if (scrollHost) scrollHost.style.overflow = prevHostOverflow;
-      document.body.style.overflow = prevBodyOverflow;
       document.removeEventListener('mousedown', onOutside);
       window.removeEventListener('resize', onScrollOrResize);
       window.removeEventListener('scroll', onScrollOrResize, { capture: true });
     };
   }, [open, updatePos]);
+
+  useLockBackgroundScroll(open, triggerRef, menuRef);
 
   const toggleExpand = (e: React.MouseEvent, memberId: string) => {
     e.stopPropagation();
@@ -204,10 +202,16 @@ export function AssigneeWorkloadPicker({
       <button
         ref={triggerRef}
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        disabled={disabled}
+        onClick={() => {
+          if (disabled) return;
+          setOpen((o) => !o);
+        }}
         className={cn(
           'px-2.5 py-1.5 rounded-lg border text-xs flex items-center justify-between gap-1.5 w-full sm:w-[215px] shrink-0 bg-[var(--input-bg)] transition-colors',
-          hasError
+          disabled
+            ? 'opacity-60 cursor-not-allowed border-[var(--input-border)] text-[var(--text-secondary)]'
+            : hasError
             ? 'border-rose-500 text-rose-600 dark:text-rose-400'
             : 'border-[var(--input-border)] hover:border-[var(--input-border-hover)] text-[var(--text-primary)]',
           className

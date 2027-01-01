@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useSocket } from '@/context/SocketContext';
@@ -12,6 +12,7 @@ import { BackButton } from '@/components/ui/BackButton';
 import { Input, Textarea, Select } from '@/components/ui/Input';
 import { DatePicker } from '@/components/ui/DatePicker';
 import { TimePicker } from '@/components/ui/TimePicker';
+import { DurationPicker } from '@/components/ui/DurationPicker';
 import { Modal } from '@/components/ui/Modal';
 import { AssigneeWorkloadPicker } from '@/components/task-board/AssigneeWorkloadPicker';
 import { Badge, PriorityBadge } from '@/components/ui/Badge';
@@ -35,6 +36,7 @@ import {
   FileText,
   ImagePlus,
   Forward,
+  Check,
 } from 'lucide-react';
 
 const STATUS_LABELS: Record<string, string> = {
@@ -122,6 +124,32 @@ export default function TaskBoardDetailPage() {
   const [editingItemText, setEditingItemText] = useState('');
   const [editingItemRemark, setEditingItemRemark] = useState('');
   const [editingItemAssigneeId, setEditingItemAssigneeId] = useState('');
+  const [existingTitles, setExistingTitles] = useState<
+    Array<{ id: string; title: string; normalizedTitle: string }>
+  >([]);
+  const [editDropdownOpen, setEditDropdownOpen] = useState(false);
+  const [editActiveIndex, setEditActiveIndex] = useState(-1);
+  const editInputContainerRef = useRef<HTMLDivElement>(null);
+  const editItemInputRef = useRef<HTMLInputElement>(null);
+
+  const normalizeTitle = (val: string) => val.trim().replace(/\s+/g, ' ').toLowerCase();
+
+  const filteredEditSuggestions = useMemo(() => {
+    const norm = normalizeTitle(editingItemText);
+    if (!norm) return existingTitles;
+    return existingTitles.filter((t) => t.normalizedTitle.includes(norm));
+  }, [existingTitles, editingItemText]);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (editInputContainerRef.current && !editInputContainerRef.current.contains(e.target as Node)) {
+        setEditDropdownOpen(false);
+        setEditActiveIndex(-1);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const [editPriority, setEditPriority] = useState('MEDIUM');
   const [editDueDate, setEditDueDate] = useState('');
@@ -167,9 +195,10 @@ export default function TaskBoardDetailPage() {
   const loadData = useCallback(async () => {
     if (!id || isSuperAdmin) return;
     try {
-      const [t, assigneesRes] = await Promise.all([
+      const [t, assigneesRes, titlesRes] = await Promise.all([
         api.taskBoard.get(id),
         api.taskBoard.assignees(),
+        api.taskBoard.titles().catch(() => []),
       ]);
       const syncNow = Date.now();
       setTimerSyncedAtMs(syncNow);
@@ -177,6 +206,7 @@ export default function TaskBoardDetailPage() {
       setTask(t);
       const members = Array.isArray(assigneesRes) ? assigneesRes : [];
       setAssignees(members);
+      setExistingTitles(Array.isArray(titlesRes) ? titlesRes : []);
 
       setEditPriority(t.priority);
       const localDue = new Date(t.dueAt);
@@ -664,25 +694,6 @@ export default function TaskBoardDetailPage() {
               <span className="text-xs text-[var(--text-secondary)]">
                 {visibleItems.filter((i: any) => i.isCompleted).length}/{visibleItems.length} completed
               </span>
-              {isAssigner && !isFinalizedLocked && (
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  onClick={() => {
-                    setNewItemText('');
-                    setDraftAddItems([]);
-                    setDraftRemarkOpenId(null);
-                    setDraftEditId(null);
-                    setDraftDeleteId(null);
-                    setShowDraftErrors(false);
-                    setAddItemOpen(true);
-                  }}
-                  icon={<Plus className="w-4 h-4" />}
-                >
-                  Add Item
-                </Button>
-              )}
             </div>
           </div>
 
@@ -745,11 +756,88 @@ export default function TaskBoardDetailPage() {
 
                       {editingItemId === item.id ? (
                         <div className="flex-1 space-y-2">
-                          <Input
-                            value={editingItemText}
-                            onChange={(e) => setEditingItemText(e.target.value)}
-                            placeholder="Item title..."
-                          />
+                          <div ref={editInputContainerRef} className="space-y-1.5">
+                            <Input
+                              ref={editItemInputRef}
+                              value={editingItemText}
+                              onFocus={() => {
+                                if (existingTitles.length > 0) setEditDropdownOpen(true);
+                              }}
+                              onChange={(e) => {
+                                setEditingItemText(e.target.value);
+                                setEditActiveIndex(-1);
+                                setEditDropdownOpen(existingTitles.length > 0);
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === 'ArrowDown') {
+                                  if (filteredEditSuggestions.length > 0) {
+                                    e.preventDefault();
+                                    setEditDropdownOpen(true);
+                                    setEditActiveIndex((prev) =>
+                                      prev < filteredEditSuggestions.length - 1 ? prev + 1 : 0
+                                    );
+                                  }
+                                } else if (e.key === 'ArrowUp') {
+                                  if (filteredEditSuggestions.length > 0) {
+                                    e.preventDefault();
+                                    setEditDropdownOpen(true);
+                                    setEditActiveIndex((prev) =>
+                                      prev > 0 ? prev - 1 : filteredEditSuggestions.length - 1
+                                    );
+                                  }
+                                } else if (e.key === 'Escape') {
+                                  setEditDropdownOpen(false);
+                                  setEditActiveIndex(-1);
+                                } else if (e.key === 'Enter') {
+                                  if (
+                                    editDropdownOpen &&
+                                    editActiveIndex >= 0 &&
+                                    filteredEditSuggestions[editActiveIndex]
+                                  ) {
+                                    e.preventDefault();
+                                    setEditingItemText(filteredEditSuggestions[editActiveIndex].title);
+                                    setEditDropdownOpen(false);
+                                    setEditActiveIndex(-1);
+                                  }
+                                }
+                              }}
+                              placeholder="Item title..."
+                            />
+                            {editDropdownOpen && filteredEditSuggestions.length > 0 && (
+                              <div
+                                role="listbox"
+                                className="w-full max-h-40 overflow-y-auto rounded-xl border border-slate-200 dark:border-[#1E4D7B]/70 bg-white dark:bg-[#071528] shadow-xl p-1.5 space-y-0.5"
+                              >
+                                {filteredEditSuggestions.map((s, sIdx) => {
+                                  const isHighlighted = sIdx === editActiveIndex;
+                                  const isSelected = normalizeTitle(editingItemText) === s.normalizedTitle;
+                                  return (
+                                    <button
+                                      key={s.id}
+                                      type="button"
+                                      role="option"
+                                      aria-selected={isSelected || isHighlighted}
+                                      onMouseEnter={() => setEditActiveIndex(sIdx)}
+                                      onMouseDown={(e) => e.preventDefault()}
+                                      onClick={() => {
+                                        setEditingItemText(s.title);
+                                        setEditDropdownOpen(false);
+                                        setEditActiveIndex(-1);
+                                        editItemInputRef.current?.focus();
+                                      }}
+                                      className={cn(
+                                        'w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-[var(--text-primary)] hover:bg-[#EAF4FC] dark:hover:bg-[#12315A] flex items-center justify-between gap-2 transition-colors cursor-pointer',
+                                        isHighlighted && 'bg-[#EAF4FC] dark:bg-[#12315A]'
+                                      )}
+                                    >
+                                      <span className="truncate text-[var(--text-primary)]">{s.title}</span>
+                                      {isSelected && <Check className="w-4 h-4 text-brand-500 shrink-0" />}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
                           <Textarea
                             rows={2}
                             value={editingItemRemark}
@@ -760,6 +848,11 @@ export default function TaskBoardDetailPage() {
                             value={editingItemAssigneeId}
                             members={assignees}
                             onChange={setEditingItemAssigneeId}
+                            disabled={
+                              itemStatus !== 'TO_DO' ||
+                              effectiveStatus !== 'TO_DO' ||
+                              userTimers.some((tm) => Boolean(tm.startedAt || tm.isRunning))
+                            }
                             className="w-full max-w-full sm:max-w-full"
                           />
                           <div className="flex items-center gap-2 justify-end">
@@ -965,7 +1058,15 @@ export default function TaskBoardDetailPage() {
                 <Select
                   menuPlacement="top"
                   value={editPriority}
-                  onChange={(e) => setEditPriority(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setEditPriority(next);
+                    if (next === 'URGENT') {
+                      const now = new Date();
+                      const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                      setEditDueDate(todayStr);
+                    }
+                  }}
                   options={[
                     { label: 'Low', value: 'LOW' },
                     { label: 'Medium', value: 'MEDIUM' },
@@ -980,67 +1081,58 @@ export default function TaskBoardDetailPage() {
                   value={editDueDate}
                   onChange={setEditDueDate}
                   min={`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`}
+                  max={
+                    editPriority === 'URGENT'
+                      ? `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`
+                      : undefined
+                  }
                 />
               </div>
 
               {(() => {
                 const nowLocalStr = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`;
                 const isEditDueFuture = Boolean(editDueDate && editDueDate > nowLocalStr);
-                if (isEditDueFuture) {
-                  return (
-                    <div className="min-w-0">
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        placeholder="Hours (optional)"
-                        aria-label="Task hours (optional)"
-                        value={editTaskHours}
-                        onChange={(e) => {
-                          let val = e.target.value.replace(/[^0-9.]/g, '');
-                          const parts = val.split('.');
-                          if (parts.length > 2) {
-                            val = `${parts[0]}.${parts.slice(1).join('')}`;
-                          }
-                          const num = parseFloat(val);
-                          if (Number.isFinite(num) && num > 12) {
-                            val = '12';
-                          }
-                          setEditTaskHours(val);
-                        }}
-                        onBlur={(e) => {
-                          const raw = e.target.value.trim();
-                          if (!raw) return;
-                          const validFormat = /^\d+(\.\d{1,2})?$/.test(raw);
-                          const num = parseFloat(raw);
-                          const dec = raw.includes('.') ? raw.split('.')[1].padEnd(2, '0') : '00';
-                          const validQuarter = dec === '00' || dec === '25' || dec === '50' || dec === '75';
-                          if (!validFormat || !Number.isFinite(num) || num <= 0 || num > 12 || !validQuarter) {
-                            addToast('Invalid hours. Only whole numbers or .25 (15m), .50 (30m), .75 (45m) decimals are allowed.', 'error');
-                          }
-                        }}
-                        className="w-full h-[42px] px-3.5 text-sm rounded-xl bg-white/85 dark:bg-[#021024]/70 border border-slate-300 dark:border-slate-700/80 text-[#021024] dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 shadow-sm"
-                      />
-                    </div>
-                  );
-                }
+                const isEditDueToday = Boolean(editDueDate && editDueDate === nowLocalStr);
+                const canEditHours = (isEditDueFuture || isEditDueToday) && editPriority !== 'URGENT';
                 return (
-                  <div className="min-w-0">
-                    <TimePicker
-                      hoursOnly
-                      disablePastTimes={!editDueDate || editDueDate <= nowLocalStr}
-                      value={editDueTime}
-                      onChange={setEditDueTime}
-                    />
-                  </div>
+                  <>
+                    {editPriority === 'URGENT' && (
+                      <div className="min-w-0">
+                        <TimePicker
+                          hoursOnly
+                          disablePastTimes={!editDueDate || editDueDate <= nowLocalStr}
+                          value={editDueTime}
+                          onChange={setEditDueTime}
+                        />
+                      </div>
+                    )}
+                    {canEditHours && (
+                      <div className="min-w-0">
+                        <DurationPicker
+                          value={editTaskHours}
+                          onChange={setEditTaskHours}
+                          onInvalidBlur={() =>
+                            addToast(
+                              'Invalid hours. Only whole numbers or .25 (15m), .50 (30m), .75 (45m) decimals are allowed.',
+                              'error'
+                            )
+                          }
+                          placeholder="Hours (optional)"
+                        />
+                      </div>
+                    )}
+                  </>
                 );
               })()}
 
-              <div className="min-w-0">
+            </div>
+            <div className="flex justify-end pt-1">
                 <Button
                   type="button"
                   variant="secondary"
+                  size="sm"
                   disabled={busy}
-                  className="w-full h-[42px]"
+                  className="px-5 h-9"
                   onClick={() => {
                     const nowLocalStr = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`;
                     if (editDueDate && editDueDate < nowLocalStr) {
@@ -1048,8 +1140,10 @@ export default function TaskBoardDetailPage() {
                       return;
                     }
                     const isEditDueFuture = Boolean(editDueDate && editDueDate > nowLocalStr);
+                    const isEditDueToday = Boolean(editDueDate && editDueDate === nowLocalStr);
+                    const canEditHours = isEditDueFuture || (isEditDueToday && editPriority !== 'URGENT');
                     let allottedMinutesToSave: number | null = null;
-                    if (isEditDueFuture && editTaskHours.trim()) {
+                    if (canEditHours && editTaskHours.trim()) {
                       const raw = editTaskHours.trim();
                       const validFormat = /^\d+(\.\d{1,2})?$/.test(raw);
                       const parsed = parseFloat(raw);
@@ -1061,9 +1155,9 @@ export default function TaskBoardDetailPage() {
                       }
                       allottedMinutesToSave = Math.min(720, Math.round(parsed * 60));
                     }
-                    const timeToSave = !isEditDueFuture ? editDueTime || '23:59' : '23:59';
+                    const timeToSave = editPriority === 'URGENT' ? editDueTime || '23:59' : '23:59';
                     const localDue = new Date(`${editDueDate}T${timeToSave}`);
-                    if (!isEditDueFuture && editDueDate === nowLocalStr && editDueTime && !isNaN(localDue.getTime()) && localDue.getTime() <= Date.now()) {
+                    if (editPriority === 'URGENT' && editDueDate === nowLocalStr && editDueTime && !isNaN(localDue.getTime()) && localDue.getTime() <= Date.now()) {
                       addToast('Due time must be in the future', 'error');
                       return;
                     }
@@ -1073,7 +1167,7 @@ export default function TaskBoardDetailPage() {
                         ...(editDueDate && !isNaN(localDue.getTime())
                           ? { dueAt: localDue.toISOString() }
                           : {}),
-                        allottedMinutes: isEditDueFuture ? allottedMinutesToSave : null,
+                        allottedMinutes: canEditHours ? allottedMinutesToSave : null,
                       },
                       'Task settings updated'
                     );
@@ -1081,7 +1175,6 @@ export default function TaskBoardDetailPage() {
                 >
                   Save Changes
                 </Button>
-              </div>
             </div>
           </div>
         )}
@@ -1241,421 +1334,6 @@ export default function TaskBoardDetailPage() {
           </div>
         )}
       </Card>
-
-      {/* Add Checklist Item Modal (same builder as Create Task) */}
-      <Modal
-        isOpen={addItemOpen}
-        onClose={() => setAddItemOpen(false)}
-        title="Add Checklist Items"
-        maxWidth="xl"
-      >
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            setShowDraftErrors(true);
-            if (draftAddItems.length === 0) {
-              addToast('Please add at least one checklist item', 'error');
-              return;
-            }
-            if (draftAddItems.some((it) => !it.text.trim() || !it.assigneeId)) {
-              addToast('Every item needs text and an assignee', 'error');
-              return;
-            }
-            const taskDueLocal = task?.dueAt ? new Date(task.dueAt) : null;
-            const nowLocal = new Date();
-            const isTaskDueToday = Boolean(
-              taskDueLocal &&
-                taskDueLocal.getFullYear() === nowLocal.getFullYear() &&
-                taskDueLocal.getMonth() === nowLocal.getMonth() &&
-                taskDueLocal.getDate() === nowLocal.getDate()
-            );
-            const isTaskDueFuture = Boolean(
-              taskDueLocal &&
-                new Date(taskDueLocal.getFullYear(), taskDueLocal.getMonth(), taskDueLocal.getDate()).getTime() >
-                  new Date(nowLocal.getFullYear(), nowLocal.getMonth(), nowLocal.getDate()).getTime()
-            );
-            if (isTaskDueFuture) {
-              for (const it of draftAddItems) {
-                const rawH = (it.hours || '').trim();
-                if (rawH) {
-                  const validFormat = /^\d+(\.\d{1,2})?$/.test(rawH);
-                  const num = parseFloat(rawH);
-                  const dec = rawH.includes('.') ? rawH.split('.')[1].padEnd(2, '0') : '00';
-                  const validQuarter = dec === '00' || dec === '25' || dec === '50' || dec === '75';
-                  if (!validFormat || !Number.isFinite(num) || num <= 0 || num > 12 || !validQuarter) {
-                    addToast('Invalid hours. Only whole numbers or .25 (15m), .50 (30m), .75 (45m) decimals are allowed.', 'error');
-                    return;
-                  }
-                }
-              }
-            }
-            if (isTaskDueFuture) {
-              for (const it of draftAddItems) {
-                const rawH = (it.hours || '').trim();
-                if (rawH) {
-                  const validFormat = /^\d+(\.\d{1,2})?$/.test(rawH);
-                  const num = parseFloat(rawH);
-                  const dec = rawH.includes('.') ? rawH.split('.')[1].padEnd(2, '0') : '00';
-                  const validQuarter = dec === '00' || dec === '25' || dec === '50' || dec === '75';
-                  if (!validFormat || !Number.isFinite(num) || num <= 0 || num > 12 || !validQuarter) {
-                    addToast('Invalid hours. Only whole numbers or .25 (15m), .50 (30m), .75 (45m) decimals are allowed.', 'error');
-                    return;
-                  }
-                }
-              }
-            }
-            setBusy(true);
-            try {
-              const dueDatePrefix = taskDueLocal
-                ? `${taskDueLocal.getFullYear()}-${String(taskDueLocal.getMonth() + 1).padStart(2, '0')}-${String(taskDueLocal.getDate()).padStart(2, '0')}`
-                : '';
-              for (const it of draftAddItems) {
-                const parsedHours = parseFloat((it.hours || '').trim());
-                const allottedMinutes =
-                  isTaskDueFuture && Number.isFinite(parsedHours) && parsedHours > 0
-                    ? Math.min(720, Math.round(parsedHours * 60))
-                    : undefined;
-                await api.taskBoard.update(id, {
-                  addItem: {
-                    text: it.text.trim(),
-                    remark: it.remark.trim() || undefined,
-                    assigneeId: it.assigneeId,
-                    ...(isTaskDueToday && it.dueTime && dueDatePrefix
-                      ? { dueAt: new Date(`${dueDatePrefix}T${it.dueTime}`).toISOString() }
-                      : {}),
-                    ...(allottedMinutes && allottedMinutes > 0 ? { allottedMinutes } : {}),
-                  },
-                });
-              }
-              await loadData();
-              addToast(`${draftAddItems.length} item(s) added`, 'success');
-              setAddItemOpen(false);
-            } catch (err: any) {
-              addToast(err?.message || 'Failed to add items', 'error');
-            } finally {
-              setBusy(false);
-            }
-          }}
-          className="flex flex-col max-h-[78dvh]"
-        >
-          <div className="space-y-3 overflow-y-auto p-1 flex-1 min-h-0">
-            <div className="space-y-2">
-              <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                Task Checklist Items *
-              </label>
-              <div className="flex gap-2">
-                <div className="flex-1 min-w-0">
-                  <Input
-                    value={newItemText}
-                    onChange={(e) => setNewItemText(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        const trimmed = newItemText.trim();
-                        if (!trimmed) return;
-                        setDraftAddItems((prev) => [
-                          ...prev,
-                          {
-                            localId: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-                            text: trimmed,
-                            remark: '',
-                            assigneeId: '',
-                          },
-                        ]);
-                        setNewItemText('');
-                      }
-                    }}
-                    placeholder={
-                      task.status === 'REVIEW' || task.status === 'COMPLETED'
-                        ? 'New items added here start as Reassigned...'
-                        : 'e.g. Login page design'
-                    }
-                  />
-                </div>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => {
-                    const trimmed = newItemText.trim();
-                    if (!trimmed) return;
-                    setDraftAddItems((prev) => [
-                      ...prev,
-                      {
-                        localId: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-                        text: trimmed,
-                        remark: '',
-                        assigneeId: '',
-                      },
-                    ]);
-                    setNewItemText('');
-                  }}
-                  icon={<Plus className="w-4 h-4" />}
-                >
-                  Add
-                </Button>
-              </div>
-            </div>
-
-            {draftAddItems.length > 0 && (
-              <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                {draftAddItems.map((it) => {
-                  const isEditing = draftEditId === it.localId;
-                  const isRemarkOpen = draftRemarkOpenId === it.localId;
-                  const hasRemark = Boolean(it.remark.trim());
-                  const missingText = showDraftErrors && !it.text.trim();
-                  const missingAssignee = showDraftErrors && !it.assigneeId;
-
-                  return (
-                    <div
-                      key={it.localId}
-                      className={cn(
-                        'rounded-xl border p-3 space-y-2 bg-[var(--surface-elevated)]',
-                        missingText || missingAssignee ? 'border-rose-500/60' : 'border-[var(--border)]'
-                      )}
-                    >
-                      {isEditing ? (
-                        <div className="space-y-2">
-                          <Input
-                            value={draftEditText}
-                            onChange={(e) => setDraftEditText(e.target.value)}
-                            placeholder="Checklist item text..."
-                          />
-                          <Textarea
-                            rows={2}
-                            value={draftEditRemark}
-                            onChange={(e) => setDraftEditRemark(e.target.value)}
-                            placeholder="Optional remark..."
-                          />
-                          <div className="flex justify-end gap-2">
-                            <Button type="button" variant="secondary" size="sm" onClick={() => setDraftEditId(null)}>
-                              Cancel
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="primary"
-                              size="sm"
-                              onClick={() => {
-                                if (!draftEditText.trim()) return;
-                                setDraftAddItems((prev) =>
-                                  prev.map((x) =>
-                                    x.localId === it.localId
-                                      ? { ...x, text: draftEditText.trim(), remark: draftEditRemark.trim() }
-                                      : x
-                                  )
-                                );
-                                setDraftEditId(null);
-                              }}
-                            >
-                              Save
-                            </Button>
-                          </div>
-                        </div>
-                      ) : (
-                        <>
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                            <div className="flex items-start gap-2.5 flex-1 min-w-0">
-                              <input
-                                type="checkbox"
-                                disabled
-                                checked={false}
-                                className="mt-1 h-4 w-4 rounded border-[var(--border)] opacity-50 cursor-not-allowed shrink-0"
-                              />
-                              <span className="text-sm font-medium text-[var(--text-primary)] break-words">
-                                {it.text}
-                              </span>
-                            </div>
-
-                            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                              {(() => {
-                                const td = task?.dueAt ? new Date(task.dueAt) : null;
-                                const nl = new Date();
-                                const dueToday = Boolean(
-                                  td &&
-                                    td.getFullYear() === nl.getFullYear() &&
-                                    td.getMonth() === nl.getMonth() &&
-                                    td.getDate() === nl.getDate()
-                                );
-                                const dueFuture = Boolean(
-                                  td &&
-                                    new Date(td.getFullYear(), td.getMonth(), td.getDate()).getTime() >
-                                      new Date(nl.getFullYear(), nl.getMonth(), nl.getDate()).getTime()
-                                );
-                                if (dueToday) {
-                                  return (
-                                    <div className="w-[172px]">
-                                      <TimePicker
-                                        size="sm"
-                                        hoursOnly
-                                        disablePastTimes={dueToday}
-                                        placeholder="Due time..."
-                                        value={it.dueTime || ''}
-                                        onChange={(tVal) =>
-                                          setDraftAddItems((prev) =>
-                                            prev.map((x) =>
-                                              x.localId === it.localId ? { ...x, dueTime: tVal } : x
-                                            )
-                                          )
-                                        }
-                                      />
-                                    </div>
-                                  );
-                                }
-                                if (dueFuture) {
-                                  return (
-                                    <input
-                                      type="text"
-                                      inputMode="decimal"
-                                      placeholder="Hours (optional)"
-                                      aria-label="Task hours (optional)"
-                                      value={it.hours || ''}
-                                      onChange={(e) => {
-                                        let v = e.target.value.replace(/[^0-9.]/g, '');
-                                        const parts = v.split('.');
-                                        if (parts.length > 2) {
-                                          v = `${parts[0]}.${parts.slice(1).join('')}`;
-                                        }
-                                        const num = parseFloat(v);
-                                        if (Number.isFinite(num) && num > 12) {
-                                          v = '12';
-                                        }
-                                        setDraftAddItems((prev) =>
-                                          prev.map((x) =>
-                                            x.localId === it.localId ? { ...x, hours: v } : x
-                                          )
-                                        );
-                                      }}
-                                      onBlur={(e) => {
-                                        const raw = e.target.value.trim();
-                                        if (!raw) return;
-                                        const validFormat = /^\d+(\.\d{1,2})?$/.test(raw);
-                                        const num = parseFloat(raw);
-                                        const dec = raw.includes('.') ? raw.split('.')[1].padEnd(2, '0') : '00';
-                                        const validQuarter = dec === '00' || dec === '25' || dec === '50' || dec === '75';
-                                        if (!validFormat || !Number.isFinite(num) || num <= 0 || num > 12 || !validQuarter) {
-                                          addToast('Invalid hours. Only whole numbers or .25 (15m), .50 (30m), .75 (45m) decimals are allowed.', 'error');
-                                        }
-                                      }}
-                                      className="w-28 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)]"
-                                    />
-                                  );
-                                }
-                                return null;
-                              })()}
-                              <button
-                                type="button"
-                                onClick={() => setDraftRemarkOpenId(isRemarkOpen ? null : it.localId)}
-                                className="relative inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition-colors"
-                              >
-                                <MessageSquareText className="w-3.5 h-3.5" />
-                                <span>Remark</span>
-                                {hasRemark && <span className="w-2 h-2 rounded-full bg-brand-500 shrink-0" />}
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => setDraftDeleteId(it.localId)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                                <span>Delete</span>
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setDraftEditId(it.localId);
-                                  setDraftEditText(it.text);
-                                  setDraftEditRemark(it.remark);
-                                  setDraftRemarkOpenId(null);
-                                }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition-colors"
-                              >
-                                <Pencil className="w-3.5 h-3.5" />
-                                <span>Edit</span>
-                              </button>
-
-                              <AssigneeWorkloadPicker
-                                value={it.assigneeId}
-                                members={assignees}
-                                hasError={missingAssignee}
-                                onChange={(aId) =>
-                                  setDraftAddItems((prev) =>
-                                    prev.map((x) =>
-                                      x.localId === it.localId ? { ...x, assigneeId: aId } : x
-                                    )
-                                  )
-                                }
-                              />
-                            </div>
-                          </div>
-
-                          {isRemarkOpen && (
-                            <Textarea
-                              rows={2}
-                              value={it.remark}
-                              onChange={(e) => {
-                                const v = e.target.value;
-                                setDraftAddItems((prev) =>
-                                  prev.map((x) => (x.localId === it.localId ? { ...x, remark: v } : x))
-                                );
-                              }}
-                              placeholder="Add a remark for this item..."
-                            />
-                          )}
-
-                          {draftDeleteId === it.localId && (
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] dark:border-[#7F1D1D] dark:bg-[#3B1418] px-3 py-2 text-xs">
-                              <span className="font-medium text-[#991B1B] dark:text-[#FECACA]">
-                                Delete this item? This cannot be undone.
-                              </span>
-                              <div className="flex items-center justify-end gap-2 shrink-0">
-                                <button
-                                  type="button"
-                                  onClick={() => setDraftDeleteId(null)}
-                                  className="inline-flex items-center justify-center px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-hover)]"
-                                >
-                                  Cancel
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setDraftAddItems((prev) => prev.filter((x) => x.localId !== it.localId));
-                                    setDraftDeleteId(null);
-                                  }}
-                                  className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-semibold"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5 text-white shrink-0" />
-                                  <span className="text-white">Delete</span>
-                                </button>
-                              </div>
-                            </div>
-                          )}
-
-                          {(missingText || missingAssignee) && (
-                            <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
-                              {missingText ? 'Item text is required. ' : ''}
-                              {missingAssignee ? 'Please select an assignee for this item.' : ''}
-                            </p>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          <div className="pt-4 mt-3 border-t border-[var(--border)] flex justify-end gap-2 shrink-0">
-            <Button type="button" variant="secondary" onClick={() => setAddItemOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary" isLoading={busy} icon={<Plus className="w-4 h-4" />}>
-              Add Items
-            </Button>
-          </div>
-        </form>
-      </Modal>
 
       {/* Submit / Edit Report Modal */}
       <Modal

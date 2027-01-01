@@ -298,7 +298,6 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
     { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
     { name: 'Projects', href: '/projects', icon: FolderKanban },
     { name: 'Tasks', href: '/tasks', icon: CheckSquare },
-    { name: 'Task Board', href: '/task-board', icon: ClipboardList },
     { name: 'Reports', href: '/reports', icon: FileText },
     { name: 'Leaves & Permission', href: '/leaves', icon: CalendarClock },
     { name: 'Salary', href: '/salary', icon: Wallet },
@@ -315,8 +314,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
   ];
 
   const getBadgeCountForHref = (href: string): number => {
-    if (href === '/tasks') return unreadTaskCount;
-    if (href === '/task-board') return unreadTaskBoardCount;
+    if (href === '/tasks') return unreadTaskCount + unreadTaskBoardCount;
     if (href === '/reports') return unreadReportCount;
     if (href === '/leaves') return unreadLeaveCount;
     if (href === '/calendar') return unreadCalendarCount;
@@ -356,6 +354,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
 
   const isActive = (href: string) => {
     if (href === '/dashboard') return pathname === '/dashboard';
+    if (href === '/tasks') return pathname.startsWith('/tasks') || pathname.startsWith('/task-board');
     return pathname.startsWith(href);
   };
 

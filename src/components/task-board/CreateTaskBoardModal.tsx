@@ -10,6 +10,7 @@ import { TimePicker } from '@/components/ui/TimePicker';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
 import { cn } from '@/lib/utils';
+import { useLockBackgroundScroll } from '@/hooks/useLockBackgroundScroll';
 import {
   Plus,
   Search,
@@ -115,6 +116,8 @@ function ItemAssigneePicker({ value, members, onChange, hasError }: ItemAssignee
       window.removeEventListener('scroll', onScrollOrResize, { capture: true });
     };
   }, [open, updatePos]);
+
+  useLockBackgroundScroll(open, triggerRef, menuRef);
 
   return (
     <>

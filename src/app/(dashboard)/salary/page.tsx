@@ -13,6 +13,7 @@ import { Select } from '@/components/ui/Select';
 import { AttendanceImportPreviewModal } from '@/components/salary/AttendanceImportPreviewModal';
 import { ExcelUploadErrorModal } from '@/components/ui/ExcelUploadErrorModal';
 import { getInitials } from '@/lib/utils';
+import { useLockBackgroundScroll } from '@/hooks/useLockBackgroundScroll';
 import {
   Wallet,
   Search,
@@ -287,6 +288,8 @@ function CustomSelect<T extends string | number>({
       window.removeEventListener('scroll', handleScrollOrResize, { capture: true });
     };
   }, [open, updateCoords]);
+
+  useLockBackgroundScroll(open, containerRef, menuRef);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent | TouchEvent) => {

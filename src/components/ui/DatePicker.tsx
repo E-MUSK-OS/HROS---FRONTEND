@@ -11,6 +11,7 @@ import {
   Check,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useLockBackgroundScroll } from '@/hooks/useLockBackgroundScroll';
 
 export interface DatePickerProps {
   label?: string;
@@ -31,6 +32,7 @@ export interface DatePickerProps {
   size?: 'sm' | 'md' | 'lg';
   menuPlacement?: 'auto' | 'top' | 'bottom';
   disabledDates?: Record<string, string>; // YYYY-MM-DD -> reason
+  headerSlot?: React.ReactNode;
 }
 
 const MONTH_NAMES = [
@@ -98,6 +100,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   size = 'md',
   menuPlacement = 'auto',
   disabledDates,
+  headerSlot,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -164,7 +167,8 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     const boundsLeft = dialogRect ? Math.max(8, dialogRect.left + 8) : 8;
     const boundsRight = dialogRect ? Math.min(window.innerWidth - 8, dialogRect.right - 8) : window.innerWidth - 8;
 
-    const popoverWidth = Math.min(296, boundsRight - boundsLeft);
+    const renderedWidth = window.innerWidth >= 640 ? 320 : 288;
+    const popoverWidth = Math.min(renderedWidth, boundsRight - boundsLeft);
     const spaceBelow = boundsBottom - rect.bottom - 6;
     const spaceAbove = rect.top - boundsTop - 6;
     const shouldOpenUpward =
@@ -197,11 +201,6 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     }
 
     updatePlacement();
-    const prevBodyOverflow = document.body.style.overflow;
-    const mainEl = document.querySelector('main') as HTMLElement | null;
-    const prevMainOverflowY = mainEl ? mainEl.style.overflowY : '';
-    document.body.style.overflow = 'hidden';
-    if (mainEl) mainEl.style.overflowY = 'hidden';
 
     const handleScrollOrResize = (e: Event) => {
       if (popoverRef.current && e.target instanceof Node && popoverRef.current.contains(e.target)) {
@@ -212,12 +211,12 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     window.addEventListener('resize', handleScrollOrResize);
     window.addEventListener('scroll', handleScrollOrResize, { capture: true, passive: true });
     return () => {
-      document.body.style.overflow = prevBodyOverflow;
-      if (mainEl) mainEl.style.overflowY = prevMainOverflowY;
       window.removeEventListener('resize', handleScrollOrResize);
       window.removeEventListener('scroll', handleScrollOrResize, { capture: true });
     };
   }, [isOpen, updatePlacement]);
+
+  useLockBackgroundScroll(isOpen, triggerRef, popoverRef);
 
   // Click outside listener
   useEffect(() => {
@@ -476,6 +475,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
               popoverCoords.openUpward ? 'origin-bottom' : 'origin-top'
             )}
           >
+          {headerSlot && <div className="mb-2.5">{headerSlot}</div>}
           {/* Header */}
           <div className="flex items-center justify-between pb-2 mb-1.5 border-b border-slate-100 dark:border-slate-800/80">
             {viewMode === 'days' && (

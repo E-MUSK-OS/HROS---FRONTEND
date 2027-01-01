@@ -4313,12 +4313,21 @@ html.dark .view-toggle-btn.view-toggle-active .tb-tab-badge {
   color: #FFFFFF !important;
 }
 html:not(.dark) .view-toggle-btn.view-toggle-inactive .tb-tab-badge {
-  background-color: #E2E8F0 !important;
-  color: #0F172A !important;
+  background-color: #FFFFFF !important;
+  color: #052659 !important;
+  border: 1px solid rgba(125, 160, 202, 0.55) !important;
 }
 html.dark .view-toggle-btn.view-toggle-inactive .tb-tab-badge {
   background-color: #1E293B !important;
   color: #CBD5E1 !important;
+  border: 1px solid rgba(148, 163, 184, 0.25) !important;
+}
+html:not(.dark) button.view-toggle-btn .tb-notif-badge,
+html:not(.dark) button.view-toggle-btn:hover .tb-notif-badge,
+html.dark button.view-toggle-btn .tb-notif-badge,
+html.dark button.view-toggle-btn:hover .tb-notif-badge {
+  background-color: #E11D48 !important;
+  color: #FFFFFF !important;
 }
 
 /* Scope Filter Chips (Reassigned / All Workspace) */
@@ -4434,4 +4443,11 @@ html.dark main .tb-scope .tb-rel-teammates {
   background-color: rgba(148, 163, 184, 0.2) !important;
   color: #E2E8F0 !important;
   border-color: rgba(148, 163, 184, 0.4) !important;
+}
+
+/* Prevent horizontal layout shift across all pages when vertical scrollbar appears/disappears */
+html,
+body,
+main.overflow-y-auto {
+  scrollbar-gutter: stable;
 }

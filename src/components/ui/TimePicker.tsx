@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useLockBackgroundScroll } from '@/hooks/useLockBackgroundScroll';
 
 export interface TimePickerProps {
   label?: string;
@@ -344,6 +345,8 @@ export const TimePicker: React.FC<TimePickerProps> = ({
       window.removeEventListener('scroll', handleScrollOrResize, { capture: true });
     };
   }, [isOpen, updatePlacement]);
+
+  useLockBackgroundScroll(isOpen, triggerRef, popoverRef);
 
   // Click outside listener
   useEffect(() => {
