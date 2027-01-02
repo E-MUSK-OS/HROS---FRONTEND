@@ -385,7 +385,7 @@ function CreateTaskBoardContent() {
   }
 
   return (
-    <div className="tb-scope w-full xl:min-h-[calc(100dvh-7.5rem)] xl:flex xl:flex-col gap-4 pb-2">
+    <div className="tb-scope w-full xl:h-[calc(100dvh-7.5rem)] xl:overflow-hidden xl:flex xl:flex-col gap-4 pb-1">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
@@ -419,7 +419,7 @@ function CreateTaskBoardContent() {
             {/* Left Column (2/3) */}
             <div className="xl:col-span-2 flex flex-col gap-4 min-w-0 xl:min-h-0">
               {/* Task Checklist Items */}
-              <Card className="p-4 sm:p-5 flex flex-col gap-3 rounded-2xl border border-[var(--border)] lg:flex-1 lg:min-h-0">
+              <Card className="p-4 sm:p-5 flex flex-col gap-3 rounded-2xl border border-[var(--border)] xl:flex-1 xl:min-h-0 xl:overflow-hidden">
                 <div className="flex items-center justify-between gap-2 shrink-0">
                   <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                     Task Checklist Items <span className="text-rose-500">*</span>
@@ -543,7 +543,7 @@ function CreateTaskBoardContent() {
                     Add at least one checklist item above and assign it to a teammate.
                   </div>
                 ) : (
-                  <div className="space-y-2.5 pt-1 lg:flex-1 lg:min-h-0 lg:overflow-y-auto pr-1">
+                  <div className="space-y-2.5 pt-1 xl:flex-1 xl:min-h-0 xl:overflow-y-auto pr-1">
                     {items.map((item, idx) => {
                       const isEditing = editingItemId === item.localId;
                       const isRemarkOpen = openRemarkId === item.localId;
@@ -879,7 +879,7 @@ function CreateTaskBoardContent() {
 
             {/* Right Column (1/3): Project, Priority, Due Date, Team Workload */}
             <div className="min-w-0 flex flex-col xl:min-h-0">
-              <Card className="p-5 sm:p-6 space-y-4 xl:min-h-[650px] xl:max-h-[760px] rounded-2xl border border-[var(--border)] flex flex-col justify-start">
+              <Card className="p-4 sm:p-5 space-y-3 xl:flex-1 xl:min-h-0 xl:overflow-hidden rounded-2xl border border-[var(--border)] flex flex-col justify-start">
                 <div className="space-y-2 shrink-0">
                   <label className="block text-xs sm:text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                     Project
