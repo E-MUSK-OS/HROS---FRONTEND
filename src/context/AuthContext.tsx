@@ -169,10 +169,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       syncExistingPushSubscriptionToBackend().catch(() => {});
     }
     setUser(res.user);
+    const redirectParam =
+      typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('redirect')
+        : null;
+    const safeRedirect =
+      redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')
+        ? redirectParam
+        : null;
     if (res.user?.isSuperAdmin) {
-      router.push('/master-admin');
+      router.push(safeRedirect && safeRedirect !== '/login' ? safeRedirect : '/master-admin');
     } else {
-      router.push('/dashboard');
+      router.push(
+        safeRedirect && !safeRedirect.startsWith('/master-admin') && safeRedirect !== '/login'
+          ? safeRedirect
+          : '/dashboard'
+      );
     }
   };
 

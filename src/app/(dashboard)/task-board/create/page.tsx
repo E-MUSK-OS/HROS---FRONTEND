@@ -275,7 +275,7 @@ function CreateTaskBoardContent() {
   }, []);
   const isDueDateToday = Boolean(dueDate && dueDate === todayStr);
   const isDueDateFuture = Boolean(dueDate && dueDate > todayStr);
-  const canSetItemHours = priority !== 'URGENT';
+  const canSetItemHours = true;
 
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -336,7 +336,7 @@ function CreateTaskBoardContent() {
     try {
       await Promise.all(
         items.map((it) => {
-          const itemTime = priority === 'URGENT' && it.dueTime ? it.dueTime : '23:59';
+          const itemTime = '23:59';
           const itemDue = new Date(`${dueDate}T${itemTime}`);
           const parsedHours = parseFloat((it.hours || '').trim());
           const allottedMinutes =
@@ -709,26 +709,6 @@ function CreateTaskBoardContent() {
                                 </div>
 
                                 <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                                  {priority === 'URGENT' && (
-                                    <div className="w-[172px]">
-                                      <TimePicker
-                                        size="sm"
-                                        hoursOnly
-                                        disablePastTimes={!dueDate || isDueDateToday}
-                                        placeholder="Due time..."
-                                        value={item.dueTime || ''}
-                                        onChange={(tVal) =>
-                                          setItems((prev) =>
-                                            prev.map((it) =>
-                                              it.localId === item.localId
-                                                ? { ...it, dueTime: tVal }
-                                                : it
-                                            )
-                                          )
-                                        }
-                                      />
-                                    </div>
-                                  )}
                                   {canSetItemHours && (
                                     <DurationPicker
                                       size="sm"

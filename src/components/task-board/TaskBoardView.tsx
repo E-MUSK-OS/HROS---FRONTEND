@@ -34,6 +34,7 @@ import {
   User,
   CheckSquare,
   X,
+  Share2,
 } from 'lucide-react';
 
 type TabKey = 'assigned_to_me' | 'assigned_by_me' | 'my_tasks';
@@ -344,6 +345,9 @@ export function TaskBoardView({ hideHeader = false }: { hideHeader?: boolean }) 
   const [currentPage, setCurrentPage] = useState(1);
   const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
   const [deletingTask, setDeletingTask] = useState(false);
+  const [selectedTaskIds, setSelectedTaskIds] = useState<string[]>([]);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const selectAllRef = useRef<HTMLInputElement>(null);
 
   // Create Task Modal state
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -743,6 +747,104 @@ export function TaskBoardView({ hideHeader = false }: { hideHeader?: boolean }) 
   const safePage = Math.min(currentPage, totalPages);
   const paginatedTasks = filteredTasks.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
+  useEffect(() => {
+    const validIds = new Set(allTasks.map((t) => t.id));
+    setSelectedTaskIds((prev) => {
+      const next = prev.filter((id) => validIds.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [allTasks]);
+
+  const visibleTaskIds = useMemo(() => paginatedTasks.map((t) => t.id), [paginatedTasks]);
+  const allVisibleSelected =
+    visibleTaskIds.length > 0 && visibleTaskIds.every((id) => selectedTaskIds.includes(id));
+  const someVisibleSelected = visibleTaskIds.some((id) => selectedTaskIds.includes(id));
+
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = someVisibleSelected && !allVisibleSelected;
+    }
+  }, [someVisibleSelected, allVisibleSelected]);
+
+  const toggleSelectTask = (taskId: string) => {
+    setSelectedTaskIds((prev) =>
+      prev.includes(taskId) ? prev.filter((id) => id !== taskId) : [...prev, taskId]
+    );
+  };
+
+  const toggleSelectAllVisible = () => {
+    if (allVisibleSelected) {
+      const visibleSet = new Set(visibleTaskIds);
+      setSelectedTaskIds((prev) => prev.filter((id) => !visibleSet.has(id)));
+    } else {
+      setSelectedTaskIds((prev) => Array.from(new Set([...prev, ...visibleTaskIds])));
+    }
+  };
+
+  const selectedTasks = useMemo(() => {
+    const byId = new Map(allTasks.map((t) => [t.id, t]));
+    return selectedTaskIds.map((id) => byId.get(id)).filter(Boolean);
+  }, [allTasks, selectedTaskIds]);
+
+  const whatsappShareMessage = useMemo(() => {
+    if (selectedTasks.length === 0) return '';
+    const header = `*HROS — Task Summary (${selectedTasks.length} ${selectedTasks.length === 1 ? 'Task' : 'Tasks'})*\n────────────────────`;
+    const body = selectedTasks
+      .map((task: any, idx: number) => {
+        const effStatus = getEffectiveTaskStatus(task, user?.id, isAdmin);
+        const statusText = STATUS_LABELS[effStatus] || effStatus || '';
+        const priorityText = PRIORITY_LABELS[task.priority] || task.priority || '';
+        const assignerText = (task.assigner?.name || '').trim();
+        const taskAssignees: any[] = task.assignees?.length
+          ? task.assignees
+          : task.assignee
+          ? [task.assignee]
+          : [];
+        const assigneesText = taskAssignees
+          .map((a) => (a?.name || '').trim())
+          .filter(Boolean)
+          .join(', ');
+        const d = task.dueAt ? new Date(task.dueAt) : null;
+        const dueText = d && !isNaN(d.getTime()) ? formatTaskDue(d) : '';
+        const totalAllotted = (task.items || []).reduce(
+          (sum: number, it: any) => sum + (Number(it?.allottedMinutes) || 0),
+          0
+        );
+        const tlHrs = Math.floor(totalAllotted / 60);
+        const tlMins = totalAllotted % 60;
+        const timeLimitText =
+          totalAllotted > 0
+            ? tlHrs > 0 && tlMins > 0
+              ? `${tlHrs}h ${tlMins}m`
+              : tlHrs > 0
+              ? `${tlHrs}h`
+              : `${tlMins}m`
+            : '';
+
+        const rawOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+        const isLocalHost =
+          typeof window !== 'undefined' &&
+          (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+        const shareBaseUrl = isLocalHost
+          ? process.env.NEXT_PUBLIC_APP_URL || 'https://hros-frontend.vercel.app'
+          : rawOrigin;
+        const taskLink = shareBaseUrl ? `${shareBaseUrl.replace(/\/+$/, '')}/tasks` : '';
+
+        const lines = [`*${idx + 1}. ${(task.title || 'Untitled Task').trim()}*`];
+        if (statusText) lines.push(`• *Status:* ${statusText}`);
+        if (priorityText) lines.push(`• *Priority:* ${priorityText}`);
+        if (assignerText) lines.push(`• *Assigned by:* ${assignerText}`);
+        if (assigneesText) lines.push(`• *Assigned to:* ${assigneesText}`);
+        if (dueText) lines.push(`• *Due:* ${dueText}`);
+        if (timeLimitText) lines.push(`• *Time limit:* ${timeLimitText}`);
+        if (taskLink) lines.push(`• *Open Task:*\n  ${taskLink}`);
+        return lines.join('\n');
+      })
+      .join('\n\n');
+    const footer = `────────────────────\n_Shared from HROS Task Board_`;
+    return `${header}\n\n${body}\n\n${footer}`;
+  }, [selectedTasks, user?.id, isAdmin]);
+
   const tabsMeta: Array<{ key: TabKey; label: string; count: number }> = [
     { key: 'assigned_to_me', label: 'Assigned to Me', count: assignedToMeTasks.length },
     { key: 'assigned_by_me', label: 'Assigned by Me', count: assignedByMeTasks.length },
@@ -845,6 +947,22 @@ export function TaskBoardView({ hideHeader = false }: { hideHeader?: boolean }) 
             );
           })}
         </div>
+
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          disabled={selectedTaskIds.length === 0}
+          onClick={() => setShareModalOpen(true)}
+          icon={<Share2 className="w-3.5 h-3.5" />}
+          className="ml-auto shrink-0"
+        >
+          {selectedTaskIds.length === 0
+            ? 'Share'
+            : selectedTaskIds.length === 1
+            ? 'Share 1 task'
+            : `Share ${selectedTaskIds.length} tasks`}
+        </Button>
       </div>
 
       {/* Search & Filters */}
@@ -1053,7 +1171,17 @@ export function TaskBoardView({ hideHeader = false }: { hideHeader?: boolean }) 
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b text-[11px] font-bold uppercase tracking-wider text-[var(--tb-text-muted)]">
-                  <th className="py-3.5 px-5">Task</th>
+                  <th className="py-3.5 pl-4 pr-2 w-10">
+                    <input
+                      ref={selectAllRef}
+                      type="checkbox"
+                      checked={allVisibleSelected}
+                      onChange={toggleSelectAllVisible}
+                      aria-label="Select all visible tasks"
+                      className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-brand-600 focus:ring-brand-500 cursor-pointer align-middle"
+                    />
+                  </th>
+                  <th className="py-3.5 px-4">Task</th>
                   <th className="py-3.5 px-4">Checklist</th>
                   <th className="py-3.5 px-4">Priority</th>
                   <th className="py-3.5 px-4">Status</th>
@@ -1099,13 +1227,30 @@ export function TaskBoardView({ hideHeader = false }: { hideHeader?: boolean }) 
                       ? { label: 'My Task', cls: 'tb-rel-my-task' }
                       : { label: 'Teammates', cls: 'tb-rel-teammates' };
 
+                  const isRowSelected = selectedTaskIds.includes(task.id);
+
                   return (
                     <tr
                       key={task.id}
                       onClick={() => router.push(`/task-board/${task.id}`)}
-                      className="cursor-pointer transition-colors"
+                      className={cn(
+                        'cursor-pointer transition-colors',
+                        isRowSelected && 'bg-[#EAF4FC]/70 dark:bg-blue-950/35'
+                      )}
                     >
-                      <td className="py-3.5 px-5 min-w-[200px]">
+                      <td
+                        className="py-3.5 pl-4 pr-2 w-10"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isRowSelected}
+                          onChange={() => toggleSelectTask(task.id)}
+                          aria-label={`Select ${task.title}`}
+                          className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-brand-600 focus:ring-brand-500 cursor-pointer align-middle"
+                        />
+                      </td>
+                      <td className="py-3.5 px-4 min-w-[200px]">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-semibold text-[var(--tb-text-primary)] break-words">
                             {task.title}
@@ -1271,6 +1416,17 @@ export function TaskBoardView({ hideHeader = false }: { hideHeader?: boolean }) 
 
           {/* Mobile Cards View */}
           <div className="md:hidden divide-y-2 divide-[#7DA0CA]/70 dark:divide-slate-600/80">
+            <div className="px-4 py-2.5 flex items-center justify-between bg-[var(--tb-elevated-bg)]">
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--tb-text-secondary)] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={allVisibleSelected}
+                  onChange={toggleSelectAllVisible}
+                  className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-brand-600 focus:ring-brand-500 cursor-pointer"
+                />
+                <span>Select all visible</span>
+              </label>
+            </div>
             {paginatedTasks.map((task) => {
               const effectiveStatus = getEffectiveTaskStatus(task, user?.id, isAdmin);
               const dueDate = new Date(task.dueAt);
@@ -1306,14 +1462,28 @@ export function TaskBoardView({ hideHeader = false }: { hideHeader?: boolean }) 
                   ? { label: 'My Task', cls: 'tb-rel-my-task' }
                   : { label: 'Teammates', cls: 'tb-rel-teammates' };
 
+              const isRowSelected = selectedTaskIds.includes(task.id);
+
               return (
                 <div
                   key={task.id}
                   onClick={() => router.push(`/task-board/${task.id}`)}
-                  className="p-4 space-y-3 cursor-pointer"
+                  className={cn(
+                    'p-4 space-y-3 cursor-pointer transition-colors',
+                    isRowSelected && 'bg-[#EAF4FC]/70 dark:bg-blue-950/35'
+                  )}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <input
+                        type="checkbox"
+                        checked={isRowSelected}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={() => toggleSelectTask(task.id)}
+                        aria-label={`Select ${task.title}`}
+                        className="mt-0.5 w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-brand-600 focus:ring-brand-500 cursor-pointer shrink-0"
+                      />
+                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                       <span className="font-semibold text-sm text-[var(--tb-text-primary)] break-words">
                         {task.title}
                       </span>
@@ -1335,6 +1505,7 @@ export function TaskBoardView({ hideHeader = false }: { hideHeader?: boolean }) 
                           {wsRelation.label}
                         </span>
                       )}
+                    </div>
                     </div>
                     <span
                       className={cn(
@@ -1503,6 +1674,7 @@ export function TaskBoardView({ hideHeader = false }: { hideHeader?: boolean }) 
                 try {
                   await api.taskBoard.delete(deleteTarget.id);
                   addToast('Task deleted successfully', 'success');
+                  setSelectedTaskIds((prev) => prev.filter((id) => id !== deleteTarget.id));
                   setDeleteTarget(null);
                   await loadTasks();
                 } catch (err: any) {
@@ -1513,6 +1685,33 @@ export function TaskBoardView({ hideHeader = false }: { hideHeader?: boolean }) 
               }}
             >
               Delete
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={shareModalOpen}
+        onClose={() => setShareModalOpen(false)}
+        title={`Share ${selectedTasks.length} ${selectedTasks.length === 1 ? 'task' : 'tasks'}`}
+        maxWidth="md"
+      >
+        <div className="space-y-4">
+          <div className="max-h-[55vh] overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-3.5 text-sm text-[var(--text-primary)] whitespace-pre-wrap break-words font-sans leading-relaxed">
+            {whatsappShareMessage}
+          </div>
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="primary"
+              icon={<Share2 className="w-4 h-4" />}
+              onClick={() => {
+                const url = `https://wa.me/?text=${encodeURIComponent(whatsappShareMessage)}`;
+                window.open(url, '_blank', 'noopener,noreferrer');
+                setShareModalOpen(false);
+              }}
+            >
+              Send on WhatsApp
             </Button>
           </div>
         </div>

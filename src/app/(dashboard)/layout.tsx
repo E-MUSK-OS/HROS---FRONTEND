@@ -43,7 +43,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     if (!mounted || loading) return;
 
     if (!user) {
-      router.replace('/login');
+      const search = typeof window !== 'undefined' ? window.location.search : '';
+      const targetPath = `${pathname || '/dashboard'}${search}`;
+      router.replace(`/login?redirect=${encodeURIComponent(targetPath)}`);
       return;
     }
 

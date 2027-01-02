@@ -121,10 +121,12 @@ export function TaskStageTable({
     const canStart =
       !isAdmin && currentUserId === t.assigneeId && t.status === 'TODO' && !t.startedAt;
     const canFwd =
-      (isAdmin || currentUserId === t.assigneeId) &&
+      (isAdmin || isCreator || currentUserId === t.assigneeId) &&
       t.status === 'TODO' &&
       !t.startedAt;
-    const canDelete = isCreator && t.status !== 'COMPLETED' && Boolean(onDelete);
+    const isFinalized =
+      t.status === 'COMPLETED' && Boolean(t.dueDate) && new Date(t.dueDate).getTime() < Date.now();
+    const canDelete = (isAdmin || isCreator) && !isFinalized && Boolean(onDelete);
     const hasActions = Boolean(
       onDetail ||
       (canStart && onStart) ||

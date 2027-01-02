@@ -1089,41 +1089,19 @@ export default function TaskBoardDetailPage() {
                 />
               </div>
 
-              {(() => {
-                const nowLocalStr = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`;
-                const isEditDueFuture = Boolean(editDueDate && editDueDate > nowLocalStr);
-                const isEditDueToday = Boolean(editDueDate && editDueDate === nowLocalStr);
-                const canEditHours = (isEditDueFuture || isEditDueToday) && editPriority !== 'URGENT';
-                return (
-                  <>
-                    {editPriority === 'URGENT' && (
-                      <div className="min-w-0">
-                        <TimePicker
-                          hoursOnly
-                          disablePastTimes={!editDueDate || editDueDate <= nowLocalStr}
-                          value={editDueTime}
-                          onChange={setEditDueTime}
-                        />
-                      </div>
-                    )}
-                    {canEditHours && (
-                      <div className="min-w-0">
-                        <DurationPicker
-                          value={editTaskHours}
-                          onChange={setEditTaskHours}
-                          onInvalidBlur={() =>
-                            addToast(
-                              'Invalid hours. Only whole numbers or .25 (15m), .50 (30m), .75 (45m) decimals are allowed.',
-                              'error'
-                            )
-                          }
-                          placeholder="Hours (optional)"
-                        />
-                      </div>
-                    )}
-                  </>
-                );
-              })()}
+              <div className="min-w-0">
+                <DurationPicker
+                  value={editTaskHours}
+                  onChange={setEditTaskHours}
+                  onInvalidBlur={() =>
+                    addToast(
+                      'Invalid hours. Only whole numbers or .25 (15m), .50 (30m), .75 (45m) decimals are allowed.',
+                      'error'
+                    )
+                  }
+                  placeholder="Hours (optional)"
+                />
+              </div>
 
             </div>
             <div className="flex justify-end pt-1">
@@ -1139,11 +1117,8 @@ export default function TaskBoardDetailPage() {
                       addToast('Due date cannot be in the past', 'error');
                       return;
                     }
-                    const isEditDueFuture = Boolean(editDueDate && editDueDate > nowLocalStr);
-                    const isEditDueToday = Boolean(editDueDate && editDueDate === nowLocalStr);
-                    const canEditHours = isEditDueFuture || (isEditDueToday && editPriority !== 'URGENT');
                     let allottedMinutesToSave: number | null = null;
-                    if (canEditHours && editTaskHours.trim()) {
+                    if (editTaskHours.trim()) {
                       const raw = editTaskHours.trim();
                       const validFormat = /^\d+(\.\d{1,2})?$/.test(raw);
                       const parsed = parseFloat(raw);
@@ -1155,19 +1130,14 @@ export default function TaskBoardDetailPage() {
                       }
                       allottedMinutesToSave = Math.min(720, Math.round(parsed * 60));
                     }
-                    const timeToSave = editPriority === 'URGENT' ? editDueTime || '23:59' : '23:59';
-                    const localDue = new Date(`${editDueDate}T${timeToSave}`);
-                    if (editPriority === 'URGENT' && editDueDate === nowLocalStr && editDueTime && !isNaN(localDue.getTime()) && localDue.getTime() <= Date.now()) {
-                      addToast('Due time must be in the future', 'error');
-                      return;
-                    }
+                    const localDue = new Date(`${editDueDate}T23:59`);
                     runUpdate(
                       {
                         priority: editPriority,
                         ...(editDueDate && !isNaN(localDue.getTime())
                           ? { dueAt: localDue.toISOString() }
                           : {}),
-                        allottedMinutes: canEditHours ? allottedMinutesToSave : null,
+                        allottedMinutes: allottedMinutesToSave,
                       },
                       'Task settings updated'
                     );
