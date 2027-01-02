@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { PriorityBadge } from '@/components/ui/Badge';
+import { PrioritySelectPill, type TaskPriorityValue } from '@/components/tasks/PrioritySelectPill';
 import { formatDate, formatDueDate, cn } from '@/lib/utils';
 import { useLockBackgroundScroll } from '@/hooks/useLockBackgroundScroll';
 import { Play, Forward, Trash2, User, Eye, X } from 'lucide-react';
@@ -17,6 +18,7 @@ interface TaskStageTableProps {
   onUndoStart?: (taskId: string) => void;
   onForward?: (task: any) => void;
   onDelete?: (task: any) => void;
+  onPriorityChange?: (task: any, priority: TaskPriorityValue) => void | Promise<void>;
 }
 
 export function TaskStageTable({
@@ -29,6 +31,7 @@ export function TaskStageTable({
   onUndoStart,
   onForward,
   onDelete,
+  onPriorityChange,
 }: TaskStageTableProps) {
   const [openDetailTask, setOpenDetailTask] = useState<any | null>(null);
   const [detailCoords, setDetailCoords] = useState<{
@@ -191,7 +194,12 @@ export function TaskStageTable({
 
                 {/* Priority */}
                 <td className="py-3.5 px-3 align-middle whitespace-nowrap">
-                  <PriorityBadge priority={t.priority} />
+                  <PrioritySelectPill
+                    priority={t.priority}
+                    canEdit={Boolean(onPriorityChange && (isAdmin || (currentUserId && t.creatorId === currentUserId)))}
+                    disabled={t.status !== 'TODO' || Boolean(t.isTimerRunning)}
+                    onChange={(next) => onPriorityChange?.(t, next)}
+                  />
                 </td>
 
                 {/* Assigned By */}
@@ -383,7 +391,7 @@ export function TaskStageTable({
                   </div>
 
                   {hasAllotted ? (
-                    <div className="grid grid-cols-2 gap-3 pt-2 border-t border-[#7DA0CA]/25 dark:border-slate-800">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 pt-2 border-t border-[#7DA0CA]/25 dark:border-slate-800">
                       <div>
                         <p className="text-[10px] font-bold uppercase tracking-wider text-[#1E4D7B] dark:text-slate-400">
                           Task Duration (HH : MM)
@@ -393,7 +401,7 @@ export function TaskStageTable({
                         </p>
                       </div>
                       <div>
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#1E4D7B] dark:text-slate-400 whitespace-nowrap">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#1E4D7B] dark:text-slate-400">
                           Current Duration (HH : MM)
                         </p>
                         <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">

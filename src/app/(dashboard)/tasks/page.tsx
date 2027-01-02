@@ -11,6 +11,7 @@ import { DatePicker } from '@/components/ui/DatePicker';
 import { TimePicker } from '@/components/ui/TimePicker';
 import { Modal } from '@/components/ui/Modal';
 import { StatusBadge, PriorityBadge } from '@/components/ui/Badge';
+import { PrioritySelectPill, type TaskPriorityValue } from '@/components/tasks/PrioritySelectPill';
 import { useToast } from '@/components/ui/Toast';
 import { formatDate, formatDueDate, cn } from '@/lib/utils';
 import { TaskCard } from '@/components/tasks/TaskCard';
@@ -36,6 +37,7 @@ import {
   Forward,
   History,
   X,
+  Settings,
 } from 'lucide-react';
 
 export default function TasksPage() {
@@ -598,6 +600,20 @@ export default function TasksPage() {
     }
   };
 
+  const handlePriorityChange = async (task: any, nextPriority: TaskPriorityValue) => {
+    try {
+      if (task?.isTaskBoardItem) {
+        await api.taskBoard.update(task.taskBoardId, { priority: nextPriority });
+      } else {
+        await api.tasks.update(task.id, { priority: nextPriority });
+      }
+      await fetchTasks(true);
+      success('Priority updated');
+    } catch (err: any) {
+      toastError(err?.message || 'Failed to update priority');
+    }
+  };
+
   // Undo Start Task handler
   const handleUndoStart = async (taskId: string) => {
     try {
@@ -718,20 +734,31 @@ export default function TasksPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full lg:w-auto">
+          {(isAdmin || isSupervisor) && (
+            <Button
+              variant="primary"
+              onClick={() => router.push('/tasks/settings')}
+              icon={<Settings className="w-4 h-4" />}
+              className="flex-1 sm:flex-none justify-center"
+            >
+              Settings
+            </Button>
+          )}
           <Button
             variant="primary"
             onClick={() => router.push('/task-board/create')}
             icon={<Plus className="w-4 h-4" />}
+            className="flex-1 sm:flex-none justify-center"
           >
             Create Task
           </Button>
-          <div className="view-toggle-container inline-flex items-center rounded-xl p-1 gap-1 border">
+          <div className="view-toggle-container inline-flex items-center justify-center rounded-xl p-1 gap-1 border w-full sm:w-auto">
             <button
               type="button"
               onClick={() => switchSection('operations')}
               className={cn(
-                'view-toggle-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5 transition-all duration-150 cursor-pointer',
+                'view-toggle-btn flex-1 sm:flex-none justify-center px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5 transition-all duration-150 cursor-pointer',
                 activeSection === 'operations' ? 'view-toggle-active' : 'view-toggle-inactive'
               )}
             >
@@ -742,7 +769,7 @@ export default function TasksPage() {
               type="button"
               onClick={() => switchSection('board')}
               className={cn(
-                'view-toggle-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5 transition-all duration-150 cursor-pointer',
+                'view-toggle-btn flex-1 sm:flex-none justify-center px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5 transition-all duration-150 cursor-pointer',
                 activeSection === 'board' ? 'view-toggle-active' : 'view-toggle-inactive'
               )}
             >
@@ -1058,6 +1085,7 @@ export default function TasksPage() {
                     onStart={handleStartTask}
                     onUndoStart={handleUndoStart}
                     onForward={handleOpenForwardModal}
+                    onPriorityChange={handlePriorityChange}
                     onDelete={(task) => {
                       setTaskToDelete(task);
                       setIsDeleteModalOpen(true);
@@ -1147,7 +1175,12 @@ export default function TasksPage() {
                           )}
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
-                          <PriorityBadge priority={task.priority} />
+                          <PrioritySelectPill
+                            priority={task.priority}
+                            canEdit={Boolean(isAdmin || (user?.id && task.creatorId === user.id))}
+                            disabled={task.status !== 'TODO' || Boolean(task.isTimerRunning)}
+                            onChange={(next) => handlePriorityChange(task, next)}
+                          />
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           <StatusBadge status={task.status} />

@@ -316,7 +316,7 @@ function CreateTaskBoardContent() {
           const num = parseFloat(rawHours);
           const dec = rawHours.includes('.') ? rawHours.split('.')[1].padEnd(2, '0') : '00';
           const validQuarter = dec === '00' || dec === '25' || dec === '50' || dec === '75';
-          if (!validFormat || !Number.isFinite(num) || num <= 0 || num > 12 || !validQuarter) {
+          if (!validFormat || !Number.isFinite(num) || num <= 0 || num > 8760 || !validQuarter) {
             const msg = 'Invalid hours. Only whole numbers or .25 (15m), .50 (30m), .75 (45m) decimals are allowed.';
             setFormError(msg);
             addToast(msg, 'error');
@@ -341,7 +341,7 @@ function CreateTaskBoardContent() {
           const parsedHours = parseFloat((it.hours || '').trim());
           const allottedMinutes =
             canSetItemHours && Number.isFinite(parsedHours) && parsedHours > 0
-              ? Math.min(720, Math.round(parsedHours * 60))
+              ? Math.min(525600, Math.round(parsedHours * 60))
               : undefined;
 
           return api.taskBoard.create({
@@ -778,6 +778,14 @@ function CreateTaskBoardContent() {
                                     value={item.assigneeId}
                                     members={assignees}
                                     hasError={missingAssignee}
+                                    activePriority={priority}
+                                    draftAssignedCounts={items.reduce<Record<string, number>>((acc, it) => {
+                                      if (it.localId !== item.localId && it.assigneeId) {
+                                        acc[it.assigneeId] = (acc[it.assigneeId] || 0) + 1;
+                                      }
+                                      return acc;
+                                    }, {})}
+                                    onLimitReached={(msg) => addToast(msg, 'error')}
                                     onChange={(aId) =>
                                       setItems((prev) =>
                                         prev.map((it) =>

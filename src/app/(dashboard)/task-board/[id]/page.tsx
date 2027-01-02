@@ -848,6 +848,8 @@ export default function TaskBoardDetailPage() {
                             value={editingItemAssigneeId}
                             members={assignees}
                             onChange={setEditingItemAssigneeId}
+                            activePriority={task?.priority}
+                            onLimitReached={(msg) => addToast(msg, 'error')}
                             disabled={
                               itemStatus !== 'TO_DO' ||
                               effectiveStatus !== 'TO_DO' ||
@@ -1057,6 +1059,10 @@ export default function TaskBoardDetailPage() {
               <div className="min-w-0">
                 <Select
                   menuPlacement="top"
+                  disabled={
+                    effectiveStatus !== 'TO_DO' ||
+                    userTimers.some((tm) => Boolean(tm.startedAt || tm.isRunning))
+                  }
                   value={editPriority}
                   onChange={(e) => {
                     const next = e.target.value;
@@ -1103,14 +1109,12 @@ export default function TaskBoardDetailPage() {
                 />
               </div>
 
-            </div>
-            <div className="flex justify-end pt-1">
+              <div className="flex justify-end">
                 <Button
                   type="button"
-                  variant="secondary"
-                  size="sm"
+                  variant="primary"
                   disabled={busy}
-                  className="px-5 h-9"
+                  className="w-full sm:w-auto px-5 h-[42px]"
                   onClick={() => {
                     const nowLocalStr = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`;
                     if (editDueDate && editDueDate < nowLocalStr) {
@@ -1124,11 +1128,11 @@ export default function TaskBoardDetailPage() {
                       const parsed = parseFloat(raw);
                       const dec = raw.includes('.') ? raw.split('.')[1].padEnd(2, '0') : '00';
                       const validQuarter = dec === '00' || dec === '25' || dec === '50' || dec === '75';
-                      if (!validFormat || !Number.isFinite(parsed) || parsed <= 0 || parsed > 12 || !validQuarter) {
+                      if (!validFormat || !Number.isFinite(parsed) || parsed <= 0 || parsed > 8760 || !validQuarter) {
                         addToast('Invalid hours. Only whole numbers or .25 (15m), .50 (30m), .75 (45m) decimals are allowed.', 'error');
                         return;
                       }
-                      allottedMinutesToSave = Math.min(720, Math.round(parsed * 60));
+                      allottedMinutesToSave = Math.min(525600, Math.round(parsed * 60));
                     }
                     const localDue = new Date(`${editDueDate}T23:59`);
                     runUpdate(
@@ -1145,6 +1149,7 @@ export default function TaskBoardDetailPage() {
                 >
                   Save Changes
                 </Button>
+              </div>
             </div>
           </div>
         )}

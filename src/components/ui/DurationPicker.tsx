@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { Clock, ChevronDown, X } from 'lucide-react';
+import { Clock, ChevronDown, ChevronUp, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLockBackgroundScroll } from '@/hooks/useLockBackgroundScroll';
 
@@ -19,17 +19,20 @@ export interface DurationPickerProps {
 const HOURS = [1, 2, 3, 4, 5, 6, 7];
 const MINUTES = [0, 15, 30, 45];
 
-function parseDecimalHours(val?: string): { hour: number | null; minute: number | null } {
+function parseDecimalHours(val?: string): { days: number; hour: number | null; minute: number | null } {
   const num = parseFloat((val || '').trim());
-  if (!Number.isFinite(num) || num <= 0) return { hour: null, minute: null };
+  if (!Number.isFinite(num) || num <= 0) return { days: 0, hour: null, minute: null };
   const totalMins = Math.round(num * 60);
-  const h = Math.floor(totalMins / 60);
-  const m = totalMins % 60;
-  return { hour: h, minute: m };
+  const days = Math.floor(totalMins / 1440);
+  const remMins = totalMins % 1440;
+  const h = Math.floor(remMins / 60);
+  const m = remMins % 60;
+  return { days, hour: h, minute: m };
 }
 
-function toDecimalHours(hour: number, minute: number): string {
-  const total = hour + minute / 60;
+function toDecimalHours(days: number, hour: number, minute: number): string {
+  const total = days * 24 + hour + minute / 60;
+  if (total <= 0) return '';
   return Number.isInteger(total) ? String(total) : String(Number(total.toFixed(2)));
 }
 
@@ -48,6 +51,7 @@ export const DurationPicker: React.FC<DurationPickerProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const [draftText, setDraftText] = useState(value || '');
+  const [showDaysInput, setShowDaysInput] = useState(false);
   const [coords, setCoords] = useState<{
     top?: number;
     bottom?: number;
@@ -57,6 +61,12 @@ export const DurationPicker: React.FC<DurationPickerProps> = ({
   } | null>(null);
 
   const parsed = useMemo(() => parseDecimalHours(value), [value]);
+
+  useEffect(() => {
+    if (isOpen && parsed.days > 0) {
+      setShowDaysInput(true);
+    }
+  }, [isOpen, parsed.days]);
 
   const updatePlacement = useCallback(() => {
     const el = containerRef.current;
@@ -132,14 +142,24 @@ export const DurationPicker: React.FC<DurationPickerProps> = ({
 
   const handleSelectHour = (h: number) => {
     const m = parsed.minute !== null && MINUTES.includes(parsed.minute) ? parsed.minute : 0;
-    const dec = toDecimalHours(h, m);
+    const dec = toDecimalHours(parsed.days, h, m);
     setDraftText(dec);
     onChange?.(dec);
   };
 
   const handleSelectMinute = (m: number) => {
-    const h = parsed.hour !== null && HOURS.includes(parsed.hour) ? parsed.hour : 1;
-    const dec = toDecimalHours(h, m);
+    const h = parsed.hour !== null && HOURS.includes(parsed.hour) ? parsed.hour : parsed.days > 0 ? 0 : 1;
+    const dec = toDecimalHours(parsed.days, h, m);
+    setDraftText(dec);
+    onChange?.(dec);
+  };
+
+  const handleDaysChange = (rawDays: string) => {
+    const clean = rawDays.replace(/\D/g, '');
+    const d = clean ? Math.min(365, parseInt(clean, 10)) : 0;
+    const h = parsed.hour !== null ? parsed.hour : 0;
+    const m = parsed.minute !== null && MINUTES.includes(parsed.minute) ? parsed.minute : 0;
+    const dec = toDecimalHours(d, h, m);
     setDraftText(dec);
     onChange?.(dec);
   };
@@ -151,8 +171,8 @@ export const DurationPicker: React.FC<DurationPickerProps> = ({
       const h = parseInt(hStr, 10);
       const m = parseInt(mStr.slice(0, 2), 10);
       setDraftText(`${hStr}:${mStr.slice(0, 2)}`);
-      if (!isNaN(h) && !isNaN(m) && (m === 0 || m === 15 || m === 30 || m === 45) && h >= 0 && h <= 12) {
-        onChange?.(toDecimalHours(h, m));
+      if (!isNaN(h) && !isNaN(m) && (m === 0 || m === 15 || m === 30 || m === 45) && h >= 0 && h <= 8760) {
+        onChange?.(toDecimalHours(0, h, m));
       }
       return;
     }
@@ -161,8 +181,8 @@ export const DurationPicker: React.FC<DurationPickerProps> = ({
       val = `${parts[0]}.${parts.slice(1).join('')}`;
     }
     const num = parseFloat(val);
-    if (Number.isFinite(num) && num > 12) {
-      val = '12';
+    if (Number.isFinite(num) && num > 8760) {
+      val = '8760';
     }
     setDraftText(val);
     onChange?.(val);
@@ -176,13 +196,17 @@ export const DurationPicker: React.FC<DurationPickerProps> = ({
     const num = parseFloat(raw);
     const dec = raw.includes('.') ? raw.split('.')[1].padEnd(2, '0') : '00';
     const validQuarter = dec === '00' || dec === '25' || dec === '50' || dec === '75';
-    if (!validFormat || !Number.isFinite(num) || num <= 0 || num > 12 || !validQuarter) {
+    if (!validFormat || !Number.isFinite(num) || num <= 0 || num > 8760 || !validQuarter) {
       onInvalidBlur?.();
     }
   };
 
   const formattedDisplay =
-    parsed.hour !== null && parsed.minute !== null
+    parsed.days > 0
+      ? parsed.hour || parsed.minute
+        ? `${parsed.days}d ${parsed.hour || 0}:${String(parsed.minute || 0).padStart(2, '0')}`
+        : `${parsed.days}d`
+      : parsed.hour !== null && parsed.minute !== null
       ? `${parsed.hour}:${String(parsed.minute).padStart(2, '0')}`
       : value || '';
 
@@ -269,7 +293,11 @@ export const DurationPicker: React.FC<DurationPickerProps> = ({
         createPortal(
           <div
             ref={popoverRef}
-            onMouseDown={(e) => e.preventDefault()}
+            onMouseDown={(e) => {
+              if ((e.target as HTMLElement).tagName !== 'INPUT') {
+                e.preventDefault();
+              }
+            }}
             style={{
               position: 'fixed',
               top: coords.top,
@@ -339,17 +367,84 @@ export const DurationPicker: React.FC<DurationPickerProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-1.5 border-t border-[#7DA0CA]/20 dark:border-slate-800 px-1">
-              <button
-                type="button"
-                onClick={() => {
-                  onChange?.('');
-                  setIsOpen(false);
-                }}
-                className="text-[11px] font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
-              >
-                Clear
-              </button>
+            {showDaysInput && (
+              <div className="px-1 pt-1">
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-[#7DA0CA]/35 dark:border-slate-700 bg-[#F4F9FF] dark:bg-slate-900/70 px-2.5 py-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#1E4D7B] dark:text-slate-400 shrink-0">
+                    Days
+                  </span>
+                  <div className="flex items-center gap-1 min-w-0 flex-1 justify-end">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="0"
+                      value={parsed.days > 0 ? String(parsed.days) : ''}
+                      onClick={(e) => e.currentTarget.focus()}
+                      onKeyDown={(e) => {
+                        if (['.', ',', '-', '+', 'e', 'E'].includes(e.key)) {
+                          e.preventDefault();
+                        } else if (e.key === 'ArrowUp') {
+                          e.preventDefault();
+                          handleDaysChange(String(Math.min(365, parsed.days + 1)));
+                        } else if (e.key === 'ArrowDown') {
+                          e.preventDefault();
+                          handleDaysChange(String(Math.max(0, parsed.days - 1)));
+                        }
+                      }}
+                      onChange={(e) => handleDaysChange(e.target.value)}
+                      className="w-full min-w-0 text-right bg-transparent border-0 outline-none focus:outline-none focus:ring-0 text-xs font-bold tabular-nums text-[#052659] dark:text-white placeholder:text-[var(--placeholder)]"
+                    />
+                    <div className="flex flex-col shrink-0">
+                      <button
+                        type="button"
+                        aria-label="Increase days"
+                        onClick={() => handleDaysChange(String(Math.min(365, parsed.days + 1)))}
+                        className="p-0.5 rounded text-[#1E4D7B] dark:text-slate-300 hover:bg-[#7DA0CA]/20 dark:hover:bg-slate-800 transition-colors cursor-pointer leading-none"
+                      >
+                        <ChevronUp className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Decrease days"
+                        onClick={() => handleDaysChange(String(Math.max(0, parsed.days - 1)))}
+                        disabled={parsed.days <= 0}
+                        className="p-0.5 rounded text-[#1E4D7B] dark:text-slate-300 hover:bg-[#7DA0CA]/20 dark:hover:bg-slate-800 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer leading-none"
+                      >
+                        <ChevronDown className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between pt-1.5 border-t border-[#7DA0CA]/20 dark:border-slate-800 px-1 gap-2">
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChange?.('');
+                    setDraftText('');
+                    setShowDaysInput(false);
+                    setIsOpen(false);
+                  }}
+                  className="text-[11px] font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
+                >
+                  Clear
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowDaysInput((prev) => !prev)}
+                  className={cn(
+                    'text-[11px] font-bold px-2 py-0.5 rounded-md border transition cursor-pointer',
+                    showDaysInput || parsed.days > 0
+                      ? 'bg-[#052659] text-white border-[#052659] dark:bg-blue-600 dark:border-blue-500'
+                      : 'text-[#052659] dark:text-sky-300 border-[#7DA0CA]/50 dark:border-slate-700 hover:bg-[#EAF4FC] dark:hover:bg-slate-800'
+                  )}
+                >
+                  Day
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={() => {

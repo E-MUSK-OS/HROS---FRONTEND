@@ -13,6 +13,7 @@ import { DatePicker } from '@/components/ui/DatePicker';
 import { TimePicker } from '@/components/ui/TimePicker';
 import { Modal } from '@/components/ui/Modal';
 import { Badge, PriorityBadge } from '@/components/ui/Badge';
+import { PrioritySelectPill, type TaskPriorityValue } from '@/components/tasks/PrioritySelectPill';
 import { CreateTaskBoardModal } from '@/components/task-board/CreateTaskBoardModal';
 import { useToast } from '@/components/ui/Toast';
 import { cn, getInitials } from '@/lib/utils';
@@ -788,6 +789,15 @@ export function TaskBoardView({ hideHeader = false }: { hideHeader?: boolean }) 
 
   const whatsappShareMessage = useMemo(() => {
     if (selectedTasks.length === 0) return '';
+    const rawOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+    const isLocalHost =
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+    const shareBaseUrl = isLocalHost
+      ? process.env.NEXT_PUBLIC_APP_URL || 'https://hros-frontend.vercel.app'
+      : rawOrigin;
+    const taskLink = shareBaseUrl ? `${shareBaseUrl.replace(/\/+$/, '')}/tasks` : '';
+
     const header = `*HROS — Task Summary (${selectedTasks.length} ${selectedTasks.length === 1 ? 'Task' : 'Tasks'})*\n────────────────────`;
     const body = selectedTasks
       .map((task: any, idx: number) => {
@@ -821,15 +831,6 @@ export function TaskBoardView({ hideHeader = false }: { hideHeader?: boolean }) 
               : `${tlMins}m`
             : '';
 
-        const rawOrigin = typeof window !== 'undefined' ? window.location.origin : '';
-        const isLocalHost =
-          typeof window !== 'undefined' &&
-          (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-        const shareBaseUrl = isLocalHost
-          ? process.env.NEXT_PUBLIC_APP_URL || 'https://hros-frontend.vercel.app'
-          : rawOrigin;
-        const taskLink = shareBaseUrl ? `${shareBaseUrl.replace(/\/+$/, '')}/tasks` : '';
-
         const lines = [`*${idx + 1}. ${(task.title || 'Untitled Task').trim()}*`];
         if (statusText) lines.push(`• *Status:* ${statusText}`);
         if (priorityText) lines.push(`• *Priority:* ${priorityText}`);
@@ -837,11 +838,12 @@ export function TaskBoardView({ hideHeader = false }: { hideHeader?: boolean }) 
         if (assigneesText) lines.push(`• *Assigned to:* ${assigneesText}`);
         if (dueText) lines.push(`• *Due:* ${dueText}`);
         if (timeLimitText) lines.push(`• *Time limit:* ${timeLimitText}`);
-        if (taskLink) lines.push(`• *Open Task:*\n  ${taskLink}`);
         return lines.join('\n');
       })
-      .join('\n\n');
-    const footer = `────────────────────\n_Shared from HROS Task Board_`;
+      .join('\n\n────────────────────\n\n');
+    const footer = taskLink
+      ? `────────────────────\n*Open Tasks:*\n${taskLink}\n\n_Shared from HROS Task Board_`
+      : `────────────────────\n_Shared from HROS Task Board_`;
     return `${header}\n\n${body}\n\n${footer}`;
   }, [selectedTasks, user?.id, isAdmin]);
 
@@ -950,11 +952,10 @@ export function TaskBoardView({ hideHeader = false }: { hideHeader?: boolean }) 
 
         <Button
           type="button"
-          variant="secondary"
-          size="sm"
+          variant="primary"
           disabled={selectedTaskIds.length === 0}
           onClick={() => setShareModalOpen(true)}
-          icon={<Share2 className="w-3.5 h-3.5" />}
+          icon={<Share2 className="w-4 h-4" />}
           className="ml-auto shrink-0"
         >
           {selectedTaskIds.length === 0
@@ -1299,14 +1300,20 @@ export function TaskBoardView({ hideHeader = false }: { hideHeader?: boolean }) 
                       </td>
 
                       <td className="py-3.5 px-4 whitespace-nowrap">
-                        <span
-                          className={cn(
-                            'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border',
-                            PRIORITY_PILL_CLASSES[task.priority] || PRIORITY_PILL_CLASSES.MEDIUM
-                          )}
-                        >
-                          {PRIORITY_LABELS[task.priority] || task.priority}
-                        </span>
+                        <PrioritySelectPill
+                          priority={task.priority}
+                          canEdit={Boolean(isAdmin || (user?.id && task.assignerId === user.id))}
+                          disabled={effectiveStatus !== 'TO_DO' || Boolean(task.isTimerRunning)}
+                          onChange={async (next: TaskPriorityValue) => {
+                            try {
+                              await api.taskBoard.update(task.id, { priority: next });
+                              await loadTasks();
+                              addToast('Priority updated', 'success');
+                            } catch (err: any) {
+                              addToast(err?.message || 'Failed to update priority', 'error');
+                            }
+                          }}
+                        />
                       </td>
 
                       <td className="py-3.5 px-4 whitespace-nowrap">
@@ -1507,14 +1514,21 @@ export function TaskBoardView({ hideHeader = false }: { hideHeader?: boolean }) 
                       )}
                     </div>
                     </div>
-                    <span
-                      className={cn(
-                        'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0',
-                        PRIORITY_PILL_CLASSES[task.priority] || PRIORITY_PILL_CLASSES.MEDIUM
-                      )}
-                    >
-                      {PRIORITY_LABELS[task.priority] || task.priority}
-                    </span>
+                    <PrioritySelectPill
+                      priority={task.priority}
+                      compact
+                      canEdit={Boolean(isAdmin || (user?.id && task.assignerId === user.id))}
+                      disabled={effectiveStatus !== 'TO_DO' || Boolean(task.isTimerRunning)}
+                      onChange={async (next: TaskPriorityValue) => {
+                        try {
+                          await api.taskBoard.update(task.id, { priority: next });
+                          await loadTasks();
+                          addToast('Priority updated', 'success');
+                        } catch (err: any) {
+                          addToast(err?.message || 'Failed to update priority', 'error');
+                        }
+                      }}
+                    />
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -1705,6 +1719,7 @@ export function TaskBoardView({ hideHeader = false }: { hideHeader?: boolean }) 
               type="button"
               variant="primary"
               icon={<Share2 className="w-4 h-4" />}
+              className="w-full sm:w-auto"
               onClick={() => {
                 const url = `https://wa.me/?text=${encodeURIComponent(whatsappShareMessage)}`;
                 window.open(url, '_blank', 'noopener,noreferrer');

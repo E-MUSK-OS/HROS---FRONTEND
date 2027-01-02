@@ -363,7 +363,9 @@ export default function UserReportDetailPage() {
       const isCompleted = t.status === 'COMPLETED';
       const isCancelled = t.status === 'CANCELLED';
       const isActiveOverdue =
-        !isCompleted && !isCancelled && t.dueDate && toDateOnlyMs(t.dueDate) < todayMs;
+        !isCompleted &&
+        !isCancelled &&
+        (t.timelinessOverride === 'OVERDUE' || (t.dueDate && toDateOnlyMs(t.dueDate) < todayMs));
       const isCompletedOverdue = getCompletionTimeliness(t) === 'OVERDUE';
       return Boolean(isActiveOverdue || isCompletedOverdue);
     }).length;
@@ -375,10 +377,12 @@ export default function UserReportDetailPage() {
       const isCompleted = t.status === 'COMPLETED';
       const isCancelled = t.status === 'CANCELLED';
       const isActiveOverdue =
-        !isCompleted && !isCancelled && t.dueDate && toDateOnlyMs(t.dueDate) < todayMs;
+        !isCompleted &&
+        !isCancelled &&
+        (t.timelinessOverride === 'OVERDUE' || (t.dueDate && toDateOnlyMs(t.dueDate) < todayMs));
       const isCompletedOverdue = getCompletionTimeliness(t) === 'OVERDUE';
       const isActiveDue =
-        !isCompleted && !isCancelled && t.dueDate && toDateOnlyMs(t.dueDate) >= todayMs;
+        !isCompleted && !isCancelled && !isActiveOverdue && t.dueDate && toDateOnlyMs(t.dueDate) >= todayMs;
       const isCompletedOnDue = getCompletionTimeliness(t) === 'ON_TIME';
 
       switch (taskFilter) {

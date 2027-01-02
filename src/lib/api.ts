@@ -1054,6 +1054,45 @@ export const api = {
           department?: string | null;
         }>
       >('/task-board/assignees'),
+    getSettings: () =>
+      fetcher<{
+        workspaceId: string;
+        lowToMediumValue: number | null;
+        lowToMediumUnit: 'DAYS' | 'HOURS';
+        mediumToHighValue: number | null;
+        mediumToHighUnit: 'DAYS' | 'HOURS';
+        highToUrgentValue: number | null;
+        highToUrgentUnit: 'DAYS' | 'HOURS';
+        lowToMediumDaysValue: number | null;
+        mediumToHighDaysValue: number | null;
+        highToUrgentDaysValue: number | null;
+        limitLow: number | null;
+        limitMedium: number | null;
+        limitHigh: number | null;
+        limitUrgent: number | null;
+        updatedById: string | null;
+        updatedByName: string | null;
+        updatedAt: string | null;
+      }>('/task-board/settings'),
+    updateSettings: (data: {
+      lowToMediumValue: number | null;
+      lowToMediumUnit: 'DAYS' | 'HOURS';
+      mediumToHighValue: number | null;
+      mediumToHighUnit: 'DAYS' | 'HOURS';
+      highToUrgentValue: number | null;
+      highToUrgentUnit: 'DAYS' | 'HOURS';
+      lowToMediumDaysValue: number | null;
+      mediumToHighDaysValue: number | null;
+      highToUrgentDaysValue: number | null;
+      limitLow: number | null;
+      limitMedium: number | null;
+      limitHigh: number | null;
+      limitUrgent: number | null;
+    }) =>
+      fetcher<any>('/task-board/settings', {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
     list: (params?: { tab?: 'assigned' | 'created' | 'reassigned' | 'all'; status?: string; priority?: string; q?: string }) =>
       fetcher<any[]>(`/task-board/tasks${buildQueryString(params)}`),
     get: (id: string) => fetcher<any>(`/task-board/tasks/${id}`),

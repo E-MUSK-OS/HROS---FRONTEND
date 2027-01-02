@@ -24,6 +24,8 @@ export interface AssigneeWorkload {
   pendingTasks: AssigneePendingTask[];
 }
 
+export type TaskPriorityKey = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+
 export interface WorkloadMember {
   id: string;
   name?: string;
@@ -32,6 +34,8 @@ export interface WorkloadMember {
   role: string;
   isSupervisor?: boolean;
   workload?: AssigneeWorkload;
+  unfinishedByPriority?: Record<TaskPriorityKey, number>;
+  priorityLimits?: Record<TaskPriorityKey, number | null>;
 }
 
 function getRoleLabel(member: { role: string; isSupervisor?: boolean }): string {
@@ -86,6 +90,9 @@ interface AssigneeWorkloadPickerProps {
   placeholder?: string;
   className?: string;
   disabled?: boolean;
+  activePriority?: TaskPriorityKey;
+  draftAssignedCounts?: Record<string, number>;
+  onLimitReached?: (message: string) => void;
 }
 
 export function AssigneeWorkloadPicker({
@@ -96,6 +103,9 @@ export function AssigneeWorkloadPicker({
   placeholder = 'Assign to...',
   className,
   disabled = false,
+  activePriority,
+  draftAssignedCounts,
+  onLimitReached,
 }: AssigneeWorkloadPickerProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -263,6 +273,23 @@ export function AssigneeWorkloadPicker({
                   pendingTasks: [],
                 };
                 const isExpanded = Boolean(expandedIds[member.id]);
+                const limitVal = activePriority ? (member.priorityLimits?.[activePriority] ?? null) : null;
+                const existingPriorityCount = activePriority ? (member.unfinishedByPriority?.[activePriority] ?? 0) : 0;
+                const draftCount = draftAssignedCounts?.[member.id] ?? 0;
+                const totalForPriority = existingPriorityCount + draftCount;
+                const isAtLimit = limitVal !== null && totalForPriority >= limitVal;
+
+                const handleSelect = () => {
+                  if (member.id !== value && isAtLimit && activePriority && limitVal !== null) {
+                    onLimitReached?.(
+                      `${displayName} already has ${totalForPriority} of ${limitVal} ${activePriority.toLowerCase()} tasks.`
+                    );
+                    return;
+                  }
+                  onChange(member.id);
+                  setOpen(false);
+                  setSearch('');
+                };
 
                 return (
                   <div
@@ -271,23 +298,19 @@ export function AssigneeWorkloadPicker({
                       'rounded-xl border transition-colors',
                       isSelected
                         ? 'border-brand-500/50 bg-brand-500/10 dark:bg-brand-500/15'
+                        : isAtLimit
+                        ? 'border-rose-200/70 dark:border-rose-500/30 bg-rose-50/40 dark:bg-rose-500/5'
                         : 'border-transparent hover:border-slate-200 dark:hover:border-[#1E4D7B]/60 hover:bg-slate-50 dark:hover:bg-[#0D213D]'
                     )}
                   >
                     <div
                       role="button"
                       tabIndex={0}
-                      onClick={() => {
-                        onChange(member.id);
-                        setOpen(false);
-                        setSearch('');
-                      }}
+                      onClick={handleSelect}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
-                          onChange(member.id);
-                          setOpen(false);
-                          setSearch('');
+                          handleSelect();
                         }
                       }}
                       className="w-full text-left px-2.5 py-2 flex items-start justify-between gap-2 cursor-pointer"
@@ -308,6 +331,11 @@ export function AssigneeWorkloadPicker({
                           ) : (
                             <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-amber-200 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 shrink-0">
                               {wl.totalPending} pending
+                            </span>
+                          )}
+                          {isAtLimit && limitVal !== null && (
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-rose-200 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 shrink-0">
+                              {totalForPriority}/{limitVal} limit
                             </span>
                           )}
                         </div>
